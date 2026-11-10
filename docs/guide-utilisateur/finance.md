@@ -588,9 +588,19 @@ Un traitement automatique (chaque dimanche) détecte les contrats éligibles à 
 
 ### Consulter les marchés
 
-La liste affiche tous les marchés avec numéro, nom, montant, maître d'ouvrage, banque, dates de
-travaux et statut (Actif / Archivé). Elle est filtrable par numéro, nom, maître d'ouvrage, banque
-et statut — le filtre statut affiche les marchés **actifs** par défaut.
+La liste affiche les marchés avec numéro, nom, montant, maître d'ouvrage, banque, dates de travaux
+et statut (Actif / Archivé). Elle est filtrable par numéro, nom, maître d'ouvrage, banque et statut.
+Le filtre de statut affiche **Tous** par défaut.
+
+Saisissez un numéro, un nom ou un maître d'ouvrage pour filtrer automatiquement après une courte
+pause. Choisissez une banque ou un statut dans les listes. Le bouton **Période** ouvre les quatre
+bornes de dates (début/achèvement, du/au). Les deux périodes se combinent librement et chaque borne
+peut être utilisée seule. **Réinitialiser** efface les filtres et réaffiche les marchés.
+
+Cliquez sur un en-tête de colonne pour trier les résultats. En bas du tableau, utilisez les boutons
+de pagination et choisissez d'afficher 3, 5, 10, 25 ou 50 marchés par page. Sur un écran étroit, faites
+défiler le tableau horizontalement pour consulter ses colonnes. Si aucun marché ne correspond aux
+critères, choisissez **Effacer les filtres** dans le message affiché sous les en-têtes.
 
 Un bouton **Période** ouvre un panneau séparé permettant de filtrer par plage de dates (du/au) sur
 la date de début des travaux et sur la date d'achèvement des travaux, indépendamment l'une de

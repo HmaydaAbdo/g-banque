@@ -775,6 +775,10 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 | Bouton "Dossier PDF" (icône PDF de la ligne de la liste, et page de modification d'un marché) | `canExportDossier()` : `isSystemAdmin()` ou `belongsToDepartment('Finance')` — cohérent avec le backend (`FINANCE_OR_ADMIN` sur `GET /marches/{id}/export/pdf`). |
 | Boutons "Archiver" / "Désarchiver" | Visibles pour tout utilisateur ayant accès à la page (Finance ou `SYSTEM_ADMIN`) — cohérent avec le backend (`FINANCE_OR_ADMIN` sur les deux endpoints PATCH). |
 
+> **Révision de l'interface de la liste (2026-11-10)** : les actions restent regroupées dans la
+> dernière colonne et conservent exactement les conditions de visibilité ci-dessus. Les libellés
+> accessibles et les infobulles décrivent l'action de chaque icône ; aucun rôle ni endpoint n'a changé.
+
 ---
 
 ### Résumé

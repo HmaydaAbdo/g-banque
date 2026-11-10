@@ -1,6 +1,7 @@
 <p-toast></p-toast>
 <p-confirmDialog></p-confirmDialog>
-<p-dialog header="Exporter le PDF" [(visible)]="exportDialogVisible" [modal]="true">
+
+<p-dialog header="Exporter le PDF" [(visible)]="exportDialogVisible" [modal]="true" styleClass="market-export-dialog">
   <p>Choisissez le type d’export.</p>
   <p class="text-sm text-color-secondary">
     <strong>Avec les filtres</strong> : la liste des marchés actuellement filtrée.<br>
@@ -12,205 +13,211 @@
   }
 </p-dialog>
 
-<div class="card flex flex-column gap-4 p-2  w-full h-full overflow-y-scroll">
-
-  <div class="portail-section flex justify-content-between bg-transparent">
-    <div class="flex justify-content-center align-items-center">
+<main class="markets-page card w-full h-full overflow-y-scroll">
+  <header class="markets-page__header portail-section">
+    <div class="markets-page__title">
       <p-breadcrumb [model]="items">
         <ng-template pTemplate="item" let-item>
           @if (item.route) {
-            <a [routerLink]="item.route" class="p-menuitem-link" routerLinkActive="active-breadcrumb"
-               #rla="routerLinkActive">
-              <span [ngClass]="[item.icon ? item.icon : '', 'text-color']"></span>
-              <span class="text-black-alpha-90 p-2 text-sm font-bold">{{ item.label }}</span>
+            <a [routerLink]="item.route" class="p-menuitem-link" routerLinkActive="active-breadcrumb" #rla="routerLinkActive">
+              <span [ngClass]="[item.icon ? item.icon : '', 'text-color']" aria-hidden="true"></span>
+              <span class="text-black-alpha-90 text-sm font-bold">{{ item.label }}</span>
             </a>
           } @else {
             <a [href]="item.url">
-              <span class="text-color text-sm md:text-xl  text-center">{{ item.label }}</span>
+              <span class="text-color text-sm">{{ item.label }}</span>
             </a>
           }
         </ng-template>
       </p-breadcrumb>
+      <h1>Marchés</h1>
+      <p>Suivi des marchés, des montants et des périodes de travaux.</p>
     </div>
 
-    <button pButton pRipple label="Exporter PDF" class="h-fit mt-2 p-button-outlined p-button-danger" size="small" icon="pi pi-file-pdf" [loading]="exporting" (click)="exportDialogVisible = true"></button>
-    <button pButton pRipple label="Ajouter Marché" class=" h-fit mt-2" size="small" icon="pi pi-plus" severity="primary" routerLink="/portail/marches/new"></button>
+    <div class="markets-page__actions">
+      <button pButton pRipple label="Exporter PDF" class="p-button-outlined p-button-danger" size="small"
+              icon="pi pi-file-pdf" [loading]="exporting" (click)="exportDialogVisible = true"></button>
+      <button pButton pRipple label="Ajouter un marché" size="small" icon="pi pi-plus" severity="primary"
+              routerLink="/portail/marches/new"></button>
+    </div>
+  </header>
 
-  </div>
+  <section class="markets-filters" aria-label="Filtres des marchés">
+    <div class="markets-filters__heading">
+      <span class="markets-filters__title"><i class="pi pi-sliders-h" aria-hidden="true"></i> Filtres</span>
+      <button pButton pRipple type="button" label="Réinitialiser" icon="pi pi-filter-slash"
+              class="p-button-text p-button-secondary p-button-sm" (click)="clearSearch()"></button>
+    </div>
 
-  <div class="flex flex-column gap-2">
-  <div class="flex flex-column md:flex-row justify-content-between align-items-start gap-2 p-3 bg-white border-round shadow-1">
-    <div class="pg-filters w-full">
-  <span class="pg-filters__label"><i class="pi pi-sliders-h" aria-hidden="true"></i> Filtres</span>
-  <form [formGroup]="searchForm" class="flex flex-wrap gap-2">
+    <form [formGroup]="searchForm" class="markets-filter-grid">
+      <label class="market-filter-field">
+        <span>Numéro</span>
+        <span class="p-input-icon-left">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input pInputText type="text" formControlName="numero" placeholder="Ex. 262/2025/ADHA" autocomplete="off" />
+        </span>
+      </label>
 
-      <div class="p-input-icon-left">
-        <i class="pi pi-search"></i>
-        <input pInputText type="text" formControlName="numero" placeholder="numéro..."/>
-      </div>
+      <label class="market-filter-field">
+        <span>Nom du marché</span>
+        <span class="p-input-icon-left">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input pInputText type="text" formControlName="nom" placeholder="Rechercher un marché" autocomplete="off" />
+        </span>
+      </label>
 
-      <div class="p-input-icon-left">
-        <i class="pi pi-search"></i>
-        <input pInputText type="text" formControlName="nom" placeholder="nom..."/>
-      </div>
+      <label class="market-filter-field">
+        <span>Maître d’ouvrage</span>
+        <span class="p-input-icon-left">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input pInputText type="text" formControlName="maitreDouvrage" placeholder="Rechercher un maître d’ouvrage" autocomplete="off" />
+        </span>
+      </label>
 
-      <div class="p-input-icon-left">
-        <i class="pi pi-search"></i>
-        <input pInputText type="text" formControlName="maitreDouvrage" placeholder="maitre d'ouvrage..."/>
-      </div>
+      <label class="market-filter-field">
+        <span>Banque</span>
+        <p-dropdown formControlName="banqueId" [options]="banques" optionLabel="nom" optionValue="id"
+                    appendTo="body" placeholder="Toutes les banques" [filter]="true" filterBy="nom"
+                    [virtualScroll]="true" [lazy]="true" [virtualScrollItemSize]="38" [loading]="loadingBanques"
+                    (onLazyLoad)="loadBanques($event)"></p-dropdown>
+      </label>
 
-      <div class="p-input-icon-left">
-        <i class="pi pi-search"></i>
-        <p-dropdown
-          formControlName="banqueId"
-          [options]="banques"
-          optionLabel="nom"
-          optionValue="id"
-          appendTo="body"
-          placeholder="Sélectionner une banque"
-          [filter]="true"                  filterBy="nom"                   [virtualScroll]="true"
-          [lazy]="true"                    [virtualScrollItemSize]="38"     [loading]="loadingBanques"
-          (onLazyLoad)="loadBanques($event)">
-        </p-dropdown>
-      </div>
-
-      <p-dropdown
-        formControlName="actif"
-        [options]="statutOptions"
-        optionLabel="label"
-        optionValue="value"
-        appendTo="body"
-        placeholder="Statut">
-      </p-dropdown>
+      <label class="market-filter-field market-filter-field--status">
+        <span>Statut</span>
+        <p-dropdown formControlName="actif" [options]="statutOptions" optionLabel="label" optionValue="value"
+                    appendTo="body" placeholder="Tous" ></p-dropdown>
+      </label>
 
       <button pButton pRipple type="button"
               [label]="activeDateFilterCount > 0 ? 'Période (' + activeDateFilterCount + ')' : 'Période'"
               icon="pi pi-calendar"
               [class]="activeDateFilterCount > 0 ? 'p-button-sm p-button-primary' : 'p-button-sm p-button-outlined p-button-secondary'"
-              (click)="toggleDatePanel()">
-      </button>
-
+              (click)="toggleDatePanel()"></button>
     </form>
-</div>
-    <p-button icon="pi pi-times" severity="secondary"
-              (onClick)="clearSearch()" [style]="{'white-space': 'nowrap'}">
-    </p-button>
-  </div>
+  </section>
 
   @if (showDatePanel) {
-  <div class="p-3 bg-white border-round shadow-1">
-    <form [formGroup]="searchForm" class="grid">
-      <div class="col-6 md:col-3">
-        <label class="block text-xs text-500 mb-1">Début des travaux — du</label>
-        <p-calendar formControlName="dateDebutDesTravauxFrom" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
-                    [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
-      </div>
-      <div class="col-6 md:col-3">
-        <label class="block text-xs text-500 mb-1">Début des travaux — au</label>
-        <p-calendar formControlName="dateDebutDesTravauxTo" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
-                    [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
-      </div>
-      <div class="col-6 md:col-3">
-        <label class="block text-xs text-500 mb-1">Achèvement des travaux — du</label>
-        <p-calendar formControlName="dateDAchievementDesTravauxFrom" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
-                    [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
-      </div>
-      <div class="col-6 md:col-3">
-        <label class="block text-xs text-500 mb-1">Achèvement des travaux — au</label>
-        <p-calendar formControlName="dateDAchievementDesTravauxTo" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
-                    [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
-      </div>
-    </form>
-  </div>
+    <section class="market-date-panel" aria-label="Filtres par période des travaux">
+      <form [formGroup]="searchForm" class="market-date-grid">
+        <label class="market-filter-field">
+          <span>Début des travaux — du</span>
+          <p-calendar formControlName="dateDebutDesTravauxFrom" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
+                      [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
+        </label>
+        <label class="market-filter-field">
+          <span>Début des travaux — au</span>
+          <p-calendar formControlName="dateDebutDesTravauxTo" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
+                      [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
+        </label>
+        <label class="market-filter-field">
+          <span>Achèvement des travaux — du</span>
+          <p-calendar formControlName="dateDAchievementDesTravauxFrom" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
+                      [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
+        </label>
+        <label class="market-filter-field">
+          <span>Achèvement des travaux — au</span>
+          <p-calendar formControlName="dateDAchievementDesTravauxTo" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
+                      [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
+        </label>
+      </form>
+    </section>
   }
-  </div>
 
-  <div class="pb-8">
+  <section class="markets-table-section" aria-label="Liste des marchés">
     <p-table #dt [value]="marches" [paginator]="true" [rows]="rows" [totalRecords]="totalRecords"
-             [loading]="loading" [rowsPerPageOptions]="[3, 5, 10, 25, 50]" [lazy]="true" [sortField]="'id'" [sortOrder]="-1"
-             responsiveLayout="scroll" [scrollable]="true"  (onLazyLoad)="loadMarches($event)"
+             [loading]="loading" [rowsPerPageOptions]="[3, 5, 10, 25, 50]" [lazy]="true"
+             [sortField]="'id'" [sortOrder]="-1" responsiveLayout="scroll"
+             (onLazyLoad)="loadMarches($event)"
              [columns]="[
-                {field: 'id', header: 'ID', sortable: true},
-                {field: 'numero', header: 'Numéro', sortable: true},
-                {field: 'nom', header: 'Nom', sortable: true},
-                {field: 'montant', header: 'Montant', sortable: true},
-                {field: 'maitreDouvrage', header: 'Maître d ouvrage', sortable: true},
-                {field: 'banque.nom', header: 'Banque', sortable: true},
-                {field: 'dateDebutDesTravaux', header: 'Date début travaux', sortable: true},
-                {field: 'dateDAchievementDesTravaux', header: 'Date achèvement travaux', sortable: true},
-                {field: 'actif', header: 'Statut', sortable: true}
+                {field: 'numero', header: 'Numéro', sortable: true, width: '8.5rem'},
+                {field: 'nom', header: 'Nom du marché', sortable: true, width: '11rem'},
+                {field: 'montant', header: 'Montant', sortable: true, width: '10rem'},
+                {field: 'maitreDouvrage', header: 'Maître d’ouvrage', sortable: true, width: '13rem'},
+                {field: 'banque.nom', header: 'Banque', sortable: true, width: '6rem'},
+                {field: 'dateDebutDesTravaux', header: 'Début des travaux', sortable: true, width: '8rem'},
+                {field: 'dateDAchievementDesTravaux', header: 'Achèvement', sortable: true, width: '9rem'},
+                {field: 'actif', header: 'Statut', sortable: true, width: '6rem'}
              ]"
-             styleClass="p-datatable-gridlines text-xs"
+             [tableStyle]="{'min-width':'78rem', 'width':'100%'}"
+             styleClass="marches-data-table"
              [showCurrentPageReport]="true"
-             currentPageReportTemplate="{first}-{last} sur {totalRecords} | Page {currentPage} sur {totalPages}"  >
+             currentPageReportTemplate="{first}–{last} sur {totalRecords} marchés | Page {currentPage} sur {totalPages}">
       <ng-template pTemplate="header" let-columns>
-        <tr class="white-space-nowrap">
+        <tr>
           @for (col of columns; track col.field) {
-            <th [pSortableColumn]="col.sortable ? col.field : null">
+            <th [pSortableColumn]="col.sortable ? col.field : null" [style.width]="col.width">
               {{ col.header }}
               @if (col.sortable) {
                 <p-sortIcon [field]="col.field"></p-sortIcon>
               }
             </th>
           }
-          <th style="width: 8rem;">Actions</th>
+          <th class="market-column--actions" style="width: 11.5rem">Actions</th>
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-marche>
         <tr>
-          <td>{{ marche.id }}</td>
-          <td>{{ marche.numero }}</td>
-          <td>{{ marche.nom }}</td>
-          <td>{{ marche.montant  | number:'1.2-2' }} </td>
-          <td>{{ marche.maitreDouvrage }}</td>
-          <td>{{ marche.banqueNom }}</td>
-          <td>{{ marche.dateDebutDesTravaux ? (marche.dateDebutDesTravaux | date:'dd/MM/yyyy') : '—' }}</td>
-          <td>{{ marche.dateDAchievementDesTravaux ? (marche.dateDAchievementDesTravaux | date:'dd/MM/yyyy') : '—' }}</td>
-          <td>
+          <td class="market-cell--numero">
+            <span>{{ marche.numero }}</span>
+            <small>ID {{ marche.id }}</small>
+          </td>
+          <td class="market-cell--nom" [pTooltip]="marche.nom" tooltipPosition="top">{{ marche.nom }}</td>
+          <td class="market-cell--montant"><span>{{ marche.montant | number:'1.2-2' }}</span></td>
+          <td class="market-cell--maitre" [pTooltip]="marche.maitreDouvrage" tooltipPosition="top">{{ marche.maitreDouvrage }}</td>
+          <td class="market-cell--banque">{{ marche.banqueNom }}</td>
+          <td class="market-cell--date">{{ marche.dateDebutDesTravaux ? (marche.dateDebutDesTravaux | date:'dd/MM/yyyy') : '—' }}</td>
+          <td class="market-cell--date">{{ marche.dateDAchievementDesTravaux ? (marche.dateDAchievementDesTravaux | date:'dd/MM/yyyy') : '—' }}</td>
+          <td class="market-cell--statut">
             <p-tag [value]="marche.actif ? 'Actif' : 'Archivé'" [severity]="marche.actif ? 'success' : 'warning'"></p-tag>
           </td>
-          <td class="flex flex-row gap-2">
-            <button pButton pRipple icon="pi pi-eye"
-                    class="p-button-rounded p-button-outlined p-button-info"
-                    (click)="viewSpecificLines(marche.id)"
-                    pTooltip="Voir les lignes spécifiques"
-                    tooltipPosition="top"></button>
-            @if (canExportDossier()) {
-              <button pButton pRipple icon="pi pi-file-pdf" class="p-button-rounded p-button-outlined p-button-danger"
-                      [loading]="dossierEnCours === marche.id" (click)="exporterDossier(marche)"
-                      pTooltip="Dossier PDF du marché" tooltipPosition="top"></button>
-            }
-            <button pButton pRipple icon="pi pi-pencil" class="p-button-rounded p-button-outlined p-button-secondary"
-                    [routerLink]="['/portail/marches/edit', marche.id]"
-                    pTooltip="Modifier" tooltipPosition="top"></button>
-            @if (marche.actif) {
-              <button pButton pRipple icon="pi pi-inbox" class="p-button-rounded p-button-outlined p-button-warning"
-                      (click)="archiverMarche(marche)"
-                      pTooltip="Archiver" tooltipPosition="top"></button>
-            } @else {
-              <button pButton pRipple icon="pi pi-replay" class="p-button-rounded p-button-outlined p-button-success"
-                      (click)="desarchiverMarche(marche)"
-                      pTooltip="Désarchiver" tooltipPosition="top"></button>
-            }
-            @if (isAdmin()){
-              <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-outlined p-button-danger" (click)="deleteMarche(marche)"
-                      pTooltip="Supprimer définitivement" tooltipPosition="top"></button>
-            }
-
+          <td class="market-cell--actions">
+            <div class="market-row-actions">
+              <button pButton pRipple type="button" icon="pi pi-eye" aria-label="Voir les lignes spécifiques"
+                      class="p-button-rounded p-button-outlined p-button-info" (click)="viewSpecificLines(marche.id)"
+                      pTooltip="Voir les lignes spécifiques" tooltipPosition="top"></button>
+              @if (canExportDossier()) {
+                <button pButton pRipple type="button" icon="pi pi-file-pdf" aria-label="Télécharger le dossier PDF"
+                        class="p-button-rounded p-button-outlined p-button-danger"
+                        [loading]="dossierEnCours === marche.id" (click)="exporterDossier(marche)"
+                        pTooltip="Dossier PDF du marché" tooltipPosition="top"></button>
+              }
+              <button pButton pRipple type="button" icon="pi pi-pencil" aria-label="Modifier le marché"
+                      class="p-button-rounded p-button-outlined p-button-secondary"
+                      [routerLink]="['/portail/marches/edit', marche.id]"
+                      pTooltip="Modifier" tooltipPosition="top"></button>
+              @if (marche.actif) {
+                <button pButton pRipple type="button" icon="pi pi-inbox" aria-label="Archiver le marché"
+                        class="p-button-rounded p-button-outlined p-button-warning" (click)="archiverMarche(marche)"
+                        pTooltip="Archiver" tooltipPosition="top"></button>
+              } @else {
+                <button pButton pRipple type="button" icon="pi pi-replay" aria-label="Désarchiver le marché"
+                        class="p-button-rounded p-button-outlined p-button-success" (click)="desarchiverMarche(marche)"
+                        pTooltip="Désarchiver" tooltipPosition="top"></button>
+              }
+              @if (isAdmin()) {
+                <button pButton pRipple type="button" icon="pi pi-trash" aria-label="Supprimer définitivement le marché"
+                        class="p-button-rounded p-button-outlined p-button-danger" (click)="deleteMarche(marche)"
+                        pTooltip="Supprimer définitivement" tooltipPosition="top"></button>
+              }
+            </div>
           </td>
         </tr>
       </ng-template>
-      <ng-template pTemplate="emptyMessage">
+      <ng-template pTemplate="emptymessage">
         <tr>
-          <td [attr.colspan]="10">Aucun marché trouvé.</td>
+          <td colspan="9" class="market-table-empty">
+            <i class="pi pi-folder-open" aria-hidden="true"></i>
+            <span>Aucun marché ne correspond à ces filtres.</span>
+            <button pButton pRipple type="button" label="Effacer les filtres" class="p-button-text p-button-sm"
+                    (click)="clearSearch()"></button>
+          </td>
         </tr>
       </ng-template>
       <ng-template pTemplate="loadingbody">
         <tr>
-          <td [attr.colspan]="10">Chargement des marchés. Veuillez patienter...</td>
+          <td colspan="9" class="market-table-loading">Chargement des marchés…</td>
         </tr>
       </ng-template>
-
     </p-table>
-  </div>
-</div>
+  </section>
+</main>

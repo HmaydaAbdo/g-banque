@@ -362,8 +362,8 @@ factoring, décomptes et cautions.
   est historisé avec auteur et date.
 - **Recherche par période** : filtrage par plage de dates sur le début et l'achèvement des travaux,
   indépendamment l'un de l'autre, pour retrouver rapidement les marchés d'une période donnée.
-- **Export PDF** : état complet des marchés (avec filtres) exportable en un clic pour le reporting. Un **PDF global** réunit un sommaire (reste à payer de chaque marché actif) et le dossier de tous les marchés actifs. Le **dossier PDF d'un marché** réunit en un seul document la fiche du marché, ses préfinancements, droits constatés, factorings et décomptes, une section par page : un document complet, prêt à être transmis à la direction, à la banque ou au maître d'ouvrage
-  ou le partage externe.
+- **Export PDF** : état complet des marchés (avec filtres) exportable en un clic pour le reporting. Un **PDF global** réunit un sommaire (reste à payer de chaque marché actif) et le dossier de tous les marchés actifs. Le **dossier PDF d'un marché** réunit en un seul document la fiche du marché, ses préfinancements, droits constatés, factorings et décomptes, une section par page : un document complet, prêt à être transmis à la direction, à la banque ou au maître d'ouvrage.
+- **Lecture plus claire de la liste** : les contrats, montants, dates et statuts occupent des colonnes lisibles ; la recherche, les filtres et les actions restent accessibles sans agrandir inutilement les lignes, y compris sur un écran étroit.
 
 ## Chapitre 9 — Caution
 

@@ -1,0 +1,362 @@
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.markets-page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+  padding: 1rem clamp(0.75rem, 1.6vw, 1.5rem) 1.5rem;
+  background: transparent;
+}
+
+.markets-page__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0 0 0.25rem;
+}
+
+.markets-page__title {
+  min-width: 0;
+}
+
+.markets-page__title h1 {
+  margin-top: 0.55rem;
+  color: var(--color-text-primary);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.markets-page__title > p {
+  margin: 0.3rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.markets-page__title ::ng-deep .p-breadcrumb {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.markets-page__title ::ng-deep .p-breadcrumb .p-menuitem-link {
+  padding: 0;
+}
+
+.markets-page__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
+.markets-filters,
+.market-date-panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgb(24 24 27 / 5%);
+}
+
+.markets-filters {
+  padding: 0.9rem 1rem 1rem;
+}
+
+.markets-filters__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.markets-filters__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.markets-filters__title .pi {
+  color: var(--color-primary);
+  font-size: 0.85rem;
+}
+
+.markets-filter-grid {
+  display: grid;
+  grid-template-columns: minmax(8.5rem, 0.85fr) minmax(10rem, 1fr) minmax(12rem, 1.2fr)
+    minmax(12rem, 1.1fr) minmax(7.25rem, 0.65fr) max-content;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.market-filter-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 550;
+}
+
+.market-filter-field > .p-input-icon-left,
+.market-filter-field > p-dropdown,
+.market-filter-field > p-calendar {
+  width: 100%;
+}
+
+.market-filter-field input[pInputText] {
+  width: 100%;
+  min-height: 2.55rem;
+  font-size: 0.8125rem;
+}
+
+.market-filter-field ::ng-deep .p-dropdown {
+  width: 100%;
+  min-height: 2.55rem;
+  align-items: center;
+  font-size: 0.8125rem;
+}
+
+.markets-filter-grid > button {
+  min-height: 2.55rem;
+  white-space: nowrap;
+}
+
+.market-date-panel {
+  padding: 1rem;
+}
+
+.market-date-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.market-date-grid .market-filter-field ::ng-deep .p-calendar,
+.market-date-grid .market-filter-field ::ng-deep .p-inputtext {
+  width: 100%;
+}
+
+.markets-table-section {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgb(24 24 27 / 5%);
+}
+
+.markets-table-section ::ng-deep .marches-data-table .p-datatable-table {
+  min-width: 83rem;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.markets-table-section ::ng-deep .marches-data-table .p-datatable-thead > tr > th {
+  height: 2.9rem;
+  padding: 0.65rem 0.7rem;
+  border-width: 0 0 1px;
+  border-color: var(--color-border);
+  background: var(--color-surface-3);
+  color: var(--color-text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.markets-table-section ::ng-deep .marches-data-table .p-datatable-tbody > tr > td {
+  height: 3.6rem;
+  padding: 0.55rem 0.7rem;
+  border-width: 0 0 1px;
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.8125rem;
+  vertical-align: middle;
+}
+
+.market-cell--numero,
+.market-cell--montant,
+.market-cell--banque,
+.market-cell--date,
+.market-cell--statut {
+  white-space: nowrap;
+}
+
+.market-cell--numero {
+  color: var(--color-primary-text) !important;
+  font-weight: 600;
+}
+
+.market-cell--numero small {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--color-text-muted);
+  font-size: 0.625rem;
+  font-weight: 500;
+}
+
+.market-cell--montant {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.market-cell--nom,
+.market-cell--maitre {
+  overflow: hidden;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market-cell--date {
+  color: var(--color-text-secondary) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.market-cell--statut {
+  text-align: center;
+}
+
+.market-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.market-row-actions ::ng-deep .p-button.p-button-icon-only {
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+}
+
+.markets-table-section ::ng-deep .marches-data-table .p-paginator {
+  justify-content: flex-end;
+  gap: 0.15rem;
+  padding: 0.45rem 0.65rem;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--color-surface);
+}
+
+.markets-table-section ::ng-deep .marches-data-table .p-paginator-current {
+  margin-right: auto;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.market-table-empty,
+.market-table-loading {
+  height: 9rem;
+  color: var(--color-text-secondary) !important;
+  text-align: center !important;
+}
+
+.market-table-empty > .pi {
+  display: block;
+  margin-bottom: 0.65rem;
+  color: var(--color-text-muted);
+  font-size: 1.4rem;
+}
+
+.market-table-empty > span {
+  display: block;
+}
+
+@media (max-width: 1100px) {
+  .markets-filter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .markets-filter-grid > button {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 760px) {
+  .markets-page {
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .markets-page__header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  .markets-page__actions {
+    width: 100%;
+  }
+
+  .markets-page__actions > button {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  .markets-filter-grid,
+  .market-date-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .market-filter-field--status {
+    grid-column: span 1;
+  }
+
+  .markets-table-section ::ng-deep .marches-data-table .p-datatable-thead > tr > th:first-child,
+  .markets-table-section ::ng-deep .marches-data-table .p-datatable-tbody > tr > td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-surface);
+    box-shadow: 1px 0 0 var(--color-border);
+  }
+
+  .markets-table-section ::ng-deep .marches-data-table .p-datatable-thead > tr > th:first-child {
+    z-index: 2;
+    background: var(--color-surface-3);
+  }
+}
+
+@media (max-width: 480px) {
+  .markets-filter-grid,
+  .market-date-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .markets-filter-grid > button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .markets-filters {
+    padding: 0.75rem;
+  }
+
+  .markets-table-section ::ng-deep .marches-data-table .p-paginator-current {
+    flex-basis: 100%;
+    margin: 0 0 0.35rem;
+    text-align: center;
+  }
+}

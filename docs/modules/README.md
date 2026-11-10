@@ -1346,13 +1346,19 @@ Finance.
 
 | Écran | Description |
 |---|---|
-| Liste des marchés | Vue principale, filtrable par numéro, nom, maître d'ouvrage, banque, statut (Actifs / Archivés / Tous — Actifs par défaut) et par période (date de début et date d'achèvement des travaux, indépendamment l'une de l'autre, via un panneau "Période" séparé) |
+| Liste des marchés | Vue principale, filtrable par numéro, nom, maître d'ouvrage, banque, statut (Actifs / Archivés / Tous) et par période (date de début et date d'achèvement des travaux, indépendamment l'une de l'autre, via un panneau "Période" séparé). Le tableau présente l'identifiant, le numéro, le nom, le montant, le maître d'ouvrage, la banque, les deux dates et le statut ; chaque colonne peut être triée et l'affichage comporte 3, 5, 10, 25 ou 50 marchés par page. |
 | Création / modification d'un marché | Formulaire — banque, numéro, nom, montant, maître d'ouvrage, dates de travaux |
 | Lignes rattachées à un marché | Vue en deux onglets (lignes spécifiques / lignes générales) listant les lignes fonctionnelles rattachées au marché, avec accès direct au détail de suivi de chacune |
 
 #### Actions disponibles
 
 - **Créer** un marché.
+- **Rechercher et filtrer** la liste par numéro, nom, maître d'ouvrage, banque ou statut ; filtrer
+  séparément les périodes de début et d'achèvement des travaux. Les filtres de texte s'appliquent
+  automatiquement après la saisie. **Réinitialiser** efface tous les critères. Si aucun marché ne
+  correspond, un message propose aussi d'effacer les filtres.
+- **Trier** les résultats en cliquant sur l'en-tête d'une colonne ; choisir 3, 5, 10, 25 ou 50 marchés par
+  page et naviguer entre les pages de résultats.
 - **Modifier** un marché (tous les champs, y compris la banque et le numéro).
 - **Archiver** un marché actif : il devient invisible pour les calculs futurs mais reste
   consultable.
