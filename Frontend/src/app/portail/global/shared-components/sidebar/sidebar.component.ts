@@ -169,6 +169,24 @@ export class SidebarComponent implements OnInit {
       ]
     },
     {
+      label: 'Demandes de caution',
+      icon: 'pi pi-send',
+      routerLink: '/portail/demandes-caution',
+      requiredAuthority: 'DEPT_MARCHES:MEMBER',
+    },
+    {
+      label: 'Nouvelle demande de caution',
+      icon: 'pi pi-plus',
+      routerLink: '/portail/demandes-caution/nouvelle',
+      requiredAuthority: 'DEPT_MARCHES:MEMBER',
+    },
+    {
+      label: 'Modèles standards de caution',
+      icon: 'pi pi-file',
+      routerLink: '/portail/demandes-caution/modeles-standards',
+      requiredAuthority: 'DEPT_MARCHES:MEMBER',
+    },
+    {
       label: 'Les Agios',
       icon: 'pi pi-money-bill',
       requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'],

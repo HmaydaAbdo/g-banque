@@ -1,0 +1,135 @@
+<main class="demand-caution-page">
+  <header class="demand-caution-header">
+    <div>
+      <a routerLink="/portail/accueil" class="demand-caution-breadcrumb">Accueil</a>
+      <h1>Déposer une demande de caution</h1>
+      <p>Renseignez les informations du marché et la caution souhaitée.</p>
+    </div>
+  </header>
+
+  <nav class="wizard-steps" aria-label="Étapes du formulaire">
+    <span [class.active]="etape === 1"><b>1</b> Marché</span><span [class.active]="etape === 2"><b>2</b> Caution & modèle</span>
+  </nav>
+
+  <form class="demand-caution-form" [formGroup]="form" (ngSubmit)="deposer()" novalidate>
+    @if (etape === 1) {
+    <section class="demand-caution-section">
+      <h2>Marché concerné</h2>
+      <div class="demand-caution-grid">
+        <label class="demand-caution-field">
+          <span>Contexte <b aria-hidden="true">*</b></span>
+          <select formControlName="contexte" (change)="contexteChange()">
+            @for (option of contexteOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+          @if (form.controls.contexte.touched && form.controls.contexte.invalid) {
+            <small>Choisissez le contexte de la demande.</small>
+          }
+        </label>
+
+        @if (form.controls.contexte.value === 'MARCHE_ACQUIS') {
+          <label class="demand-caution-field demand-caution-field--wide">
+            <span>Marché G-Banque <b aria-hidden="true">*</b></span>
+            <select formControlName="marcheId" (change)="marcheChange()" required>
+              <option [ngValue]="null">Sélectionner un marché actif</option>
+              @for (marche of marches; track marche.id) {
+                <option [ngValue]="marche.id">{{ marche.numero }} — {{ marche.nom }}</option>
+              }
+            </select>
+            @if (marches.length === 0) {
+              <small>Aucun marché actif n’est disponible. Contactez Finance pour l’enregistrer.</small>
+            }
+          </label>
+        }
+
+        <label class="demand-caution-field">
+          <span>Référence de l’appel d’offres ou du marché <b aria-hidden="true">*</b></span>
+          <input pInputText formControlName="referenceContexte" maxlength="100" />
+          @if (form.controls.referenceContexte.touched && form.controls.referenceContexte.invalid) {
+            <small>La référence est obligatoire (100 caractères maximum).</small>
+          }
+        </label>
+
+        <label class="demand-caution-field demand-caution-field--wide">
+          <span>Nom du marché <b aria-hidden="true">*</b></span>
+          <input pInputText formControlName="nomMarche" maxlength="255" />
+          @if (form.controls.nomMarche.touched && form.controls.nomMarche.invalid) {
+            <small>Le nom du marché est obligatoire.</small>
+          }
+        </label>
+
+        <label class="demand-caution-field">
+          <span>Montant du marché (MAD) <b aria-hidden="true">*</b></span>
+          <input pInputText type="number" min="0.01" step="0.01" formControlName="montantMarche" />
+          @if (form.controls.montantMarche.touched && form.controls.montantMarche.invalid) {
+            <small>Saisissez un montant supérieur à zéro.</small>
+          }
+        </label>
+
+        <label class="demand-caution-field">
+          <span>Maître d’ouvrage / bénéficiaire <b aria-hidden="true">*</b></span>
+          <input pInputText formControlName="maitreOuvrage" maxlength="255" />
+          @if (form.controls.maitreOuvrage.touched && form.controls.maitreOuvrage.invalid) {
+            <small>Le bénéficiaire est obligatoire.</small>
+          }
+        </label>
+      </div>
+    </section>
+    <footer class="demand-caution-actions"><button pButton type="button" label="Continuer" icon="pi pi-arrow-right" iconPos="right" (click)="continuer()"></button></footer>
+    } @else {
+
+    <section class="demand-caution-section">
+      <h2>Caution demandée</h2>
+      <label class="demand-caution-field">
+        <span>Modèle à utiliser par la banque <b aria-hidden="true">*</b></span>
+        <select formControlName="modeleCaution">
+          <option value="STANDARD">Modèle standard de la banque</option>
+          <option value="SPECIFIQUE">Modèle spécifique (joindre un exemple)</option>
+        </select>
+      </label>
+      @if (form.controls.modeleCaution.value === 'SPECIFIQUE') {
+        <label class="demand-caution-field">
+          <span>Exemple du modèle spécifique <b aria-hidden="true">*</b></span>
+          <input type="file" (change)="choisirExemple($event)" required />
+          @if (exempleModele) { <small>Fichier sélectionné : {{ exempleModele.name }}</small> }
+        </label>
+      } @else {
+        <p>G-Banque utilisera le modèle standard enregistré par Marchés pour la banque concernée.</p>
+      }
+      <div class="demand-caution-grid">
+        <label class="demand-caution-field">
+          <span>Type de caution <b aria-hidden="true">*</b></span>
+          <select formControlName="typeCaution">
+            @for (option of typeCautionOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="demand-caution-field">
+          <span>Montant demandé (MAD) <b aria-hidden="true">*</b></span>
+          <input pInputText type="number" min="0.01" step="0.01" formControlName="montantCaution" />
+          @if (form.controls.montantCaution.touched && form.controls.montantCaution.invalid) {
+            <small>Saisissez un montant supérieur à zéro.</small>
+          }
+        </label>
+
+        <label class="demand-caution-field">
+          <span>Date souhaitée de réception <b aria-hidden="true">*</b></span>
+          <input pInputText type="date" formControlName="dateSouhaitee" />
+          @if (form.controls.dateSouhaitee.touched && form.controls.dateSouhaitee.invalid) {
+            <small>La date souhaitée est obligatoire.</small>
+          }
+        </label>
+      </div>
+    </section>
+
+    <footer class="demand-caution-actions">
+      <button pButton type="button" label="Retour" severity="secondary" icon="pi pi-arrow-left" (click)="etape = 1"></button>
+      <button pButton type="submit" label="Déposer la demande" icon="pi pi-send"
+              [loading]="loading" [disabled]="loading"></button>
+    </footer>
+    }
+  </form>
+</main>

@@ -1,0 +1,30 @@
+package staport.finance.gBanque.demandesCaution.dtos.response;
+
+import staport.finance.gBanque.demandesCaution.enums.ContexteDemandeCaution;
+import staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution;
+import staport.finance.gBanque.demandesCaution.enums.TypeCautionDemande;
+import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+
+/** Confirmation de création d'une demande interne de caution. */
+public record DemandeCautionResponseDto(
+        Long id,
+        ContexteDemandeCaution contexte,
+        String referenceContexte,
+        String nomMarche,
+        BigDecimal montantMarche,
+        Long marcheId,
+        ModeleCautionDemande modeleCaution,
+        String exempleNomFichier,
+        TypeCautionDemande typeCaution,
+        BigDecimal montantCaution,
+        String maitreOuvrage,
+        LocalDate dateSouhaitee,
+        StatutDemandeCaution statut,
+        String creePar,
+        Instant createdAt
+) {
+}

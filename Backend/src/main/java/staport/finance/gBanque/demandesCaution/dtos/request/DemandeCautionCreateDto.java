@@ -1,0 +1,65 @@
+package staport.finance.gBanque.demandesCaution.dtos.request;
+
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.FutureOrPresent;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.AssertTrue;
+import staport.finance.gBanque.demandesCaution.enums.ContexteDemandeCaution;
+import staport.finance.gBanque.demandesCaution.enums.TypeCautionDemande;
+import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+/** Données saisies par Marchés pour déposer une demande de caution. */
+public record DemandeCautionCreateDto(
+        @NotNull(message = "Le contexte de la demande est obligatoire")
+        ContexteDemandeCaution contexte,
+
+        @NotBlank(message = "La référence de l'appel d'offres ou du marché est obligatoire")
+        @Size(max = 100, message = "La référence ne peut pas dépasser 100 caractères")
+        String referenceContexte,
+
+        @NotBlank(message = "Le nom du marché est obligatoire")
+        @Size(max = 255, message = "Le nom du marché ne peut pas dépasser 255 caractères")
+        String nomMarche,
+
+        @NotNull(message = "Le montant du marché est obligatoire")
+        @DecimalMin(value = "0.01", message = "Le montant du marché doit être positif")
+        @Digits(integer = 17, fraction = 2, message = "Format du montant du marché invalide")
+        BigDecimal montantMarche,
+
+        @NotNull(message = "Le type de caution est obligatoire")
+        TypeCautionDemande typeCaution,
+
+        @NotNull(message = "Le montant de la caution est obligatoire")
+        @DecimalMin(value = "0.01", message = "Le montant de la caution doit être positif")
+        @Digits(integer = 17, fraction = 2, message = "Format du montant de la caution invalide")
+        BigDecimal montantCaution,
+
+        @NotBlank(message = "Le maître d'ouvrage est obligatoire")
+        @Size(max = 255, message = "Le maître d'ouvrage ne peut pas dépasser 255 caractères")
+        String maitreOuvrage,
+
+        @NotNull(message = "La date souhaitée est obligatoire")
+        @FutureOrPresent(message = "La date souhaitée ne peut pas être dans le passé")
+        LocalDate dateSouhaitee,
+
+        Long marcheId,
+
+        @NotNull(message = "Le choix du modèle bancaire est obligatoire")
+        ModeleCautionDemande modeleCaution
+) {
+    @AssertTrue(message = "Un marché G-Banque doit être sélectionné pour une demande liée à un marché acquis")
+    public boolean isMarcheSelectionnePourMarcheAcquis() {
+        return contexte != ContexteDemandeCaution.MARCHE_ACQUIS || marcheId != null;
+    }
+
+    @AssertTrue(message = "Aucun marché G-Banque ne doit être sélectionné pour un appel d'offres")
+    public boolean isAucunMarcheGbanquePourAppelOffres() {
+        return contexte != ContexteDemandeCaution.APPEL_OFFRES || marcheId == null;
+    }
+}

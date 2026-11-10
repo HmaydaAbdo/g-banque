@@ -1,0 +1,107 @@
+package staport.finance.gBanque.demandesCaution.services;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import staport.finance.gBanque.audit.AuditOperation;
+import staport.finance.gBanque.audit.AuditableAction;
+import staport.finance.gBanque.demandesCaution.dtos.request.DemandeCautionCreateDto;
+import staport.finance.gBanque.demandesCaution.dtos.response.DemandeCautionResponseDto;
+import staport.finance.gBanque.demandesCaution.entities.DemandeCaution;
+import staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution;
+import staport.finance.gBanque.demandesCaution.mappers.DemandeCautionMapper;
+import staport.finance.gBanque.demandesCaution.repositories.DemandeCautionRepository;
+import staport.finance.gBanque.marches.service.IMarcheService;
+import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
+import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
+import staport.finance.gBanque.exception.customExceptions.FileStorageException;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution;
+
+@Service
+@Transactional(readOnly = true)
+public class DemandeCautionService implements IDemandeCautionService {
+
+    private static final Logger log = LoggerFactory.getLogger(DemandeCautionService.class);
+
+    private final DemandeCautionRepository repository;
+    private final DemandeCautionMapper mapper;
+    private final IMarcheService marcheService;
+
+    public DemandeCautionService(DemandeCautionRepository repository, DemandeCautionMapper mapper,
+                                 IMarcheService marcheService) {
+        this.repository = repository;
+        this.mapper = mapper;
+        this.marcheService = marcheService;
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    @AuditableAction(operation = AuditOperation.CREATE, entity = DemandeCaution.class)
+    public DemandeCautionResponseDto creer(DemandeCautionCreateDto dto, MultipartFile exempleModele, String username) {
+        DemandeCaution demande = mapper.toEntity(dto);
+        if (dto.modeleCaution() == ModeleCautionDemande.SPECIFIQUE) {
+            if (exempleModele == null || exempleModele.isEmpty()) {
+                throw new FileStorageException("Joignez l'exemple du modèle spécifique choisi.");
+            }
+            try {
+                demande.setExempleNomFichier(exempleModele.getOriginalFilename());
+                demande.setExempleTypeContenu(exempleModele.getContentType());
+                demande.setExempleContenu(exempleModele.getBytes());
+            } catch (IOException ex) {
+                throw new FileStorageException("Impossible de lire l'exemple du modèle spécifique.", ex);
+            }
+        } else if (exempleModele != null && !exempleModele.isEmpty()) {
+            throw new FileStorageException("Un exemple joint n'est accepté que pour un modèle spécifique.");
+        }
+        if (dto.marcheId() != null) {
+            var marche = marcheService.findOrThrow(dto.marcheId());
+            if (!marche.isActif()) {
+                throw new ResourceNotFoundException("Le marché sélectionné est archivé et ne peut pas recevoir de demande");
+            }
+            demande.setMarche(marche);
+            demande.setReferenceContexte(marche.getNumero());
+            demande.setNomMarche(marche.getNom());
+            demande.setMontantMarche(marche.getMontant());
+            demande.setMaitreOuvrage(marche.getMaitreDouvrage());
+        }
+        demande.setStatut(StatutDemandeCaution.A_SIGNER_DT);
+        demande.setCreePar(username);
+        DemandeCaution saved = repository.save(demande);
+        log.info("Demande de caution enregistrée — id: {}, référence: {}, auteur: {}",
+                saved.getId(), saved.getReferenceContexte(), username);
+        return mapper.toDto(saved);
+    }
+
+    @Override
+    public Page<DemandeCautionResponseDto> lister(StatutDemandeCaution statut, String recherche, Pageable pageable) {
+        return repository.findAll((root, query, cb) -> {
+            var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            if (statut != null) predicates.add(cb.equal(root.get("statut"), statut));
+            if (recherche != null && !recherche.isBlank()) {
+                String motif = "%" + recherche.trim().toLowerCase(java.util.Locale.ROOT) + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("referenceContexte")), motif),
+                        cb.like(cb.lower(root.get("nomMarche")), motif),
+                        cb.like(cb.lower(root.get("maitreOuvrage")), motif)));
+            }
+            return cb.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
+        }, pageable).map(mapper::toDto);
+    }
+
+    @Override
+    public DemandeCautionResponseDto consulter(Long id) {
+        return repository.findById(id).map(mapper::toDto)
+                .orElseThrow(() -> new ResourceNotFoundException("Demande de caution introuvable : " + id));
+    }
+
+    @Override
+    public long compter(StatutDemandeCaution statut) {
+        return repository.countByStatut(statut);
+    }
+}

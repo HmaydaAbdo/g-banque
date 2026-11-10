@@ -143,6 +143,12 @@ export const PORTAIL_ROUTES: Routes = [
     canActivate: [departmentGuard('Finance')],
     loadChildren: () => import('../../Marches/marches.routes').then(m => m.MARCHES_ROUTES)
   },
+  {
+    path: 'demandes-caution',
+    canActivate: [departmentGuard('MARCHES', 'MEMBER')],
+    loadChildren: () => import('../../demandesCaution/demandes-caution.routes')
+      .then(m => m.DEMANDES_CAUTION_ROUTES)
+  },
 
   {
     path: 'préfinancements',

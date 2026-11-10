@@ -1478,6 +1478,25 @@ notamment :
 
 > Source de vérité métier pour le module Caution.
 
+### Dépôt d'une demande interne par Marchés — première étape
+
+Un membre du département `MARCHES` peut déposer une demande interne de caution dans G-Banque. Une demande liée à un appel d’offres est saisie manuellement. Pour un marché acquis, l’utilisateur choisit un marché actif enregistré dans G-Banque; ses données de référence sont reprises dans la demande. Les natures proposées sont provisoire, définitive, restitution d’avance et retenue de garantie. La banque n’est pas choisie à cette étape : elle sera choisie par la Direction financière dans une étape ultérieure.
+
+Les champs obligatoires sont :
+
+| Information | Utilité |
+|---|---|
+| Contexte | Indique si la demande concerne un appel d'offres (données saisies) ou un marché acquis (sélection dans G-Banque). |
+| Référence et nom du marché | Permettent d'identifier le dossier concerné. |
+| Montant du marché | Montant déclaré par Marchés pour ce dossier. |
+| Type et montant de la caution | Décrivent la garantie demandée. Les quatre natures disponibles sont provisoire, définitive, restitution d’avance et retenue de garantie. |
+| Maître d'ouvrage / bénéficiaire | Identifie l'organisme qui recevra la caution. |
+| Date souhaitée de réception | Indique quand Marchés a besoin de la caution. La date ne peut pas être passée. |
+
+Le système enregistre l'auteur et l'heure du dépôt au statut **À signer DT**. Les demandes sont consultables dans les vues Tableau et Kanban. Le Kanban est en lecture seule : cliquer sur une carte ouvre la liste filtrée sur son état; aucun glisser-déposer ne change le statut. Le formulaire imprimable porte l’identité et l’adresse de Staport ainsi que deux zones de signature (DT et DF), avec la banque à compléter ultérieurement par Finance. Le membre Marchés imprime ce document pour obtenir la signature DT. Cette première tranche n’intègre pas encore le scan du document signé, le traitement Finance, le choix de banque ni l’émission de la caution dans le module Caution.
+
+Le formulaire de création est présenté en deux étapes : (1) contexte et marché; (2) nature, montant, date souhaitée et modèle bancaire. Si le modèle est spécifique, un exemple doit être joint. Les membres Marchés peuvent aussi gérer le référentiel des modèles standards : un fichier standard fourni par la banque est associé à cette banque, consultable et téléchargeable dans G-Banque. Le choix de la banque émettrice pour la demande reste réservé au futur traitement Finance.
+
 ---
 
 ### 1. Périmètre du module

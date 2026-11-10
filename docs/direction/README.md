@@ -367,6 +367,12 @@ factoring, décomptes et cautions.
 
 ## Chapitre 9 — Caution
 
+### Dépôt d'une demande par Marchés
+
+Un membre du département Marchés peut enregistrer une demande de caution liée à un appel d'offres ou à un marché actif déjà acquis. G-Banque conserve les données de la demande, l'auteur et l'heure, puis lui attribue un numéro et le statut **À signer DT**. Le tableau et le Kanban donnent accès au suivi; un formulaire professionnel peut être imprimé avec les deux emplacements de signature DT et DF et l’adresse de Staport.
+
+Dans cette première tranche, Marchés saisit la demande, imprime le document et obtient la signature DT sur papier. Le scan et le passage vers Finance, le choix de la banque par DF et l’import final des signatures seront livrés dans une étape ultérieure. Les cartes Kanban reflètent le statut enregistré; aucun déplacement manuel n’est permis.
+
 ### Ce que ce module résout
 
 G-Banque automatise la gestion complète des cautions bancaires de Staport, de leur émission à leur

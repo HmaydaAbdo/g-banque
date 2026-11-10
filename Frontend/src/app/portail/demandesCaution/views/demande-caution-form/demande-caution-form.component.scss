@@ -1,0 +1,120 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow: auto;
+}
+
+.demand-caution-page {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.demand-caution-header h1 {
+  margin: 0.4rem 0;
+  color: var(--text-color);
+  font-size: clamp(1.4rem, 2vw, 2rem);
+}
+
+.demand-caution-header p,
+.demand-caution-breadcrumb {
+  color: var(--text-color-secondary);
+}
+
+.demand-caution-breadcrumb {
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.demand-caution-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.wizard-steps { display: flex; gap: 1.5rem; color: var(--text-color-secondary); }
+.wizard-steps span { display: flex; align-items: center; gap: .5rem; }
+.wizard-steps b { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--surface-border); }
+.wizard-steps .active { color: var(--primary-color); font-weight: 700; }
+.wizard-steps .active b { background: var(--primary-color); color: var(--primary-color-text); }
+
+.demand-caution-section,
+.demand-caution-success {
+  padding: 1.25rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.75rem;
+  background: var(--surface-card);
+}
+
+.demand-caution-section h2 {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+}
+
+.demand-caution-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.demand-caution-field {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.demand-caution-field > span {
+  font-weight: 600;
+}
+
+.demand-caution-field b,
+.demand-caution-field small {
+  color: var(--red-500);
+}
+
+.demand-caution-field input,
+.demand-caution-field select {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.demand-caution-field select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 6px;
+  color: var(--text-color);
+  background: var(--surface-card);
+}
+
+.demand-caution-field--wide {
+  grid-column: 1 / -1;
+}
+
+.demand-caution-success {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  color: var(--green-700);
+  background: var(--green-50);
+}
+
+.demand-caution-actions {
+  display: flex;
+  gap: .75rem;
+  justify-content: flex-end;
+}
+
+@media (max-width: 700px) {
+  .demand-caution-page {
+    padding: 1rem;
+  }
+
+  .demand-caution-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .demand-caution-field--wide {
+    grid-column: auto;
+  }
+}

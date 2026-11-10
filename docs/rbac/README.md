@@ -793,6 +793,36 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 <a id="chap6"></a>
 ## Chapitre 6 — Caution
 
+### Dépôt d'une demande de caution — `DemandeCautionController`
+
+| Méthode | URL | `@PreAuthorize` | Justification |
+|---|---|---|---|
+| POST | `/demandes-caution` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Dépôt réservé au membre du département Marchés ; l'administrateur système conserve son accès transversal. |
+| GET | `/demandes-caution` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Liste paginée, avec filtre facultatif `statut` et taille plafonnée côté contrôleur. |
+| GET | `/demandes-caution/{id}` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Consultation d’une demande pour produire le formulaire imprimable. |
+| GET | `/demandes-caution/compte?statut={statut}` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Compteur utilisé par le KPI du tableau de bord. |
+
+### Endpoints — `ModeleStandardBanqueCautionController`
+
+| Méthode | URL | `@PreAuthorize` | Justification |
+|---|---|---|---|
+| GET | `/demandes-caution/modeles-standards` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Liste des modèles standards enregistrés. |
+| POST | `/demandes-caution/modeles-standards` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Enregistrement d’un modèle fourni par Marchés. |
+| PUT | `/demandes-caution/modeles-standards/{id}` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Remplacement du fichier associé au modèle. |
+| GET | `/demandes-caution/modeles-standards/{id}/fichier` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Téléchargement du modèle. |
+
+#### Route et menu Angular
+
+| Route | Guard | Autorité |
+|---|---|---|
+| `/portail/demandes-caution` (liste), `/nouvelle`, `/imprimer/:id`, `/modeles-standards` | `departmentGuard('MARCHES', 'MEMBER')` sur la route parente | `DEPT_MARCHES:MEMBER`; `SYSTEM_ADMIN` passe selon le comportement transversal du guard. |
+
+| Item de menu | `requiredAuthority` |
+|---|---|
+| « Demandes de caution », « Nouvelle demande de caution », « Modèles standards de caution » | `DEPT_MARCHES:MEMBER` (`SYSTEM_ADMIN` voit toujours le menu) |
+
+Le Kanban est une représentation en lecture seule : aucun endpoint de changement d’état n’existe dans cette tranche. Le scan DT et les opérations Finance restent hors de ce périmètre.
+
 Rôles utilisés dans ce document :
 
 ```java

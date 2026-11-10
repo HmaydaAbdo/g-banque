@@ -90,6 +90,8 @@ Utiliser le champ de recherche en haut de la liste — filtre instantané sur le
 
 > Un collaborateur peut appartenir à plusieurs départements avec des rôles différents. Répéter l'opération autant de fois que nécessaire.
 
+Pour ouvrir le dépôt et le suivi des demandes de caution à l'équipe Marchés, vérifiez que le département `MARCHES` existe, puis attribuez le rôle **MEMBER** aux collaborateurs concernés. Le rôle **DIRECTOR** n’est pas habilité à créer ces demandes. L'administrateur système conserve son accès transversal.
+
 ### Modifier le rôle d'un collaborateur dans un département
 
 Réassigner le collaborateur au même département avec le nouveau rôle — l'ancien rôle est automatiquement remplacé (pas de doublon).

@@ -1,0 +1,127 @@
+import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import {
+  DemandeCautionCreateDto,
+} from '../../dtos/demande-caution-create.dto';
+import { DemandeCautionService } from '../../services/demande-caution.service';
+import { MarcheService } from '../../../Marches/service/marche-service.service';
+import { MarcheResponseDTO } from '../../../Marches/dtos/marche-response.dto';
+
+@Component({
+  selector: 'app-demande-caution-form',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule],
+  templateUrl: './demande-caution-form.component.html',
+  styleUrl: './demande-caution-form.component.scss',
+})
+export class DemandeCautionFormComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly service = inject(DemandeCautionService);
+  private readonly router = inject(Router);
+  private readonly marcheService = inject(MarcheService);
+
+  readonly contexteOptions = [
+    { label: 'Appel d’offres', value: 'APPEL_OFFRES' },
+    { label: 'Marché déjà acquis', value: 'MARCHE_ACQUIS' },
+  ];
+
+  readonly typeCautionOptions = [
+    { label: 'Caution provisoire', value: 'PROVISOIRE' },
+    { label: 'Caution définitive', value: 'DEFINITIVE' },
+    { label: 'Caution de restitution d’avance', value: 'AVANCE' },
+    { label: 'Retenue de garantie', value: 'RETENUE_GARANTIE' },
+  ];
+
+  readonly form = this.fb.nonNullable.group({
+    contexte: ['APPEL_OFFRES' as 'APPEL_OFFRES' | 'MARCHE_ACQUIS', Validators.required],
+    referenceContexte: ['', [Validators.required, Validators.maxLength(100)]],
+    nomMarche: ['', [Validators.required, Validators.maxLength(255)]],
+    montantMarche: [null as number | null, [Validators.required, Validators.min(0.01)]],
+    typeCaution: ['PROVISOIRE' as DemandeCautionCreateDto['typeCaution'], Validators.required],
+    montantCaution: [null as number | null, [Validators.required, Validators.min(0.01)]],
+    maitreOuvrage: ['', [Validators.required, Validators.maxLength(255)]],
+    dateSouhaitee: ['', Validators.required],
+    marcheId: [null as number | null],
+    modeleCaution: ['STANDARD' as 'STANDARD' | 'SPECIFIQUE', Validators.required],
+  });
+
+  loading = false;
+  etape = 1;
+  marches: MarcheResponseDTO[] = [];
+  exempleModele: File | null = null;
+
+  choisirExemple(event: Event): void {
+    this.exempleModele = (event.target as HTMLInputElement).files?.[0] ?? null;
+  }
+
+  continuer(): void {
+    const c = this.form.controls;
+    const controles = this.form.controls.contexte.value === 'MARCHE_ACQUIS'
+      ? [c.contexte, c.marcheId]
+      : [c.contexte, c.referenceContexte, c.nomMarche, c.montantMarche, c.maitreOuvrage];
+    controles.forEach(controle => controle.markAsTouched());
+    if (controles.every(controle => controle.valid)) this.etape = 2;
+  }
+
+  ngOnInit(): void {
+    this.marcheService.getAllMarches({ actif: true }, 0, 100, 'numero,asc').subscribe({
+      next: page => this.marches = page.content,
+      error: () => this.marches = [],
+    });
+  }
+
+  contexteChange(): void {
+    const contexte = this.form.controls.contexte.value;
+    this.form.controls.marcheId.setValue(null);
+    if (contexte === 'APPEL_OFFRES') {
+      this.form.patchValue({ referenceContexte: '', nomMarche: '', montantMarche: null, maitreOuvrage: '' });
+    }
+  }
+
+  marcheChange(): void {
+    const marche = this.marches.find(item => item.id === this.form.controls.marcheId.value);
+    if (!marche) return;
+    this.form.patchValue({
+      referenceContexte: marche.numero,
+      nomMarche: marche.nom,
+      montantMarche: marche.montant,
+      maitreOuvrage: marche.maitreDouvrage,
+    });
+  }
+
+  deposer(): void {
+    if (this.form.invalid || this.loading) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const value = this.form.getRawValue();
+    if (value.modeleCaution === 'SPECIFIQUE' && !this.exempleModele) {
+      this.form.controls.modeleCaution.markAsTouched();
+      return;
+    }
+    const dto: DemandeCautionCreateDto = {
+      ...value,
+      montantMarche: Number(value.montantMarche),
+      montantCaution: Number(value.montantCaution),
+      marcheId: value.marcheId,
+      modeleCaution: value.modeleCaution,
+    };
+
+    this.loading = true;
+    this.service.creer(dto, value.modeleCaution === 'SPECIFIQUE' ? this.exempleModele : null).subscribe({
+      next: demande => {
+        this.loading = false;
+        this.router.navigate(['/portail/demandes-caution/imprimer', demande.id]);
+      },
+      error: () => {
+        this.loading = false;
+        this.form.markAllAsTouched();
+      },
+    });
+  }
+}
