@@ -138,7 +138,7 @@ public class StaportPdfPageEventHelper extends PdfPageEventHelper {
                     rightMargin - 15, pageNumY, 0);
 
             // Template total pages
-            canvas.addTemplate(totalPages, rightMargin - 15, pageNumY);
+            canvas.addTemplate(totalPages, rightMargin - 12, pageNumY);
 
         } catch (Exception e) {
             e.printStackTrace();

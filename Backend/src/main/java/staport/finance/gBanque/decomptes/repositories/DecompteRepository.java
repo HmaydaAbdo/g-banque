@@ -30,6 +30,10 @@ public interface DecompteRepository extends JpaRepository<Decompte, Long>, JpaSp
     @EntityGraph(value = "Decompte.avecAssociations")
     List<Decompte> findAll(Specification<Decompte> spec, Sort sort);
 
+    /** Décomptes d'un marché (dossier PDF du marché), avec marché, banque et banque d'encaissement chargés. */
+    @EntityGraph(value = "Decompte.avecAssociations")
+    List<Decompte> findByMarcheId(Long marcheId, Sort sort);
+
     /**
      * Compte les décomptes par statut — utilisé par {@code DecompteMetrics}
      * ({@code gbanque.decompte.prevu.count} / {@code gbanque.decompte.paye.count}).

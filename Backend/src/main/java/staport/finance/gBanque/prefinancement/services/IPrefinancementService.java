@@ -1,5 +1,7 @@
 package staport.finance.gBanque.prefinancement.services;
 
+import staport.finance.gBanque.reports.service.EtatParMarchePdfService;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.prefinancement.dtos.request.PrefinancementRequestDTO;
@@ -34,4 +36,7 @@ public interface IPrefinancementService {
     byte[] exportPdf(PrefinancementSearchDTO searchDTO);
 
     byte[] exportGlobalPdf();
+
+    /** Opérations d'un marché, prêtes pour l'impression d'un état par marché (dossier PDF du marché). */
+    List<EtatParMarchePdfService.Ligne> lignesEtatMarche(Long marcheId);
 }

@@ -362,7 +362,7 @@ factoring, décomptes et cautions.
   est historisé avec auteur et date.
 - **Recherche par période** : filtrage par plage de dates sur le début et l'achèvement des travaux,
   indépendamment l'un de l'autre, pour retrouver rapidement les marchés d'une période donnée.
-- **Export PDF** : état complet des marchés (avec filtres) exportable en un clic pour le reporting
+- **Export PDF** : état complet des marchés (avec filtres) exportable en un clic pour le reporting. Un **PDF global** réunit un sommaire (reste à payer de chaque marché actif) et le dossier de tous les marchés actifs. Le **dossier PDF d'un marché** réunit en un seul document la fiche du marché, ses préfinancements, droits constatés, factorings et décomptes, une section par page : un document complet, prêt à être transmis à la direction, à la banque ou au maître d'ouvrage
   ou le partage externe.
 
 ## Chapitre 9 — Caution
@@ -443,7 +443,7 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 - **Recherche par période** : les préfinancements se retrouvent instantanément sur une plage de
   dates d'émission, d'opération ou de valeur, au choix (nouveau, 2026-07-24) — utile pour tout
   rapprochement ou reporting périodique.
-- **Exports PDF** : un dialogue propose l'export avec filtres ou l'état global. Le global regroupe par marché les mouvements existants, déblocages d'abord puis remboursements, et affiche les totaux débloqué, remboursé et le reste à payer, tous statuts compris.
+- **Exports PDF** : un dialogue propose l'export avec filtres ou l'état global. Le document est un état par marché, présenté de la même façon pour les trois produits : un chapitre par marché, les opérations classées par date de valeur, et une ligne de totaux (débits, crédits, reste à payer, tous statuts compris) qui clôt chaque marché. Il est prêt à être transmis ou imprimé tel quel.
 .
 
 ## Chapitre 12 — Factoring
@@ -468,7 +468,7 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 - **Recherche par période** : les opérations de factoring se retrouvent instantanément sur une
   plage de dates d'émission, d'opération ou de valeur, au choix (nouveau, 2026-07-24) — utile pour
   tout rapprochement ou reporting périodique.
-- **Exports PDF** : un dialogue propose l'export avec filtres ou l'état global. Le global regroupe par marché les mouvements existants, déblocages d'abord puis remboursements, et affiche les totaux débloqué, remboursé et le reste à payer, tous statuts compris.
+- **Exports PDF** : un dialogue propose l'export avec filtres ou l'état global. Le document est un état par marché, présenté de la même façon pour les trois produits : un chapitre par marché, les opérations classées par date de valeur, et une ligne de totaux (débits, crédits, reste à payer, tous statuts compris) qui clôt chaque marché. Il est prêt à être transmis ou imprimé tel quel.
 
 
 ## Chapitre 13 — Droits Constatés
@@ -496,7 +496,7 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 - **Recherche par période** : les droits constatés se retrouvent instantanément sur une plage de
   dates d'émission, d'opération ou de valeur, au choix (nouveau, 2026-07-24) — utile pour tout
   rapprochement ou reporting périodique.
-- **Exports PDF** : un dialogue propose l'export avec filtres ou l'état global. Le global regroupe par marché les mouvements existants, déblocages d'abord puis remboursements, et affiche les totaux débloqué, remboursé et le reste à payer, tous statuts compris.
+- **Exports PDF** : un dialogue propose l'export avec filtres ou l'état global. Le document est un état par marché, présenté de la même façon pour les trois produits : un chapitre par marché, les opérations classées par date de valeur, et une ligne de totaux (débits, crédits, reste à payer, tous statuts compris) qui clôt chaque marché. Il est prêt à être transmis ou imprimé tel quel.
 
 
 ---

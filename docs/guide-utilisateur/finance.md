@@ -627,9 +627,33 @@ l'archivage dans ce cas.
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF** : génère un état complet des marchés selon les filtres actuellement
-appliqués (numéro, nom, maître d'ouvrage, banque, statut, période sur les dates de travaux) — pas
-seulement la page affichée à l'écran.
+Bouton **Exporter PDF** : une fenêtre propose deux choix.
+
+- **Avec les filtres** : génère un état des marchés selon les filtres actuellement appliqués
+  (numéro, nom, maître d'ouvrage, banque, statut, période sur les dates de travaux) — pas seulement
+  la page affichée à l'écran.
+- **Global** (équipe Finance ou administrateur système) : ignore les filtres et génère un seul
+  document. La première page est un **sommaire** : une ligne par marché actif avec son montant et son
+  reste à payer en préfinancement, droits constatés et factoring (déblocages − remboursements, tous
+  statuts compris), et le total de chaque reste. Suit le dossier complet de chaque marché actif (voir
+  ci-dessous), chacun commençant sur une nouvelle page. Les marchés archivés n'y figurent pas.
+
+### Télécharger le dossier PDF d'un marché
+
+Dans la liste des marchés, cliquez sur l'icône **PDF** (infobulle « Dossier PDF du marché ») de la
+ligne du marché voulu, ou sur le bouton **Dossier PDF** de la page de modification du marché. Le
+fichier `dossier_marche_<numéro>_<date>.pdf` se télécharge ; il ignore les filtres de la liste.
+Droits requis : équipe Finance ou administrateur système.
+
+Le dossier contient une section par page :
+
+1. **Fiche du marché** (toujours présente) : numéro, nom, maître d'ouvrage, banque, montant, dates de début et d'achèvement des travaux, statut ;
+2. **Préfinancements**, 3. **Droits constatés**, 4. **Factoring** : opérations du marché par date de valeur, remboursements en colonne **Débit**, déblocages en colonne **Crédit**, puis une ligne de totaux (somme des débits, somme des crédits, **reste à payer** = crédits − débits, opérations prévues et payées comprises) ;
+5. **Décomptes** : libellé, observation, banque d'encaissement, montant, dates, statut, et le total des montants.
+
+Une section sans aucune donnée pour ce marché n'apparaît pas : il n'y a jamais de page vide. Le
+message « Échec de l'export du dossier PDF. » s'affiche si le téléchargement échoue ; réessayez, puis
+contactez l'administrateur si l'erreur persiste.
 
 ---
 
@@ -890,7 +914,7 @@ préfinancement rattachés à cette ligne.
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les résultats correspondant aux filtres de la liste, ou **Global** pour ignorer ces filtres. Le PDF global affiche une table par marché ayant des opérations, les déblocages avant les remboursements, puis les totaux débloqué, remboursé et le reste à payer (déblocages − remboursements). Les opérations prévues et payées sont incluses dans ces totaux.
+Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les résultats correspondant aux filtres de la liste, ou **Global** pour ignorer ces filtres. Le PDF commence par un en-tête rappelant la date d'export, le nombre de marchés et d'opérations et, pour l'export avec filtres, les filtres appliqués. Il présente ensuite un chapitre par marché ayant des opérations, dans l'ordre du numéro de marché : les opérations y sont classées par date de valeur (à date égale, le déblocage avant le remboursement), les remboursements apparaissent dans la colonne **Débit** et les déblocages dans la colonne **Crédit**. Une ligne de totaux clôt le marché : somme des débits, somme des crédits et **reste à payer** (crédits − débits) ; les opérations prévues et payées sont incluses dans ces totaux. Sur un marché long, le titre du marché et l'en-tête des colonnes se répètent en haut de chaque page.
 
 ---
 
@@ -942,7 +966,7 @@ factoring rattachés à cette ligne.
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les résultats correspondant aux filtres de la liste, ou **Global** pour ignorer ces filtres. Le PDF global affiche une table par marché ayant des opérations, les déblocages avant les remboursements, puis les totaux débloqué, remboursé et le reste à payer (déblocages − remboursements). Les opérations prévues et payées sont incluses dans ces totaux.
+Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les résultats correspondant aux filtres de la liste, ou **Global** pour ignorer ces filtres. Le PDF commence par un en-tête rappelant la date d'export, le nombre de marchés et d'opérations et, pour l'export avec filtres, les filtres appliqués. Il présente ensuite un chapitre par marché ayant des opérations, dans l'ordre du numéro de marché : les opérations y sont classées par date de valeur (à date égale, le déblocage avant le remboursement), les remboursements apparaissent dans la colonne **Débit** et les déblocages dans la colonne **Crédit**. Une ligne de totaux clôt le marché : somme des débits, somme des crédits et **reste à payer** (crédits − débits) ; les opérations prévues et payées sont incluses dans ces totaux. Sur un marché long, le titre du marché et l'en-tête des colonnes se répètent en haut de chaque page.
 
 ---
 
@@ -997,7 +1021,7 @@ constaté rattachés à cette ligne.
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les résultats correspondant aux filtres de la liste, ou **Global** pour ignorer ces filtres. Le PDF global affiche une table par marché ayant des opérations, les déblocages avant les remboursements, puis les totaux débloqué, remboursé et le reste à payer (déblocages − remboursements). Les opérations prévues et payées sont incluses dans ces totaux.
+Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les résultats correspondant aux filtres de la liste, ou **Global** pour ignorer ces filtres. Le PDF commence par un en-tête rappelant la date d'export, le nombre de marchés et d'opérations et, pour l'export avec filtres, les filtres appliqués. Il présente ensuite un chapitre par marché ayant des opérations, dans l'ordre du numéro de marché : les opérations y sont classées par date de valeur (à date égale, le déblocage avant le remboursement), les remboursements apparaissent dans la colonne **Débit** et les déblocages dans la colonne **Crédit**. Une ligne de totaux clôt le marché : somme des débits, somme des crédits et **reste à payer** (crédits − débits) ; les opérations prévues et payées sont incluses dans ces totaux. Sur un marché long, le titre du marché et l'en-tête des colonnes se répètent en haut de chaque page.
 
 ---
 

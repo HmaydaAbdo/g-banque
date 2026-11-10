@@ -9,6 +9,7 @@ import {ImageModule} from 'primeng/image';
 import {ToastModule} from 'primeng/toast';
 import {ConfirmationService, MenuItem, MessageService} from 'primeng/api';
 import {ConfirmDialogModule} from 'primeng/confirmdialog';
+import {DialogModule} from 'primeng/dialog';
 import {ToolbarModule} from 'primeng/toolbar';
 import {TooltipModule} from 'primeng/tooltip';
 import {CalendarModule} from 'primeng/calendar';
@@ -40,6 +41,7 @@ import {AuthService} from "../../../../auth/services/auth.service";
     ImageModule,
     ToastModule,
     ConfirmDialogModule,
+    DialogModule,
     ToolbarModule,
     TooltipModule,
     RouterLink,
@@ -72,6 +74,10 @@ export class MarchesListComponent implements OnInit {
 
   /** Indicateur de chargement du bouton "Exporter PDF". */
   exporting = false;
+  exportDialogVisible = false;
+
+  /** Identifiant du marché dont le dossier PDF est en cours de génération. */
+  dossierEnCours: number | null = null;
 
   /** Affiche/masque le panneau de recherche par période (fermé par défaut pour ne pas surcharger la barre de filtres). */
   showDatePanel = false;
@@ -316,11 +322,41 @@ export class MarchesListComponent implements OnInit {
     return this.authService.isSystemAdmin()
   }
 
+  /** Dossier PDF : mêmes droits que les données qu'il regroupe (équipe Finance ou administrateur système). */
+  canExportDossier(): boolean {
+    return this.authService.isSystemAdmin() || this.authService.belongsToDepartment('Finance');
+  }
+
+  /** Export global : sommaire puis dossier de chaque marché actif (ignore les filtres). */
+  exportGlobalPdf(): void {
+    this.exportDialogVisible = false;
+    this.exporting = true;
+    this.marcheService.telechargerDossiersMarchesActifsPdf().subscribe({
+      next: () => this.exporting = false,
+      error: () => {
+        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF global." });
+        this.exporting = false;
+      },
+    });
+  }
+
+  exporterDossier(marche: MarcheResponseDTO): void {
+    this.dossierEnCours = marche.id;
+    this.marcheService.telechargerDossierPdf(marche.id, marche.numero).subscribe({
+      next: () => this.dossierEnCours = null,
+      error: () => {
+        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export du dossier PDF." });
+        this.dossierEnCours = null;
+      },
+    });
+  }
+
   /**
    * Exporte en PDF l'intégralité des marchés correspondant aux filtres actuellement
    * appliqués — pas seulement la page affichée à l'écran.
    */
   exportPdf(): void {
+    this.exportDialogVisible = false;
     this.exporting = true;
     const searchCriteria: MarcheSearchDTO = this.searchForm.value;
     this.marcheService.exportPdf(searchCriteria).subscribe({

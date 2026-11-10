@@ -15,6 +15,7 @@ import { Decimal } from 'decimal.js';
 
 import { MarcheRequestDTO } from '../../dtos/marche-request.dto';
 import { MarcheResponseDTO } from '../../dtos/marche-response.dto';
+import {AuthService} from "../../../../auth/services/auth.service";
 import {MarcheService} from "../../service/marche-service.service";
 import {DropdownModule} from "primeng/dropdown";
 import {BanqueService} from "../../../comptes-bancaire/services/BanqueService";
@@ -51,12 +52,14 @@ export class MarchesFormComponent implements OnInit {
   originalMarcheResponse: MarcheResponseDTO | null = null;
   loading: boolean = false;
   isEditMode: boolean = false;
+  exportingDossier = false;
   items: MenuItem[] | undefined;
 
   banques: { id: number; nom: string }[] = [];
   loadingBanques: boolean = false;
 
   private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
   private readonly marcheService = inject(MarcheService);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
@@ -78,6 +81,26 @@ export class MarchesFormComponent implements OnInit {
       } else {
         this.isEditMode = false;
       }
+    });
+  }
+
+  /** Dossier PDF : mêmes droits que les données qu'il regroupe (équipe Finance ou administrateur système). */
+  canExportDossier(): boolean {
+    return this.isEditMode && (this.authService.isSystemAdmin() || this.authService.belongsToDepartment('Finance'));
+  }
+
+  exporterDossier(): void {
+    const marche = this.originalMarcheResponse;
+    if (!marche) {
+      return;
+    }
+    this.exportingDossier = true;
+    this.marcheService.telechargerDossierPdf(marche.id, marche.numero).subscribe({
+      next: () => this.exportingDossier = false,
+      error: () => {
+        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export du dossier PDF." });
+        this.exportingDossier = false;
+      },
     });
   }
 

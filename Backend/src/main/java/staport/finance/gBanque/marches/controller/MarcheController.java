@@ -22,6 +22,7 @@ import staport.finance.gBanque.marches.dtos.request.MarcheSearchDTO;
 import staport.finance.gBanque.marches.dtos.response.MarcheResponseDTO;
 import staport.finance.gBanque.marches.exceptions.MarcheExceptionHandler;
 import staport.finance.gBanque.marches.service.IMarcheService;
+import staport.finance.gBanque.marches.service.MarcheDossierPdfService;
 
 import java.time.LocalDate;
 
@@ -55,10 +56,13 @@ public class MarcheController {
 
     private final IMarcheService marcheService;
     private final IBanqueService banqueService;
+    private final MarcheDossierPdfService dossierPdfService;
 
-    public MarcheController(IMarcheService marcheService, IBanqueService banqueService) {
+    public MarcheController(IMarcheService marcheService, IBanqueService banqueService,
+                            MarcheDossierPdfService dossierPdfService) {
         this.marcheService = marcheService;
         this.banqueService = banqueService;
+        this.dossierPdfService = dossierPdfService;
     }
 
     @Operation(summary = "Créer un marché", description = "Réservé Finance / SYSTEM_ADMIN.")
@@ -113,6 +117,38 @@ public class MarcheController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdf);
+    }
+
+    @Operation(summary = "Exporter les dossiers PDF de tous les marchés actifs",
+            description = "Ignore les filtres : un sommaire (reste à payer par marché) puis le dossier de chaque marché "
+                    + "actif, chacun sur une nouvelle page. Réservé Finance / SYSTEM_ADMIN.")
+    @GetMapping("/export/pdf/global")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exportGlobalPdf() {
+        String filename = "dossiers_marches_actifs_" + LocalDate.now() + ".pdf";
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(dossierPdfService.exporterDossiersMarchesActifs());
+    }
+
+    @Operation(summary = "Exporter le dossier PDF d'un marché",
+            description = "Une section par page : fiche du marché, préfinancements, droits constatés, factoring, "
+                    + "décomptes (sections vides omises). Réservé Finance / SYSTEM_ADMIN, comme la consultation de ces données.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "Marché introuvable")
+    })
+    @GetMapping("/{id}/export/pdf")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exportDossierPdf(@PathVariable Long id) {
+        String numero = marcheService.getMarcheById(id).numero().replaceAll("[^A-Za-z0-9-]", "_");
+        String filename = "dossier_marche_" + numero + "_" + LocalDate.now() + ".pdf";
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(dossierPdfService.exporterDossier(id));
     }
 
     @Operation(summary = "Modifier un marché", description = "Réservé Finance / SYSTEM_ADMIN. La banque n'est modifiée que si banqueId est fourni.")

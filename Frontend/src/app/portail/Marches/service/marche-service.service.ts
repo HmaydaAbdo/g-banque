@@ -1,6 +1,6 @@
 import {Injectable, inject} from '@angular/core';
 import {HttpClient, HttpParams} from '@angular/common/http';
-import {Observable} from 'rxjs';
+import {Observable, map} from 'rxjs';
 import {environment} from "../../../../environments/environment";
 import {MarcheRequestDTO} from "../dtos/marche-request.dto";
 import {MarcheResponseDTO} from "../dtos/marche-response.dto";
@@ -177,5 +177,36 @@ export class MarcheService {
     params = this.appendDateRangeParams(params, criteria);
 
     return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+  }
+
+  /**
+   * Télécharge le dossier PDF d'un marché : une section par page (fiche, préfinancements, droits
+   * constatés, factoring, décomptes — les sections sans donnée sont omises).
+   */
+  telechargerDossierPdf(id: number, numero: string): Observable<void> {
+    const nom = `dossier_marche_${numero.replace(/[^A-Za-z0-9-]/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`;
+    return this.http.get(`${this.apiUrl}/${id}/export/pdf`, { responseType: 'blob' }).pipe(
+      map(blob => this.telecharger(blob, nom))
+    );
+  }
+
+  /**
+   * Télécharge le PDF global : un sommaire (reste à payer par marché) puis le dossier de chaque marché
+   * actif, chacun sur une nouvelle page. Ignore les filtres de la liste.
+   */
+  telechargerDossiersMarchesActifsPdf(): Observable<void> {
+    const nom = `dossiers_marches_actifs_${new Date().toISOString().slice(0, 10)}.pdf`;
+    return this.http.get(`${this.apiUrl}/export/pdf/global`, { responseType: 'blob' }).pipe(
+      map(blob => this.telecharger(blob, nom))
+    );
+  }
+
+  private telecharger(blob: Blob, nomFichier: string): void {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nomFichier;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 }

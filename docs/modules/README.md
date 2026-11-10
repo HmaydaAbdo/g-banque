@@ -1360,10 +1360,33 @@ Finance.
 - **Consulter les lignes fonctionnelles** (générales et spécifiques) rattachées à un marché.
 - **Supprimer** définitivement un marché — réservée à l'administrateur système, et uniquement si
   aucune donnée financière n'y est rattachée.
-- **Exporter en PDF** la liste des marchés correspondant aux filtres actuellement appliqués
-  (numéro, nom, maître d'ouvrage, banque, statut, période sur les dates de début/achèvement des
-  travaux) — le fichier contient l'intégralité des résultats filtrés, pas seulement la page
-  actuellement affichée à l'écran.
+- **Exporter en PDF** : le bouton propose deux choix.
+  - **Avec les filtres** : la liste des marchés correspondant aux filtres actuellement appliqués
+    (numéro, nom, maître d'ouvrage, banque, statut, période sur les dates de début/achèvement des
+    travaux) — le fichier contient l'intégralité des résultats filtrés, pas seulement la page
+    actuellement affichée à l'écran.
+  - **Global** : un document unique qui ignore les filtres. Il s'ouvre sur un **sommaire** (une ligne par
+    marché actif : numéro, nom, banque, montant du marché, reste à payer en préfinancement, en droits
+    constatés et en factoring — reste à payer = déblocages moins remboursements, tous statuts compris —
+    avec le total de chaque reste), puis reprend le **dossier de chacun des marchés actifs**, par numéro
+    de marché, chaque dossier commençant sur une nouvelle page. Les marchés archivés n'y figurent pas.
+- **Exporter le dossier PDF d'un marché** : un seul document regroupe tout ce que G-Banque sait du
+  marché, à raison d'une section par page (un saut de page termine chaque section) :
+  1. **Fiche du marché** — numéro, nom, maître d'ouvrage, banque, montant, dates de début et
+     d'achèvement des travaux, statut (actif ou archivé) ;
+  2. **Préfinancements** ;
+  3. **Droits constatés** ;
+  4. **Factoring** — ces trois sections présentent les opérations du marché classées par date de
+     valeur (à date égale, le déblocage avant le remboursement), avec les colonnes banque, type,
+     débit (remboursements), crédit (déblocages), date de valeur, date d'émission et statut, puis une
+     ligne de totaux : somme des débits, somme des crédits et reste à payer (crédits moins débits),
+     tous statuts compris ;
+  5. **Décomptes** — libellé, observation, banque d'encaissement, montant, dates d'émission,
+     d'opération et de valeur, statut, puis le total des montants.
+
+  Une section qui ne contient aucune donnée pour le marché est omise : le document n'a jamais de
+  page vide (la fiche du marché est toujours présente). Le dossier se télécharge depuis la liste des
+  marchés (icône PDF de la ligne) et depuis la page de modification d'un marché ; il ignore les filtres de la liste.
 
 ---
 
@@ -1398,6 +1421,8 @@ Finance.
 | Consulter les lignes rattachées à un marché | ✅ | ✅ | ✅ |
 | Supprimer définitivement un marché | ✅ | ❌ | ❌ |
 | Exporter la liste des marchés en PDF | ✅ | ✅ | ✅ |
+| Exporter le PDF global (sommaire + dossiers des marchés actifs) | ✅ | ✅ | ✅ |
+| Exporter le dossier PDF d'un marché | ✅ | ✅ | ✅ |
 
 ---
 
@@ -1941,8 +1966,12 @@ re-résolue pour le nouveau marché.
   préfinancement est déjà Payé.
 - **Valider** un mouvement « Prévu » depuis le Récapitulatif des États des encours (chapitre 31).
 - **Consulter le suivi** des préfinancements d'une ligne fonctionnelle.
-- **Exporter en PDF** : le dialogue propose l'export avec les filtres actifs ou l'export global. Le global ignore les filtres, regroupe uniquement les marchés comportant des mouvements, affiche les déblocages avant les remboursements et présente par marché le total des déblocages, le total des remboursements et le reste à payer (déblocages moins remboursements), tous statuts compris.
-  actuellement appliqués, pas seulement la page affichée à l'écran.
+- **Exporter en PDF** : le dialogue propose l'export avec les filtres actifs (toutes les lignes correspondantes, pas seulement la page affichée à l'écran) ou l'export global, qui ignore les filtres. Le document est un état par marché, identique pour les trois produits (préfinancement, droits constatés, factoring) :
+  - un en-tête indique le titre, la date d'export, le nombre de marchés et d'opérations, et — pour l'export filtré — les filtres appliqués ;
+  - un chapitre par marché, dans l'ordre du numéro de marché ; seuls les marchés comportant des opérations figurent dans le document ;
+  - dans un chapitre, les opérations sont classées par date de valeur croissante (à date égale, le déblocage précède le remboursement) avec sept colonnes : banque, type, débit (remboursements), crédit (déblocages), date de valeur, date d'émission, statut ;
+  - une ligne de totaux clôt chaque chapitre : somme des débits, somme des crédits et reste à payer (crédits moins débits), tous statuts compris ;
+  - le titre du marché et l'en-tête des colonnes sont répétés en haut de chaque page ; un marché de taille réduite n'est jamais coupé entre deux pages, et la ligne de totaux n'est jamais seule sur une page, séparée des dernières opérations du marché.
 
 ---
 
@@ -2098,8 +2127,12 @@ pour le nouveau marché.
   factoring est déjà Payé.
 - **Valider** un mouvement « Prévu » depuis le Récapitulatif des États des encours (chapitre 31).
 - **Consulter le suivi** des factorings d'une ligne fonctionnelle.
-- **Exporter en PDF** : le dialogue propose l'export avec les filtres actifs ou l'export global. Le global ignore les filtres, regroupe uniquement les marchés comportant des mouvements, affiche les déblocages avant les remboursements et présente par marché le total des déblocages, le total des remboursements et le reste à payer (déblocages moins remboursements), tous statuts compris.
-  actuellement appliqués, pas seulement la page affichée à l'écran.
+- **Exporter en PDF** : le dialogue propose l'export avec les filtres actifs (toutes les lignes correspondantes, pas seulement la page affichée à l'écran) ou l'export global, qui ignore les filtres. Le document est un état par marché, identique pour les trois produits (préfinancement, droits constatés, factoring) :
+  - un en-tête indique le titre, la date d'export, le nombre de marchés et d'opérations, et — pour l'export filtré — les filtres appliqués ;
+  - un chapitre par marché, dans l'ordre du numéro de marché ; seuls les marchés comportant des opérations figurent dans le document ;
+  - dans un chapitre, les opérations sont classées par date de valeur croissante (à date égale, le déblocage précède le remboursement) avec sept colonnes : banque, type, débit (remboursements), crédit (déblocages), date de valeur, date d'émission, statut ;
+  - une ligne de totaux clôt chaque chapitre : somme des débits, somme des crédits et reste à payer (crédits moins débits), tous statuts compris ;
+  - le titre du marché et l'en-tête des colonnes sont répétés en haut de chaque page ; un marché de taille réduite n'est jamais coupé entre deux pages, et la ligne de totaux n'est jamais seule sur une page, séparée des dernières opérations du marché.
 
 ---
 
@@ -2267,8 +2300,12 @@ choisie sur le formulaire, qu'il y ait ou non changement de marché.
   droit constaté est déjà Payé.
 - **Valider** un mouvement « Prévu » depuis le Récapitulatif des États des encours (chapitre 31).
 - **Consulter le suivi** des droits constatés d'une ligne fonctionnelle.
-- **Exporter en PDF** : le dialogue propose l'export avec les filtres actifs ou l'export global. Le global ignore les filtres, regroupe uniquement les marchés comportant des mouvements, affiche les déblocages avant les remboursements et présente par marché le total des déblocages, le total des remboursements et le reste à payer (déblocages moins remboursements), tous statuts compris.
-  actuellement appliqués, pas seulement la page affichée à l'écran.
+- **Exporter en PDF** : le dialogue propose l'export avec les filtres actifs (toutes les lignes correspondantes, pas seulement la page affichée à l'écran) ou l'export global, qui ignore les filtres. Le document est un état par marché, identique pour les trois produits (préfinancement, droits constatés, factoring) :
+  - un en-tête indique le titre, la date d'export, le nombre de marchés et d'opérations, et — pour l'export filtré — les filtres appliqués ;
+  - un chapitre par marché, dans l'ordre du numéro de marché ; seuls les marchés comportant des opérations figurent dans le document ;
+  - dans un chapitre, les opérations sont classées par date de valeur croissante (à date égale, le déblocage précède le remboursement) avec sept colonnes : banque, type, débit (remboursements), crédit (déblocages), date de valeur, date d'émission, statut ;
+  - une ligne de totaux clôt chaque chapitre : somme des débits, somme des crédits et reste à payer (crédits moins débits), tous statuts compris ;
+  - le titre du marché et l'en-tête des colonnes sont répétés en haut de chaque page ; un marché de taille réduite n'est jamais coupé entre deux pages, et la ligne de totaux n'est jamais seule sur une page, séparée des dernières opérations du marché.
 
 ---
 

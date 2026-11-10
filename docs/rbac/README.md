@@ -717,6 +717,8 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 | PATCH | `/marches/{id}/desarchiver` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-10) — réactive le marché. |
 | DELETE | `/marches/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`) : suppression toujours `SYSTEM_ADMIN`. Bloquée si le marché a des décomptes, préfinancements, droits constatés, factorings ou lignes spécifiques liés (sinon suppression en cascade, `cascade=ALL, orphanRemoval=true` sur `Marche`) — utiliser l'archivage dans ce cas. |
 | GET | `/marches/export/pdf` | `AUTHENTICATED` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /marches`, ignore la pagination), même niveau d'autorisation que la lecture. |
+| GET | `/marches/export/pdf/global` | `FINANCE_OR_ADMIN` | Nouveau — PDF global : sommaire (reste à payer par marché) puis dossier de chaque marché actif, chacun sur une nouvelle page. Ignore les filtres. Même restriction que le dossier d'un marché (données financières). |
+| GET | `/marches/{id}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau — dossier PDF d'un marché (fiche, préfinancements, droits constatés, factoring, décomptes ; une section par page, sections vides omises). Restreint à Finance/SYSTEM_ADMIN et non à `AUTHENTICATED` : il regroupe des données financières dont les endpoints sources (`/prefinancements`, `/droits-constate`, `/factoring`, `/decomptes`) sont eux-mêmes `FINANCE_OR_ADMIN`. |
 
 > **Corrigé le 2026-07-10** : le controller n'avait initialement **aucun** `@PreAuthorize` — tous
 > les endpoints (y compris suppression) étaient accessibles à quiconque possédait un token valide.
@@ -769,6 +771,8 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 | Action | Condition d'affichage |
 |---|---|
 | Bouton "Supprimer" (corbeille) | `isAdmin()` (`isSystemAdmin()`) — cohérent avec le backend (`SYSTEM_ADMIN` sur `DELETE`). |
+| Choix « Global » du dialogue « Exporter PDF » (liste des marchés) | `canExportDossier()` — même condition ; le choix « Avec les filtres » (liste, `AUTHENTICATED` côté backend) reste visible pour tous les utilisateurs de l'écran. |
+| Bouton "Dossier PDF" (icône PDF de la ligne de la liste, et page de modification d'un marché) | `canExportDossier()` : `isSystemAdmin()` ou `belongsToDepartment('Finance')` — cohérent avec le backend (`FINANCE_OR_ADMIN` sur `GET /marches/{id}/export/pdf`). |
 | Boutons "Archiver" / "Désarchiver" | Visibles pour tout utilisateur ayant accès à la page (Finance ou `SYSTEM_ADMIN`) — cohérent avec le backend (`FINANCE_OR_ADMIN` sur les deux endpoints PATCH). |
 
 ---
