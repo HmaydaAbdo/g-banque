@@ -18,9 +18,15 @@ import staport.finance.gBanque.moyensDePaiements.lcn.entities.Lcn;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 
 @Repository
 public interface LcnRepository extends JpaRepository<Lcn, Long>, JpaSpecificationExecutor<Lcn> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select l from Lcn l where l.id = :id")
+    Optional<Lcn> findByIdForUpdate(@Param("id") Long id);
 
     /** Moyens de paiement du sens donné, d'un montant exact, dont le statut n'est pas {@code statut} — règlement d'une avance de leasing. */
     List<Lcn> findByTypeAndMontantAndStatutNot(Type type, BigDecimal montant, StatutMoyenPaiement statut);

@@ -86,7 +86,7 @@ export class AgiosCalculDashboardComponent implements OnInit, OnDestroy {
   banquesTotal = 0;
 
   // Dropdown options
-  typeOptions: { label: string; value: TypeAgios }[] = Object.values(TypeAgios).map(t => ({
+  typeOptions: { label: string; value: TypeAgios }[] = Object.values(TypeAgios).filter(t => t !== TypeAgios.ESCOMPTE_LCN).map(t => ({
     label: TypeAgiosLabels[t],
     value: t
   }));

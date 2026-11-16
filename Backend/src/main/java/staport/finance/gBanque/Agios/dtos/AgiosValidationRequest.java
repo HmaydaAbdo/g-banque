@@ -42,7 +42,10 @@ public record AgiosValidationRequest(
         String libelle,
 
         @NotNull(message = "Le rapprochementId est obligatoire")
-        Long rapprochementId
+        Long rapprochementId,
+
+        BigDecimal montantFacture,
+        BigDecimal tauxTvaCalcul
 
 ) {
 

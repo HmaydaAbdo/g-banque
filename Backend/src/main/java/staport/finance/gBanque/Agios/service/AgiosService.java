@@ -143,6 +143,9 @@ public class AgiosService implements IAgiosService {
         log.info("Mise à jour de l'agios — id: {}", id);
 
         Agios agios  = findAgiosOuLeverException(id);
+        if (agios.getLcnId() != null) {
+            throw new AgiosBusinessException("Cet agios est lié à une LCN : modifiez la transaction de la LCN pour recalculer son montant, ou rapprochez l'agios pour saisir le montant facturé.");
+        }
         Banque banque = findBanqueOuLeverException(dto.banqueId());
 
         agios.setLibelle(dto.libelle());
@@ -169,6 +172,10 @@ public class AgiosService implements IAgiosService {
         log.info("Suppression de l'agios — id: {}", id);
         Agios agios = findAgiosOuLeverException(id);
 
+        if (agios.getLcnId() != null) {
+            throw new AgiosBusinessException("Cet agios est lié à une LCN : annulez la transaction de la LCN pour le supprimer.");
+        }
+
         if (agios.getStatus() != Status.PREVU) {
             log.warn("Tentative de suppression d'un agios déjà réglé — id: {}", id);
             throw new AgiosBusinessException("L'agios id: " + id + " est déjà réglé et ne peut plus être supprimé.");
@@ -186,11 +193,17 @@ public class AgiosService implements IAgiosService {
         log.info("Basculement du statut de l'agios — id: {}", id);
 
         Agios agios     = findAgiosOuLeverException(id);
+        if (agios.getLcnId() != null && agios.getStatus() != Status.PAYE) {
+            throw new AgiosBusinessException("Rapprochez cet agios pour saisir le montant facturé et créer sa transaction.");
+        }
         // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
         // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
         if (agios.getStatus() == Status.PAYE
                 && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.AGIOS), id).effectuee()) {
             return agiosMapper.toResponseDto(agios);
+        }
+        if (agios.getLcnId() != null) {
+            throw new AgiosBusinessException("L'agios est marqué payé mais aucune transaction liée n'a été trouvée. Corrigez cette anomalie avant de changer son statut.");
         }
         Status newStatus = agios.getStatus() == Status.PAYE ? Status.PREVU : Status.PAYE;
         agios.setStatus(newStatus);

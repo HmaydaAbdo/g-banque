@@ -2,6 +2,7 @@
 <p-confirmDialog></p-confirmDialog>
 
 <div class="flex flex-column gap-2 w-full route-enter">
+  <small>Les agios d'escompte LCN en attente sont inclus dans les montants prévisionnels hors TVA ; leur TVA est précisée au rapprochement.</small>
 
   <!-- ── Filtres globaux (horizon, sens, types) + indicateurs : une seule barre compacte ──
        Ils s'appliquent aux cartes, à la liste des sources et au tableau de la source ouverte. -->
@@ -524,6 +525,20 @@
   } @else if (unitValidationDetail && unitValidationForm) {
     <form [formGroup]="unitValidationForm" (ngSubmit)="confirmUnitValidation()">
       <div class="grid p-fluid mt-3">
+        @if (unitValidationDetail.escompteLcn) {
+          <div class="col-12 mb-3">Calculé : {{ unitValidationDetail.montantCalculeHt | number:'1.2-2' }} DH HT</div>
+          <div class="col-12 md:col-6 mb-3">
+            <label for="recapAgiosFacture">Montant facturé TTC (DH)</label>
+            <input id="recapAgiosFacture" pInputText type="number" min="0.01" step="0.01" formControlName="montantFacture">
+            @if (isUnitValidationInvalid('montantFacture')) { <small class="p-error">Le montant facturé est obligatoire et doit être positif.</small> }
+          </div>
+          @if (unitValidationForm.get('tva')?.value?.montantTva != null) {
+            <div class="col-12 md:col-6 mb-3">
+              <label for="recapAgiosTauxCalcul">Taux de TVA du calcul théorique (%)</label>
+              <input id="recapAgiosTauxCalcul" pInputText type="number" min="0" max="100" step="0.01" formControlName="tauxTvaCalcul">
+            </div>
+          }
+        }
         <div class="col-12 md:col-6 mb-3">
           <span class="p-float-label">
             <p-calendar id="recapUnitDateEmission" formControlName="dateEmission" [showOnFocus]="false" [disabled]="true" [iconDisplay]="'input'" [showIcon]="true" dateFormat="dd/mm/yy"></p-calendar>

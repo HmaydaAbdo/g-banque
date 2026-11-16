@@ -13,7 +13,8 @@ public enum TypeAgios {
     FACILITE_CAISSE("Facilité de Caisse",  PeriodeCalculAgios.TRIMESTRIEL),
     PREFINANCEMENT ("Préfinancement",       PeriodeCalculAgios.TRIMESTRIEL),
     DROIT_CONSTATE ("Droits Constatés",     PeriodeCalculAgios.TRIMESTRIEL),
-    FACTORING      ("Factoring",            PeriodeCalculAgios.MENSUEL);
+    FACTORING      ("Factoring",            PeriodeCalculAgios.MENSUEL),
+    ESCOMPTE_LCN   ("Escompte LCN",         PeriodeCalculAgios.PAR_LCN);
 
     private final String            libelle;
     private final PeriodeCalculAgios periodeCalcul;

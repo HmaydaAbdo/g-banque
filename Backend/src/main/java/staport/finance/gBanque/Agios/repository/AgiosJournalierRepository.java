@@ -33,6 +33,9 @@ public interface AgiosJournalierRepository extends JpaRepository<AgiosJournalier
 
     List<AgiosJournalier> findByTrimestreId(Long trimestreId);
 
+    /** Vrai si l'agios porte son propre détail journalier (période reprise et calculée au sein de l'agios). */
+    boolean existsByAgiosId(Long agiosId);
+
     /**
      * Marchés distincts effectivement présents dans le détail journalier d'une banque/type/période
      * donnée — alimente le filtre marché de l'écran de détail (types multi-marchés uniquement,

@@ -93,7 +93,9 @@ Cf. `docs/infra/ci-cd.md` § « Passage au déploiement continu ». Préalables 
 
 ### Chantier — Agios unifiés : calculé vs facturé, tout calculé (lancé le 09/10/2026)
 
-**26/10/2026 — tranche T4/2025 préparée, non déployée.** V22 reprend les IDs 4–10 sur la sauvegarde
+**16/11/2026 — reprise ID 11.** Finance indique pour le préfinancement BMCE T4 2025 un calculé de 25 778,42 DH et un facturé de 71 010,26 DH ; V27 conserve la transaction 497 et le rapprochement 7. Écart : +45 231,84 DH. Finance a confirmé pour l'ID 12 le factoring BMCI de janvier 2026 : calculé 157 127,70 DH, facturé 150 330,11 DH, repris par V28 sans supprimer le calcul 69 ; suite : analyser l'ID 13 (escompte LCN).
+
+**26/10/2026 — tranche T4/2025 V22 préparée ; sa présence ainsi que V23 est confirmée dans la sauvegarde du 13/11/2026.** V22 reprend les IDs 4–10 sur la sauvegarde
 `gbanque-20261026.sql.gz` : type/période/facturé/calculé, factoring ID 7 en M12/2025, calculé = facturé
 fourni par Finance sans détail journalier 2025. ID 8 : trois agios et une commission sur caution,
 quatre transactions ; ID 9 : trois agios et trois transactions. Une transaction propre par source,

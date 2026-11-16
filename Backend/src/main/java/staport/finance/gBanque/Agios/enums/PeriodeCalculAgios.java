@@ -18,5 +18,6 @@ package staport.finance.gBanque.Agios.enums;
  */
 public enum PeriodeCalculAgios {
     TRIMESTRIEL,
-    MENSUEL
+    MENSUEL,
+    PAR_LCN
 }

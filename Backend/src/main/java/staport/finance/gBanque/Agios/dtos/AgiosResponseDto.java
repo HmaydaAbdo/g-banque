@@ -27,6 +27,10 @@ public record AgiosResponseDto(
         Integer annee,
         BigDecimal montantFacture,
         BigDecimal montantCalcule,
+        BigDecimal montantCalculeHt,
+        Long lcnId,
+        BigDecimal tauxEscompte,
+        BigDecimal tauxTvaCalcul,
         BigDecimal ecart,
         String natureEcart
 

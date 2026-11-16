@@ -26,6 +26,9 @@ import staport.finance.gBanque.validation.utils.TvaResolver;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import staport.finance.gBanque.Agios.service.AgiosEscompteLcnService;
+import staport.finance.gBanque.moyensDePaiements.lcn.dtos.NatureLcn;
+import staport.finance.gBanque.transactions.enums.TransactionSource;
 
 /**
  * Implémentation du service de validation des LCN.
@@ -44,18 +47,21 @@ public class LcnValidationService implements ILcnValidationService {
     private final TransactionRepository transactionRepository;
     private final RapprochementRepository rapprochementRepository;
     private final SoldeCascadeService soldeCascadeService;
+    private final AgiosEscompteLcnService agiosEscompteLcnService;
 
     public LcnValidationService(
             LcnRepository lcnRepository,
             LcnTransactionMapper lcnTransactionMapper,
             TransactionRepository transactionRepository,
             RapprochementRepository rapprochementRepository,
-            SoldeCascadeService soldeCascadeService) {
+            SoldeCascadeService soldeCascadeService,
+            AgiosEscompteLcnService agiosEscompteLcnService) {
         this.lcnRepository = lcnRepository;
         this.lcnTransactionMapper = lcnTransactionMapper;
         this.transactionRepository = transactionRepository;
         this.rapprochementRepository = rapprochementRepository;
         this.soldeCascadeService = soldeCascadeService;
+        this.agiosEscompteLcnService = agiosEscompteLcnService;
     }
 
     /**
@@ -74,7 +80,7 @@ public class LcnValidationService implements ILcnValidationService {
     public LcnTransactionResponseDto processLcnTransaction(LcnTransactionRequest requestDto) {
         log.info("Validation LCN — id: {}", requestDto.getId());
 
-        Lcn lcn = lcnRepository.findById(requestDto.getId())
+        Lcn lcn = lcnRepository.findByIdForUpdate(requestDto.getId())
                 .orElseThrow(() -> {
                     log.warn("LCN introuvable — id: {}", requestDto.getId());
                     return new ResourceNotFoundException("Lcn with id " + requestDto.getId() + " not found");
@@ -102,6 +108,13 @@ public class LcnValidationService implements ILcnValidationService {
         lcn.setObservation(savedTransaction.getObservation());
         lcnRepository.save(lcn);
 
+        if (lcn.getNatureLcn() == NatureLcn.ESCOMPTE) {
+            if (lcn.getLigneFonctionnelle() == null) {
+                throw new ValidationException("Cette LCN ne possède pas de ligne d'escompte : associez une ligne avant son rapprochement.");
+            }
+            agiosEscompteLcnService.creer(donneesEscompte(lcn));
+        }
+
         log.info("LCN id: {} validé — transaction créée id: {}", lcn.getId(), savedTransaction.getId());
         return lcnTransactionMapper.toResponseDto(savedTransaction, lcn);
     }
@@ -111,7 +124,7 @@ public class LcnValidationService implements ILcnValidationService {
     public void syncLcnFromTransaction(Long lcnId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation) {
         log.info("Synchronisation LCN depuis transaction — id: {}", lcnId);
 
-        Lcn lcn = lcnRepository.findById(lcnId)
+        Lcn lcn = lcnRepository.findByIdForUpdate(lcnId)
                 .orElseThrow(() -> {
                     log.warn("LCN introuvable pour synchronisation — id: {}", lcnId);
                     return new ResourceNotFoundException("Lcn introuvable avec l'ID: " + lcnId);
@@ -123,12 +136,22 @@ public class LcnValidationService implements ILcnValidationService {
         lcn.setObservation(observation);
         lcnRepository.save(lcn);
 
+        if (lcn.getNatureLcn() == NatureLcn.ESCOMPTE) {
+            agiosEscompteLcnService.synchroniser(donneesEscompte(lcn));
+        }
+
         log.info("LCN id: {} synchronisé depuis transaction", lcnId);
     }
 
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------
+
+    private static AgiosEscompteLcnService.Donnees donneesEscompte(Lcn lcn) {
+        return new AgiosEscompteLcnService.Donnees(lcn.getId(), lcn.getNumero(), lcn.getBanque(),
+                lcn.getMontant(), lcn.getLigneFonctionnelle() == null ? null : lcn.getLigneFonctionnelle().getTaux(),
+                lcn.getDateValeur(), lcn.getDateEcheance());
+    }
 
     /**
      * Attache la transaction au rapprochement cible, la sauvegarde
@@ -143,6 +166,11 @@ public class LcnValidationService implements ILcnValidationService {
         Rapprochement rapprochement = rapprochementRepository.findById(rapprochementId)
                 .orElseThrow(() -> new ValidationException(
                         "Rapprochement introuvable avec l'ID: " + rapprochementId));
+
+        if (transaction.getTransactionSource() == TransactionSource.LCN_ESCOMPTE
+                && !rapprochement.getBanque().getId().equals(banqueId)) {
+            throw new ValidationException("Le rapprochement sélectionné appartient à une autre banque que la LCN.");
+        }
 
         if (rapprochement.getStatut() != StatutRapprochement.EN_COURS
                 && rapprochement.getStatut() != StatutRapprochement.CLOTURE_PROVISOIRE) {

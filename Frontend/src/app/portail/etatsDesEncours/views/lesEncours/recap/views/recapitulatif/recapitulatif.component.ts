@@ -136,6 +136,8 @@ interface UnitValidationDetail {
   observation: string;
   libelle: string;
   montantTTC: number;
+  escompteLcn?: boolean;
+  montantCalculeHt?: number | null;
   /** Libellé de l'identifiant métier affiché dans le message de confirmation (ex. "Contrat N°"). */
   recapLabel: string;
   recapValue: string | number;
@@ -991,6 +993,8 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
         observation: d.observation,
         libelle: d.libelle,
         montantTTC: d.montant,
+        escompteLcn: d.lcnId != null,
+        montantCalculeHt: d.montantCalculeHt,
         recapLabel: 'ID Agios',
         recapValue: d.id,
       }),
@@ -1098,6 +1102,9 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
   private activeUnitValidationConfig: UnitValidationConfig<any> | null = null;
 
   get montantMaxTvaUnitValidation(): number | null {
+    if (this.unitValidationDetail?.escompteLcn) {
+      return this.unitValidationForm?.get('montantFacture')?.value ?? null;
+    }
     return this.unitValidationDetail?.montantTTC ?? null;
   }
 
@@ -1282,9 +1289,11 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
             dateOperation: [null, Validators.required],
             observation: [detail.observation, Validators.required],
             libelle: [detail.libelle, Validators.required],
+            montantFacture: [null, detail.escompteLcn ? [Validators.required, Validators.min(0.01)] : []],
+            tauxTvaCalcul: [null, [Validators.min(0), Validators.max(100)]],
             tva: [config.tvaLocked
               ? { value: config.tvaInitialValue, disabled: true }
-              : config.tvaInitialValue],
+              : detail.escompteLcn ? null : config.tvaInitialValue],
           });
           this.isUnitValidationLoading = false;
         },
@@ -1330,6 +1339,11 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
     const formValue = this.unitValidationForm.getRawValue();
     const detail = this.unitValidationDetail;
     const config = this.activeUnitValidationConfig;
+    if (detail.escompteLcn && formValue.tva?.tauxTva == null && formValue.tauxTvaCalcul == null) {
+      this.messageService.add({severity: 'error', summary: 'Taux de TVA requis',
+        detail: 'Indiquez le taux de TVA pour calculer le montant théorique TTC.'});
+      return;
+    }
     const dateEmissionFormatted = this.datePipe.transform(formValue.dateEmission, 'dd/MM/yyyy');
     const dateValeurFormatted = this.datePipe.transform(formValue.dateValeur, 'dd/MM/yyyy');
     const dateOperationFormatted = this.datePipe.transform(formValue.dateOperation, 'dd/MM/yyyy');
@@ -1339,7 +1353,7 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
           <br><br>
           <strong>${detail.recapLabel}:</strong> ${detail.recapValue}
           <br>
-          <strong>Montant TTC:</strong> ${this.decimalPipe.transform(detail.montantTTC, '1.2-2', 'fr-FR')} MAD
+          <strong>Montant TTC:</strong> ${this.decimalPipe.transform(detail.escompteLcn ? formValue.montantFacture : detail.montantTTC, '1.2-2', 'fr-FR')} MAD
           <br><br>
           <strong>Détails du Rapprochement:</strong>
           <ul>
@@ -1380,6 +1394,8 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
       observation: formValue.observation,
       libelle: formValue.libelle,
       rapprochementId: rapprochementId!,
+      montantFacture: this.unitValidationDetail?.escompteLcn ? formValue.montantFacture : undefined,
+      tauxTvaCalcul: this.unitValidationDetail?.escompteLcn && saisieTva.tauxTva == null ? formValue.tauxTvaCalcul : undefined,
     };
 
     this.isUnitValidationSubmitting = true;

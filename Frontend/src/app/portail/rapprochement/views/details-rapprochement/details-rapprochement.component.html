@@ -491,6 +491,11 @@
         @if (isEditInvalid('tva')) {
           <small class="p-error">{{ messageErreurTva(editDateForm.get('tva')?.errors) }}</small>
         }
+        @if (editEstAgios && editDateForm.get('tva')?.value?.montantTva != null) {
+          <label for="detailsEditTauxTvaCalcul" class="block mt-2">Taux de TVA théorique (%) — agios d'escompte LCN</label>
+          <input id="detailsEditTauxTvaCalcul" pInputText type="number" min="0" max="100" step="0.01" formControlName="tauxTvaCalcul" class="w-full">
+          <small>Requis seulement si ce montant de TVA modifie celui déjà enregistré pour un agios d'escompte LCN.</small>
+        }
       </div>
       <div class="col-12 md:col-6 mb-3">
         <span class="p-float-label">

@@ -92,6 +92,7 @@ export class DetailsRapprochementComponent implements OnInit, OnDestroy {
   editDateForm!: FormGroup;
   /** Libellé du champ TVA — « TVA Déductible » en décaissement, « TVA Collectée » en encaissement. */
   editTvaLabel = 'TVA Déductible';
+  editEstAgios = false;
   /** Montant TTC de l'opération éditée (debit ou credit) — borne haute du champ TVA. */
   editMontantMaxTva: number | null = null;
   readonly messageErreurTva = messageErreurTva;
@@ -194,6 +195,7 @@ export class DetailsRapprochementComponent implements OnInit, OnDestroy {
       libelle: ['', Validators.required],
       observation: ['', Validators.required],
       tva: [saisieTvaParDefaut()],
+      tauxTvaCalcul: [null, [Validators.min(0), Validators.max(100)]],
     });
   }
 
@@ -337,6 +339,7 @@ export class DetailsRapprochementComponent implements OnInit, OnDestroy {
   openEditDialog(transaction: TransactionResponseDto): void {
     const estDecaissement = Number(transaction.debit) > 0;
     this.editTvaLabel = estDecaissement ? 'TVA Déductible' : 'TVA Collectée';
+    this.editEstAgios = transaction.transactionSource === TransactionSource.AGIOS;
     this.editMontantMaxTva = estDecaissement ? Number(transaction.debit) : Number(transaction.credit);
 
     // La TVA stockée n'est qu'un montant déjà résolu (pas le taux d'origine) : préremplie comme
@@ -382,6 +385,7 @@ export class DetailsRapprochementComponent implements OnInit, OnDestroy {
       observation: formValue.observation,
       tauxTva: saisieTva.tauxTva,
       montantTva: saisieTva.montantTva,
+      tauxTvaCalcul: this.editEstAgios && saisieTva.montantTva != null ? formValue.tauxTvaCalcul : null,
     };
 
     const transactionId = formValue.id;

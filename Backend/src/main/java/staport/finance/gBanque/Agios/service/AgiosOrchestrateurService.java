@@ -29,7 +29,10 @@ import staport.finance.gBanque.Agios.dtos.MarcheRefDto;
 import staport.finance.gBanque.Agios.dtos.AgiosRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosTrimestrielResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosTrimestrielSearchDto;
+import staport.finance.gBanque.Agios.entities.Agios;
 import staport.finance.gBanque.Agios.entities.AgiosJournalier;
+import staport.finance.gBanque.Agios.repository.AgiosRepository;
+import staport.finance.gBanque.prefinancement.enums.Status;
 import staport.finance.gBanque.Agios.entities.AgiosTrimestriel;
 import staport.finance.gBanque.Agios.enums.StatutTrimestre;
 import staport.finance.gBanque.Agios.enums.TypeAgios;
@@ -94,6 +97,7 @@ public class AgiosOrchestrateurService {
     private final TransactionRepository transactionRepository;
     private final IBanqueService banqueService;
     private final AgiosJournalierRepository agiosJournalierRepository;
+    private final AgiosRepository agiosRepository;
     private final AgiosTrimestrielRepository agiosTrimestrielRepository;
     private final AgiosService agiosService;
     private final RapprochementRepository rapprochementRepository;
@@ -104,6 +108,7 @@ public class AgiosOrchestrateurService {
                                      TransactionRepository transactionRepository,
                                      IBanqueService banqueService,
                                      AgiosJournalierRepository agiosJournalierRepository,
+                                     AgiosRepository agiosRepository,
                                      AgiosTrimestrielRepository agiosTrimestrielRepository,
                                      AgiosService agiosService,
                                      RapprochementRepository rapprochementRepository,
@@ -113,6 +118,7 @@ public class AgiosOrchestrateurService {
         this.transactionRepository = transactionRepository;
         this.banqueService = banqueService;
         this.agiosJournalierRepository = agiosJournalierRepository;
+        this.agiosRepository = agiosRepository;
         this.agiosTrimestrielRepository = agiosTrimestrielRepository;
         this.agiosService = agiosService;
         this.rapprochementRepository = rapprochementRepository;
@@ -411,9 +417,20 @@ public class AgiosOrchestrateurService {
 
         if (finCalcul.isBefore(debutTrim)) return;
 
-        AgiosTrimestriel trimestre = obtenirOuCreerTrimestre(banque, type, trimNum, annee);
+        // Agios repris qui porte lui-même son détail journalier : le calcul alimente son montant calculé,
+        // sans période calculée (décision HMAYDA, 16/11/2026 : le module Agios list remplace les périodes).
+        Agios agiosRepris = agiosRepository
+                .findFirstByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeOrderByIdAsc(banque.getId(), type, trimNum, annee)
+                .filter(a -> agiosJournalierRepository.existsByAgiosId(a.getId()))
+                .orElse(null);
+        // Un agios déjà payé n'est plus recalculé : son calculé est figé au rapprochement (décision HMAYDA, 16/11/2026).
+        if (agiosRepris != null && agiosRepris.getStatus() == Status.PAYE) {
+            log.debug("{} période {}/{} banque {} : agios {} payé, calcul interne arrêté", type, trimNum, annee, banque.getNom(), agiosRepris.getId());
+            return;
+        }
+        AgiosTrimestriel trimestre = agiosRepris != null ? null : obtenirOuCreerTrimestre(banque, type, trimNum, annee);
 
-        if (!trimestre.isOuvert()) {
+        if (trimestre != null && !trimestre.isOuvert()) {
             log.debug("{} T{}/{} banque {} : clôturé, ignoré",
                     type, trimNum, annee, banque.getNom());
             return;
@@ -454,7 +471,7 @@ public class AgiosOrchestrateurService {
                             .divide(BigDecimal.valueOf(100), SCALE, ROUNDING);
                     BigDecimal ttcJour = res.agiosHT().add(tvaJour);
 
-                    enregistrerJournalier(jour, banque, type, trimestre,
+                    enregistrerJournalier(jour, banque, type, trimestre, agiosRepris,
                             res.baseCalcul(), res, tvaJour, ttcJour, r.marche());
 
                     totalHT  = totalHT.add(res.agiosHT());
@@ -473,13 +490,7 @@ public class AgiosOrchestrateurService {
             marchesEncoursToujoursNul.removeAll(marchesActifs);
 
             // Persistance
-            trimestre.setTotalAgiosHT(totalHT);
-            trimestre.setTotalTVA(totalTVA);
-            trimestre.setTotalAgiosTTC(totalTTC);
-            trimestre.setNbJoursCalcules(nbJoursCalcules);
-            trimestre.setNbJoursTotal((int) ChronoUnit.DAYS.between(debutTrim, finTrim) + 1);
-            trimestre.setDateDernierCalcul(OffsetDateTime.now(ZONE_MAROC));
-            agiosTrimestrielRepository.save(trimestre);
+            persisterTotaux(trimestre, agiosRepris, totalHT, totalTVA, totalTTC, nbJoursCalcules, debutTrim, finTrim);
 
             log.info("{} — {} T{}/{} : HT={} TVA={} TTC={} | {}/{} jours avec encours" +
                             " | marchés actifs {}/{} [{}]{}",
@@ -551,7 +562,7 @@ public class AgiosOrchestrateurService {
                         .divide(BigDecimal.valueOf(100), SCALE, ROUNDING);
                 BigDecimal ttcJour = resultat.agiosHT().add(tvaJour);
 
-                enregistrerJournalier(jour, banque, type, trimestre,
+                enregistrerJournalier(jour, banque, type, trimestre, agiosRepris,
                         soldeCourant, resultat, tvaJour, ttcJour, null);
 
                 totalHT  = totalHT.add(resultat.agiosHT());
@@ -565,13 +576,7 @@ public class AgiosOrchestrateurService {
             }
 
             // Persistance
-            trimestre.setTotalAgiosHT(totalHT);
-            trimestre.setTotalTVA(totalTVA);
-            trimestre.setTotalAgiosTTC(totalTTC);
-            trimestre.setNbJoursCalcules(nbJoursCalcules);
-            trimestre.setNbJoursTotal((int) ChronoUnit.DAYS.between(debutTrim, finTrim) + 1);
-            trimestre.setDateDernierCalcul(OffsetDateTime.now(ZONE_MAROC));
-            agiosTrimestrielRepository.save(trimestre);
+            persisterTotaux(trimestre, agiosRepris, totalHT, totalTVA, totalTTC, nbJoursCalcules, debutTrim, finTrim);
 
             BigDecimal decouvertMoyen = nbJoursCalcules > 0
                     ? totalDecouvert.divide(BigDecimal.valueOf(nbJoursCalcules), SCALE, ROUNDING)
@@ -827,7 +832,7 @@ public class AgiosOrchestrateurService {
      * @param marche  marché rattaché (null pour FC, non-null pour préfinancement)
      */
     private void enregistrerJournalier(LocalDate jour, Banque banque, TypeAgios type,
-                                       AgiosTrimestriel trimestre, BigDecimal solde,
+                                       AgiosTrimestriel trimestre, Agios agiosRepris, BigDecimal solde,
                                        ResultatJournalier resultat, BigDecimal tva, BigDecimal ttc,
                                        Marche marche) {
 
@@ -843,6 +848,7 @@ public class AgiosOrchestrateurService {
         aj.setBanque(banque);
         aj.setTypeAgios(type);
         aj.setTrimestre(trimestre);
+        aj.setAgios(agiosRepris);
         aj.setMarche(marche);
         aj.setSoldeJournalier(solde);
         aj.setBaseCalcul(resultat.baseCalcul());
@@ -855,6 +861,23 @@ public class AgiosOrchestrateurService {
         aj.setMetadata(resultat.metadata());
 
         agiosJournalierRepository.save(aj);
+    }
+
+    /** Enregistre les totaux d'une période : sur l'agios repris s'il existe, sinon sur la période calculée. */
+    private void persisterTotaux(AgiosTrimestriel trimestre, Agios agiosRepris, BigDecimal totalHT, BigDecimal totalTVA,
+                                 BigDecimal totalTTC, int nbJoursCalcules, LocalDate debut, LocalDate fin) {
+        if (agiosRepris != null) {
+            agiosRepris.setMontantCalcule(totalTTC);
+            agiosRepository.save(agiosRepris);
+            return;
+        }
+        trimestre.setTotalAgiosHT(totalHT);
+        trimestre.setTotalTVA(totalTVA);
+        trimestre.setTotalAgiosTTC(totalTTC);
+        trimestre.setNbJoursCalcules(nbJoursCalcules);
+        trimestre.setNbJoursTotal((int) ChronoUnit.DAYS.between(debut, fin) + 1);
+        trimestre.setDateDernierCalcul(OffsetDateTime.now(ZONE_MAROC));
+        agiosTrimestrielRepository.save(trimestre);
     }
 
     private AgiosTrimestriel obtenirOuCreerTrimestre(Banque banque, TypeAgios type, int trimNum, int annee) {

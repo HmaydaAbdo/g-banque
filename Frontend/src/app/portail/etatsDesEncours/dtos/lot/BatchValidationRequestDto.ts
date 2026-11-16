@@ -37,4 +37,6 @@ export interface BatchValidationRequestDto {
   /** Libellé propre à l'opération — n'autorisé que si `ids` a un seul élément. */
   libelle?: string | null;
   rapprochementId: number;
+  montantFacture?: number | null;
+  tauxTvaCalcul?: number | null;
 }

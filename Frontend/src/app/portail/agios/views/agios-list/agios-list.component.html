@@ -181,11 +181,13 @@
           <td>{{ agios.id }}</td>
           <td>{{ agios.libelle }}</td>
           <td>{{ agios.banqueNom }}</td>
-          <td>{{ agios.montant | number:'1.2-2' }} MAD</td>
-          <td>{{ agios.typeAgios ?? '—' }}</td>
-          <td>{{ agios.annee ? (agios.periodicite === 'MENSUEL' ? 'M' : 'T') + agios.periodeNumero + ' ' + agios.annee : '—' }}</td>
+          <td>{{ agios.montant | number:'1.2-2' }} MAD {{ agios.lcnId && agios.montantFacture == null ? 'HT' : '' }}</td>
+          <td>{{ agios.typeAgios === 'ESCOMPTE_LCN' ? 'Escompte LCN' : agios.typeAgios ?? '—' }}
+            @if (agios.lcnId != null) { <small class="block">Taux : {{ agios.tauxEscompte | number:'1.2-4' }} %</small> }
+          </td>
+          <td>{{ agios.periodicite === 'PAR_LCN' ? 'LCN ' + agios.lcnId : agios.annee ? (agios.periodicite === 'MENSUEL' ? 'M' : 'T') + agios.periodeNumero + ' ' + agios.annee : '—' }}</td>
           <td>{{ agios.montantFacture == null ? '—' : (agios.montantFacture | number:'1.2-2') + ' DH' }}</td>
-          <td>{{ agios.montantCalcule == null ? '—' : (agios.montantCalcule | number:'1.2-2') + ' DH' }}</td>
+          <td>{{ agios.montantCalcule == null ? (agios.montantCalculeHt == null ? '—' : (agios.montantCalculeHt | number:'1.2-2') + ' DH HT') : (agios.montantCalcule | number:'1.2-2') + ' DH TTC' }}</td>
           <td>
             @if (agios.ecart == null) {
               —
@@ -208,6 +210,8 @@
           <td class="flex flex-row align-items-center gap-2">
             <button pButton pRipple icon="pi pi-pencil"
                     class="p-button-rounded p-button-outlined p-button-secondary mr-2"
+                    [disabled]="agios.lcnId != null"
+                    [pTooltip]="agios.lcnId != null ? 'Modifier la transaction LCN pour recalculer cet agios' : 'Modifier'"
                     [routerLink]="['/portail/agios/edit', agios.id]"></button>
 
             @if (isSystemAdmin()) {
@@ -215,12 +219,13 @@
                 [icon]="agios.status === Status.PAYE ? 'pi pi-toggle-on' : 'pi pi-toggle-off'"
                 [severity]="agios.status === Status.PAYE ? 'success' : 'secondary'"
                 class="p-button-rounded p-button-sm p-button-outlined"
+                [disabled]="agios.lcnId != null && agios.status !== Status.PAYE"
                 (click)="toggleAgiosStatus(agios)"
                 [pTooltip]="agios.status === Status.PAYE ? 'Marquer comme prévu' : 'Marquer comme payé'">
               </button>
               <button pButton pRipple icon="pi pi-trash"
                       class="p-button-rounded p-button-outlined p-button-danger"
-                      [disabled]="agios.status === Status.PAYE"
+                      [disabled]="agios.status === Status.PAYE || agios.lcnId != null"
                       (click)="deleteAgios(agios)"></button>
             }
           </td>

@@ -31,7 +31,13 @@ public record TransactionUpdateRequestDto (
 
     Double tauxTva,
 
-    BigDecimal montantTva
+    BigDecimal montantTva,
+
+    /**
+     * Taux de TVA (%) du calcul théorique d'un agios d'escompte LCN : exigé uniquement lorsque la TVA
+     * de sa transaction est modifiée en montant ; ignoré pour toute autre source.
+     */
+    BigDecimal tauxTvaCalcul
 
 ) {
     /**

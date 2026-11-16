@@ -3629,19 +3629,11 @@ génération automatique mensuelle produit également un événement journalisé
 
 > Source de vérité métier pour le module Agios.
 
-**Reprise historique T4 2025 — livraison préparée le 26/10/2026, non mise en service.** Les charges
-validées sont classées par type et période ; le factoring de décembre conserve sa période mensuelle.
-Le débit BP de 178 458,60 DH est ventilé en trois agios et une commission sur caution ; le débit CDM
-de 105 370,74 DH en trois agios. Chaque charge payée possède sa propre transaction. Les totaux
-bancaires, la TVA, les dates de paiement et les rapprochements clôturés sont conservés. Pour 2025,
-le calculé est la valeur historique fournie par Finance, égale au facturé : aucun détail journalier
-n'est reconstitué. Les écrans actuels restent ceux décrits dans ce chapitre.
+**Reprise historique T4 2025.** Les charges validées sont classées par type et période ; le factoring de décembre conserve sa période mensuelle. Le débit BP de 178 458,60 DH est ventilé en trois agios et une commission sur caution ; le débit CDM de 105 370,74 DH en trois agios. Chaque charge payée possède sa propre transaction ; les totaux bancaires, la TVA, les dates et les rapprochements clôturés sont conservés. Pour les agios initiaux 4 à 10, le calculé de reprise est égal au facturé. Pour le préfinancement BMCE T4 2025, Finance a communiqué un calculé de 25 778,42 DH pour un facturé de 71 010,26 DH : l'écart est de +45 231,84 DH. Aucun détail journalier 2025 n'est reconstitué pour ces reprises.
 
-**Règle validée pour l'écran unifié à venir.** Type, période et calculé seront requis ; le facturé
-sera facultatif avant facturation et exigé lors de la validation. L'écart en DH sera obtenu par
-facturé moins calculé, avec son signe, sans être mémorisé : positif « Réclamation », négatif
-« Bénéfique », zéro « Aucun écart ». Tant que le facturé est absent, aucun écart ni qualification
-n'est présenté. Cette présentation reste à mettre en service avec l'écran unifié.
+Pour le factoring BMCI de janvier 2026, Finance a confirmé un calculé de 157 127,70 DH et un facturé de 150 330,11 DH ; l'écart est de −6 797,59 DH. La transaction de paiement et les détails du calcul restent conservés.
+
+La liste affiche, lorsqu'ils sont renseignés, le type, la période, le calculé, le facturé et l'écart signé en DH. L'écart est obtenu par facturé moins calculé : positif « Réclamation », négatif « Bénéfique », zéro « Aucun écart ». Si l'un des deux montants est absent, l'écart n'est pas disponible. Le calcul journalier reste actuellement consultable dans son écran distinct ; son intégration complète à la liste reste à réaliser.
 
 ---
 
@@ -3885,6 +3877,20 @@ Le taux Factoring est résolu dans le même ordre de priorité que le PREFI et l
 Un marché n'est calculé pour un de ces trois types que s'il remplit **deux conditions** : il a une ligne fonctionnelle active du type (voir ci-dessus) **et** au moins une opération payée de ce type. Une banque est calculée dès qu'un de ses marchés remplit les deux conditions. Sans opération payée, l'encours est nul à tout moment : aucune période n'est créée (plus de périodes vides à 0 jour et 0 MAD dans le tableau de bord). Dès la première opération payée, la période en cours est créée et calculée depuis son premier jour. Une banque qui a déjà des opérations payées reste calculée même si son encours est redevenu nul (période à 0 MAD, normale).
 
 ---
+
+### Agios repris et détail journalier
+
+Lorsqu'un agios facturé est repris (type, période, calculé et facturé renseignés) et qu'il possède un détail journalier, ce détail est rattaché à l'agios lui-même : il n'existe plus de période calculée distincte pour cet agios. Chaque nuit, le calcul recalcule ses lignes journalières selon les règles habituelles, et son montant calculé est la somme de ce détail ; le facturé reste celui du rapprochement et l'écart est facturé moins calculé. Un agios déjà payé n'est plus recalculé : son calculé reste celui retenu au rapprochement, et ses lignes journalières ne sont plus modifiées. Les agios qui n'ont pas encore été repris continuent d'être calculés par période.
+
+### Agios sur LCN à l'escompte
+
+Chaque LCN escomptée rapprochée produit un agios individuel lié à cette LCN. Les intérêts sont calculés hors TVA sur le montant de la LCN, au taux de sa ligne d'escompte retenu lors du rapprochement, entre la date de valeur et la date d'échéance incluses, sur une base de 360 jours. Les intérêts HT sont arrondis à deux décimales.
+
+Avant la facturation, la liste et les encours présentent le montant calculé HT : il n'y a ni TTC calculé ni écart. Lors du rapprochement de l'agios, Finance renseigne le montant TTC facturé et la TVA de la transaction. Si la TVA est saisie par un taux, ce taux sert aussi au calcul théorique ; si elle est saisie par un montant, Finance renseigne séparément le taux pour le calcul théorique. La TVA théorique est calculée sur les intérêts HT et arrondie à deux décimales. L'écart compare le facturé TTC au calculé TTC.
+
+Modifier la transaction de la LCN recalcule son agios avec le taux d'escompte initial. Le facturé et sa transaction sont conservés. Annuler la transaction de la LCN supprime son agios s'il n'est pas facturé ; s'il est rapproché, il faut annuler d'abord la transaction de l'agios. Une ligne ou un taux d'escompte manquant, ou une date de valeur après l'échéance, bloque le rapprochement avec un message. Les montants prévisionnels agrégés incluent les agios d'escompte non facturés en HT : ils sont donc incomplets de leur TVA.
+
+Si la TVA de la transaction de l'agios est modifiée après son rapprochement, le montant calculé TTC est recalculé avec le nouveau taux. Lorsque la TVA est corrigée en montant, Finance renseigne aussi le taux de TVA du calcul théorique ; sans ce taux la modification est refusée avec un message explicite. Une modification qui laisse la TVA inchangée (dates, libellé, observation) ne touche pas au calcul théorique.
 
 ### 7. Cycle de vie d'un agios
 

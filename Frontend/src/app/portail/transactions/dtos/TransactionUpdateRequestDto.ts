@@ -12,4 +12,6 @@ export interface TransactionUpdateRequestDto {
   tauxTva: number | null;
   /** Montant de TVA en saisie libre, exclusif de tauxTva. */
   montantTva: number | null;
+  /** Taux de TVA (%) du calcul théorique d'un agios d'escompte LCN, requis si sa TVA est modifiée en montant. */
+  tauxTvaCalcul?: number | null;
 }

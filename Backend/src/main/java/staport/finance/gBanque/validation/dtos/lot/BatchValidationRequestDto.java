@@ -75,7 +75,10 @@ public record BatchValidationRequestDto(
         String libelle,
 
         @NotNull(message = "rapprochementId est obligatoire")
-        Long rapprochementId
+        Long rapprochementId,
+
+        BigDecimal montantFacture,
+        BigDecimal tauxTvaCalcul
 
 ) {
     /**

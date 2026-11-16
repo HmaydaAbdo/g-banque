@@ -3,7 +3,45 @@
 > Plan de travail du module Agios. Écrit le 09/10/2026 pour une **session dédiée** : ce fichier doit suffire
 > pour reprendre sans l'historique de la session qui l'a produit. Les décisions déjà prises par HMAYDA sont
 > marquées **[DÉCIDÉ]**, celles qui restent à trancher **[À TRANCHER]**. La reprise T4/2025 a été préparée
-> le 26/10/2026 dans V22 et répétée sur une copie isolée de la sauvegarde ; aucun déploiement effectué.
+> le 26/10/2026 dans V22. La sauvegarde du 13/11/2026 confirme son application ainsi que celle de V23.
+
+## Escompte LCN — décisions du 16/11/2026
+
+Un agios est créé par LCN escomptée lors de son rapprochement. Il est lié à la LCN ; le taux de la ligne est conservé au moment initial. Le calcul HT couvre date de valeur et échéance incluses, sur 360 jours. Avant facturation, le montant affiché et les encours sont HT. À la validation de l'agios, l'utilisateur saisit le facturé TTC et la TVA de la transaction : le taux choisi sert aussi au calcul TTC théorique ; si la TVA est saisie par montant, un taux distinct est demandé pour le calcul. L'écart compare les deux TTC.
+
+Une modification de la transaction LCN recalcule l'agios avec son taux initial et, si facturé, conserve le facturé et le taux TVA du calcul. L'annulation LCN supprime l'agios seulement s'il n'est pas facturé ; sinon un message demande d'annuler d'abord la transaction d'agios. Ligne/taux absents et date de valeur après échéance bloquent avec un message dédié. Les agios liés ne sont pas modifiables ou supprimables directement. Le traitement est transactionnel.
+
+LCN 27520 : reprise de l'agios 13 existant, transaction 827 conservée. Référence validée : 640 200 DH, 5,20 %, 55 jours, 5 086,03 DH HT et 5 594,63 DH TTC au taux théorique de 10 %, facturé 5 600,13 DH. Le 10 % n'est pas une valeur imposée aux autres opérations. La ligne 32 a été confirmée pour ce cas ; ses dates enregistrées restent inchangées.
+
+Modification de la TVA de la transaction d'un agios d'escompte déjà rapproché : le calcul théorique TTC est recalculé avec le nouveau taux ; en saisie par montant, le taux théorique est demandé (uniquement si la TVA change). **[DÉCIDÉ]** 16/11/2026, implémenté.
+
+**ID 14 — confirmé, 16/11/2026.** SAHAM, LCN 27521 (618 300 DH, ligne 32 à 5,20 %, 60 jours inclusifs, week-ends non traités) : calculé 5 894,46 DH TTC (HT 5 358,60 + TVA théorique 10 %), facturé 6 096,44 DH, transaction 828, rapprochement 13. V31.
+
+**ID 15 — confirmé Finance, 16/11/2026.** BMCI, factoring février 2026 : calculé 143 408,06 DH (période calculée 70), facturé 144 590,56 DH, écart +1 182,50 DH (Réclamation), transaction 988, rapprochement 18. V32.
+
+**ID 16 — confirmé Finance, 16/11/2026.** AWB, facilité de caisse T4 2025 (« INTERET DEBITEURS ») : calculé communiqué par Finance 88 965,61 DH, facturé 85 784,02 DH, écart −3 181,59 DH (Bénéfique), sans détail journalier 2025, transaction 63 (TVA 0), rapprochement 2. V34.
+
+**ID 17 — confirmé Finance, 16/11/2026.** BMCI, facilité de caisse T1 2026 (calcul 2, 25 jours de découvert) : calculé 11 670,07 DH, facturé 11 670,08 DH, écart +0,01 DH (Réclamation, arrondi de TVA), transaction 1719, rapprochement 31. Libellé et observation de l'agios et de sa transaction rendus explicites. Détail journalier rattaché à l'agios, période calculée 2 supprimée. V35.
+
+**ID 18 — ventilé, 16/11/2026.** AWB, remise à l'escompte du 10/03/2026 (rapprochement 16) : un débit de 6 644,93 DH (TVA 604,08) couvre deux LCN, ventilé en un agios par LCN. L'agios 18 et la transaction 1118 restent pour la LCN 9637783 (480 900 DH, 50 jours : HT 3 840,52, calculé = facturé 4 224,57 DH) ; un nouvel agios et une nouvelle transaction portent la LCN 9637779 (430 500,20 DH, 32 jours : HT 2 200,33, calculé = facturé 2 420,36 DH). Ligne 7 à 5,75 %, TVA 10 %, écart 0,00 pour chacun. V36.
+
+**ID 19 — confirmé Finance, 16/11/2026.** SAHAM, escompte de la LCN 9164197 (500 000 DH, ligne 32 à 5,20 %, 15 jours inclusifs) : calculé 1 191,66 DH (HT 1 083,33 + TVA théorique 10 %), facturé 1 197,16 DH, écart +5,50 DH (Réclamation), transaction 1152, rapprochement 19. V37. Libellés des agios d'escompte au format « Agios escompte LCN n° X – Banque » (agios 13, 14, 18, 19 et agios créés par le moteur), observation avec montant et période.
+
+**ID 20 — confirmé Finance, 16/11/2026.** CDM, escompte de la LCN BA9164194 (653 700 DH, ligne 13 à 5,50 %, 33 jours inclusifs du 18/03 au 19/04/2026) : calculé 3 625,31 DH (HT 3 295,74 + TVA théorique 10 %), facturé 3 845,03 DH (équivalent à 35 jours), écart +219,72 DH (Réclamation), transaction 2212, rapprochement 32. V38.
+
+**ID 21 — fusionné avec l'ID 23, 16/11/2026.** CIH, préfinancement T1 2026 (calcul 83 : Boulmane / Barrage 98 338,50 + Stade Marrakech 2 785,48 = 101 123,98 DH). Règle HMAYDA : un agios par type et par période. Les agios 21 (98 339,16) et 23 (3 442,48), débités le 30/03/2026 (rapprochement 22), sont fusionnés dans l'agios 21 : facturé 101 781,64 DH, calculé 101 123,98 DH, écart +657,66 DH (Réclamation). Transactions 1591 et 1590 fusionnées dans la 1591 (TVA 9 252,87) ; agios 23 et transaction 1590 supprimés ; détail journalier rattaché à l'agios 21, période 83 supprimée. V39. Restent pour CIH T1 2026 : agios 24 (droits constatés Tinghir, calcul 68) et 25 (facilité de caisse, calcul 6).
+
+**Règle du 16/11/2026 — agios payé = calcul interne arrêté.** Un agios payé (facturé et rapproché) n'est plus recalculé par le calcul nocturne : calculé et détail journalier sont figés. Cela couvre les agios 12, 15 et 17 repris avec détail.
+
+**Détail journalier rattaché à l'agios (V33, 16/11/2026).** Les lignes journalières des agios 12 et 15 sont rattachées à l'agios (`agios_journalier.agios_id`) ; les périodes calculées 69 et 70 sont supprimées. Un agios qui porte son détail journalier est calculé au sein de l'agios par le calcul nocturne : son montant calculé est la somme de son détail, sans période calculée. Les autres agios et périodes restent inchangés jusqu'à leur reprise. Reste : écran de détail journalier depuis Agios list.
+
+## Reprise ID 11 — décision Finance du 16/11/2026
+
+BMCE, préfinancement T4 2025 : montant calculé communiqué par Finance **25 778,42 DH**, montant facturé **71 010,26 DH**, écart facturé − calculé **+45 231,84 DH** (Réclamation). Le financement de 3 550 000 DH porte sur le marché Moulay Abdellah ; aucun détail journalier 2025 n'est reconstitué. V27 reprend l'agios 11 après vérification de son unique transaction 497 et du rapprochement 7 clôturé, sans les modifier. L'information calculée est fournie par Finance et n'est pas un calcul journalier du système.
+
+La sauvegarde du 13/11/2026 confirme que V22 et V23 sont appliquées. **ID 12 — confirmé Finance, 16/11/2026.** BMCI, factoring janvier 2026 : calculé 157 127,70 DH (période calculée 69), facturé 150 330,11 DH, écart −6 797,59 DH (Bénéfique). La transaction 574 et le rapprochement 11 définitivement clôturé sont conservés. Les 31 lignes journalières ont été recalculées à partir des opérations payées et du taux ; V28 reprend les montants sans supprimer le calcul 69 ni ses détails, dont le transfert vers l'objet unifié reste à réaliser.
+
+**ID 13 — analyse en cours.** SAHAM, agios de remise à l'escompte LCN n° 27520 : 5 600,13 DH, transaction 827, rapprochement 13 clôturé. LCN 272 de 640 200 DH, date de valeur 25/02/2026, échéance 20/04/2026, crédit transaction 825 ; frais de timbre distinct de 1,88 DH, transaction 829. La règle de calcul de l'escompte et son éventuel montant calculé restent à confirmer avec Finance ; aucun calculateur dédié n'a été identifié.
 
 ## Reprise validée le 26/10/2026 — première tranche
 
@@ -42,8 +80,8 @@ cette section pour cette tranche.
   de période, année et calculé. Une contrainte validée interdit toute métadonnée partielle : une
   ligne est entièrement classée ou reste à reprendre ; le facturé reste nullable. Les autres IDs
   ne sont pas encore classés : le `NOT NULL` global est différé jusqu'à leur reprise, sans valeur
-  métier de remplacement. L'API actuelle ne lit pas encore ces nouvelles colonnes.
-- **Historique 2025** : le calculé est une valeur de reprise fournie par Finance, égale au facturé,
+  métier de remplacement. L'API et la liste exposent désormais ces colonnes ; la fusion du calcul journalier reste à réaliser.
+- **Historique 2025 de la tranche V22 (IDs 4–10)** : le calculé est une valeur de reprise fournie par Finance, égale au facturé,
   et ne constitue pas une reconstitution journalière. Aucune ligne journalière 2025 n'est créée.
 - **Écart décidé le 26/10** : `facturé − calculé`, exprimé en DH avec son signe, calculé à la lecture,
   jamais stocké. Positif : **Réclamation** ; négatif : **Bénéfique** ; zéro : **Aucun écart**.
@@ -63,9 +101,9 @@ cette section pour cette tranche.
   après V21, 87 → 91 agios, 5 949 → 5 954 transactions, 6 013 → 6 014 commissions.
   Les 8 581 lignes journalières, les périodes calculées, les rapprochements, tous leurs totaux et
   les lignes initiales hors tranche sont identiques par empreinte avant/après V22.
-  La base utilisée par l'application et la production n'ont pas reçu V22.
+  À la date de ces vérifications, la base utilisée par l'application et la production n'avaient pas reçu V22.
 
-### Suite backend/frontend à présenter et confirmer avant réalisation
+### Suite backend/frontend — état et travaux à confirmer
 
 1. Faire porter les champs unifiés par l'entité, les DTO, la validation et les lectures API ; exiger
    les champs métier, garder le facturé absent tant que l'agios n'est pas facturé et l'exiger à la
@@ -79,7 +117,7 @@ cette section pour cette tranche.
    2025 sans recalcul, puis retirer l'ancienne double alimentation sans doublon de transactions.
 3. Présenter un seul écran Agios : type, période, calculé, facturé, écart signé en DH et qualification,
    validation avec saisie du facturé, détail journalier quand il existe. Ne pas déduire zéro d'un
-   facturé absent ; afficher l'attente de facturation. Tous les agios repris 2025 auront « Aucun écart ».
+   facturé absent ; afficher l'attente de facturation. Les agios de la tranche V22 auront « Aucun écart » ; l’ID 11 présente un écart positif.
 4. Reprendre les IDs suivants dans l'ordre, puis appliquer une nouvelle migration de contraintes
    globales et terminer la fusion des périodes calculées. Synchroniser les quatre niveaux de
    documentation et vérifier backend, frontend et parcours navigateur lors de cette bascule.

@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 import staport.finance.gBanque.moyensDePaiements.lcn.repositories.LcnRepository;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.handlers.TransactionReversalHandler;
+import staport.finance.gBanque.Agios.service.AgiosEscompteLcnService;
 
 /**
  * Gère l'annulation des LCN d'escompte pour {@code ReverseTransactionService} — voir
@@ -18,9 +19,11 @@ import staport.finance.gBanque.validation.services.handlers.TransactionReversalH
 public class LcnEscompteReversalHandler implements TransactionReversalHandler {
 
     private final LcnRepository lcnRepository;
+    private final AgiosEscompteLcnService agiosEscompteLcnService;
 
-    public LcnEscompteReversalHandler(LcnRepository lcnRepository) {
+    public LcnEscompteReversalHandler(LcnRepository lcnRepository, AgiosEscompteLcnService agiosEscompteLcnService) {
         this.lcnRepository = lcnRepository;
+        this.agiosEscompteLcnService = agiosEscompteLcnService;
     }
 
     @Override
@@ -30,6 +33,9 @@ public class LcnEscompteReversalHandler implements TransactionReversalHandler {
 
     @Override
     public void reset(Long referentId) {
+        lcnRepository.findByIdForUpdate(referentId).orElseThrow(() ->
+                new staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException("LCN introuvable: " + referentId));
+        agiosEscompteLcnService.supprimerSiNonFacture(new AgiosEscompteLcnService.ReferenceLcn(referentId));
         LcnResetSupport.reset(lcnRepository, referentId);
     }
 }

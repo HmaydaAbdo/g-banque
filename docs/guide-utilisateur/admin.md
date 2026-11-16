@@ -422,12 +422,9 @@ d'opération et de valeur, observation, libellé). Une échéance déjà **Payé
 
 ## Consulter le journal d'audit
 
-La reprise des agios T4 2025 préparée le 26/10/2026 n'est pas encore mise en service. À sa
-livraison, les lignes ventilées seront consultables dans Agios, Commissions et les rapprochements
-avec les droits habituels ; les soldes et clôtures resteront identiques. Cette reprise conserve
-l'historique du journal et n'y ajoute pas de nouvelles entrées. Il ne faut donc pas utiliser
-l'absence d'une nouvelle entrée du journal pour conclure qu'une ventilation historique n'a pas
-été livrée. Les détails de consultation des charges figurent dans le guide Finance.
+La reprise historique des agios T4 2025 conserve l'historique du journal sans y ajouter de nouvelles entrées. Les ventilations et les reprises des agios BMCE et BMCI sont consultables avec les droits habituels dans les écrans concernés ; les transactions et clôtures sont conservées. L'absence d'une nouvelle entrée du journal ne signifie pas que la reprise n'a pas eu lieu. Les détails de consultation figurent dans le guide Finance.
+
+Les agios d'escompte sont créés et recalculés à partir des LCN rapprochées. Leurs modifications suivent les règles décrites dans le guide Finance ; les annulations restent interdites dans un rapprochement définitivement clôturé.
 
 *Accès : sidebar → Paramètres → Les Journaux du portail — réservé à l'administrateur système*
 

@@ -1554,17 +1554,17 @@ Les frais bancaires « Prévu » dont la date d'émission est antérieure ou ég
 
 ## Module Agios
 
-**Reprise T4 2025 préparée, non encore mise en service.** À sa livraison, les ventilations seront
-visibles dans la liste Agios et dans le détail du rapprochement : trois agios pour le débit CDM
-de 105 370,74 DH, trois agios et une commission consultable dans Commissions pour le débit BP
-de 178 458,60 DH. Chaque ligne payée aura sa transaction propre ; additionnez les composantes
-pour retrouver le débit du relevé. Les dates de paiement restent celles de janvier 2026, tandis
-que la période des charges reste 2025. Aucun détail journalier 2025 ne sera ajouté.
+**Reprise T4 2025.** Dans la liste Agios et le détail du rapprochement, les ventilations font apparaître trois agios pour le débit CDM de 105 370,74 DH, et trois agios ainsi qu'une commission consultable dans Commissions pour le débit BP de 178 458,60 DH. Chaque ligne payée possède sa transaction propre ; additionnez les composantes pour retrouver le débit du relevé. Les dates de paiement restent celles de janvier 2026, tandis que la période des charges est 2025. Aucun détail journalier 2025 n'est ajouté pour ces reprises.
 
-Le futur écran commun affichera un écart signé en DH : facturé moins calculé. La mention sera
-« Réclamation » si l'écart est positif, « Bénéfique » s'il est négatif et « Aucun écart » à zéro.
-Sans montant facturé, l'écart ne sera pas disponible. Ces nouveaux champs ne figurent pas encore
-dans les écrans actuels décrits ci-dessous.
+Le factoring BMCI de janvier 2026 apparaît avec le calculé et le facturé confirmés par Finance ; son détail journalier reste accessible dans Agios calcul.
+
+La liste présente les colonnes Type, Période, Facturé, Calculé et Écart lorsqu'elles sont renseignées. L'écart signé en DH est le facturé moins le calculé : « Réclamation » s'il est positif, « Bénéfique » s'il est négatif et « Aucun écart » à zéro. Si un montant manque, l'écart n'est pas disponible. Le détail des calculs journaliers reste dans l'écran Agios calcul.
+
+**Agios d'escompte LCN.** Rapprochez la LCN d'escompte comme indiqué dans le module LCN : un agios lié apparaît automatiquement dans Agios. Il affiche d'abord un calcul HT ; les prévisions des encours incluent ce montant HT avant sa TVA. Une ligne ou un taux d'escompte manquant, ou une date de valeur après l'échéance, bloque le rapprochement : corrigez l'information indiquée par le message. Si vous modifiez ensuite la TVA de la transaction de cet agios (écran de modification de la transaction), le calcul théorique TTC est mis à jour ; si vous saisissez la TVA en montant, renseignez aussi le champ « Taux de TVA théorique (%) ».
+
+Pour enregistrer la facture, dans **États des encours → Récapitulatif**, ouvrez la carte Agios et rapprochez la ligne : consultez le calcul HT, saisissez le montant facturé TTC, les dates et la TVA, puis confirmez. Cette saisie se fait ligne par ligne ; choisissez un rapprochement de la même banque. Si vous saisissez directement un montant de TVA, indiquez aussi le taux à appliquer au calcul théorique. La liste Agios affiche ensuite le calcul TTC, le facturé et leur écart.
+
+Si vous corrigez la transaction LCN, son agios est recalculé au taux initial. Pour annuler la transaction LCN, l'agios non facturé est supprimé automatiquement. Si son agios est déjà rapproché, annulez d'abord sa transaction dans son rapprochement, puis celle de la LCN ; un rapprochement définitivement clôturé ne permet pas cette annulation. Un agios lié à une LCN ne se modifie ni ne se supprime directement depuis sa liste.
 
 *Accès : sidebar → Agios*
 

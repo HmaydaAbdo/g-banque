@@ -215,8 +215,8 @@ export class AgiosCalculDetailComponent implements OnInit, OnDestroy {
   //  DATE LIMITE — FILTRE
   // ═══════════════════════════════════════════════════════════════
 
-  onDateLimiteChange(dt: Table): void {
-    const d = this.dateLimiteControl.value;
+  onDateLimiteChange(dt: Table, selected?: Date | null): void {
+    const d = selected !== undefined ? selected : this.dateLimiteControl.value;
     if (d) {
       const yyyy = d.getFullYear();
       const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -240,15 +240,15 @@ export class AgiosCalculDetailComponent implements OnInit, OnDestroy {
 
   clearDateLimite(dt: Table): void {
     this.dateLimiteControl.setValue(null);
-    this.onDateLimiteChange(dt);
+    this.onDateLimiteChange(dt, null);
   }
 
   // ═══════════════════════════════════════════════════════════════
   //  MARCHÉ — FILTRE
   // ═══════════════════════════════════════════════════════════════
 
-  onMarcheChange(dt: Table): void {
-    this.journalierDto.marcheId = this.marcheIdControl.value ?? undefined;
+  onMarcheChange(dt: Table, value?: number | null): void {
+    this.journalierDto.marcheId = (value !== undefined ? value : this.marcheIdControl.value) ?? undefined;
 
     // Recharger table + agrégats
     this.first = 0;
@@ -264,7 +264,7 @@ export class AgiosCalculDetailComponent implements OnInit, OnDestroy {
 
   clearMarche(dt: Table): void {
     this.marcheIdControl.setValue(null);
-    this.onMarcheChange(dt);
+    this.onMarcheChange(dt, null);
   }
 
   // ═══════════════════════════════════════════════════════════════

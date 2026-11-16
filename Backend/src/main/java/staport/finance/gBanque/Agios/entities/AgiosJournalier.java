@@ -63,6 +63,11 @@ public class AgiosJournalier {
     @JoinColumn(name = "trimestre_id")
     private AgiosTrimestriel trimestre;
 
+    /** Agios repris qui porte directement ce détail (exclusif de {@code trimestre}). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "agios_id")
+    private Agios agios;
+
     @Column(name = "date_calcul", nullable = false)
     private OffsetDateTime dateCalcul;
 
@@ -118,6 +123,9 @@ public class AgiosJournalier {
 
     public AgiosTrimestriel getTrimestre() { return trimestre; }
     public void setTrimestre(AgiosTrimestriel trimestre) { this.trimestre = trimestre; }
+
+    public Agios getAgios() { return agios; }
+    public void setAgios(Agios agios) { this.agios = agios; }
 
     public OffsetDateTime getDateCalcul() { return dateCalcul; }
     public void setDateCalcul(OffsetDateTime dateCalcul) { this.dateCalcul = dateCalcul; }

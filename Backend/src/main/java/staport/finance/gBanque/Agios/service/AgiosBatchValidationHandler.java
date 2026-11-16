@@ -42,7 +42,9 @@ public class AgiosBatchValidationHandler implements BatchValidationHandler {
                 requestDto.dateOperation(),
                 requestDto.observation(),
                 requestDto.libelle(),
-                requestDto.rapprochementId());
+                requestDto.rapprochementId(),
+                requestDto.montantFacture(),
+                requestDto.tauxTvaCalcul());
         AgiosTransactionResponse r = agiosValidationService.processAgiosToTransaction(dto);
         return new OperationValideeDto(id, r.id(), r.libelle(), r.debit(), r.credit());
     }

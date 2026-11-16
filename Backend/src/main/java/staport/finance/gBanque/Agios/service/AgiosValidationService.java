@@ -27,6 +27,7 @@ import staport.finance.gBanque.Agios.mapper.AgiosTransactionMapper;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.math.RoundingMode;
 
 /**
  * Implémentation du service de validation des agios.
@@ -68,7 +69,7 @@ public class AgiosValidationService implements IAgiosValidationService {
     public AgiosTransactionResponse processAgiosToTransaction(AgiosValidationRequest dto) {
         log.info("Validation agios — agiosId: {}", dto.idAgio());
 
-        Agios agios = agiosRepository.findById(dto.idAgio())
+        Agios agios = agiosRepository.findByIdForUpdate(dto.idAgio())
                 .orElseThrow(() -> {
                     log.warn("Agios introuvable — ID: {}", dto.idAgio());
                     return new AgiosNotFoundException(dto.idAgio());
@@ -77,6 +78,22 @@ public class AgiosValidationService implements IAgiosValidationService {
         if (agios.getStatus() == Status.PAYE) {
             log.warn("Tentative de validation d'un agios déjà payé — ID: {}", dto.idAgio());
             throw new AgiosBusinessException("L'agios ID " + dto.idAgio() + " est déjà payé.");
+        }
+
+        if (agios.getLcnId() != null) {
+            if (dto.montantFacture() == null || dto.montantFacture().signum() <= 0) {
+                throw new ValidationException("Saisissez le montant TTC facturé par la banque pour cet agios d'escompte.");
+            }
+            if (dto.montantFacture().stripTrailingZeros().scale() > 2) {
+                throw new ValidationException("Le montant facturé ne peut pas avoir plus de deux décimales.");
+            }
+            BigDecimal tauxCalcul = dto.tauxTva() != null ? BigDecimal.valueOf(dto.tauxTva()) : dto.tauxTvaCalcul();
+            if (tauxCalcul == null || tauxCalcul.signum() < 0 || tauxCalcul.compareTo(BigDecimal.valueOf(100)) > 0) {
+                throw new ValidationException("Saisissez le taux de TVA utilisé pour calculer le montant théorique TTC (entre 0 et 100 %).");
+            }
+            agios.setMontant(dto.montantFacture().setScale(2, RoundingMode.HALF_UP));
+            agios.setMontantFacture(agios.getMontant());
+            appliquerTvaTheorique(agios, tauxCalcul);
         }
 
         // Règles de saisie de la TVA (taux choisi XOR montant saisi, bornes) : logique métier,
@@ -88,7 +105,7 @@ public class AgiosValidationService implements IAgiosValidationService {
         Transaction savedTransaction  = saveTransactionWithCascade(
                 transactionEntity,
                 agios.getBanque().getId(),
-                dto.rapprochementId());
+                dto.rapprochementId(), agios.getLcnId() != null);
 
         agios.setStatus(Status.PAYE);
         agios.setMontantFacture(agios.getMontant());
@@ -110,7 +127,7 @@ public class AgiosValidationService implements IAgiosValidationService {
     public void syncAgiosFromTransaction(Long agiosId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation) {
         log.info("Synchronisation agios depuis transaction — agiosId: {}", agiosId);
 
-        Agios agios = agiosRepository.findById(agiosId)
+        Agios agios = agiosRepository.findByIdForUpdate(agiosId)
                 .orElseThrow(() -> {
                     log.warn("Agios introuvable pour synchronisation — ID: {}", agiosId);
                     return new AgiosNotFoundException(agiosId);
@@ -136,10 +153,41 @@ public class AgiosValidationService implements IAgiosValidationService {
     @Override
     @AuditableAction(operation = AuditOperation.UPDATE, entity = Agios.class)
     @Transactional
+    public void syncTvaTheoriqueFromTransaction(Long agiosId, Double tauxTva, BigDecimal tauxTvaCalcul, boolean tvaModifiee) {
+        Agios agios = agiosRepository.findByIdForUpdate(agiosId)
+                .orElseThrow(() -> new AgiosNotFoundException(agiosId));
+        if (agios.getLcnId() == null || agios.getStatus() != Status.PAYE || agios.getMontantCalculeHt() == null) {
+            return;
+        }
+        BigDecimal taux = tauxTva != null ? BigDecimal.valueOf(tauxTva) : tauxTvaCalcul;
+        if (tauxTva == null && !tvaModifiee) {
+            return;
+        }
+        if (taux == null || taux.signum() < 0 || taux.compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new ValidationException("La TVA de cet agios d'escompte est modifiée en montant : indiquez aussi le taux de TVA (entre 0 et 100 %) utilisé pour son calcul théorique.");
+        }
+        appliquerTvaTheorique(agios, taux);
+        agiosRepository.save(agios);
+        log.info("Agios ID: {} — calcul théorique TTC mis à jour (TVA {} %)", agiosId, taux);
+    }
+
+    private static void appliquerTvaTheorique(Agios agios, BigDecimal taux) {
+        agios.setTauxTvaCalcul(taux);
+        BigDecimal tva = agios.getMontantCalculeHt().multiply(taux)
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        agios.setMontantCalcule(agios.getMontantCalculeHt().add(tva));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @AuditableAction(operation = AuditOperation.UPDATE, entity = Agios.class)
+    @Transactional
     public void resetAgios(Long agiosId) {
         log.info("Réinitialisation agios — ID: {}", agiosId);
 
-        Agios agios = agiosRepository.findById(agiosId)
+        Agios agios = agiosRepository.findByIdForUpdate(agiosId)
                 .orElseThrow(() -> {
                     log.warn("Agios introuvable pour réinitialisation — ID: {}", agiosId);
                     return new AgiosNotFoundException(agiosId);
@@ -148,6 +196,12 @@ public class AgiosValidationService implements IAgiosValidationService {
         agios.setStatus(Status.PREVU);
         agios.setDateOperation(null);
         agios.setDateValeur(null);
+        if (agios.getLcnId() != null) {
+            agios.setMontantFacture(null);
+            agios.setTauxTvaCalcul(null);
+            agios.setMontantCalcule(null);
+            agios.setMontant(agios.getMontantCalculeHt());
+        }
         agiosRepository.save(agios);
 
         log.info("Agios ID: {} remis à PREVU", agiosId);
@@ -161,10 +215,16 @@ public class AgiosValidationService implements IAgiosValidationService {
      */
     private Transaction saveTransactionWithCascade(Transaction transaction,
                                                     Long banqueId,
-                                                    Long rapprochementId) {
+                                                    Long rapprochementId,
+                                                    boolean escompteLcn) {
         Rapprochement rapprochement = rapprochementRepository.findById(rapprochementId)
                 .orElseThrow(() -> new ValidationException(
                         "Rapprochement introuvable avec l'ID: " + rapprochementId));
+
+        if (escompteLcn
+                && !rapprochement.getBanque().getId().equals(banqueId)) {
+            throw new ValidationException("Le rapprochement sélectionné appartient à une autre banque que l'agios.");
+        }
 
         if (rapprochement.getStatut() != StatutRapprochement.EN_COURS
                 && rapprochement.getStatut() != StatutRapprochement.CLOTURE_PROVISOIRE) {

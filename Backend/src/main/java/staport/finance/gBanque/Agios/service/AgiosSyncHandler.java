@@ -5,6 +5,7 @@ import staport.finance.gBanque.Agios.service.interfaces.IAgiosValidationService;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.handlers.TransactionSyncHandler;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -29,5 +30,10 @@ public class AgiosSyncHandler implements TransactionSyncHandler {
     @Override
     public void sync(Long referentId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation) {
         agiosValidationService.syncAgiosFromTransaction(referentId, dateValeur, dateOperation, libelle, observation);
+    }
+
+    @Override
+    public void syncTva(Long referentId, Double tauxTva, BigDecimal tauxTvaCalcul, boolean tvaModifiee) {
+        agiosValidationService.syncTvaTheoriqueFromTransaction(referentId, tauxTva, tauxTvaCalcul, tvaModifiee);
     }
 }

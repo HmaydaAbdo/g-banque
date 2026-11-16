@@ -160,7 +160,9 @@ public class BatchValidationService {
     private void requireSingleOperationForPerOperationFields(BatchValidationRequestDto requestDto) {
         boolean champPropreAUneOperationRenseigne = requestDto.montantTva() != null
                 || requestDto.observation() != null
-                || requestDto.libelle() != null;
+                || requestDto.libelle() != null
+                || requestDto.montantFacture() != null
+                || requestDto.tauxTvaCalcul() != null;
         if (champPropreAUneOperationRenseigne && requestDto.ids().size() > 1) {
             throw new ValidationException(
                     "montantTva, observation et libelle ne sont autorisés que pour la validation d'une seule opération (ids à un seul élément).");

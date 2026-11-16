@@ -351,6 +351,9 @@ public class TransactionServiceImpl implements ITransactionService {
         BigDecimal montantTtc = estDecaissement ? transaction.getDebit() : transaction.getCredit();
         BigDecimal tvaResolue = TvaResolver.resoudre(montantTtc, updateRequestDto.tauxTva(), updateRequestDto.montantTva());
 
+        BigDecimal ancienneTva = estDecaissement ? transaction.getTvaDeductible() : transaction.getTvaCollectee();
+        boolean tvaModifiee = ancienneTva == null || ancienneTva.compareTo(tvaResolue) != 0;
+
         transaction.setDateValeur(updateRequestDto.dateValeur());
         transaction.setDateOperations(updateRequestDto.dateOperation());
         transaction.setLibelle(updateRequestDto.libelle());
@@ -376,6 +379,8 @@ public class TransactionServiceImpl implements ITransactionService {
                         saved.getTransactionSource(), saved.getId(), saved.getReferent());
                 handler.sync(saved.getReferent(), saved.getDateValeur(), saved.getDateOperations(),
                         saved.getLibelle(), saved.getObservation());
+                handler.syncTva(saved.getReferent(), updateRequestDto.tauxTva(),
+                        updateRequestDto.tauxTvaCalcul(), tvaModifiee);
             }
         }
 

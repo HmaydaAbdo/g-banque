@@ -3,6 +3,7 @@ package staport.finance.gBanque.Agios.service.interfaces;
 import staport.finance.gBanque.Agios.dtos.AgiosTransactionResponse;
 import staport.finance.gBanque.Agios.dtos.AgiosValidationRequest;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -31,6 +32,16 @@ public interface IAgiosValidationService {
      * @param dateOperation nouvelle date d'opération
      */
     void syncAgiosFromTransaction(Long agiosId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation);
+
+    /**
+     * Met à jour le calcul théorique TTC d'un agios d'escompte LCN déjà rapproché lorsque la TVA de sa
+     * transaction est modifiée. Sans effet pour les autres agios.
+     *
+     * @param tauxTva       taux choisi (%), ou {@code null} si la TVA est saisie en montant
+     * @param tauxTvaCalcul taux théorique exigé quand la TVA est saisie en montant et qu'elle a changé
+     * @param tvaModifiee   {@code true} si la TVA résolue diffère de celle déjà enregistrée
+     */
+    void syncTvaTheoriqueFromTransaction(Long agiosId, Double tauxTva, BigDecimal tauxTvaCalcul, boolean tvaModifiee);
 
     /**
      * Remet un agios à l'état PREVU lors de l'annulation de sa transaction liée.

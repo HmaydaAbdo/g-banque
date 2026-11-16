@@ -761,12 +761,9 @@ automatique des charges récurrentes connues à l'avance.
 
 ## Chapitre 23 — Agios bancaires
 
-La préparation de la reprise du quatrième trimestre 2025 individualise chaque nature d'agios et
-les commissions sur caution, en préservant les totaux bancaires et leur rapprochement. Cette
-livraison, préparée le 26/10/2026 et non encore mise en service, constitue une étape vers une
-lecture commune du calculé et du facturé. La présentation prévue qualifiera l'écart signé en DH :
-réclamation si le facturé dépasse le calculé, bénéfique s'il est inférieur, aucun écart s'ils sont
-égaux. Pour 2025, les montants de référence sont fournis par Finance, sans calcul journalier recréé.
+La reprise du quatrième trimestre 2025 individualise les natures d'agios et les commissions sur caution, en préservant les totaux bancaires et leur rapprochement. Les montants calculés et facturés disponibles permettent d'identifier les écarts ; pour le préfinancement BMCE repris, le calculé communiqué par Finance diffère du facturé. Aucun calcul journalier historique artificiel n'est créé. La reprise du factoring BMCI de janvier 2026 rend également lisibles les montants calculé et facturé confirmés par Finance. L'unification du détail journalier dans la liste des agios reste à réaliser.
+
+Les agios d'escompte sont calculés pour chaque LCN rapprochée, puis comparés au montant facturé par la banque. Le lien avec la LCN et le contrôle des annulations facilitent le suivi des écarts. Avant facturation, la prévision est hors TVA ; la TVA est renseignée au rapprochement.
 
 ### Ce que ce module résout
 

@@ -48,6 +48,18 @@ public class Agios {
     @Column(name = "montant_calcule", precision = 19, scale = 4)
     private BigDecimal montantCalcule;
 
+    @Column(name = "lcn_id")
+    private Long lcnId;
+
+    @Column(name = "taux_escompte", precision = 10, scale = 4)
+    private BigDecimal tauxEscompte;
+
+    @Column(name = "taux_tva_calcul", precision = 10, scale = 4)
+    private BigDecimal tauxTvaCalcul;
+
+    @Column(name = "montant_calcule_ht", precision = 19, scale = 4)
+    private BigDecimal montantCalculeHt;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "banque_id", nullable = false)
     private Banque banque;
@@ -97,6 +109,14 @@ public class Agios {
     public void setMontantFacture(BigDecimal montantFacture) { this.montantFacture = montantFacture; }
     public BigDecimal getMontantCalcule() { return montantCalcule; }
     public void setMontantCalcule(BigDecimal montantCalcule) { this.montantCalcule = montantCalcule; }
+    public Long getLcnId() { return lcnId; }
+    public void setLcnId(Long lcnId) { this.lcnId = lcnId; }
+    public BigDecimal getTauxEscompte() { return tauxEscompte; }
+    public void setTauxEscompte(BigDecimal tauxEscompte) { this.tauxEscompte = tauxEscompte; }
+    public BigDecimal getTauxTvaCalcul() { return tauxTvaCalcul; }
+    public void setTauxTvaCalcul(BigDecimal tauxTvaCalcul) { this.tauxTvaCalcul = tauxTvaCalcul; }
+    public BigDecimal getMontantCalculeHt() { return montantCalculeHt; }
+    public void setMontantCalculeHt(BigDecimal montantCalculeHt) { this.montantCalculeHt = montantCalculeHt; }
 
     public Banque getBanque() {
         return banque;

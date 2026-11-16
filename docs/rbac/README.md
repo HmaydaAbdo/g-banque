@@ -1996,12 +1996,12 @@ l'écran — pas de restriction supplémentaire au-delà de `departmentGuard('Fi
 <a id="chap20"></a>
 ## Chapitre 20 — Agios
 
-**26/10/2026 — préparation historique V22.** Cette migration de données n'ajoute ni endpoint,
+**Reprises historiques V22, V27 et V28.** Cette migration de données n'ajoute ni endpoint,
 ni guard, ni autorité ni action UI. Les agios ventilés et la commission agrégée restent couverts
-par les accès des modules Agios, Commissions et Transactions décrits ici. Les colonnes métier
-préparées ne sont pas encore exposées par les DTO existants. L'unification backend/frontend et
-l'affichage de l'écart restent à réaliser ; leur livraison devra actualiser ce chapitre si un
+par les accès des modules Agios, Commissions et Transactions décrits ici. Les colonnes métier et l’écart sont exposés en lecture dans la liste ; le détail journalier reste séparé. L'unification complète reste à réaliser ; sa livraison devra actualiser ce chapitre si un
 endpoint, un guard ou une autorisation évolue.
+
+**Escompte LCN.** La création et le recalcul automatique passent par les validations et synchronisations LCN déjà autorisées ; aucun endpoint ni guard supplémentaire. Un agios lié à une LCN ne peut être modifié ou supprimé directement, et la bascule manuelle vers payé est refusée : il doit être rapproché par le parcours existant. Dans la liste, édition et suppression sont désactivées pour les lignes liées et la bascule vers payé est désactivée. La suppression automatique à l'annulation de la LCN utilise les mêmes droits d'annulation qu'une transaction LCN ; un agios rapproché exige d'annuler d'abord sa transaction, selon les protections habituelles du rapprochement.
 
 Rôles utilisés dans ce document :
 
