@@ -211,7 +211,7 @@
             <button pButton pRipple icon="pi pi-pencil"
                     class="p-button-rounded p-button-outlined p-button-secondary mr-2"
                     [disabled]="agios.individuel"
-                    [pTooltip]="agios.individuel ? 'Modifier la transaction de l'opération liée pour recalculer cet agios' : 'Modifier'"
+                    [pTooltip]="agios.individuel ? 'Modifier la transaction de l\'opération liée pour recalculer cet agios' : 'Modifier'"
                     [routerLink]="['/portail/agios/edit', agios.id]"></button>
 
             @if (isSystemAdmin()) {
