@@ -26,6 +26,12 @@ public interface AgiosRepository extends JpaRepository<Agios, Long>, JpaSpecific
     @Query("select a from Agios a where a.lcnId = :lcnId")
     Optional<Agios> findByLcnIdForUpdate(@Param("lcnId") Long lcnId);
 
+    Optional<Agios> findByPrefinancementId(Long prefinancementId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Agios a where a.prefinancementId = :prefinancementId")
+    Optional<Agios> findByPrefinancementIdForUpdate(@Param("prefinancementId") Long prefinancementId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Agios a where a.id = :id")
     Optional<Agios> findByIdForUpdate(@Param("id") Long id);

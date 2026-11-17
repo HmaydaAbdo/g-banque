@@ -51,8 +51,13 @@ public class Agios {
     @Column(name = "lcn_id")
     private Long lcnId;
 
-    @Column(name = "taux_escompte", precision = 10, scale = 4)
-    private BigDecimal tauxEscompte;
+    /** Remboursement de préfinancement à l'origine de cet agios (mode « par remboursement »). */
+    @Column(name = "prefinancement_id")
+    private Long prefinancementId;
+
+    /** Taux annuel utilisé pour le calcul de l'agios individuel (escompte LCN ou remboursement de préfinancement). */
+    @Column(name = "taux_annuel", precision = 10, scale = 4)
+    private BigDecimal tauxAnnuel;
 
     @Column(name = "taux_tva_calcul", precision = 10, scale = 4)
     private BigDecimal tauxTvaCalcul;
@@ -111,8 +116,13 @@ public class Agios {
     public void setMontantCalcule(BigDecimal montantCalcule) { this.montantCalcule = montantCalcule; }
     public Long getLcnId() { return lcnId; }
     public void setLcnId(Long lcnId) { this.lcnId = lcnId; }
-    public BigDecimal getTauxEscompte() { return tauxEscompte; }
-    public void setTauxEscompte(BigDecimal tauxEscompte) { this.tauxEscompte = tauxEscompte; }
+    public Long getPrefinancementId() { return prefinancementId; }
+    public void setPrefinancementId(Long prefinancementId) { this.prefinancementId = prefinancementId; }
+    public BigDecimal getTauxAnnuel() { return tauxAnnuel; }
+    public void setTauxAnnuel(BigDecimal tauxAnnuel) { this.tauxAnnuel = tauxAnnuel; }
+
+    /** Agios individuel : créé et calculé pour une opération précise (LCN escomptée ou remboursement de préfinancement). */
+    public boolean estIndividuel() { return lcnId != null || prefinancementId != null; }
     public BigDecimal getTauxTvaCalcul() { return tauxTvaCalcul; }
     public void setTauxTvaCalcul(BigDecimal tauxTvaCalcul) { this.tauxTvaCalcul = tauxTvaCalcul; }
     public BigDecimal getMontantCalculeHt() { return montantCalculeHt; }

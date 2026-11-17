@@ -27,6 +27,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import staport.finance.gBanque.Agios.service.prefinancement.PrefinancementAgiosStrategies;
+import staport.finance.gBanque.Agios.service.prefinancement.PrefinancementTrimestrielStrategie;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -91,7 +93,7 @@ class EligibiliteCalculateursTest {
     private PrefinancementAgiosCalculateur calculateurPrefi(List<Prefinancement> operations) {
         PrefinancementReader reader = mock(PrefinancementReader.class);
         when(reader.findByMarche(marche)).thenReturn(operations);
-        return new PrefinancementAgiosCalculateur(marcheService, specifiqueReader, generaleReader, natureService, reader);
+        return new PrefinancementAgiosCalculateur(marcheService, new PrefinancementTauxResolver(specifiqueReader, generaleReader, natureService), strategiesTrimestrielles(), reader);
     }
 
     private FactoringAgiosCalculateur calculateurFactoring(List<Factoring> operations) {
@@ -129,5 +131,11 @@ class EligibiliteCalculateursTest {
         assertThat(calculateurDc(List.of(droitConstate(Status.PAYE))).estEligible(banque)).isFalse();
         assertThat(calculateurPrefi(List.of(prefinancement(Status.PAYE))).estEligible(banque)).isFalse();
         assertThat(calculateurFactoring(List.of(factoring(Status.PAYE))).estEligible(banque)).isFalse();
+    }
+
+    private static PrefinancementAgiosStrategies strategiesTrimestrielles() {
+        PrefinancementAgiosStrategies strategies = mock(PrefinancementAgiosStrategies.class);
+        when(strategies.pour(any())).thenReturn(new PrefinancementTrimestrielStrategie());
+        return strategies;
     }
 }

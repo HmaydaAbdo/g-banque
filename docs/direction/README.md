@@ -765,6 +765,8 @@ La reprise du quatrième trimestre 2025 individualise les natures d'agios et les
 
 Les agios d'escompte sont calculés pour chaque LCN rapprochée, puis comparés au montant facturé par la banque. Le lien avec la LCN et le contrôle des annulations facilitent le suivi des écarts. Avant facturation, la prévision est hors TVA ; la TVA est renseignée au rapprochement.
 
+Les agios de préfinancement s'adaptent à la façon dont chaque banque facture : par trimestre, ou par remboursement pour BMCI. Chaque remboursement produit son agios, calculé au jour près et comparé au montant réellement facturé ; l'écart est visible immédiatement, ligne par ligne.
+
 ### Ce que ce module résout
 
 G-Banque automatise l'intégralité du suivi des agios bancaires de Staport : calcul quotidien,

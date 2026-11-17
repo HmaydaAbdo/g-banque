@@ -25,6 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import staport.finance.gBanque.Agios.service.prefinancement.PrefinancementAgiosStrategies;
+import staport.finance.gBanque.Agios.service.prefinancement.PrefinancementTrimestrielStrategie;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -91,7 +93,7 @@ class EncoursRemboursementLendemainTest {
         PrefinancementReader reader = mock(PrefinancementReader.class);
         when(reader.sumMontantPaye(eq(marche), eq(Type.DEBLOCAGE), any())).thenAnswer(sommeJusquAu(DEBLOCAGE));
         when(reader.sumMontantPaye(eq(marche), eq(Type.REMBOURSEMENT), any())).thenAnswer(sommeJusquAu(REMBOURSEMENT));
-        return new PrefinancementAgiosCalculateur(marcheService, specifiqueReader, generaleReader, natureService, reader);
+        return new PrefinancementAgiosCalculateur(marcheService, new PrefinancementTauxResolver(specifiqueReader, generaleReader, natureService), strategiesTrimestrielles(), reader);
     }
 
     private FactoringAgiosCalculateur calculateurFactoring() {
@@ -130,5 +132,11 @@ class EncoursRemboursementLendemainTest {
     @DisplayName("Factoring : le jour du remboursement est encore facturé, le déblocage agit le jour même")
     void factoring() {
         verifierRegle(calculateurFactoring());
+    }
+
+    private static PrefinancementAgiosStrategies strategiesTrimestrielles() {
+        PrefinancementAgiosStrategies strategies = mock(PrefinancementAgiosStrategies.class);
+        when(strategies.pour(any())).thenReturn(new PrefinancementTrimestrielStrategie());
+        return strategies;
     }
 }

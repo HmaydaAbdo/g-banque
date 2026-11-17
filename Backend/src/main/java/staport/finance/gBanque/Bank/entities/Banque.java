@@ -8,6 +8,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import staport.finance.gBanque.Bank.enums.Devise;
+import staport.finance.gBanque.Bank.enums.ModeAgiosPrefinancement;
 import java.time.LocalDate;
 import java.util.Objects;
 
@@ -55,6 +56,11 @@ public class Banque {
     @Column(nullable = false, length = 100)
     private String agence;
 
+    /** Façon dont la banque facture ses agios de préfinancement (réglage métier, pas de règle codée sur le nom). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mode_agios_prefinancement", nullable = false, length = 30)
+    private ModeAgiosPrefinancement modeAgiosPrefinancement = ModeAgiosPrefinancement.TRIMESTRIEL;
+
     @CreatedDate
     @Column(name = "date_creation", nullable = false, updatable = false)
     private LocalDate dateCreation;
@@ -87,6 +93,9 @@ public class Banque {
 
     public String getAgence() { return agence; }
     public void setAgence(String agence) { this.agence = agence; }
+
+    public ModeAgiosPrefinancement getModeAgiosPrefinancement() { return modeAgiosPrefinancement; }
+    public void setModeAgiosPrefinancement(ModeAgiosPrefinancement mode) { this.modeAgiosPrefinancement = mode; }
 
     public LocalDate getDateCreation() { return dateCreation; }
     public LocalDate getDateModification() { return dateModification; }

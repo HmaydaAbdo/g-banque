@@ -3655,7 +3655,7 @@ Le module Agios couvre deux périmètres distincts :
 
 **Découvert** : situation où le solde du compte courant d'une banque est négatif. La valeur retenue pour le calcul est la valeur absolue de ce solde négatif.
 
-**Préfinancement (PREFI)** : financement bancaire accordé pour un marché spécifique. L'agios PREFI est calculé sur l'encours reconstitué de chaque marché.
+**Préfinancement (PREFI)** : financement bancaire accordé pour un marché spécifique. L'agios PREFI est calculé sur l'encours reconstitué de chaque marché, sauf pour les banques facturées par remboursement (BMCI) : leur agios est alors calculé pour chaque remboursement (voir « Agios de préfinancement facturés par remboursement »).
 
 **Encours de préfinancement** : montant encore dû à la banque pour un marché à une date donnée. Il est reconstitué comme suit :
 
@@ -3891,6 +3891,18 @@ Avant la facturation, la liste et les encours présentent le montant calculé HT
 Modifier la transaction de la LCN recalcule son agios avec le taux d'escompte initial. Le facturé et sa transaction sont conservés. Annuler la transaction de la LCN supprime son agios s'il n'est pas facturé ; s'il est rapproché, il faut annuler d'abord la transaction de l'agios. Une ligne ou un taux d'escompte manquant, ou une date de valeur après l'échéance, bloque le rapprochement avec un message. Les montants prévisionnels agrégés incluent les agios d'escompte non facturés en HT : ils sont donc incomplets de leur TVA.
 
 Si la TVA de la transaction de l'agios est modifiée après son rapprochement, le montant calculé TTC est recalculé avec le nouveau taux. Lorsque la TVA est corrigée en montant, Finance renseigne aussi le taux de TVA du calcul théorique ; sans ce taux la modification est refusée avec un message explicite. Une modification qui laisse la TVA inchangée (dates, libellé, observation) ne touche pas au calcul théorique.
+
+### Agios de préfinancement facturés par remboursement
+
+Certaines banques ne facturent pas le préfinancement au trimestre : elles prélèvent les intérêts à l'arrivée de chaque remboursement. Chaque banque porte donc un réglage « mode de facturation du préfinancement » : **trimestriel** (réglage par défaut : calcul quotidien regroupé par trimestre) ou **par remboursement**. Ce réglage est posé par l'équipe technique ; **BMCI est en mode « par remboursement »**. Pour une banque de ce mode, le calcul trimestriel du préfinancement n'existe plus : il n'y a ni période calculée ni détail journalier de préfinancement.
+
+À la validation d'un remboursement de préfinancement, le logiciel crée un agios individuel lié à ce remboursement. Les intérêts sont calculés hors TVA : montant remboursé × taux annuel de la ligne de préfinancement du marché ÷ 360 × nombre de jours. Les jours vont de la date de la dernière opération payée du marché (déblocage ou remboursement antérieur, ce jour-là non compté) jusqu'à la date du remboursement (ce jour-là compté). Exemple : remboursement du 18/02/2026 après un déblocage du 29/01/2026, soit 20 jours. Le taux est celui de la ligne de préfinancement active du marché ; sans ligne, ou sans opération payée antérieure, la validation du remboursement est refusée avec un message explicite.
+
+Comme pour l'escompte LCN, l'agios affiche d'abord son calcul HT ; Finance saisit ensuite le montant TTC facturé et la TVA au rapprochement (si la TVA est saisie en montant, elle indique aussi le taux de TVA du calcul théorique). La liste affiche alors le calculé TTC, le facturé et l'écart (facturé − calculé : positif = « Réclamation », négatif = « Bénéfique »). Un agios porte son propre libellé : « Agios préfinancement BMCI – remboursement du jj/mm/aaaa – nom du marché ».
+
+Modifier la date du remboursement (via sa transaction) recalcule l'agios ; le facturé et sa transaction sont conservés. Annuler la transaction du remboursement supprime son agios s'il n'est pas encore facturé ; s'il est rapproché, il faut annuler d'abord sa transaction, puis celle du remboursement. Un agios lié à un remboursement ne se modifie ni ne se supprime directement depuis la liste.
+
+Reprise de BMCI (Guercif-Nador, 1er trimestre 2026, confirmée par Finance) : les agios 10 (remboursement du 29/01, calculé 37 633,43 DH pour 39 469,20 DH facturés, écart +1 835,77 DH, calculé depuis le remboursement précédent du 19/12/2025), 109 (remboursement du 18/02, calculé 13 376,43 DH, facturé 13 376,45 DH, écart +0,02 DH) et 22 (remboursement du 16/03, calculé 8 950,87 DH, facturé 8 950,86 DH, écart −0,01 DH) sont du premier trimestre 2026 par date de remboursement. Les remboursements antérieurs à cette reprise n'ont pas d'agios dans G-Banque.
 
 ### 7. Cycle de vie d'un agios
 

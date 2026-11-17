@@ -49,6 +49,19 @@ public interface PrefinancementRepository extends JpaRepository<Prefinancement, 
             @Param("type") Type type,
             @Param("jour") LocalDate jour);
 
+    /**
+     * Date de valeur de la dernière opération payée (déblocage ou remboursement) d'un marché strictement antérieure
+     * à {@code avant} : point de départ du calcul des intérêts d'un remboursement.
+     */
+    @Query("""
+        SELECT MAX(p.dateValeur)
+        FROM Prefinancement p
+        WHERE p.marche = :marche
+          AND p.status = staport.finance.gBanque.prefinancement.enums.Status.PAYE
+          AND p.dateValeur < :avant
+    """)
+    LocalDate dernierePaiementAvant(@Param("marche") Marche marche, @Param("avant") LocalDate avant);
+
     @Override
     @NonNull
     @EntityGraph(value = "Prefinancement.avecAssociations")

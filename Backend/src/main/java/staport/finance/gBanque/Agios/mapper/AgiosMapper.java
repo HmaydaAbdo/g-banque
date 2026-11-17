@@ -15,6 +15,7 @@ public interface AgiosMapper {
 
     @Mapping(target = "banqueId",  source = "banque.id")
     @Mapping(target = "banqueNom", source = "banque.nom")
+    @Mapping(target = "individuel", expression = "java(entity.estIndividuel())")
     @Mapping(target = "ecart", expression = "java(ecart(entity))")
     @Mapping(target = "natureEcart", expression = "java(natureEcart(entity))")
     AgiosResponseDto toResponseDto(Agios entity);

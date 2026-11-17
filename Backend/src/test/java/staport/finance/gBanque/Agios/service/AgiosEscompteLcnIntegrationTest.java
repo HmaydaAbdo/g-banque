@@ -44,7 +44,7 @@ class AgiosEscompteLcnIntegrationTest extends AbstractIntegrationTest {
         jdbc.update("UPDATE ligne_fonctionnelle SET taux=9 WHERE id=950001");
         lcnValidation.syncLcnFromTransaction(950001L, LocalDate.of(2026, 2, 26), LocalDate.of(2026, 2, 25), "TEST", "TEST");
         em.flush();
-        assertThat(jdbc.queryForObject("SELECT taux_escompte FROM agios WHERE id=?", BigDecimal.class, agiosId)).isEqualByComparingTo("5.20");
+        assertThat(jdbc.queryForObject("SELECT taux_annuel FROM agios WHERE id=?", BigDecimal.class, agiosId)).isEqualByComparingTo("5.20");
         assertThat(jdbc.queryForObject("SELECT montant_facture FROM agios WHERE id=?", BigDecimal.class, agiosId)).isEqualByComparingTo("5600.13");
         assertThat(jdbc.queryForObject("SELECT montant_calcule_ht FROM agios WHERE id=?", BigDecimal.class, agiosId)).isEqualByComparingTo("4993.56");
         reverse.annulerTransaction(facture.id());

@@ -29,7 +29,9 @@ public record AgiosResponseDto(
         BigDecimal montantCalcule,
         BigDecimal montantCalculeHt,
         Long lcnId,
-        BigDecimal tauxEscompte,
+        Long prefinancementId,
+        boolean individuel,
+        BigDecimal tauxAnnuel,
         BigDecimal tauxTvaCalcul,
         BigDecimal ecart,
         String natureEcart

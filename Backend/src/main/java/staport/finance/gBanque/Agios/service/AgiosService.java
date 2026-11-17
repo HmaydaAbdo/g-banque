@@ -143,8 +143,10 @@ public class AgiosService implements IAgiosService {
         log.info("Mise à jour de l'agios — id: {}", id);
 
         Agios agios  = findAgiosOuLeverException(id);
-        if (agios.getLcnId() != null) {
-            throw new AgiosBusinessException("Cet agios est lié à une LCN : modifiez la transaction de la LCN pour recalculer son montant, ou rapprochez l'agios pour saisir le montant facturé.");
+        if (agios.estIndividuel()) {
+            throw new AgiosBusinessException(agios.getLcnId() != null
+                    ? "Cet agios est lié à une LCN : modifiez la transaction de la LCN pour recalculer son montant, ou rapprochez l'agios pour saisir le montant facturé."
+                    : "Cet agios est lié à un remboursement de préfinancement : modifiez la transaction du remboursement pour recalculer son montant, ou rapprochez l'agios pour saisir le montant facturé.");
         }
         Banque banque = findBanqueOuLeverException(dto.banqueId());
 
@@ -172,8 +174,10 @@ public class AgiosService implements IAgiosService {
         log.info("Suppression de l'agios — id: {}", id);
         Agios agios = findAgiosOuLeverException(id);
 
-        if (agios.getLcnId() != null) {
-            throw new AgiosBusinessException("Cet agios est lié à une LCN : annulez la transaction de la LCN pour le supprimer.");
+        if (agios.estIndividuel()) {
+            throw new AgiosBusinessException(agios.getLcnId() != null
+                    ? "Cet agios est lié à une LCN : annulez la transaction de la LCN pour le supprimer."
+                    : "Cet agios est lié à un remboursement de préfinancement : annulez la transaction du remboursement pour le supprimer.");
         }
 
         if (agios.getStatus() != Status.PREVU) {
@@ -193,7 +197,7 @@ public class AgiosService implements IAgiosService {
         log.info("Basculement du statut de l'agios — id: {}", id);
 
         Agios agios     = findAgiosOuLeverException(id);
-        if (agios.getLcnId() != null && agios.getStatus() != Status.PAYE) {
+        if (agios.estIndividuel() && agios.getStatus() != Status.PAYE) {
             throw new AgiosBusinessException("Rapprochez cet agios pour saisir le montant facturé et créer sa transaction.");
         }
         // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
@@ -202,7 +206,7 @@ public class AgiosService implements IAgiosService {
                 && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.AGIOS), id).effectuee()) {
             return agiosMapper.toResponseDto(agios);
         }
-        if (agios.getLcnId() != null) {
+        if (agios.estIndividuel()) {
             throw new AgiosBusinessException("L'agios est marqué payé mais aucune transaction liée n'a été trouvée. Corrigez cette anomalie avant de changer son statut.");
         }
         Status newStatus = agios.getStatus() == Status.PAYE ? Status.PREVU : Status.PAYE;

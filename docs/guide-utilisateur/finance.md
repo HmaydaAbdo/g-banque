@@ -1566,6 +1566,8 @@ Pour enregistrer la facture, dans **États des encours → Récapitulatif**, ouv
 
 Si vous corrigez la transaction LCN, son agios est recalculé au taux initial. Pour annuler la transaction LCN, l'agios non facturé est supprimé automatiquement. Si son agios est déjà rapproché, annulez d'abord sa transaction dans son rapprochement, puis celle de la LCN ; un rapprochement définitivement clôturé ne permet pas cette annulation. Un agios lié à une LCN ne se modifie ni ne se supprime directement depuis sa liste.
 
+**Agios de préfinancement par remboursement (BMCI).** Lorsque vous validez un remboursement de préfinancement d'une banque facturée par remboursement, un agios lié apparaît automatiquement dans Agios, avec son calcul HT (montant remboursé × taux ÷ 360 × jours, du jour suivant la dernière opération du marché jusqu'au jour du remboursement inclus). Une ligne de préfinancement active et une opération payée antérieure sur le marché sont nécessaires ; sinon la validation est refusée avec un message. Rapprochez ensuite l'agios depuis **États des encours → Récapitulatif**, carte Agios : saisissez le montant facturé TTC, les dates et la TVA. Si vous modifiez la date du remboursement, l'agios est recalculé ; pour annuler le remboursement, annulez d'abord la transaction de son agios s'il est déjà rapproché. Cet agios ne se modifie ni ne se supprime depuis la liste.
+
 *Accès : sidebar → Agios*
 
 Les agios sont des charges facturées par la banque (pénalités de découvert, commissions sur facilité de caisse, etc.). Chaque agios est rattaché à une banque et passe par deux états : **À payer (PREVU)** et **Payé (PAYE)**.

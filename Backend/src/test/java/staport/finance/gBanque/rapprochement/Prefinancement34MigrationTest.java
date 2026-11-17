@@ -59,7 +59,7 @@ class Prefinancement34MigrationTest extends AbstractMigrationTest {
             inserer(st, transaction(1450, 20, "327200.00", 38, "2026-03-19", "2026-03-19", "2026-03-24"));
         }
 
-        migrer(url, null);
+        migrer(url, "10");
 
         try (var c = connexion(url); Statement st = c.createStatement()) {
             // Remboursement 34 : capital seul, dates de la transaction.

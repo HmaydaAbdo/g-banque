@@ -51,4 +51,10 @@ public class PrefinancementReader {
         BigDecimal total = prefinancementRepository.sumMontantPaye(marche, type, jour);
         return total != null ? total : BigDecimal.ZERO;
     }
+
+    /** Date de valeur de l'opération payée précédant {@code avant} pour ce marché (vide s'il n'y en a pas). */
+    @Transactional(readOnly = true)
+    public java.util.Optional<LocalDate> dernierePaiementAvant(Marche marche, LocalDate avant) {
+        return java.util.Optional.ofNullable(prefinancementRepository.dernierePaiementAvant(marche, avant));
+    }
 }

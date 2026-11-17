@@ -1,5 +1,6 @@
 package staport.finance.gBanque.prefinancement.validation.services;
 
+import staport.finance.gBanque.Agios.service.prefinancement.PrefinancementAgiosStrategies;
 import org.springframework.stereotype.Component;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
 import staport.finance.gBanque.prefinancement.entities.Prefinancement;
@@ -18,8 +19,12 @@ public class PrefinancementReversalHandler implements TransactionReversalHandler
 
     private final PrefinancementRepository prefinancementRepository;
 
-    public PrefinancementReversalHandler(PrefinancementRepository prefinancementRepository) {
+    private final PrefinancementAgiosStrategies agiosStrategies;
+
+    public PrefinancementReversalHandler(PrefinancementRepository prefinancementRepository,
+                                         PrefinancementAgiosStrategies agiosStrategies) {
         this.prefinancementRepository = prefinancementRepository;
+        this.agiosStrategies = agiosStrategies;
     }
 
     @Override
@@ -35,5 +40,6 @@ public class PrefinancementReversalHandler implements TransactionReversalHandler
         prefinancement.setDateOperation(null);
         prefinancement.setDateValeur(null);
         prefinancementRepository.save(prefinancement);
+        agiosStrategies.pour(prefinancement.getMarche().getBanque()).remboursementAnnule(prefinancement);
     }
 }

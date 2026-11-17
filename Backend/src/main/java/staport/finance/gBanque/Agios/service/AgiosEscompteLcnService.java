@@ -48,7 +48,7 @@ public class AgiosEscompteLcnService {
         a.setBanque(d.banque());
         a.setTypeAgios(TypeAgios.ESCOMPTE_LCN);
         a.setPeriodicite("PAR_LCN");
-        a.setTauxEscompte(d.taux());
+        a.setTauxAnnuel(d.taux());
         a.setLibelle("Agios escompte LCN n° " + d.numero() + " – " + d.banque().getNom());
         a.setObservation(String.format(Locale.FRANCE, "Agios de l'escompte de la LCN n° %s (%,.2f DH, du %s au %s)",
                 d.numero(), d.montant(), DATE.format(d.dateValeur()), DATE.format(d.echeance())));
@@ -70,7 +70,7 @@ public class AgiosEscompteLcnService {
                 throw new ValidationException("L'agios " + a.getId() + " et sa transaction sont incohérents. Corrigez cette anomalie avant de modifier la LCN.");
             }
             Donnees originales = new Donnees(d.lcnId(), d.numero(), d.banque(), d.montant(),
-                    a.getTauxEscompte(), d.dateValeur(), d.echeance());
+                    a.getTauxAnnuel(), d.dateValeur(), d.echeance());
             verifierDonnees(originales);
             appliquerCalcul(a, originales);
             repository.save(a);
@@ -101,7 +101,7 @@ public class AgiosEscompteLcnService {
     }
 
     private static void appliquerCalcul(Agios a, Donnees d) {
-        BigDecimal taux = a.getTauxEscompte();
+        BigDecimal taux = a.getTauxAnnuel();
         BigDecimal tva = a.getTauxTvaCalcul() == null ? BigDecimal.ZERO : a.getTauxTvaCalcul();
         var resultat = EscompteLcnCalcul.calculer(d.montant(), taux, tva, d.dateValeur(), d.echeance());
         a.setAnnee(d.dateValeur().getYear());

@@ -1,17 +1,12 @@
 package staport.finance.gBanque.Agios.service.calculateurs;
 
+import staport.finance.gBanque.Agios.service.prefinancement.PrefinancementAgiosStrategies;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import staport.finance.gBanque.Agios.enums.TypeAgios;
 import staport.finance.gBanque.Bank.entities.Banque;
-import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.entities.NatureLigneFonctionnelle;
-import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services.INatureLigneFonctionnelleService;
 import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services.NatureLigneFonctionnelleService;
-import staport.finance.gBanque.LigneFonctionnelle.generalLignes.entities.LigneFonctionnelle;
-import staport.finance.gBanque.LigneFonctionnelle.generalLignes.services.LigneFonctionnelleReader;
-import staport.finance.gBanque.LigneFonctionnelle.specifiqueLignes.entities.LigneFonctionnelleSpecifique;
-import staport.finance.gBanque.LigneFonctionnelle.specifiqueLignes.services.LigneFonctionnelleSpecifiqueReader;
 import staport.finance.gBanque.marches.entities.Marche;
 import staport.finance.gBanque.marches.service.IMarcheService;
 import staport.finance.gBanque.prefinancement.enums.Status;
@@ -52,8 +47,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>La TVA (10 %) et le TTC sont calculés par l'orchestrateur.</p>
  *
  * <p>Résolution des lignes/marché/encours via les façades de lecture cross-domaine
- * ({@link LigneFonctionnelleReader}, {@link LigneFonctionnelleSpecifiqueReader},
- * {@link INatureLigneFonctionnelleService}, {@link IMarcheService}, {@link PrefinancementReader})
+ * ( * {@link PrefinancementTauxResolver}, {@link IMarcheService}, {@link PrefinancementReader})
  * — jamais via leurs Repository respectifs directement (encapsulation des domaines,
  * architecture.md).</p>
  */
@@ -69,9 +63,8 @@ public class PrefinancementAgiosCalculateur implements AgiosCalculateurMultiMarc
     private static final RoundingMode ROUNDING = RoundingMode.HALF_UP;
 
     private final IMarcheService marcheService;
-    private final LigneFonctionnelleSpecifiqueReader ligneSpecifiqueReader;
-    private final LigneFonctionnelleReader ligneFonctionnelleReader;
-    private final INatureLigneFonctionnelleService natureLigneFonctionnelleService;
+    private final PrefinancementTauxResolver tauxResolver;
+    private final PrefinancementAgiosStrategies agiosStrategies;
     private final PrefinancementReader prefinancementReader;
 
     /**
@@ -80,22 +73,14 @@ public class PrefinancementAgiosCalculateur implements AgiosCalculateurMultiMarc
      */
     private final Map<Long, Optional<BigDecimal>> cacheTauxParMarche = new ConcurrentHashMap<>();
 
-    /**
-     * Cache de la NatureLigneFonctionnelle Préfinancement — chargée une seule fois au démarrage du calcul.
-     * Valeur null signifie que la nature n'a pas encore été résolue.
-     */
-    private volatile NatureLigneFonctionnelle naturePrefi = null;
-
     public PrefinancementAgiosCalculateur(
             IMarcheService marcheService,
-            LigneFonctionnelleSpecifiqueReader ligneSpecifiqueReader,
-            LigneFonctionnelleReader ligneFonctionnelleReader,
-            INatureLigneFonctionnelleService natureLigneFonctionnelleService,
+            PrefinancementTauxResolver tauxResolver,
+            PrefinancementAgiosStrategies agiosStrategies,
             PrefinancementReader prefinancementReader) {
         this.marcheService = marcheService;
-        this.ligneSpecifiqueReader = ligneSpecifiqueReader;
-        this.ligneFonctionnelleReader = ligneFonctionnelleReader;
-        this.natureLigneFonctionnelleService = natureLigneFonctionnelleService;
+        this.tauxResolver = tauxResolver;
+        this.agiosStrategies = agiosStrategies;
         this.prefinancementReader = prefinancementReader;
     }
 
@@ -112,7 +97,11 @@ public class PrefinancementAgiosCalculateur implements AgiosCalculateurMultiMarc
     @Override
     @Transactional(readOnly = true)
     public boolean estEligible(Banque banque) {
-        if (resolveNaturePrefi().isEmpty()) {
+        if (!agiosStrategies.pour(banque).calculTrimestriel()) {
+            log.info("PREFI — {} : agios facturés par remboursement → pas de calcul trimestriel", banque.getNom());
+            return false;
+        }
+        if (tauxResolver.nature().isEmpty()) {
             log.warn("PREFI — {} : nature '{}' (code={}) introuvable en base → banque ignorée",
                     banque.getNom(), NATURE_PREFI_LABEL, NatureLigneFonctionnelleService.PREFINANCEMENT_CODE);
             return false;
@@ -200,91 +189,16 @@ public class PrefinancementAgiosCalculateur implements AgiosCalculateurMultiMarc
     /** Vide les caches — peut être appelé entre deux banques dans l'orchestrateur si nécessaire. */
     public void viderCache() {
         cacheTauxParMarche.clear();
-        naturePrefi = null;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Résolution de la nature
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Résout la {@link NatureLigneFonctionnelle} correspondant au Préfinancement.
-     * Cherche d'abord par label exact, puis par label LIKE en fallback.
-     */
-    private Optional<NatureLigneFonctionnelle> resolveNaturePrefi() {
-        if (naturePrefi != null) {
-            return Optional.of(naturePrefi);
-        }
-
-        // Priorité : code immuable (champ updatable=false en base)
-        Optional<NatureLigneFonctionnelle> found =
-                natureLigneFonctionnelleService.findByCode(NatureLigneFonctionnelleService.PREFINANCEMENT_CODE);
-
-        // Fallback : label exact
-        if (found.isEmpty()) {
-            found = natureLigneFonctionnelleService.findByLabel(NATURE_PREFI_LABEL);
-        }
-
-        found.ifPresent(n -> {
-            naturePrefi = n;
-            log.info("Nature Préfinancement résolue : id={} code={} label={}",
-                    n.getId(), n.getCode(), n.getLabel());
-        });
-
-        if (found.isEmpty()) {
-            log.error("Nature '{}' (code={}) introuvable en base",
-                    NATURE_PREFI_LABEL, NatureLigneFonctionnelleService.PREFINANCEMENT_CODE);
-        }
-
-        return found;
+        tauxResolver.oublier();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     //  Résolution du taux
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * Résout le taux applicable pour un marché :
-     * <ol>
-     *   <li>Ligne spécifique active rattachée directement au marché (nature PREFI).</li>
-     *   <li>Ligne générale active dont la collection de marchés inclut ce marché.</li>
-     * </ol>
-     *
-     * @return Optional vide si aucune ligne PREFI n'est trouvée pour ce marché
-     */
+    /** Taux du marché, mémorisé pour la durée d'un recalcul (résolution partagée : {@link PrefinancementTauxResolver}). */
     private Optional<BigDecimal> resoudreTaux(Marche marche) {
-        return cacheTauxParMarche.computeIfAbsent(marche.getId(), id -> {
-
-            Optional<NatureLigneFonctionnelle> natureOpt = resolveNaturePrefi();
-            if (natureOpt.isEmpty()) {
-                return Optional.empty();
-            }
-            NatureLigneFonctionnelle nature = natureOpt.get();
-
-            // 1. Ligne spécifique — via la façade de lecture cross-domaine
-            Optional<LigneFonctionnelleSpecifique> specifique =
-                    ligneSpecifiqueReader.findActiveSansVerrou(
-                            marche, nature);
-
-            if (specifique.isPresent()) {
-                log.debug("Marché {} — ligne spécifique PREFI id={} taux={}",
-                        id, specifique.get().getId(), specifique.get().getTaux());
-                return Optional.of(specifique.get().getTaux());
-            }
-
-            // 2. Ligne générale — via la façade de lecture cross-domaine
-            Optional<LigneFonctionnelle> generale =
-                    ligneFonctionnelleReader.findActiveLineForMarcheSansVerrou(id, nature.getId());
-
-            if (generale.isPresent()) {
-                log.debug("Marché {} — ligne générale PREFI id={} taux={}",
-                        id, generale.get().getId(), generale.get().getTaux());
-                return Optional.of(generale.get().getTaux());
-            }
-
-            log.debug("Marché {} — aucune ligne PREFI (ni spécifique ni générale)", id);
-            return Optional.empty();
-        });
+        return cacheTauxParMarche.computeIfAbsent(marche.getId(), id -> tauxResolver.resoudre(marche));
     }
 
     // ─────────────────────────────────────────────────────────────────────────

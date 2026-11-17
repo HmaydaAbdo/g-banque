@@ -1,5 +1,6 @@
 package staport.finance.gBanque.prefinancement.validation.services;
 
+import staport.finance.gBanque.Agios.service.prefinancement.PrefinancementAgiosStrategies;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
@@ -59,6 +60,7 @@ public class PrefinancementValidationService implements IPrefinancementValidatio
      * {@link #processPrefinancementTransaction}, après la fin du démarrage du contexte.
      */
     private final IBanqueService banqueService;
+    private final PrefinancementAgiosStrategies agiosStrategies;
 
     public PrefinancementValidationService(
             PrefinancementRepository prefinancementRepository,
@@ -66,12 +68,14 @@ public class PrefinancementValidationService implements IPrefinancementValidatio
             TransactionRepository transactionRepository,
             RapprochementRepository rapprochementRepository,
             SoldeCascadeService soldeCascadeService,
+            PrefinancementAgiosStrategies agiosStrategies,
             @Lazy IBanqueService banqueService) {
         this.prefinancementRepository = prefinancementRepository;
         this.prefinancementTransactionMapper = prefinancementTransactionMapper;
         this.transactionRepository = transactionRepository;
         this.rapprochementRepository = rapprochementRepository;
         this.soldeCascadeService = soldeCascadeService;
+        this.agiosStrategies = agiosStrategies;
         this.banqueService = banqueService;
     }
 
@@ -119,6 +123,7 @@ public class PrefinancementValidationService implements IPrefinancementValidatio
         prefinancement.setObservation(savedTransaction.getObservation());
         prefinancement.setLibelle(savedTransaction.getLibelle());
         prefinancementRepository.save(prefinancement);
+        agiosStrategies.pour(banque).remboursementValide(prefinancement);
 
         log.info("Préfinancement id: {} validé — transaction créée id: {}", prefinancement.getId(), savedTransaction.getId());
         return prefinancementTransactionMapper.toResponseDto(savedTransaction);
@@ -140,6 +145,7 @@ public class PrefinancementValidationService implements IPrefinancementValidatio
         prefinancement.setLibelle(libelle);
         prefinancement.setObservation(observation);
         prefinancementRepository.save(prefinancement);
+        agiosStrategies.pour(prefinancement.getMarche().getBanque()).remboursementModifie(prefinancement);
 
         log.info("Préfinancement id: {} synchronisé depuis transaction", prefinancementId);
     }
