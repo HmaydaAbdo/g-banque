@@ -31,6 +31,10 @@ public record AgiosResponseDto(
         Long lcnId,
         Long prefinancementId,
         boolean individuel,
+        /** Agios principal dont cette ligne est un complément (null pour un agios principal). */
+        Long agiosPrincipalId,
+        /** Somme des facturés des compléments rattachés à cet agios principal (null s'il n'en a pas). */
+        BigDecimal montantComplements,
         BigDecimal tauxAnnuel,
         BigDecimal tauxTvaCalcul,
         BigDecimal ecart,

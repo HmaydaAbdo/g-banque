@@ -25,9 +25,13 @@ export interface AgiosResponseDto {
   prefinancementId: number | null;
   /** Agios créé et calculé pour une opération précise (LCN ou remboursement) : sa modification passe par cette opération. */
   individuel: boolean;
+  /** Agios principal dont cette ligne est un complément (débit supplémentaire de la banque) ; null pour un agios principal. */
+  agiosPrincipalId: number | null;
+  /** Somme des facturés des compléments rattachés à cet agios principal ; null s'il n'en a pas. */
+  montantComplements: number | null;
   tauxAnnuel: number | null;
   tauxTvaCalcul: number | null;
-  /** Facturé moins calculé, en DH, calculé à la lecture et jamais stocké. */
+  /** Facturé (compléments inclus) moins calculé, en DH, calculé à la lecture et jamais stocké. */
   ecart: number | null;
   natureEcart: NatureEcartAgios | null;
 }

@@ -186,7 +186,10 @@
             @if (agios.individuel) { <small class="block">Taux : {{ agios.tauxAnnuel | number:'1.2-4' }} %</small> }
           </td>
           <td>{{ agios.periodicite === 'PAR_LCN' ? 'LCN ' + agios.lcnId : agios.periodicite === 'PAR_REMBOURSEMENT' ? 'Remboursement du ' + (agios.dateEmission | date:'dd/MM/yyyy') : agios.annee ? (agios.periodicite === 'MENSUEL' ? 'M' : 'T') + agios.periodeNumero + ' ' + agios.annee : '—' }}</td>
-          <td>{{ agios.montantFacture == null ? '—' : (agios.montantFacture | number:'1.2-2') + ' DH' }}</td>
+          <td>{{ agios.montantFacture == null ? '—' : (agios.montantFacture | number:'1.2-2') + ' DH' }}
+            @if (agios.agiosPrincipalId) { <small class="block">Complément de l'agios {{ agios.agiosPrincipalId }}</small> }
+            @if (agios.montantComplements) { <small class="block">+ compléments : {{ agios.montantComplements | number:'1.2-2' }} DH</small> }
+          </td>
           <td>{{ agios.montantCalcule == null ? (agios.montantCalculeHt == null ? '—' : (agios.montantCalculeHt | number:'1.2-2') + ' DH HT') : (agios.montantCalcule | number:'1.2-2') + ' DH TTC' }}</td>
           <td>
             @if (agios.ecart == null) {

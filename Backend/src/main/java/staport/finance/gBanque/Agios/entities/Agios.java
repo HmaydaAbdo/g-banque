@@ -55,6 +55,13 @@ public class Agios {
     @Column(name = "prefinancement_id")
     private Long prefinancementId;
 
+    /**
+     * Agios principal dont cette ligne est un complément : débit supplémentaire de la banque pour le même type et la
+     * même période (revérification de son calcul). Le complément a sa propre transaction ; seul le principal porte le calculé.
+     */
+    @Column(name = "agios_principal_id")
+    private Long agiosPrincipalId;
+
     /** Taux annuel utilisé pour le calcul de l'agios individuel (escompte LCN ou remboursement de préfinancement). */
     @Column(name = "taux_annuel", precision = 10, scale = 4)
     private BigDecimal tauxAnnuel;
@@ -118,6 +125,9 @@ public class Agios {
     public void setLcnId(Long lcnId) { this.lcnId = lcnId; }
     public Long getPrefinancementId() { return prefinancementId; }
     public void setPrefinancementId(Long prefinancementId) { this.prefinancementId = prefinancementId; }
+    public Long getAgiosPrincipalId() { return agiosPrincipalId; }
+    public void setAgiosPrincipalId(Long agiosPrincipalId) { this.agiosPrincipalId = agiosPrincipalId; }
+    public boolean estComplement() { return agiosPrincipalId != null; }
     public BigDecimal getTauxAnnuel() { return tauxAnnuel; }
     public void setTauxAnnuel(BigDecimal tauxAnnuel) { this.tauxAnnuel = tauxAnnuel; }
 

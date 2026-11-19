@@ -7,6 +7,8 @@ import staport.finance.gBanque.Agios.entities.Agios;
 import staport.finance.gBanque.prefinancement.enums.Status;
 
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
@@ -16,9 +18,17 @@ import org.springframework.data.repository.query.Param;
 @Repository
 public interface AgiosRepository extends JpaRepository<Agios, Long>, JpaSpecificationExecutor<Agios> {
 
-    /** Agios repris pour une période (type, période, année) d'une banque : porte lui-même son calculé et son détail journalier. */
-    Optional<Agios> findFirstByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeOrderByIdAsc(
+    /**
+     * Agios principal repris pour une période (type, période, année) d'une banque : il porte lui-même son calculé et son
+     * détail journalier. Les compléments (liés à un principal) sont exclus.
+     */
+    Optional<Agios> findFirstByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(
             Long banqueId, staport.finance.gBanque.Agios.enums.TypeAgios typeAgios, Integer periodeNumero, Integer annee);
+
+    /** Somme des facturés des compléments de chaque agios principal donné : [id du principal, total]. */
+    @Query("select a.agiosPrincipalId, sum(a.montantFacture) from Agios a "
+            + "where a.agiosPrincipalId in :principalIds and a.montantFacture is not null group by a.agiosPrincipalId")
+    List<Object[]> sumFactureComplementsParPrincipal(@Param("principalIds") Collection<Long> principalIds);
 
     Optional<Agios> findByLcnId(Long lcnId);
 

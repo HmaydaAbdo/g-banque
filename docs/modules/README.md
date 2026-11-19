@@ -3633,6 +3633,8 @@ génération automatique mensuelle produit également un événement journalisé
 
 Pour le factoring BMCI de janvier 2026, Finance a confirmé un calculé de 157 127,70 DH et un facturé de 150 330,11 DH ; l'écart est de −6 797,59 DH. La transaction de paiement et les détails du calcul restent conservés.
 
+**Complément d'agios.** Lorsque la banque débite un montant supplémentaire pour un agios déjà facturé (par exemple après avoir revérifié son calcul), ce débit est enregistré comme un agios à part entière, avec sa propre transaction et sa propre validation, rattaché à l'agios principal de même type et de même période. Seul l'agios principal porte le montant calculé. Dans la liste, le complément indique l'agios dont il dépend et le principal indique la somme de ses compléments ; l'écart de l'agios principal est calculé sur le facturé du groupe (principal plus compléments) moins le calculé. Un complément n'a pas d'écart propre. Premier cas : le complément de 718,98 DH débité par AWB le 08/04/2026 pour la facilité de caisse du 1er trimestre 2026 (agios 28, rattaché à l'agios 27) : facturé du groupe 118 926,15 DH, calculé 122 647,28 DH, écart −3 721,13 DH (Bénéfique).
+
 La liste affiche, lorsqu'ils sont renseignés, le type, la période, le calculé, le facturé et l'écart signé en DH. L'écart est obtenu par facturé moins calculé : positif « Réclamation », négatif « Bénéfique », zéro « Aucun écart ». Si l'un des deux montants est absent, l'écart n'est pas disponible. Le calcul journalier reste actuellement consultable dans son écran distinct ; son intégration complète à la liste reste à réaliser.
 
 ---

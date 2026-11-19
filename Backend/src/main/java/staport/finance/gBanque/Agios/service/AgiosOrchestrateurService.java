@@ -420,7 +420,7 @@ public class AgiosOrchestrateurService {
         // Agios repris qui porte lui-même son détail journalier : le calcul alimente son montant calculé,
         // sans période calculée (décision HMAYDA, 16/11/2026 : le module Agios list remplace les périodes).
         Agios agiosRepris = agiosRepository
-                .findFirstByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeOrderByIdAsc(banque.getId(), type, trimNum, annee)
+                .findFirstByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(banque.getId(), type, trimNum, annee)
                 .filter(a -> agiosJournalierRepository.existsByAgiosId(a.getId()))
                 .orElse(null);
         // Un agios déjà payé n'est plus recalculé : son calculé est figé au rapprochement (décision HMAYDA, 16/11/2026).

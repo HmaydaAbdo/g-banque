@@ -13,20 +13,30 @@ import java.math.BigDecimal;
 @Mapper(componentModel = "spring")
 public interface AgiosMapper {
 
-    @Mapping(target = "banqueId",  source = "banque.id")
-    @Mapping(target = "banqueNom", source = "banque.nom")
-    @Mapping(target = "individuel", expression = "java(entity.estIndividuel())")
-    @Mapping(target = "ecart", expression = "java(ecart(entity))")
-    @Mapping(target = "natureEcart", expression = "java(natureEcart(entity))")
-    AgiosResponseDto toResponseDto(Agios entity);
-
-    default BigDecimal ecart(Agios entity) {
-        if (entity.getMontantFacture() == null || entity.getMontantCalcule() == null) return null;
-        return entity.getMontantFacture().subtract(entity.getMontantCalcule());
+    default AgiosResponseDto toResponseDto(Agios entity) {
+        return toResponseDto(entity, null);
     }
 
-    default String natureEcart(Agios entity) {
-        BigDecimal ecart = ecart(entity);
+    /** {@code montantComplements} : somme des facturés des compléments de l'agios (null s'il n'en a pas). */
+    @Mapping(target = "banqueId",  source = "entity.banque.id")
+    @Mapping(target = "banqueNom", source = "entity.banque.nom")
+    @Mapping(target = "individuel", expression = "java(entity.estIndividuel())")
+    @Mapping(target = "montantComplements", source = "montantComplements")
+    @Mapping(target = "ecart", expression = "java(ecart(entity, montantComplements))")
+    @Mapping(target = "natureEcart", expression = "java(natureEcart(entity, montantComplements))")
+    AgiosResponseDto toResponseDto(Agios entity, BigDecimal montantComplements);
+
+    /** Écart facturé − calculé, compléments inclus dans le facturé ; null sans facturé ou sans calculé. */
+    default BigDecimal ecart(Agios entity, BigDecimal montantComplements) {
+        if (entity.getMontantFacture() == null || entity.getMontantCalcule() == null) return null;
+        BigDecimal facture = montantComplements == null
+                ? entity.getMontantFacture()
+                : entity.getMontantFacture().add(montantComplements);
+        return facture.subtract(entity.getMontantCalcule());
+    }
+
+    default String natureEcart(Agios entity, BigDecimal montantComplements) {
+        BigDecimal ecart = ecart(entity, montantComplements);
         if (ecart == null) return null;
         int signe = ecart.compareTo(BigDecimal.ZERO);
         return signe > 0 ? "RECLAMATION" : signe < 0 ? "BENEFIQUE" : "AUCUN_ECART";

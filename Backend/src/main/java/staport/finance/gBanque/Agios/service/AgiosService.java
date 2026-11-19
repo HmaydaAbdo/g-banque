@@ -44,7 +44,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 public class AgiosService implements IAgiosService {
@@ -104,7 +106,7 @@ public class AgiosService implements IAgiosService {
 
         Agios saved = agiosRepository.save(agios);
         log.info("Agios créé — id: {}, statut: {}", saved.getId(), saved.getStatus());
-        return agiosMapper.toResponseDto(saved);
+        return versDto(saved);
     }
 
     // ── Lecture ───────────────────────────────────────────────────────────────
@@ -112,24 +114,25 @@ public class AgiosService implements IAgiosService {
     @Transactional(readOnly = true)
     public AgiosResponseDto getById(Long id) {
         log.info("Récupération de l'agios — id: {}", id);
-        return agiosMapper.toResponseDto(findAgiosOuLeverException(id));
+        return versDto(findAgiosOuLeverException(id));
     }
 
     @Transactional(readOnly = true)
     public Page<AgiosResponseDto> searchAgios(AgiosSearchDto dto, Pageable pageable) {
         log.info("Recherche d'agios — page: {}, taille: {}", pageable.getPageNumber(), pageable.getPageSize());
-        return agiosRepository.findAll(AgiosSpec.searchByCriteria(dto), pageable)
-                .map(agiosMapper::toResponseDto);
+        Page<Agios> page = agiosRepository.findAll(AgiosSpec.searchByCriteria(dto), pageable);
+        Map<Long, BigDecimal> complements = complementsParPrincipal(page.getContent());
+        return page.map(a -> agiosMapper.toResponseDto(a, complements.get(a.getId())));
     }
 
     @Transactional(readOnly = true)
     public byte[] exportAgiosPdf(AgiosSearchDto dto) {
         log.info("Export PDF des agios ponctuels - Critères: {}", dto);
 
-        List<AgiosResponseDto> agios = agiosRepository
-                .findAll(AgiosSpec.searchByCriteria(dto), Sort.by(Sort.Direction.DESC, "dateEmission"))
-                .stream()
-                .map(agiosMapper::toResponseDto)
+        List<Agios> trouves = agiosRepository.findAll(AgiosSpec.searchByCriteria(dto), Sort.by(Sort.Direction.DESC, "dateEmission"));
+        Map<Long, BigDecimal> complements = complementsParPrincipal(trouves);
+        List<AgiosResponseDto> agios = trouves.stream()
+                .map(a -> agiosMapper.toResponseDto(a, complements.get(a.getId())))
                 .toList();
 
         return generateAgiosListPdf("Agios", agios, buildFilterSummary(dto), null);
@@ -163,7 +166,7 @@ public class AgiosService implements IAgiosService {
 
         Agios updated = agiosRepository.save(agios);
         log.info("Agios mis à jour — id: {}", updated.getId());
-        return agiosMapper.toResponseDto(updated);
+        return versDto(updated);
     }
 
     // ── Suppression ───────────────────────────────────────────────────────────
@@ -204,7 +207,7 @@ public class AgiosService implements IAgiosService {
         // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
         if (agios.getStatus() == Status.PAYE
                 && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.AGIOS), id).effectuee()) {
-            return agiosMapper.toResponseDto(agios);
+            return versDto(agios);
         }
         if (agios.estIndividuel()) {
             throw new AgiosBusinessException("L'agios est marqué payé mais aucune transaction liée n'a été trouvée. Corrigez cette anomalie avant de changer son statut.");
@@ -214,10 +217,21 @@ public class AgiosService implements IAgiosService {
 
         Agios updated = agiosRepository.save(agios);
         log.info("Statut basculé — id: {}, nouveau statut: {}", id, newStatus);
-        return agiosMapper.toResponseDto(updated);
+        return versDto(updated);
     }
 
     // ── Méthodes privées ──────────────────────────────────────────────────────
+
+    private AgiosResponseDto versDto(Agios agios) {
+        return agiosMapper.toResponseDto(agios, complementsParPrincipal(List.of(agios)).get(agios.getId()));
+    }
+
+    /** Somme des facturés des compléments de chacun des agios donnés, par id d'agios principal. */
+    private Map<Long, BigDecimal> complementsParPrincipal(List<Agios> agios) {
+        if (agios.isEmpty()) return Map.of();
+        return agiosRepository.sumFactureComplementsParPrincipal(agios.stream().map(Agios::getId).toList()).stream()
+                .collect(Collectors.toMap(ligne -> (Long) ligne[0], ligne -> (BigDecimal) ligne[1]));
+    }
 
     private Agios findAgiosOuLeverException(Long id) {
         return agiosRepository.findById(id)
