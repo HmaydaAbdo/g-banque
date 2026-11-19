@@ -19,7 +19,7 @@ class Agios28ComplementMigrationTest extends AbstractMigrationTest {
                     .isEqualTo("FACILITE_CAISSE:1:2026:null:718.9800:27");
             assertThat(texte(st, "SELECT debit || ':' || tva_deductible || ':' || rapprochement_id FROM transaction WHERE id=1788")).isEqualTo("718.98:65.36:25");
             assertThat(texte(st, "SELECT count(*) FROM transaction t JOIN agios a ON a.id=t.referent WHERE t.id=1788 AND t.libelle=a.libelle AND t.observation=a.observation")).isEqualTo("1");
-            assertThat(texte(st, "SELECT agios_principal_id IS NULL FROM agios WHERE id=27")).isEqualTo("true");
+            assertThat(texte(st, "SELECT (agios_principal_id IS NULL)::text FROM agios WHERE id=27")).isEqualTo("true");
         }
     }
 
