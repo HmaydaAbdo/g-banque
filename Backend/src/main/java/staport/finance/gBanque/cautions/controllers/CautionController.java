@@ -43,10 +43,12 @@ import java.util.List;
  *
  * <p>La gestion des exceptions est déléguée à {@link CautionExceptionHandler}.
  *
- * <p>Autorisations (cf. {@code docs/rbac/caution.md}) :
+ * <p>Autorisations (cf. {@code docs/rbac/README.md}, chapitre Caution) :
  * <ul>
- *   <li>Lecture, création, modification, clôture, export, génération manuelle des
- *       commissions — Finance (membre ou directeur) ou {@code SYSTEM_ADMIN}.</li>
+ *   <li>Lecture, création, modification, clôture, export — Finance ou Marchés
+ *       (membre ou directeur) ou {@code SYSTEM_ADMIN}.</li>
+ *   <li>Génération manuelle des commissions — Finance (membre ou directeur) ou {@code SYSTEM_ADMIN}.</li>
+ *   <li>Rattrapage des commissions — {@code SYSTEM_ADMIN}.</li>
  *   <li>Suppression définitive — {@code SYSTEM_ADMIN} uniquement (règle transverse,
  *       {@code conventions/security.md}).</li>
  * </ul>
@@ -71,6 +73,9 @@ public class CautionController {
 
     private static final String FINANCE_OR_ADMIN =
             "hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_Finance:MEMBER') or hasAuthority('DEPT_Finance:DIRECTOR')";
+    /** Cautions partagées : Finance et Marchés (membre ou directeur), administrateur système. */
+    private static final String CAUTION_ACCESS =
+            FINANCE_OR_ADMIN + " or hasAuthority('DEPT_MARCHES:MEMBER') or hasAuthority('DEPT_MARCHES:DIRECTOR')";
     private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
     private final IGenerationCommissionCautionService generationService;
@@ -85,7 +90,7 @@ public class CautionController {
 
     @Operation(summary = "Créer une caution")
     @PostMapping
-    @PreAuthorize(FINANCE_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public ResponseEntity<CautionResponseDto> creer(@Valid @RequestBody CautionCreateDto dto) {
         log.info("POST /cautions — numeroCaution: {}", dto.numeroCaution());
         CautionResponseDto created = cautionService.creer(dto);
@@ -97,7 +102,7 @@ public class CautionController {
 
     @Operation(summary = "Récupérer une caution par ID")
     @GetMapping("/{id}")
-    @PreAuthorize(FINANCE_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public ResponseEntity<CautionResponseDto> getById(@PathVariable Long id) {
         log.debug("GET /cautions/{}", id);
         return ResponseEntity.ok(cautionService.getById(id));
@@ -107,7 +112,7 @@ public class CautionController {
 
     @Operation(summary = "Recherche paginée des cautions")
     @GetMapping
-    @PreAuthorize(FINANCE_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public ResponseEntity<Page<CautionResponseDto>> rechercher(
             @RequestParam(defaultValue = "0")              int page,
             @RequestParam(defaultValue = "10")             int size,
@@ -142,7 +147,7 @@ public class CautionController {
                     + "— absent ou vide, ou ne contenant aucune valeur reconnue : toutes les "
                     + "colonnes sont exportées.")
     @GetMapping("/export/pdf")
-    @PreAuthorize(FINANCE_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public ResponseEntity<byte[]> exporterPdf(
             @ModelAttribute CautionSearchCriteria criteres,
             @RequestParam(required = false) List<String> colonnes) {
@@ -168,7 +173,7 @@ public class CautionController {
             description = "Ignore la pagination — exporte tous les résultats filtrés. Même paramètre "
                     + "optionnel `colonnes` que /export/pdf.")
     @GetMapping("/export/excel")
-    @PreAuthorize(FINANCE_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public ResponseEntity<byte[]> exporterExcel(
             @ModelAttribute CautionSearchCriteria criteres,
             @RequestParam(required = false) List<String> colonnes) {
@@ -187,7 +192,7 @@ public class CautionController {
 
     @Operation(summary = "Modifier une caution")
     @PutMapping("/{id}")
-    @PreAuthorize(FINANCE_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public ResponseEntity<CautionResponseDto> modifier(
             @PathVariable Long id,
             @Valid @RequestBody CautionUpdateDto dto) {
@@ -213,7 +218,7 @@ public class CautionController {
     @Operation(summary = "Clôturer une caution (main levée)",
             description = "Génère la commission de clôture (et la TVA si la stratégie de la banque l'exige) puis marque la caution inactive.")
     @PostMapping("/{id}/cloturer")
-    @PreAuthorize(FINANCE_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public ResponseEntity<CloturerCautionResponse> cloturer(
             @PathVariable Long id,
             @Valid @RequestBody CloturerCautionRequest request) {

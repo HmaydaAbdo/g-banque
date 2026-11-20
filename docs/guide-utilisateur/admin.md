@@ -90,7 +90,7 @@ Utiliser le champ de recherche en haut de la liste — filtre instantané sur le
 
 > Un collaborateur peut appartenir à plusieurs départements avec des rôles différents. Répéter l'opération autant de fois que nécessaire.
 
-Pour ouvrir le dépôt et le suivi des demandes de caution à l'équipe Marchés, vérifiez que le département `MARCHES` existe, puis attribuez le rôle **MEMBER** aux collaborateurs concernés. Le rôle **DIRECTOR** n’est pas habilité à créer ces demandes. L'administrateur système conserve son accès transversal.
+Pour ouvrir le module **Cautions** (demandes de caution, liste des cautions, modèles standards) à l'équipe Marchés, vérifiez que le département `MARCHES` existe, puis attribuez le rôle **MEMBER** ou **DIRECTOR** aux collaborateurs concernés : les deux rôles donnent le même accès. Les commissions et la TVA sur cautions restent réservées à Finance. L'administrateur système conserve son accès transversal et est le seul à pouvoir supprimer définitivement une demande, un modèle standard ou une caution (bouton **Supprimer** dans chaque liste, avec confirmation).
 
 ### Modifier le rôle d'un collaborateur dans un département
 

@@ -9,6 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,8 +30,11 @@ import java.util.List;
 @RequestMapping("/demandes-caution/modeles-standards")
 public class ModeleStandardBanqueCautionController {
 
-    private static final String MARCHES_MEMBER_OR_ADMIN =
-            "hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_MARCHES:MEMBER')";
+    /** Module Caution partagé : Finance et Marchés (membre ou directeur), administrateur système. */
+    private static final String CAUTION_ACCESS =
+            "hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_Finance:MEMBER') or hasAuthority('DEPT_Finance:DIRECTOR')"
+                    + " or hasAuthority('DEPT_MARCHES:MEMBER') or hasAuthority('DEPT_MARCHES:DIRECTOR')";
+    private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
     private final IModeleStandardBanqueCautionService service;
 
@@ -39,27 +43,42 @@ public class ModeleStandardBanqueCautionController {
     }
 
     @GetMapping
-    @PreAuthorize(MARCHES_MEMBER_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public List<ModeleStandardBanqueCautionDto> lister() {
         return service.lister();
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize(MARCHES_MEMBER_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public ResponseEntity<ModeleStandardBanqueCautionDto> enregistrer(
             @RequestParam Long banqueId, @RequestParam MultipartFile fichier, Authentication authentication) {
         return ResponseEntity.status(201).body(service.enregistrer(banqueId, fichier, authentication.getName()));
     }
 
+    @GetMapping("/{id}")
+    @PreAuthorize(CAUTION_ACCESS)
+    public ModeleStandardBanqueCautionDto consulter(@PathVariable Long id) {
+        return service.consulter(id);
+    }
+
+    /** Change la banque du modèle et/ou remplace son fichier (fichier facultatif). */
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize(MARCHES_MEMBER_OR_ADMIN)
-    public ModeleStandardBanqueCautionDto remplacer(
-            @PathVariable Long id, @RequestParam MultipartFile fichier) {
-        return service.remplacer(id, fichier);
+    @PreAuthorize(CAUTION_ACCESS)
+    public ModeleStandardBanqueCautionDto modifier(
+            @PathVariable Long id, @RequestParam Long banqueId,
+            @RequestParam(required = false) MultipartFile fichier) {
+        return service.modifier(id, banqueId, fichier);
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize(SYSTEM_ADMIN)
+    public ResponseEntity<Void> supprimer(@PathVariable Long id) {
+        service.supprimer(id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}/fichier")
-    @PreAuthorize(MARCHES_MEMBER_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public ResponseEntity<ByteArrayResource> telecharger(@PathVariable Long id) {
         FichierModeleStandardCautionDto fichier = service.telecharger(id);
         return ResponseEntity.ok()

@@ -675,6 +675,21 @@ Une caution bancaire est une garantie émise par une banque au bénéfice d'un o
 Ce module permet de suivre chaque caution de sa prise jusqu'à sa main levée (clôture), avec
 génération automatique des commissions bancaires dues.
 
+Le groupe **Les Cautions** du menu latéral contient cinq sous-éléments : **Demandes de caution**,
+**Liste des cautions**, **Modèles standards**, **Commissions sur cautions** et **TVA sur cautions**.
+Les trois premiers sont partagés avec le département Marchés ; les commissions et la TVA sont
+réservées à Finance.
+
+### Demandes de caution et modèles standards
+
+*Accès : sidebar → Les Cautions → Demandes de caution / Modèles standards*
+
+Finance dispose des mêmes écrans que Marchés : consulter, déposer (**Nouvelle demande**), modifier
+et imprimer une demande ; consulter, ajouter (**Ajouter un modèle**), modifier et télécharger un
+modèle standard de banque (un seul modèle par banque). Le pas-à-pas complet de ces écrans, champs et
+messages compris, est décrit dans le guide du département Marchés (`marches.md`). La suppression
+d'une demande ou d'un modèle est réservée à l'administrateur système.
+
 ### Consulter la liste des cautions
 
 *Accès : sidebar → Les Cautions → Liste des cautions*

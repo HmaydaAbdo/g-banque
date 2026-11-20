@@ -9,7 +9,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,14 +27,17 @@ import staport.finance.gBanque.demandesCaution.dtos.response.DemandeCautionRespo
 import staport.finance.gBanque.demandesCaution.services.IDemandeCautionService;
 import staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution;
 
-@Tag(name = "Demandes de caution", description = "Dépôt d'une demande interne par le service Marchés")
+@Tag(name = "Demandes de caution", description = "Demandes internes de caution (Marchés et Finance)")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/demandes-caution")
 public class DemandeCautionController {
 
-    private static final String MARCHES_MEMBER_OR_ADMIN =
-            "hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_MARCHES:MEMBER')";
+    /** Module Caution partagé : Finance et Marchés (membre ou directeur), administrateur système. */
+    private static final String CAUTION_ACCESS =
+            "hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_Finance:MEMBER') or hasAuthority('DEPT_Finance:DIRECTOR')"
+                    + " or hasAuthority('DEPT_MARCHES:MEMBER') or hasAuthority('DEPT_MARCHES:DIRECTOR')";
+    private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
     private final IDemandeCautionService service;
 
@@ -41,9 +45,9 @@ public class DemandeCautionController {
         this.service = service;
     }
 
-    @Operation(summary = "Déposer une demande de caution", description = "Réservé au membre du département MARCHES.")
+    @Operation(summary = "Déposer une demande de caution", description = "Départements Finance et Marchés.")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize(MARCHES_MEMBER_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public ResponseEntity<DemandeCautionResponseDto> creer(
             @Valid @RequestPart("demande") DemandeCautionCreateDto dto,
             @RequestPart(value = "exempleModele", required = false) MultipartFile exempleModele,
@@ -52,9 +56,28 @@ public class DemandeCautionController {
                 .body(service.creer(dto, exempleModele, authentication.getName()));
     }
 
+    @Operation(summary = "Modifier une demande de caution",
+            description = "Un nouvel exemple est facultatif si un exemple de modèle spécifique est déjà enregistré.")
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize(CAUTION_ACCESS)
+    public DemandeCautionResponseDto modifier(
+            @PathVariable Long id,
+            @Valid @RequestPart("demande") DemandeCautionCreateDto dto,
+            @RequestPart(value = "exempleModele", required = false) MultipartFile exempleModele) {
+        return service.modifier(id, dto, exempleModele);
+    }
+
+    @Operation(summary = "Supprimer définitivement une demande de caution", description = "Réservé à l'administrateur système.")
+    @DeleteMapping("/{id}")
+    @PreAuthorize(SYSTEM_ADMIN)
+    public ResponseEntity<Void> supprimer(@PathVariable Long id) {
+        service.supprimer(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Lister les demandes de caution")
     @GetMapping
-    @PreAuthorize(MARCHES_MEMBER_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public Page<DemandeCautionResponseDto> lister(
             @RequestParam(required = false) StatutDemandeCaution statut,
             @RequestParam(required = false) String recherche,
@@ -66,11 +89,11 @@ public class DemandeCautionController {
 
     @Operation(summary = "Consulter une demande de caution")
     @GetMapping("/{id}")
-    @PreAuthorize(MARCHES_MEMBER_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public DemandeCautionResponseDto consulter(@PathVariable Long id) { return service.consulter(id); }
 
     @Operation(summary = "Compter les demandes par statut")
     @GetMapping("/compte")
-    @PreAuthorize(MARCHES_MEMBER_OR_ADMIN)
+    @PreAuthorize(CAUTION_ACCESS)
     public long compter(@RequestParam StatutDemandeCaution statut) { return service.compter(statut); }
 }

@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import {
@@ -22,6 +22,7 @@ export class DemandeCautionFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(DemandeCautionService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly marcheService = inject(MarcheService);
 
   readonly contexteOptions = [
@@ -53,6 +54,12 @@ export class DemandeCautionFormComponent implements OnInit {
   etape = 1;
   marches: MarcheResponseDTO[] = [];
   exempleModele: File | null = null;
+  /** Identifiant de la demande modifiée ; null en création. */
+  demandeId: number | null = null;
+  /** Exemple déjà enregistré (modification d'une demande à modèle spécifique). */
+  exempleExistant: string | null = null;
+
+  get enEdition(): boolean { return this.demandeId !== null; }
 
   choisirExemple(event: Event): void {
     this.exempleModele = (event.target as HTMLInputElement).files?.[0] ?? null;
@@ -71,6 +78,32 @@ export class DemandeCautionFormComponent implements OnInit {
     this.marcheService.getAllMarches({ actif: true }, 0, 100, 'numero,asc').subscribe({
       next: page => this.marches = page.content,
       error: () => this.marches = [],
+    });
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.demandeId = Number(id);
+      this.chargerDemande(this.demandeId);
+    }
+  }
+
+  private chargerDemande(id: number): void {
+    this.service.consulter(id).subscribe({
+      next: demande => {
+        this.form.patchValue({
+          contexte: demande.contexte,
+          referenceContexte: demande.referenceContexte,
+          nomMarche: demande.nomMarche,
+          montantMarche: demande.montantMarche,
+          typeCaution: demande.typeCaution,
+          montantCaution: demande.montantCaution,
+          maitreOuvrage: demande.maitreOuvrage,
+          dateSouhaitee: demande.dateSouhaitee,
+          marcheId: demande.marcheId,
+          modeleCaution: demande.modeleCaution,
+        });
+        this.exempleExistant = demande.exempleNomFichier;
+      },
+      error: () => this.router.navigate(['/portail/demandes-caution']),
     });
   }
 
@@ -100,7 +133,7 @@ export class DemandeCautionFormComponent implements OnInit {
     }
 
     const value = this.form.getRawValue();
-    if (value.modeleCaution === 'SPECIFIQUE' && !this.exempleModele) {
+    if (value.modeleCaution === 'SPECIFIQUE' && !this.exempleModele && !this.exempleExistant) {
       this.form.controls.modeleCaution.markAsTouched();
       return;
     }
@@ -113,10 +146,16 @@ export class DemandeCautionFormComponent implements OnInit {
     };
 
     this.loading = true;
-    this.service.creer(dto, value.modeleCaution === 'SPECIFIQUE' ? this.exempleModele : null).subscribe({
+    const exemple = value.modeleCaution === 'SPECIFIQUE' ? this.exempleModele : null;
+    const enregistrement$ = this.demandeId !== null
+      ? this.service.modifier(this.demandeId, dto, exemple)
+      : this.service.creer(dto, exemple);
+    enregistrement$.subscribe({
       next: demande => {
         this.loading = false;
-        this.router.navigate(['/portail/demandes-caution/imprimer', demande.id]);
+        this.router.navigate(this.enEdition
+          ? ['/portail/demandes-caution']
+          : ['/portail/demandes-caution/imprimer', demande.id]);
       },
       error: () => {
         this.loading = false;

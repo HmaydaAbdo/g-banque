@@ -1,5 +1,9 @@
 import { Routes } from '@angular/router';
 
+/**
+ * Routes des demandes de caution et des modèles standards (module Caution partagé Finance / Marchés,
+ * guard posé sur la route parente dans portail.routes.ts).
+ */
 export const DEMANDES_CAUTION_ROUTES: Routes = [
   {
     path: '',
@@ -7,18 +11,33 @@ export const DEMANDES_CAUTION_ROUTES: Routes = [
       .then(m => m.DemandesCautionDashboardComponent),
   },
   {
-    path: 'imprimer/:id',
-    loadComponent: () => import('./views/demande-caution-print/demande-caution-print.component')
-      .then(m => m.DemandeCautionPrintComponent),
-  },
-  {
     path: 'nouvelle',
     loadComponent: () => import('./views/demande-caution-form/demande-caution-form.component')
       .then(m => m.DemandeCautionFormComponent),
   },
   {
+    path: 'modifier/:id',
+    loadComponent: () => import('./views/demande-caution-form/demande-caution-form.component')
+      .then(m => m.DemandeCautionFormComponent),
+  },
+  {
+    path: 'imprimer/:id',
+    loadComponent: () => import('./views/demande-caution-print/demande-caution-print.component')
+      .then(m => m.DemandeCautionPrintComponent),
+  },
+  {
     path: 'modeles-standards',
-    loadComponent: () => import('./views/modeles-standards/modeles-standards.component')
-      .then(m => m.ModelesStandardsComponent),
+    loadComponent: () => import('./views/modeles-standards-list/modeles-standards-list.component')
+      .then(m => m.ModelesStandardsListComponent),
+  },
+  {
+    path: 'modeles-standards/nouveau',
+    loadComponent: () => import('./views/modele-standard-form/modele-standard-form.component')
+      .then(m => m.ModeleStandardFormComponent),
+  },
+  {
+    path: 'modeles-standards/modifier/:id',
+    loadComponent: () => import('./views/modele-standard-form/modele-standard-form.component')
+      .then(m => m.ModeleStandardFormComponent),
   },
 ];

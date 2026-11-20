@@ -145,7 +145,7 @@ export const PORTAIL_ROUTES: Routes = [
   },
   {
     path: 'demandes-caution',
-    canActivate: [departmentGuard('MARCHES', 'MEMBER')],
+    canActivate: [departmentGuard(['Finance', 'MARCHES'])],
     loadChildren: () => import('../../demandesCaution/demandes-caution.routes')
       .then(m => m.DEMANDES_CAUTION_ROUTES)
   },
@@ -234,7 +234,7 @@ export const PORTAIL_ROUTES: Routes = [
   // ── Module Caution ───────────────────────────────────────────────────────
   {
     path: 'cautions',
-    canActivate: [departmentGuard('Finance')],
+    canActivate: [departmentGuard(['Finance', 'MARCHES'])],
     loadChildren: () =>
       import('../../cautions/route/caution-routing').then(m => m.CAUTION_ROUTES),
   },

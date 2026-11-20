@@ -52,20 +52,43 @@ public class ModeleStandardBanqueCautionService implements IModeleStandardBanque
     }
 
     @Override
+    public ModeleStandardBanqueCautionDto consulter(Long id) {
+        return toDto(trouver(id));
+    }
+
+    @Override
     @Transactional
     @AuditableAction(operation = AuditOperation.UPDATE, entity = ModeleStandardBanqueCaution.class)
-    public ModeleStandardBanqueCautionDto remplacer(Long id, MultipartFile fichier) {
-        ModeleStandardBanqueCaution modele = repository.findById(id).orElseThrow(
-                () -> new ResourceNotFoundException("Modèle standard de caution introuvable: " + id));
-        renseignerFichier(modele, fichier);
+    public ModeleStandardBanqueCautionDto modifier(Long id, Long banqueId, MultipartFile fichier) {
+        ModeleStandardBanqueCaution modele = trouver(id);
+        if (!modele.getBanque().getId().equals(banqueId)) {
+            if (repository.findByBanqueId(banqueId).isPresent()) {
+                throw new DuplicateEntryException("Un modèle standard existe déjà pour cette banque.");
+            }
+            modele.setBanque(banqueService.findOrThrow(banqueId));
+        }
+        if (fichier != null && !fichier.isEmpty()) {
+            renseignerFichier(modele, fichier);
+        }
         return toDto(repository.save(modele));
     }
 
     @Override
+    @Transactional
+    @AuditableAction(operation = AuditOperation.DELETE, entity = ModeleStandardBanqueCaution.class)
+    public void supprimer(Long id) {
+        repository.delete(trouver(id));
+    }
+
+    @Override
     public FichierModeleStandardCautionDto telecharger(Long id) {
-        ModeleStandardBanqueCaution modele = repository.findById(id).orElseThrow(
-                () -> new ResourceNotFoundException("Modèle standard de caution introuvable: " + id));
+        ModeleStandardBanqueCaution modele = trouver(id);
         return new FichierModeleStandardCautionDto(modele.getNomFichier(), modele.getContenu());
+    }
+
+    private ModeleStandardBanqueCaution trouver(Long id) {
+        return repository.findById(id).orElseThrow(
+                () -> new ResourceNotFoundException("Modèle standard de caution introuvable: " + id));
     }
 
     private void renseignerFichier(ModeleStandardBanqueCaution modele, MultipartFile fichier) {

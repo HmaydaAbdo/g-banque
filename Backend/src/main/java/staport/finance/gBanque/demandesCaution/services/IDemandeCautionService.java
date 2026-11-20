@@ -9,6 +9,8 @@ import staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution;
 
 public interface IDemandeCautionService {
     DemandeCautionResponseDto creer(DemandeCautionCreateDto dto, MultipartFile exempleModele, String username);
+    DemandeCautionResponseDto modifier(Long id, DemandeCautionCreateDto dto, MultipartFile exempleModele);
+    void supprimer(Long id);
     Page<DemandeCautionResponseDto> lister(StatutDemandeCaution statut, String recherche, Pageable pageable);
     DemandeCautionResponseDto consulter(Long id);
     long compter(StatutDemandeCaution statut);

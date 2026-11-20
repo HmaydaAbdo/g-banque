@@ -45,37 +45,88 @@ public class DemandeCautionService implements IDemandeCautionService {
     @AuditableAction(operation = AuditOperation.CREATE, entity = DemandeCaution.class)
     public DemandeCautionResponseDto creer(DemandeCautionCreateDto dto, MultipartFile exempleModele, String username) {
         DemandeCaution demande = mapper.toEntity(dto);
-        if (dto.modeleCaution() == ModeleCautionDemande.SPECIFIQUE) {
-            if (exempleModele == null || exempleModele.isEmpty()) {
-                throw new FileStorageException("Joignez l'exemple du modèle spécifique choisi.");
-            }
-            try {
-                demande.setExempleNomFichier(exempleModele.getOriginalFilename());
-                demande.setExempleTypeContenu(exempleModele.getContentType());
-                demande.setExempleContenu(exempleModele.getBytes());
-            } catch (IOException ex) {
-                throw new FileStorageException("Impossible de lire l'exemple du modèle spécifique.", ex);
-            }
-        } else if (exempleModele != null && !exempleModele.isEmpty()) {
-            throw new FileStorageException("Un exemple joint n'est accepté que pour un modèle spécifique.");
-        }
-        if (dto.marcheId() != null) {
-            var marche = marcheService.findOrThrow(dto.marcheId());
-            if (!marche.isActif()) {
-                throw new ResourceNotFoundException("Le marché sélectionné est archivé et ne peut pas recevoir de demande");
-            }
-            demande.setMarche(marche);
-            demande.setReferenceContexte(marche.getNumero());
-            demande.setNomMarche(marche.getNom());
-            demande.setMontantMarche(marche.getMontant());
-            demande.setMaitreOuvrage(marche.getMaitreDouvrage());
-        }
+        appliquerExemple(demande, dto, exempleModele);
+        appliquerMarche(demande, dto);
         demande.setStatut(StatutDemandeCaution.A_SIGNER_DT);
         demande.setCreePar(username);
         DemandeCaution saved = repository.save(demande);
         log.info("Demande de caution enregistrée — id: {}, référence: {}, auteur: {}",
                 saved.getId(), saved.getReferenceContexte(), username);
         return mapper.toDto(saved);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    @AuditableAction(operation = AuditOperation.UPDATE, entity = DemandeCaution.class)
+    public DemandeCautionResponseDto modifier(Long id, DemandeCautionCreateDto dto, MultipartFile exempleModele) {
+        DemandeCaution demande = trouver(id);
+        mapper.updateEntity(dto, demande);
+        appliquerExemple(demande, dto, exempleModele);
+        appliquerMarche(demande, dto);
+        DemandeCaution saved = repository.save(demande);
+        log.info("Demande de caution modifiée — id: {}, référence: {}", saved.getId(), saved.getReferenceContexte());
+        return mapper.toDto(saved);
+    }
+
+    @Override
+    @Transactional
+    @AuditableAction(operation = AuditOperation.DELETE, entity = DemandeCaution.class)
+    public void supprimer(Long id) {
+        DemandeCaution demande = trouver(id);
+        repository.delete(demande);
+        log.info("Demande de caution supprimée — id: {}, référence: {}", id, demande.getReferenceContexte());
+    }
+
+    /**
+     * Exemple joint : obligatoire pour un modèle spécifique (un exemple déjà enregistré suffit en
+     * modification), refusé pour un modèle standard (l'exemple éventuel est alors retiré).
+     */
+    private void appliquerExemple(DemandeCaution demande, DemandeCautionCreateDto dto, MultipartFile exempleModele) {
+        boolean fichierFourni = exempleModele != null && !exempleModele.isEmpty();
+        if (dto.modeleCaution() != ModeleCautionDemande.SPECIFIQUE) {
+            if (fichierFourni) {
+                throw new FileStorageException("Un exemple joint n'est accepté que pour un modèle spécifique.");
+            }
+            demande.setExempleNomFichier(null);
+            demande.setExempleTypeContenu(null);
+            demande.setExempleContenu(null);
+            return;
+        }
+        if (!fichierFourni) {
+            if (demande.getExempleNomFichier() == null) {
+                throw new FileStorageException("Joignez l'exemple du modèle spécifique choisi.");
+            }
+            return;
+        }
+        try {
+            demande.setExempleNomFichier(exempleModele.getOriginalFilename());
+            demande.setExempleTypeContenu(exempleModele.getContentType());
+            demande.setExempleContenu(exempleModele.getBytes());
+        } catch (IOException ex) {
+            throw new FileStorageException("Impossible de lire l'exemple du modèle spécifique.", ex);
+        }
+    }
+
+    /** Marché acquis : les données de référence sont reprises du marché actif sélectionné. */
+    private void appliquerMarche(DemandeCaution demande, DemandeCautionCreateDto dto) {
+        if (dto.marcheId() == null) {
+            demande.setMarche(null);
+            return;
+        }
+        var marche = marcheService.findOrThrow(dto.marcheId());
+        if (!marche.isActif()) {
+            throw new ResourceNotFoundException("Le marché sélectionné est archivé et ne peut pas recevoir de demande");
+        }
+        demande.setMarche(marche);
+        demande.setReferenceContexte(marche.getNumero());
+        demande.setNomMarche(marche.getNom());
+        demande.setMontantMarche(marche.getMontant());
+        demande.setMaitreOuvrage(marche.getMaitreDouvrage());
+    }
+
+    private DemandeCaution trouver(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Demande de caution introuvable : " + id));
     }
 
     @Override
@@ -96,8 +147,7 @@ public class DemandeCautionService implements IDemandeCautionService {
 
     @Override
     public DemandeCautionResponseDto consulter(Long id) {
-        return repository.findById(id).map(mapper::toDto)
-                .orElseThrow(() -> new ResourceNotFoundException("Demande de caution introuvable : " + id));
+        return mapper.toDto(trouver(id));
     }
 
     @Override

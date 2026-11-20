@@ -20,10 +20,21 @@ export class ModeleStandardCautionService {
     return this.http.post<ModeleStandardCautionDto>(this.apiUrl, form);
   }
 
-  remplacer(id: number, fichier: File): Observable<ModeleStandardCautionDto> {
+  consulter(id: number): Observable<ModeleStandardCautionDto> {
+    return this.http.get<ModeleStandardCautionDto>(`${this.apiUrl}/${id}`);
+  }
+
+  /** Change la banque et/ou remplace le fichier (fichier facultatif). */
+  modifier(id: number, banqueId: number, fichier: File | null): Observable<ModeleStandardCautionDto> {
     const form = new FormData();
-    form.append('fichier', fichier, fichier.name);
+    form.append('banqueId', banqueId.toString());
+    if (fichier) form.append('fichier', fichier, fichier.name);
     return this.http.put<ModeleStandardCautionDto>(`${this.apiUrl}/${id}`, form);
+  }
+
+  /** Suppression définitive — réservée à l'administrateur système. */
+  supprimer(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
   telecharger(id: number): Observable<Blob> {

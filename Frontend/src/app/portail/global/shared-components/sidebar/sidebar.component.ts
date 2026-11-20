@@ -27,6 +27,9 @@ interface SidebarItem {
   requiredAuthority?: string | string[];
 }
 
+/** Module Caution partagé : Finance et Marchés, membre ou directeur. */
+const CAUTION_AUTHORITIES = ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR', 'DEPT_MARCHES:MEMBER', 'DEPT_MARCHES:DIRECTOR'];
+
 @Component({
   selector: 'app-sidebar',
   standalone: true,
@@ -169,24 +172,6 @@ export class SidebarComponent implements OnInit {
       ]
     },
     {
-      label: 'Demandes de caution',
-      icon: 'pi pi-send',
-      routerLink: '/portail/demandes-caution',
-      requiredAuthority: 'DEPT_MARCHES:MEMBER',
-    },
-    {
-      label: 'Nouvelle demande de caution',
-      icon: 'pi pi-plus',
-      routerLink: '/portail/demandes-caution/nouvelle',
-      requiredAuthority: 'DEPT_MARCHES:MEMBER',
-    },
-    {
-      label: 'Modèles standards de caution',
-      icon: 'pi pi-file',
-      routerLink: '/portail/demandes-caution/modeles-standards',
-      requiredAuthority: 'DEPT_MARCHES:MEMBER',
-    },
-    {
       label: 'Les Agios',
       icon: 'pi pi-money-bill',
       requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'],
@@ -196,11 +181,14 @@ export class SidebarComponent implements OnInit {
       ]
     },
     {
+      // Module partagé Finance / Marchés ; Commissions et TVA restent réservées à Finance.
       label: 'Les Cautions',
       icon: 'pi pi-shield',
-      requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'],
+      requiredAuthority: CAUTION_AUTHORITIES,
       items: [
-        { label: 'Liste des cautions',       icon: 'pi pi-list',        routerLink: '/portail/cautions',              requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
+        { label: 'Demandes de caution',      icon: 'pi pi-send',        routerLink: '/portail/demandes-caution',                    requiredAuthority: CAUTION_AUTHORITIES },
+        { label: 'Liste des cautions',       icon: 'pi pi-list',        routerLink: '/portail/cautions',                            requiredAuthority: CAUTION_AUTHORITIES },
+        { label: 'Modèles standards',        icon: 'pi pi-file',        routerLink: '/portail/demandes-caution/modeles-standards',  requiredAuthority: CAUTION_AUTHORITIES },
         { label: 'Commissions sur cautions', icon: 'pi pi-percentage',  routerLink: '/portail/cautions/commissions',  requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
         { label: 'TVA sur cautions',         icon: 'pi pi-receipt',     routerLink: '/portail/cautions/tva',          requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
       ],

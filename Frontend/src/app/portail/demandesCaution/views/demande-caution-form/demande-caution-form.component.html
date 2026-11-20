@@ -1,8 +1,8 @@
 <main class="demand-caution-page">
   <header class="demand-caution-header">
     <div>
-      <a routerLink="/portail/accueil" class="demand-caution-breadcrumb">Accueil</a>
-      <h1>Déposer une demande de caution</h1>
+      <a routerLink="/portail/demandes-caution" class="demand-caution-breadcrumb">Demandes de caution</a>
+      <h1>{{ enEdition ? 'Modifier la demande n° ' + demandeId : 'Déposer une demande de caution' }}</h1>
       <p>Renseignez les informations du marché et la caution souhaitée.</p>
     </div>
   </header>
@@ -90,9 +90,13 @@
       </label>
       @if (form.controls.modeleCaution.value === 'SPECIFIQUE') {
         <label class="demand-caution-field">
-          <span>Exemple du modèle spécifique <b aria-hidden="true">*</b></span>
-          <input type="file" (change)="choisirExemple($event)" required />
-          @if (exempleModele) { <small>Fichier sélectionné : {{ exempleModele.name }}</small> }
+          <span>Exemple du modèle spécifique @if (!exempleExistant) {<b aria-hidden="true">*</b>}</span>
+          <input type="file" (change)="choisirExemple($event)" [required]="!exempleExistant" />
+          @if (exempleModele) {
+            <small>Fichier sélectionné : {{ exempleModele.name }}</small>
+          } @else if (exempleExistant) {
+            <small>Exemple enregistré : {{ exempleExistant }} — choisissez un fichier pour le remplacer.</small>
+          }
         </label>
       } @else {
         <p>G-Banque utilisera le modèle standard enregistré par Marchés pour la banque concernée.</p>
@@ -127,8 +131,8 @@
 
     <footer class="demand-caution-actions">
       <button pButton type="button" label="Retour" severity="secondary" icon="pi pi-arrow-left" (click)="etape = 1"></button>
-      <button pButton type="submit" label="Déposer la demande" icon="pi pi-send"
-              [loading]="loading" [disabled]="loading"></button>
+      <button pButton type="submit" [label]="enEdition ? 'Enregistrer les modifications' : 'Déposer la demande'"
+              [icon]="enEdition ? 'pi pi-check' : 'pi pi-send'" [loading]="loading" [disabled]="loading"></button>
     </footer>
     }
   </form>

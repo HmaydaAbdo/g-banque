@@ -793,43 +793,56 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 <a id="chap6"></a>
 ## Chapitre 6 — Caution
 
-### Dépôt d'une demande de caution — `DemandeCautionController`
+Le module Caution est **partagé entre Finance et Marchés** (membre ou directeur des deux
+départements) depuis le 20/11/2026 : demandes de caution, cautions et modèles standards. Seuls les
+écrans **Commissions sur cautions** et **TVA sur cautions**, la génération manuelle des commissions
+et leur rattrapage restent réservés (Finance / administrateur système). Les suppressions
+définitives restent réservées à `SYSTEM_ADMIN` (règle transverse, `conventions/security.md`).
 
-| Méthode | URL | `@PreAuthorize` | Justification |
-|---|---|---|---|
-| POST | `/demandes-caution` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Dépôt réservé au membre du département Marchés ; l'administrateur système conserve son accès transversal. |
-| GET | `/demandes-caution` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Liste paginée, avec filtre facultatif `statut` et taille plafonnée côté contrôleur. |
-| GET | `/demandes-caution/{id}` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Consultation d’une demande pour produire le formulaire imprimable. |
-| GET | `/demandes-caution/compte?statut={statut}` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Compteur utilisé par le KPI du tableau de bord. |
-
-### Endpoints — `ModeleStandardBanqueCautionController`
-
-| Méthode | URL | `@PreAuthorize` | Justification |
-|---|---|---|---|
-| GET | `/demandes-caution/modeles-standards` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Liste des modèles standards enregistrés. |
-| POST | `/demandes-caution/modeles-standards` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Enregistrement d’un modèle fourni par Marchés. |
-| PUT | `/demandes-caution/modeles-standards/{id}` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Remplacement du fichier associé au modèle. |
-| GET | `/demandes-caution/modeles-standards/{id}/fichier` | `SYSTEM_ADMIN` ou `DEPT_MARCHES:MEMBER` | Téléchargement du modèle. |
-
-#### Route et menu Angular
-
-| Route | Guard | Autorité |
-|---|---|---|
-| `/portail/demandes-caution` (liste), `/nouvelle`, `/imprimer/:id`, `/modeles-standards` | `departmentGuard('MARCHES', 'MEMBER')` sur la route parente | `DEPT_MARCHES:MEMBER`; `SYSTEM_ADMIN` passe selon le comportement transversal du guard. |
-
-| Item de menu | `requiredAuthority` |
-|---|---|
-| « Demandes de caution », « Nouvelle demande de caution », « Modèles standards de caution » | `DEPT_MARCHES:MEMBER` (`SYSTEM_ADMIN` voit toujours le menu) |
-
-Le Kanban est une représentation en lecture seule : aucun endpoint de changement d’état n’existe dans cette tranche. Le scan DT et les opérations Finance restent hors de ce périmètre.
-
-Rôles utilisés dans ce document :
+Rôles utilisés dans ce chapitre :
 
 ```java
 private static final String FINANCE_OR_ADMIN =
         "hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_Finance:MEMBER') or hasAuthority('DEPT_Finance:DIRECTOR')";
+// Module partagé (constante privée déclarée dans chaque contrôleur concerné)
+private static final String CAUTION_ACCESS = FINANCE_OR_ADMIN
+        + " or hasAuthority('DEPT_MARCHES:MEMBER') or hasAuthority('DEPT_MARCHES:DIRECTOR')";
 private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 ```
+
+### Endpoints — `DemandeCautionController` (base `/demandes-caution`)
+
+| Méthode | URL | `@PreAuthorize` | Justification |
+|---|---|---|---|
+| POST | `/demandes-caution` | `CAUTION_ACCESS` | Dépôt d'une demande (multipart : `demande` JSON + `exempleModele` facultatif). |
+| GET | `/demandes-caution` | `CAUTION_ACCESS` | Liste paginée, filtres facultatifs `statut` et `recherche`, taille plafonnée côté contrôleur. |
+| GET | `/demandes-caution/{id}` | `CAUTION_ACCESS` | Consultation (formulaire de modification, formulaire imprimable). |
+| GET | `/demandes-caution/compte?statut={statut}` | `CAUTION_ACCESS` | Compteur utilisé par le KPI de la liste. |
+| PUT | `/demandes-caution/{id}` | `CAUTION_ACCESS` | Modification (nouveau, 20/11/2026) — mêmes validations que le dépôt ; nouvel exemple facultatif si un exemple de modèle spécifique est déjà enregistré. |
+| DELETE | `/demandes-caution/{id}` | `SYSTEM_ADMIN` | Suppression définitive (nouveau, 20/11/2026) — règle transverse. |
+
+### Endpoints — `ModeleStandardBanqueCautionController` (base `/demandes-caution/modeles-standards`)
+
+| Méthode | URL | `@PreAuthorize` | Justification |
+|---|---|---|---|
+| GET | `/demandes-caution/modeles-standards` | `CAUTION_ACCESS` | Liste des modèles standards enregistrés. |
+| GET | `/demandes-caution/modeles-standards/{id}` | `CAUTION_ACCESS` | Consultation pour le formulaire de modification (nouveau, 20/11/2026). |
+| POST | `/demandes-caution/modeles-standards` | `CAUTION_ACCESS` | Enregistrement d'un modèle pour une banque (un seul par banque). |
+| PUT | `/demandes-caution/modeles-standards/{id}` | `CAUTION_ACCESS` | Modification : banque (`banqueId`, obligatoire, unicité contrôlée) et/ou remplacement du fichier (`fichier`, facultatif). |
+| GET | `/demandes-caution/modeles-standards/{id}/fichier` | `CAUTION_ACCESS` | Téléchargement du modèle. |
+| DELETE | `/demandes-caution/modeles-standards/{id}` | `SYSTEM_ADMIN` | Suppression définitive (nouveau, 20/11/2026) — règle transverse. |
+
+#### Routes Angular (`demandes-caution.routes.ts`)
+
+| Route | Guard | Autorité |
+|---|---|---|
+| `/portail/demandes-caution` (liste), `/nouvelle`, `/modifier/:id`, `/imprimer/:id`, `/modeles-standards` (liste), `/modeles-standards/nouveau`, `/modeles-standards/modifier/:id` | `departmentGuard(['Finance', 'MARCHES'])` sur la route parente (`portail.routes.ts`) | Membre ou directeur de Finance ou de Marchés ; `SYSTEM_ADMIN` passe toujours. |
+
+`departmentGuard` accepte depuis le 20/11/2026 un département ou une liste de départements (accès
+si l'utilisateur appartient à l'un d'eux) ; les appels à un seul département sont inchangés.
+
+Le Kanban est une représentation en lecture seule : aucun endpoint de changement d'état n'existe
+dans cette tranche. Le scan DT et les opérations Finance du circuit restent hors de ce périmètre.
 
 ---
 
@@ -837,15 +850,15 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
 | Méthode | URL | `@PreAuthorize` | Justification |
 |---|---|---|---|
-| POST | `/cautions` | `FINANCE_OR_ADMIN` | Création réservée à l'équipe Finance ou l'admin système. |
-| GET | `/cautions/{id}` | `FINANCE_OR_ADMIN` | Lecture. |
-| GET | `/cautions` (recherche) | `FINANCE_OR_ADMIN` | Liste paginée avec filtres. |
-| GET | `/cautions/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF — mêmes filtres que la recherche, sans pagination. Paramètre optionnel `colonnes` (nouveau, 23/07/2026) : restreint les colonnes incluses dans le document ; absent, vide, ou sans valeur reconnue ⇒ toutes les colonnes. N'affecte pas le niveau d'autorisation. |
-| GET | `/cautions/export/excel` | `FINANCE_OR_ADMIN` | Export Excel (.xlsx) (nouveau, 20/09/2026) — mêmes filtres, mêmes règles pour `colonnes` et même niveau d'autorisation que `/cautions/export/pdf` ; seul le format de sortie diffère. Généré via `StaportExcelReportService` (Apache POI), pendant transversal de `StaportPdfReportService` dans `staport.finance.gBanque.reports.service`. |
-| PUT | `/cautions/{id}` | `FINANCE_OR_ADMIN` | Modification — autorisée même si la caution est clôturée (nouveau, 20/09/2026) : recalcule alors automatiquement la commission de clôture si un champ qui l'influence change, bloquée en service (exception métier, pas RBAC) si cette commission est déjà `PAYE` ou introuvable. N'affecte pas le niveau d'autorisation. |
+| POST | `/cautions` | `CAUTION_ACCESS` | Création — Finance et Marchés (module partagé depuis le 20/11/2026) ou l'admin système. |
+| GET | `/cautions/{id}` | `CAUTION_ACCESS` | Lecture. |
+| GET | `/cautions` (recherche) | `CAUTION_ACCESS` | Liste paginée avec filtres. |
+| GET | `/cautions/export/pdf` | `CAUTION_ACCESS` | Export PDF — mêmes filtres que la recherche, sans pagination. Paramètre optionnel `colonnes` (nouveau, 23/07/2026) : restreint les colonnes incluses dans le document ; absent, vide, ou sans valeur reconnue ⇒ toutes les colonnes. N'affecte pas le niveau d'autorisation. |
+| GET | `/cautions/export/excel` | `CAUTION_ACCESS` | Export Excel (.xlsx) (nouveau, 20/09/2026) — mêmes filtres, mêmes règles pour `colonnes` et même niveau d'autorisation que `/cautions/export/pdf` ; seul le format de sortie diffère. Généré via `StaportExcelReportService` (Apache POI), pendant transversal de `StaportPdfReportService` dans `staport.finance.gBanque.reports.service`. |
+| PUT | `/cautions/{id}` | `CAUTION_ACCESS` | Modification — autorisée même si la caution est clôturée (nouveau, 20/09/2026) : recalcule alors automatiquement la commission de clôture si un champ qui l'influence change, bloquée en service (exception métier, pas RBAC) si cette commission est déjà `PAYE` ou introuvable. N'affecte pas le niveau d'autorisation. |
 | DELETE | `/cautions/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`) : suppression toujours `SYSTEM_ADMIN`. Bloquée en service si la caution est clôturée. |
-| POST | `/cautions/{id}/cloturer` | `FINANCE_OR_ADMIN` | Clôture (main levée) — génère la commission de clôture (+ TVA si requise par la banque). |
-| POST | `/cautions/generer-commissions` | `FINANCE_OR_ADMIN` | Déclenchement manuel de la génération mensuelle des commissions. |
+| POST | `/cautions/{id}/cloturer` | `CAUTION_ACCESS` | Clôture (main levée) — génère la commission de clôture (+ TVA si requise par la banque). |
+| POST | `/cautions/generer-commissions` | `FINANCE_OR_ADMIN` | Déclenchement manuel de la génération mensuelle des commissions — reste réservé à Finance (les commissions ne sont pas partagées avec Marchés). |
 | POST | `/cautions/generer-commissions/rattrapage/preview` | `SYSTEM_ADMIN` | Aperçu des commissions automatiques manquantes. |
 | POST | `/cautions/generer-commissions/rattrapage` | `SYSTEM_ADMIN` | Génération des lignes de rattrapage sélectionnées. |
 
@@ -893,12 +906,14 @@ déroulant (contrainte d'unicité backend — une configuration par banque).
 
 | Route | Guard | Rôle vérifié |
 |---|---|---|
-| `/portail/cautions` (liste) | `departmentGuard('Finance')` | `DEPT_Finance:MEMBER` ou `DEPT_Finance:DIRECTOR`. `SYSTEM_ADMIN` passe toujours. |
-| `/portail/cautions/new` | `departmentGuard('Finance')` | Idem. |
-| `/portail/cautions/edit/:id` | `departmentGuard('Finance')` | Idem. |
-| `/portail/cautions/commissions` | `departmentGuard('Finance')` | Idem. |
+| Route parente `/portail/cautions` (`portail.routes.ts`) | `departmentGuard(['Finance', 'MARCHES'])` | Membre ou directeur de Finance ou de Marchés. `SYSTEM_ADMIN` passe toujours. |
+| `/portail/cautions` (liste) | `departmentGuard(['Finance', 'MARCHES'])` | Idem. |
+| `/portail/cautions/new` | `departmentGuard(['Finance', 'MARCHES'])` | Idem. |
+| `/portail/cautions/edit/:id` | `departmentGuard(['Finance', 'MARCHES'])` | Idem. |
+| `/portail/cautions/commissions` | `departmentGuard('Finance')` | `DEPT_Finance:MEMBER` ou `DEPT_Finance:DIRECTOR` uniquement. |
+| `/portail/cautions/commissions/edit/:id` | `departmentGuard('Finance')` | Idem. |
 | `/portail/cautions/commissions/rattrapage` | `systemAdminGuard` | `SYSTEM_ADMIN` uniquement. |
-| `/portail/cautions/tva` | `departmentGuard('Finance')` | Idem. |
+| `/portail/cautions/tva` | `departmentGuard('Finance')` | Finance uniquement. |
 
 **Corrigé pendant ce sweep** : les routes utilisaient auparavant `systemAdminGuard` (importé mais
 non appliqué) au lieu de `departmentGuard('Finance')` — incohérent avec le reste du module
@@ -911,11 +926,13 @@ non appliqué) au lieu de `departmentGuard('Finance')` — incohérent avec le r
 
 | Item | `requiredAuthority` |
 |---|---|
-| "Les Cautions" (section) | `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR']` (`SYSTEM_ADMIN` voit toujours tout) |
-| "Liste des cautions" | idem |
-| "Commissions sur cautions" | idem |
+| "Les Cautions" (groupe unique — plus aucun item caution au premier niveau, plus d'item « Nouvelle demande ») | `CAUTION_AUTHORITIES` = `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR', 'DEPT_MARCHES:MEMBER', 'DEPT_MARCHES:DIRECTOR']` (`SYSTEM_ADMIN` voit toujours tout) |
+| "Demandes de caution" | `CAUTION_AUTHORITIES` |
+| "Liste des cautions" | `CAUTION_AUTHORITIES` |
+| "Modèles standards" | `CAUTION_AUTHORITIES` |
+| "Commissions sur cautions" | `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR']` |
+| "TVA sur cautions" | `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR']` |
 | Bouton « Rattraper les générations manquantes » dans la liste des commissions | `isAdmin` (`SYSTEM_ADMIN`) |
-| "TVA sur cautions" | idem |
 
 ---
 
@@ -924,6 +941,9 @@ non appliqué) au lieu de `departmentGuard('Finance')` — incohérent avec le r
 | Action | Condition d'affichage | Composant |
 |---|---|---|
 | Bouton "Supprimer" (caution) | `isSystemAdmin()` | `CautionListComponent` |
+| Bouton « Supprimer » (demande de caution) | `isSystemAdmin()` | `DemandesCautionDashboardComponent` |
+| Bouton « Supprimer » (modèle standard) | `isSystemAdmin()` | `ModelesStandardsListComponent` |
+| Boutons « Nouvelle demande » / « Ajouter un modèle » et liens « Modifier » | toujours affichés (accès déjà filtré par la route) | listes des demandes et des modèles |
 
 **Corrigé pendant ce sweep** : `CautionListComponent` utilisait `authService.isAdmin()` (méthode
 dépréciée) au lieu de `authService.isSystemAdmin()`. Corrigé — propriété renommée `isAdmin` →
@@ -941,8 +961,13 @@ conditions d'affichage reflètent exactement les `@PreAuthorize` backend.
 
 | Action | Qui peut faire |
 |---|---|
-| Consulter, créer, modifier, clôturer une caution | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Exporter en PDF | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Consulter, créer, modifier, imprimer une demande de caution | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
+| Supprimer définitivement une demande de caution | `SYSTEM_ADMIN` uniquement |
+| Consulter, ajouter, modifier, télécharger un modèle standard | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
+| Supprimer définitivement un modèle standard | `SYSTEM_ADMIN` uniquement |
+| Consulter, créer, modifier, clôturer une caution | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
+| Exporter les cautions (PDF / Excel) | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
+| Consulter les commissions et TVA sur cautions | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Générer manuellement les commissions du mois | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer définitivement une caution | `SYSTEM_ADMIN` uniquement |
 | Consulter / modifier la configuration des commissions (seuils, diviseur) | `SYSTEM_ADMIN` uniquement |

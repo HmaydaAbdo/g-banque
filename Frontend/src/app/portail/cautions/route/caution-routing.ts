@@ -12,7 +12,8 @@ import { systemAdminGuard } from '../../../auth/guards/system-admin.guard';
  *   /portail/cautions/commissions    → liste des commissions sur cautions
  *   /portail/cautions/tva            → liste des TVA sur cautions
  *
- * Accès : Finance (membre ou directeur) ou SYSTEM_ADMIN (cf. docs/rbac/caution.md).
+ * Accès : liste, création et modification partagées Finance / Marchés (membre ou directeur) ;
+ * commissions et TVA réservées à Finance ; SYSTEM_ADMIN partout (cf. docs/rbac/README.md, chapitre Caution).
  * La suppression définitive (SYSTEM_ADMIN uniquement) est conditionnée dans l'UI
  * (isSystemAdmin()), pas par un guard de route dédié.
  */
@@ -25,21 +26,21 @@ export const CAUTION_ROUTES: Routes = [
   },
   {
     path: '',
-    canActivate: [departmentGuard('Finance')],
+    canActivate: [departmentGuard(['Finance', 'MARCHES'])],
     loadComponent: () =>
       import('../views/caution-list/caution-list.component')
         .then(m => m.CautionListComponent),
   },
   {
     path: 'new',
-    canActivate: [departmentGuard('Finance')],
+    canActivate: [departmentGuard(['Finance', 'MARCHES'])],
     loadComponent: () =>
       import('../views/caution-form/caution-form.component')
         .then(m => m.CautionFormComponent),
   },
   {
     path: 'edit/:id',
-    canActivate: [departmentGuard('Finance')],
+    canActivate: [departmentGuard(['Finance', 'MARCHES'])],
     loadComponent: () =>
       import('../views/caution-form/caution-form.component')
         .then(m => m.CautionFormComponent),

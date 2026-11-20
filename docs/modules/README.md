@@ -1478,9 +1478,26 @@ notamment :
 
 > Source de vérité métier pour le module Caution.
 
-### Dépôt d'une demande interne par Marchés — première étape
+### Organisation du module et accès
 
-Un membre du département `MARCHES` peut déposer une demande interne de caution dans G-Banque. Une demande liée à un appel d’offres est saisie manuellement. Pour un marché acquis, l’utilisateur choisit un marché actif enregistré dans G-Banque; ses données de référence sont reprises dans la demande. Les natures proposées sont provisoire, définitive, restitution d’avance et retenue de garantie. La banque n’est pas choisie à cette étape : elle sera choisie par la Direction financière dans une étape ultérieure.
+Tout ce qui concerne la caution est regroupé dans le menu sous un seul élément **« Les Cautions »**,
+avec cinq sous-éléments : **Demandes de caution**, **Liste des cautions**, **Modèles standards**,
+**Commissions sur cautions** et **TVA sur cautions**.
+
+Le module est partagé entre le département **Finance** et le département **Marchés** (membres et
+directeurs des deux départements) : demandes, cautions et modèles standards sont accessibles aux deux.
+Les écrans **Commissions sur cautions** et **TVA sur cautions**, ainsi que la génération manuelle des
+commissions, restent réservés à Finance. Les suppressions définitives (demande, modèle, caution)
+restent réservées à l'administrateur système.
+
+Les demandes et les modèles standards suivent le même fonctionnement que les cautions : chaque écran
+est une **liste** portant un bouton d'ajout ; ce bouton, comme le lien **Modifier** d'une ligne, ouvre
+une **page de formulaire** dédiée (ajout ou modification). Il n'existe pas d'entrée de menu
+« nouvelle demande » : l'ajout se fait toujours depuis la liste.
+
+### Dépôt d'une demande interne — première étape
+
+Un membre (ou directeur) du département Marchés ou Finance peut déposer une demande interne de caution dans G-Banque. Une demande liée à un appel d’offres est saisie manuellement. Pour un marché acquis, l’utilisateur choisit un marché actif enregistré dans G-Banque; ses données de référence sont reprises dans la demande. Les natures proposées sont provisoire, définitive, restitution d’avance et retenue de garantie. La banque n’est pas choisie à cette étape : elle sera choisie par la Direction financière dans une étape ultérieure.
 
 Les champs obligatoires sont :
 
@@ -1495,7 +1512,38 @@ Les champs obligatoires sont :
 
 Le système enregistre l'auteur et l'heure du dépôt au statut **À signer DT**. Les demandes sont consultables dans les vues Tableau et Kanban. Le Kanban est en lecture seule : cliquer sur une carte ouvre la liste filtrée sur son état; aucun glisser-déposer ne change le statut. Le formulaire imprimable porte l’identité et l’adresse de Staport ainsi que deux zones de signature (DT et DF), avec la banque à compléter ultérieurement par Finance. Le membre Marchés imprime ce document pour obtenir la signature DT. Cette première tranche n’intègre pas encore le scan du document signé, le traitement Finance, le choix de banque ni l’émission de la caution dans le module Caution.
 
-Le formulaire de création est présenté en deux étapes : (1) contexte et marché; (2) nature, montant, date souhaitée et modèle bancaire. Si le modèle est spécifique, un exemple doit être joint. Les membres Marchés peuvent aussi gérer le référentiel des modèles standards : un fichier standard fourni par la banque est associé à cette banque, consultable et téléchargeable dans G-Banque. Le choix de la banque émettrice pour la demande reste réservé au futur traitement Finance.
+Le formulaire de création est présenté en deux étapes : (1) contexte et marché; (2) nature, montant, date souhaitée et modèle bancaire. Si le modèle est spécifique, un exemple doit être joint. Le choix de la banque émettrice pour la demande reste réservé au futur traitement Finance.
+
+#### Modifier ou supprimer une demande
+
+- **Modifier** : depuis la liste, le lien **Modifier** ouvre le même formulaire en deux étapes,
+  pré-rempli. Toutes les informations saisies au dépôt sont modifiables, avec les mêmes contrôles
+  qu'au dépôt (notamment : la date souhaitée ne peut pas être passée au moment de l'enregistrement).
+  Pour un modèle spécifique, l'exemple déjà joint est conservé si aucun nouveau fichier n'est choisi ;
+  choisir un fichier le remplace. Passer d'un modèle spécifique à un modèle standard retire l'exemple
+  joint. Pour un marché acquis, les données de référence (référence, nom, montant, maître d'ouvrage)
+  sont reprises du marché sélectionné, qui doit être actif. L'état de la demande, son auteur et sa
+  date de dépôt ne changent pas. Après enregistrement, l'utilisateur revient à la liste.
+- **Supprimer** : réservé à l'administrateur système, après confirmation ; la suppression est définitive.
+- Aucune restriction liée à l'état de la demande n'est appliquée à ce stade : les règles qui
+  limiteront la modification au fil du circuit (après signature DT, traitement Finance, émission)
+  seront définies avec les étapes suivantes du cycle.
+
+#### Modèles standards de caution
+
+Le référentiel des modèles standards associe à une banque le fichier de modèle de caution qu'elle
+fournit. **Une banque ne porte qu'un seul modèle standard.** L'écran **Modèles standards** liste les
+modèles (banque, fichier, date d'enregistrement) et permet :
+
+- **Ajouter un modèle** : choisir une banque (seules les banques sans modèle sont proposées) et le
+  fichier, tous deux obligatoires ;
+- **Modifier** un modèle : changer la banque (seules les banques sans autre modèle sont proposées)
+  et/ou remplacer le fichier ; sans nouveau fichier, le fichier actuel est conservé ;
+- **Télécharger** le fichier d'un modèle ;
+- **Supprimer** un modèle : réservé à l'administrateur système, après confirmation, définitif.
+
+Si une banque déjà dotée d'un modèle est choisie (par exemple par deux utilisateurs simultanés),
+l'enregistrement est refusé avec le message « Un modèle standard existe déjà pour cette banque ».
 
 ---
 
@@ -1640,7 +1688,9 @@ unique).
 1. Le numéro de caution est unique.
 2. La date de prise ne peut pas être dans le futur.
 3. Le marché est optionnel — une caution peut exister sans marché associé.
-4. La modification d'une caution est interdite si elle est clôturée (`actif = false`).
+4. La modification d'une caution reste possible après sa clôture (correction) : toute correction
+   d'un champ qui influence la commission de clôture la recalcule ; la modification est bloquée si
+   cette commission est déjà payée ou introuvable (voir section 4, action **Modifier**).
 5. La suppression définitive est interdite si la caution est clôturée — elle doit avoir été créée
    par erreur pour être supprimable.
 6. La clôture (main levée) est interdite si la caution est déjà clôturée.
@@ -1749,11 +1799,16 @@ silencieusement).
 
 ### 8. Droits d'accès
 
-| Action | Admin système | Directeur Finance | Membre Finance |
+| Action | Admin système | Finance (membre ou directeur) | Marchés (membre ou directeur) |
 |---|:---:|:---:|:---:|
+| Consulter, créer, modifier, imprimer une demande de caution | ✅ | ✅ | ✅ |
+| Supprimer définitivement une demande de caution | ✅ | ❌ | ❌ |
+| Consulter, ajouter, modifier, télécharger un modèle standard | ✅ | ✅ | ✅ |
+| Supprimer définitivement un modèle standard | ✅ | ❌ | ❌ |
 | Consulter, créer, modifier, clôturer une caution | ✅ | ✅ | ✅ |
-| Exporter en PDF | ✅ | ✅ | ✅ |
-| Générer manuellement les commissions du mois | ✅ | ✅ | ✅ |
+| Exporter les cautions (PDF ou Excel) | ✅ | ✅ | ✅ |
+| Consulter les commissions et TVA sur cautions (et leurs exports) | ✅ | ✅ | ❌ |
+| Générer manuellement les commissions du mois | ✅ | ✅ | ❌ |
 | Supprimer définitivement une caution | ✅ | ❌ | ❌ |
 | Consulter / modifier la configuration des commissions (seuils, diviseur) | ✅ | ❌ | ❌ |
 
@@ -1765,7 +1820,9 @@ Les actions suivantes sont historisées avec l'auteur et la date, et restent con
 ultérieurement pour toute vérification :
 
 - création, modification ou suppression d'une caution ;
-- clôture (main levée) d'une caution.
+- clôture (main levée) d'une caution ;
+- dépôt, modification ou suppression d'une demande de caution ;
+- ajout, modification ou suppression d'un modèle standard.
 
 La consultation seule (liste, export PDF, tableau des commissions/TVA) n'est pas historisée.
 
@@ -1776,6 +1833,7 @@ La consultation seule (liste, export PDF, tableau des commissions/TVA) n'est pas
 Les traitements suivants produisent un événement utile au diagnostic :
 
 - création, modification, suppression ou clôture réussie d'une caution ;
+- dépôt, modification ou suppression d'une demande de caution ;
 - déclenchement, progression et fin des deux traitements mensuels automatiques (fin de mois et
   début de mois), avec le nombre de commissions créées et ignorées ;
 - création d'une configuration de commission caution (montant minimum, diviseur) pour une banque.

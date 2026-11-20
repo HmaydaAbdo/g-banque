@@ -9,6 +9,8 @@ import java.util.List;
 public interface IModeleStandardBanqueCautionService {
     List<ModeleStandardBanqueCautionDto> lister();
     ModeleStandardBanqueCautionDto enregistrer(Long banqueId, MultipartFile fichier, String username);
-    ModeleStandardBanqueCautionDto remplacer(Long id, MultipartFile fichier);
+    ModeleStandardBanqueCautionDto consulter(Long id);
+    ModeleStandardBanqueCautionDto modifier(Long id, Long banqueId, MultipartFile fichier);
+    void supprimer(Long id);
     FichierModeleStandardCautionDto telecharger(Long id);
 }

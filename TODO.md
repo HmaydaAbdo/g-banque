@@ -2,6 +2,19 @@
 
 ## En attente
 
+### Module Caution — cycle de vie demande → caution (20/11/2026, branche `hmayda/caution-cycle-8875f1`)
+
+**Fait :** groupe unique « Les Cautions » partagé Finance / Marchés (membre et directeur), CRUD des demandes et des
+modèles standards (liste + page formulaire, suppression réservée à `SYSTEM_ADMIN`).
+**À traiter (règles métier à définir avec HMAYDA au fil du cycle, rien n'est supposé) :**
+- circuit après signature DT : scan, traitement Finance, choix de banque par DF, émission d'une caution liée à la demande
+  (aucun lien demande → caution aujourd'hui) — HMAYDA décrira le circuit ;
+- quand interdire la modification d'une demande (selon son état) ;
+- date d'échéance des cautions et alertes ;
+- annulation d'une main levée / réouverture d'une caution clôturée par erreur ;
+- évolution du montant d'une caution en cours de vie ;
+- 32 cautions legacy sans commission liée : ne rien toucher en base sans accord.
+
 ### Mise en production — PostgreSQL 18, Flyway, environnement unique, sessions par cookies (en cours, 10/10/2026)
 
 Serveur Windows, dossier `C:\apps\G-Banque` (`docker-compose.yml` + `.env`, images Docker Hub `:latest`).

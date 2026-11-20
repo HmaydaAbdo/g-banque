@@ -4,18 +4,20 @@ import { AuthService } from '../services/auth.service';
 import { DepartmentRoleType } from '../types/DepartmentRoleType';
 
 /**
- * Factory de guard pour une route réservée à un département donné.
+ * Factory de guard pour une route réservée à un ou plusieurs départements.
  *
- * - Sans `minRole` : accessible à tout membre du département (MEMBER ou DIRECTOR).
- * - Avec `minRole: 'DIRECTOR'` : réservé aux DIRECTOR de ce département.
+ * - Sans `minRole` : accessible à tout membre (MEMBER ou DIRECTOR) d'au moins un des départements.
+ * - Avec `minRole` : réservé à ce rôle précis dans au moins un des départements.
  * - SYSTEM_ADMIN passe toujours (accès transversal).
  *
  * Vérifie qu'une session est ouverte avant le contrôle d'autorité.
  *
- * Usage : `canActivate: [departmentGuard('TRESORERIE')]` ou
- * `canActivate: [departmentGuard('TRESORERIE', 'DIRECTOR')]`.
+ * Usage : `canActivate: [departmentGuard('TRESORERIE')]`,
+ * `canActivate: [departmentGuard('TRESORERIE', 'DIRECTOR')]` ou
+ * `canActivate: [departmentGuard(['Finance', 'MARCHES'])]` (module partagé).
  */
-export function departmentGuard(department: string, minRole?: DepartmentRoleType): CanActivateFn {
+export function departmentGuard(department: string | string[], minRole?: DepartmentRoleType): CanActivateFn {
+  const departments = Array.isArray(department) ? department : [department];
   return (route, state) => {
     const authService = inject(AuthService);
     const router = inject(Router);
@@ -29,9 +31,9 @@ export function departmentGuard(department: string, minRole?: DepartmentRoleType
       return true;
     }
 
-    const hasAccess = minRole
-      ? authService.hasDepartmentRole(department, minRole)
-      : authService.belongsToDepartment(department);
+    const hasAccess = departments.some(dept => minRole
+      ? authService.hasDepartmentRole(dept, minRole)
+      : authService.belongsToDepartment(dept));
 
     if (!hasAccess) {
       router.navigate(['/portail/unauthorized']);
