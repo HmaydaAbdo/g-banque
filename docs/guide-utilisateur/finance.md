@@ -706,7 +706,9 @@ pour la date de prise (du/au) et la date de main levée (du/au).
 2. Renseigner :
    - **Banque** (obligatoire)
    - **Nature** de ligne fonctionnelle (obligatoire)
-   - **Marché** (facultatif)
+   - **Marché** (obligatoire pour toutes les natures sauf **Cautions Provisoires**, pour lesquelles
+     il reste facultatif ; le champ affiche une étoile dès que le choix de la nature le rend
+     obligatoire)
    - **Numéro de caution** (obligatoire, unique)
    - **Désignation** et **Organisme** bénéficiaire (obligatoires)
    - **Date de prise** (obligatoire, ne peut pas être dans le futur)
@@ -735,7 +737,9 @@ pour la date de prise (du/au) et la date de main levée (du/au).
 ### Modifier une caution
 
 1. Cliquer sur l'icône **Modifier** sur la ligne de la caution — active ou déjà clôturée.
-2. Tous les champs sont modifiables, y compris le numéro, la banque, la nature et le marché.
+2. Tous les champs sont modifiables, y compris le numéro, la banque, la nature et le marché. Le
+   marché reste obligatoire sauf pour une caution provisoire : une ancienne caution d'une autre
+   nature enregistrée sans marché ne peut être corrigée qu'après avoir renseigné son marché.
    - Pour une caution **déjà clôturée**, un champ supplémentaire **Date de main levée**
      apparaît, pour corriger une erreur de saisie — il reste obligatoire.
 3. Valider.
@@ -760,7 +764,8 @@ pour la date de prise (du/au) et la date de main levée (du/au).
 
 ### Clôturer une caution (main levée)
 
-1. Depuis la liste, cliquer sur l'action **Clôturer** sur la ligne de la caution active.
+1. Depuis la liste, cliquer sur l'action **Clôturer** sur la ligne de la caution active (une caution
+   non provisoire sans marché doit d'abord être rattachée à son marché via **Modifier**).
 2. Renseigner la **date de main levée**.
 3. Confirmer.
 

@@ -14,11 +14,11 @@ import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** Données saisies par Marchés pour déposer une demande de caution. */
+/**
+ * Données saisies par Marchés pour déposer une demande de caution. Le contexte (appel d'offres ou
+ * marché acquis) n'est pas saisi : il découle du type de caution ({@link TypeCautionDemande#contexte()}).
+ */
 public record DemandeCautionCreateDto(
-        @NotNull(message = "Le contexte de la demande est obligatoire")
-        ContexteDemandeCaution contexte,
-
         @NotBlank(message = "La référence de l'appel d'offres ou du marché est obligatoire")
         @Size(max = 100, message = "La référence ne peut pas dépasser 100 caractères")
         String referenceContexte,
@@ -53,13 +53,13 @@ public record DemandeCautionCreateDto(
         @NotNull(message = "Le choix du modèle bancaire est obligatoire")
         ModeleCautionDemande modeleCaution
 ) {
-    @AssertTrue(message = "Un marché G-Banque doit être sélectionné pour une demande liée à un marché acquis")
+    @AssertTrue(message = "Un marché G-Banque doit être sélectionné pour toute caution autre que provisoire")
     public boolean isMarcheSelectionnePourMarcheAcquis() {
-        return contexte != ContexteDemandeCaution.MARCHE_ACQUIS || marcheId != null;
+        return typeCaution == null || typeCaution.contexte() != ContexteDemandeCaution.MARCHE_ACQUIS || marcheId != null;
     }
 
-    @AssertTrue(message = "Aucun marché G-Banque ne doit être sélectionné pour un appel d'offres")
+    @AssertTrue(message = "Aucun marché G-Banque ne doit être sélectionné pour une caution provisoire (appel d'offres)")
     public boolean isAucunMarcheGbanquePourAppelOffres() {
-        return contexte != ContexteDemandeCaution.APPEL_OFFRES || marcheId == null;
+        return typeCaution == null || typeCaution.contexte() != ContexteDemandeCaution.APPEL_OFFRES || marcheId == null;
     }
 }

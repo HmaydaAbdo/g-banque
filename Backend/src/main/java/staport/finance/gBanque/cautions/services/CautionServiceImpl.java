@@ -15,6 +15,7 @@ import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.entities.NatureLigneFonctionnelle;
 import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services.INatureLigneFonctionnelleService;
+import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services.NatureLigneFonctionnelleService;
 import staport.finance.gBanque.cautions.commissions.factory.CommissionCautionStrategieFactory;
 import staport.finance.gBanque.cautions.commissions.strategy.CommissionCautionStrategie;
 import staport.finance.gBanque.cautions.dtos.request.CautionCreateDto;
@@ -157,6 +158,7 @@ public class CautionServiceImpl implements ICautionService {
         Banque banque = banqueService.findOrThrow(dto.banqueId());
         NatureLigneFonctionnelle nature = natureService.findOrThrow(dto.natureId());
         Marche marche = dto.marcheId() != null ? marcheService.findOrThrow(dto.marcheId()) : null;
+        verifierMarcheRequis(nature, marche);
 
         // 3. Mapping + injection des associations
         Caution caution = cautionMapper.toEntity(dto);
@@ -198,6 +200,7 @@ public class CautionServiceImpl implements ICautionService {
         Banque banque = banqueService.findOrThrow(dto.banqueId());
         NatureLigneFonctionnelle nature = natureService.findOrThrow(dto.natureId());
         Marche marche = dto.marcheId() != null ? marcheService.findOrThrow(dto.marcheId()) : null;
+        verifierMarcheRequis(nature, marche);
 
         // Application de tous les champs modifiables
         cautionMapper.applyUpdate(dto, caution);
@@ -222,6 +225,19 @@ public class CautionServiceImpl implements ICautionService {
         log.info("Caution modifiée — id: {}", modifiee.getId());
 
         return toDto(modifiee.getId());
+    }
+
+    /**
+     * Règle métier : toute caution doit être rattachée à un marché, sauf la caution provisoire
+     * (liée à un appel d'offres, donc sans marché acquis).
+     */
+    private void verifierMarcheRequis(NatureLigneFonctionnelle nature, Marche marche) {
+        if (marche == null && !NatureLigneFonctionnelleService.CAUT_PROV_CODE.equals(nature.getCode())) {
+            throw new CautionBusinessException(
+                "Un marché est obligatoire pour une caution de nature « " + nature.getLabel()
+                + " » : seule la caution provisoire peut être enregistrée sans marché."
+            );
+        }
     }
 
     // ── Lecture ───────────────────────────────────────────────────────────────
@@ -861,6 +877,7 @@ public class CautionServiceImpl implements ICautionService {
         if (Boolean.FALSE.equals(caution.getActif())) {
             throw new CautionBusinessException("La caution id: " + id + " est déjà clôturée.");
         }
+        verifierMarcheRequis(caution.getNature(), caution.getMarche());
 
         // 3. Résolution de la stratégie
         String nomBanque = caution.getBanque().getNom();

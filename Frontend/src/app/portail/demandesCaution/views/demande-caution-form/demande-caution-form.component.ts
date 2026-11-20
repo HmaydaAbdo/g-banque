@@ -25,11 +25,6 @@ export class DemandeCautionFormComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly marcheService = inject(MarcheService);
 
-  readonly contexteOptions = [
-    { label: 'Appel d’offres', value: 'APPEL_OFFRES' },
-    { label: 'Marché déjà acquis', value: 'MARCHE_ACQUIS' },
-  ];
-
   readonly typeCautionOptions = [
     { label: 'Caution provisoire', value: 'PROVISOIRE' },
     { label: 'Caution définitive', value: 'DEFINITIVE' },
@@ -38,7 +33,6 @@ export class DemandeCautionFormComponent implements OnInit {
   ];
 
   readonly form = this.fb.nonNullable.group({
-    contexte: ['APPEL_OFFRES' as 'APPEL_OFFRES' | 'MARCHE_ACQUIS', Validators.required],
     referenceContexte: ['', [Validators.required, Validators.maxLength(100)]],
     nomMarche: ['', [Validators.required, Validators.maxLength(255)]],
     montantMarche: [null as number | null, [Validators.required, Validators.min(0.01)]],
@@ -61,15 +55,20 @@ export class DemandeCautionFormComponent implements OnInit {
 
   get enEdition(): boolean { return this.demandeId !== null; }
 
+  /** Règle métier : la caution provisoire accompagne un appel d'offres, les autres natures un marché acquis. */
+  get contexte(): 'APPEL_OFFRES' | 'MARCHE_ACQUIS' {
+    return this.form.controls.typeCaution.value === 'PROVISOIRE' ? 'APPEL_OFFRES' : 'MARCHE_ACQUIS';
+  }
+
   choisirExemple(event: Event): void {
     this.exempleModele = (event.target as HTMLInputElement).files?.[0] ?? null;
   }
 
   continuer(): void {
     const c = this.form.controls;
-    const controles = this.form.controls.contexte.value === 'MARCHE_ACQUIS'
-      ? [c.contexte, c.marcheId]
-      : [c.contexte, c.referenceContexte, c.nomMarche, c.montantMarche, c.maitreOuvrage];
+    const controles = this.contexte === 'MARCHE_ACQUIS'
+      ? [c.typeCaution, c.marcheId]
+      : [c.typeCaution, c.referenceContexte, c.nomMarche, c.montantMarche, c.maitreOuvrage];
     controles.forEach(controle => controle.markAsTouched());
     if (controles.every(controle => controle.valid)) this.etape = 2;
   }
@@ -90,7 +89,6 @@ export class DemandeCautionFormComponent implements OnInit {
     this.service.consulter(id).subscribe({
       next: demande => {
         this.form.patchValue({
-          contexte: demande.contexte,
           referenceContexte: demande.referenceContexte,
           nomMarche: demande.nomMarche,
           montantMarche: demande.montantMarche,
@@ -107,10 +105,10 @@ export class DemandeCautionFormComponent implements OnInit {
     });
   }
 
-  contexteChange(): void {
-    const contexte = this.form.controls.contexte.value;
+  /** Changer de type change de contexte : on repart d'une saisie vierge du marché. */
+  typeCautionChange(): void {
     this.form.controls.marcheId.setValue(null);
-    if (contexte === 'APPEL_OFFRES') {
+    if (this.contexte === 'APPEL_OFFRES') {
       this.form.patchValue({ referenceContexte: '', nomMarche: '', montantMarche: null, maitreOuvrage: '' });
     }
   }

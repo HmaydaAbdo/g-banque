@@ -107,8 +107,12 @@ public class DemandeCautionService implements IDemandeCautionService {
         }
     }
 
-    /** Marché acquis : les données de référence sont reprises du marché actif sélectionné. */
+    /**
+     * Le contexte découle du type de caution. Marché acquis : les données de référence sont reprises
+     * du marché actif sélectionné.
+     */
     private void appliquerMarche(DemandeCaution demande, DemandeCautionCreateDto dto) {
+        demande.setContexte(dto.typeCaution().contexte());
         if (dto.marcheId() == null) {
             demande.setMarche(null);
             return;

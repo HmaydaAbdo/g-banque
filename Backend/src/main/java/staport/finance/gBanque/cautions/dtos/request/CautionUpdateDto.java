@@ -25,7 +25,7 @@ public record CautionUpdateDto(
     @NotNull(message = "L'identifiant de la nature est obligatoire")
     Long natureId,
 
-    /* Optionnel — peut être null pour dissocier la caution d'un marché. */
+    /* Obligatoire sauf pour une caution provisoire (contrôlé au niveau service). */
     Long marcheId,
 
     @NotNull(message = "La date de prise est obligatoire")

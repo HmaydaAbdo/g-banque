@@ -9,7 +9,8 @@ import java.time.LocalDate;
  *
  * <p>Les identifiants des associations ({@code banqueId}, {@code natureId}, {@code marcheId})
  * sont transmis par ID uniquement — jamais d'objets imbriqués.
- * {@code marcheId} est optionnel.
+ * {@code marcheId} est obligatoire sauf pour la nature « caution provisoire » (règle appliquée
+ * au niveau service, car elle dépend de la nature).
  */
 public record CautionCreateDto(
 
@@ -19,7 +20,7 @@ public record CautionCreateDto(
     @NotNull(message = "L'identifiant de la nature est obligatoire")
     Long natureId,
 
-    /* Optionnel — la caution peut exister sans marché associé. */
+    /* Obligatoire sauf pour une caution provisoire. */
     Long marcheId,
 
     @NotNull(message = "La date de prise est obligatoire")

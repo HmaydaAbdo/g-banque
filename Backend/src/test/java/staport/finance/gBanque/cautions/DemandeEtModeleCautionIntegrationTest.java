@@ -18,6 +18,7 @@ import staport.finance.gBanque.demandesCaution.dtos.request.DemandeCautionCreate
 import staport.finance.gBanque.demandesCaution.dtos.response.DemandeCautionResponseDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.ModeleStandardBanqueCautionDto;
 import staport.finance.gBanque.demandesCaution.enums.ContexteDemandeCaution;
+import jakarta.validation.Validation;
 import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
 import staport.finance.gBanque.demandesCaution.enums.TypeCautionDemande;
 import staport.finance.gBanque.exception.customExceptions.DuplicateEntryException;
@@ -67,7 +68,7 @@ class DemandeEtModeleCautionIntegrationTest extends AbstractIntegrationTest {
     }
 
     private static DemandeCautionCreateDto demande(String reference, ModeleCautionDemande modele) {
-        return new DemandeCautionCreateDto(ContexteDemandeCaution.APPEL_OFFRES, reference, "Marché test",
+        return new DemandeCautionCreateDto(reference, "Marché test",
                 new BigDecimal("1000000.00"), TypeCautionDemande.PROVISOIRE, new BigDecimal("15000.00"),
                 "Maître d'ouvrage", LocalDate.now().plusDays(5), null, modele);
     }
@@ -113,6 +114,29 @@ class DemandeEtModeleCautionIntegrationTest extends AbstractIntegrationTest {
 
         assertThatThrownBy(() -> demandes.modifier(creee.id(), demande("AO-2", ModeleCautionDemande.SPECIFIQUE), null))
                 .isInstanceOf(FileStorageException.class);
+    }
+
+    @Test
+    @DisplayName("Le contexte découle du type : provisoire = appel d'offres sans marché G-Banque, autre type = marché acquis obligatoire")
+    void contexteDeriveDuType() {
+        var validateur = Validation.buildDefaultValidatorFactory().getValidator();
+        DemandeCautionCreateDto provisoire = demande("AO-3", ModeleCautionDemande.STANDARD);
+        assertThat(validateur.validate(provisoire)).isEmpty();
+        assertThat(TypeCautionDemande.PROVISOIRE.contexte()).isEqualTo(ContexteDemandeCaution.APPEL_OFFRES);
+
+        DemandeCautionCreateDto provisoireAvecMarche = new DemandeCautionCreateDto(provisoire.referenceContexte(),
+                provisoire.nomMarche(), provisoire.montantMarche(), TypeCautionDemande.PROVISOIRE,
+                provisoire.montantCaution(), provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), 1L, provisoire.modeleCaution());
+        assertThat(validateur.validate(provisoireAvecMarche)).hasSize(1);
+
+        for (TypeCautionDemande type : new TypeCautionDemande[]{TypeCautionDemande.DEFINITIVE, TypeCautionDemande.AVANCE,
+                TypeCautionDemande.RETENUE_GARANTIE}) {
+            assertThat(type.contexte()).isEqualTo(ContexteDemandeCaution.MARCHE_ACQUIS);
+            DemandeCautionCreateDto sansMarche = new DemandeCautionCreateDto(provisoire.referenceContexte(),
+                    provisoire.nomMarche(), provisoire.montantMarche(), type, provisoire.montantCaution(),
+                    provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), null, provisoire.modeleCaution());
+            assertThat(validateur.validate(sansMarche)).hasSize(1);
+        }
     }
 
     @Test

@@ -289,10 +289,15 @@ export class CautionFormComponent implements OnInit {
     });
   }
 
-  updateMarcheValidator(_natureCode: string): void {
+  /** Le marché est obligatoire pour toute nature de caution sauf la caution provisoire (code CAUT_PROV). */
+  updateMarcheValidator(natureCode: string): void {
     const marcheControl = this.form.get('marcheId')!;
-    this.marcheRequired = false;
-    marcheControl.clearValidators();
+    this.marcheRequired = natureCode !== 'CAUT_PROV';
+    if (this.marcheRequired) {
+      marcheControl.setValidators(Validators.required);
+    } else {
+      marcheControl.clearValidators();
+    }
     marcheControl.updateValueAndValidity();
     this.cdr.markForCheck();
   }

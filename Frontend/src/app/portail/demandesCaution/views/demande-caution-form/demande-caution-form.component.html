@@ -8,7 +8,7 @@
   </header>
 
   <nav class="wizard-steps" aria-label="Étapes du formulaire">
-    <span [class.active]="etape === 1"><b>1</b> Marché</span><span [class.active]="etape === 2"><b>2</b> Caution & modèle</span>
+    <span [class.active]="etape === 1"><b>1</b> Nature & marché</span><span [class.active]="etape === 2"><b>2</b> Caution & modèle</span>
   </nav>
 
   <form class="demand-caution-form" [formGroup]="form" (ngSubmit)="deposer()" novalidate>
@@ -17,18 +17,22 @@
       <h2>Marché concerné</h2>
       <div class="demand-caution-grid">
         <label class="demand-caution-field">
-          <span>Contexte <b aria-hidden="true">*</b></span>
-          <select formControlName="contexte" (change)="contexteChange()">
-            @for (option of contexteOptions; track option.value) {
+          <span>Nature de la caution <b aria-hidden="true">*</b></span>
+          <select formControlName="typeCaution" (change)="typeCautionChange()">
+            @for (option of typeCautionOptions; track option.value) {
               <option [value]="option.value">{{ option.label }}</option>
             }
           </select>
-          @if (form.controls.contexte.touched && form.controls.contexte.invalid) {
-            <small>Choisissez le contexte de la demande.</small>
-          }
+          <small>
+            @if (contexte === 'APPEL_OFFRES') {
+              Une caution provisoire accompagne un appel d’offres : saisissez-le ci-dessous.
+            } @else {
+              Cette nature concerne un marché déjà acquis : sélectionnez-le ci-dessous.
+            }
+          </small>
         </label>
 
-        @if (form.controls.contexte.value === 'MARCHE_ACQUIS') {
+        @if (contexte === 'MARCHE_ACQUIS') {
           <label class="demand-caution-field demand-caution-field--wide">
             <span>Marché G-Banque <b aria-hidden="true">*</b></span>
             <select formControlName="marcheId" (change)="marcheChange()" required>
@@ -102,15 +106,6 @@
         <p>G-Banque utilisera le modèle standard enregistré par Marchés pour la banque concernée.</p>
       }
       <div class="demand-caution-grid">
-        <label class="demand-caution-field">
-          <span>Type de caution <b aria-hidden="true">*</b></span>
-          <select formControlName="typeCaution">
-            @for (option of typeCautionOptions; track option.value) {
-              <option [value]="option.value">{{ option.label }}</option>
-            }
-          </select>
-        </label>
-
         <label class="demand-caution-field">
           <span>Montant demandé (MAD) <b aria-hidden="true">*</b></span>
           <input pInputText type="number" min="0.01" step="0.01" formControlName="montantCaution" />

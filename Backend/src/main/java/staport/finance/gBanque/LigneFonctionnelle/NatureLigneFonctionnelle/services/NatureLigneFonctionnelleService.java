@@ -64,6 +64,8 @@ public class NatureLigneFonctionnelleService implements INatureLigneFonctionnell
     public static final String DROIT_CONSTATE_CODE = "DROIT_CONSTATE";
     public static final String FACTORING_CODE = "FACTORING";
     public static final String CAUT_ADMIN_CODE = "CAUT_ADMIN";
+    /** Caution provisoire — seule nature de caution pouvant exister sans marché (appel d'offres). */
+    public static final String CAUT_PROV_CODE = "CAUT_PROV";
 
     private final NatureLigneFonctionnelleRepository repository;
     private final NatureLigneFonctionnelleMapper mapper;

@@ -37,13 +37,16 @@ Le KPI en haut de l'écran indique le nombre de demandes **À signer DT**.
 ### Déposer une demande
 
 1. Dans l'écran **Demandes de caution**, cliquez sur **Nouvelle demande** (en haut à droite).
-2. Dans l'étape **Marché**, choisissez **Appel d'offres** pour saisir manuellement la référence, le
-   nom, le montant et le maître d'ouvrage ; ou **Marché déjà acquis** pour sélectionner un marché
-   actif et reprendre automatiquement ses données.
+2. Dans l'étape **Nature & marché**, choisissez la nature de la caution : provisoire, définitive,
+   restitution d'avance ou retenue de garantie. Le formulaire s'adapte automatiquement :
+   - **Caution provisoire** (appel d'offres) : saisissez manuellement la référence, le nom, le
+     montant et le maître d'ouvrage ;
+   - **Autre nature** (marché déjà acquis) : sélectionnez un marché actif, dont les données sont
+     reprises automatiquement.
+   Si vous changez de nature en cours de saisie, la saisie du marché est effacée.
 3. Cliquez sur **Continuer**.
-4. Dans **Caution & modèle**, choisissez l'une des quatre natures : provisoire, définitive,
-   restitution d'avance ou retenue de garantie. Saisissez le montant de la caution et la date
-   souhaitée (aujourd'hui ou une date future).
+4. Dans **Caution & modèle**, saisissez le montant de la caution et la date souhaitée (aujourd'hui
+   ou une date future).
 5. Indiquez si la banque utilisera son modèle standard ou un modèle spécifique. Pour un modèle
    spécifique, joignez l'exemple. La banque émettrice n'est pas choisie à cette étape ; le DF la
    choisira ultérieurement.

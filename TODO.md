@@ -15,7 +15,9 @@ brancher le calcul, les écrans de lignes, le Récapitulatif et le PDF des cauti
 ### Module Caution — cycle de vie demande → caution (20/11/2026, branche `hmayda/caution-cycle-8875f1`)
 
 **Fait :** groupe unique « Les Cautions » partagé Finance / Marchés (membre et directeur), CRUD des demandes et des
-modèles standards (liste + page formulaire, suppression réservée à `SYSTEM_ADMIN`).
+modèles standards (liste + page formulaire, suppression réservée à `SYSTEM_ADMIN`). Règle du 20/11/2026 : une caution exige un
+marché sauf la provisoire (code de nature `CAUT_PROV`, contrôlé à la création, modification et clôture) ; le contexte d'une demande
+découle de sa nature (provisoire = appel d'offres, autres = marché acquis).
 **À traiter (règles métier à définir avec HMAYDA au fil du cycle, rien n'est supposé) :**
 - circuit après signature DT : scan, traitement Finance, choix de banque par DF, émission d'une caution liée à la demande
   (aucun lien demande → caution aujourd'hui) — HMAYDA décrira le circuit ;

@@ -1497,22 +1497,22 @@ une **page de formulaire** dédiée (ajout ou modification). Il n'existe pas d'e
 
 ### Dépôt d'une demande interne — première étape
 
-Un membre (ou directeur) du département Marchés ou Finance peut déposer une demande interne de caution dans G-Banque. Une demande liée à un appel d’offres est saisie manuellement. Pour un marché acquis, l’utilisateur choisit un marché actif enregistré dans G-Banque; ses données de référence sont reprises dans la demande. Les natures proposées sont provisoire, définitive, restitution d’avance et retenue de garantie. La banque n’est pas choisie à cette étape : elle sera choisie par la Direction financière dans une étape ultérieure.
+Un membre (ou directeur) du département Marchés ou Finance peut déposer une demande interne de caution dans G-Banque. Le contexte de la demande découle de la nature de la caution : une **caution provisoire** accompagne un appel d’offres, dont les informations sont saisies manuellement ; toute **autre nature** (définitive, restitution d’avance, retenue de garantie) se rattache à un marché acquis, que l’utilisateur choisit parmi les marchés actifs enregistrés dans G-Banque et dont les données de référence sont reprises dans la demande. Le contexte n’est donc jamais saisi à part. La banque n’est pas choisie à cette étape : elle sera choisie par la Direction financière dans une étape ultérieure.
 
 Les champs obligatoires sont :
 
 | Information | Utilité |
 |---|---|
-| Contexte | Indique si la demande concerne un appel d'offres (données saisies) ou un marché acquis (sélection dans G-Banque). |
+| Nature de la caution | Détermine le contexte : provisoire = appel d'offres (données saisies), autre nature = marché acquis (sélection dans G-Banque). |
 | Référence et nom du marché | Permettent d'identifier le dossier concerné. |
 | Montant du marché | Montant déclaré par Marchés pour ce dossier. |
-| Type et montant de la caution | Décrivent la garantie demandée. Les quatre natures disponibles sont provisoire, définitive, restitution d’avance et retenue de garantie. |
+| Montant de la caution | Décrit la garantie demandée (la nature est choisie à la première étape ; quatre natures : provisoire, définitive, restitution d’avance, retenue de garantie). |
 | Maître d'ouvrage / bénéficiaire | Identifie l'organisme qui recevra la caution. |
 | Date souhaitée de réception | Indique quand Marchés a besoin de la caution. La date ne peut pas être passée. |
 
 Le système enregistre l'auteur et l'heure du dépôt au statut **À signer DT**. Les demandes sont consultables dans les vues Tableau et Kanban. Le Kanban est en lecture seule : cliquer sur une carte ouvre la liste filtrée sur son état; aucun glisser-déposer ne change le statut. Le formulaire imprimable porte l’identité et l’adresse de Staport ainsi que deux zones de signature (DT et DF), avec la banque à compléter ultérieurement par Finance. Le membre Marchés imprime ce document pour obtenir la signature DT. Cette première tranche n’intègre pas encore le scan du document signé, le traitement Finance, le choix de banque ni l’émission de la caution dans le module Caution.
 
-Le formulaire de création est présenté en deux étapes : (1) contexte et marché; (2) nature, montant, date souhaitée et modèle bancaire. Si le modèle est spécifique, un exemple doit être joint. Le choix de la banque émettrice pour la demande reste réservé au futur traitement Finance.
+Le formulaire de création est présenté en deux étapes : (1) nature de la caution et marché (appel d'offres saisi pour une provisoire, marché acquis sélectionné pour les autres natures); (2) montant, date souhaitée et modèle bancaire. Changer de nature en cours de saisie efface la sélection ou la saisie du marché. Si le modèle est spécifique, un exemple doit être joint. Le choix de la banque émettrice pour la demande reste réservé au futur traitement Finance.
 
 #### Modifier ou supprimer une demande
 
@@ -1591,7 +1591,7 @@ cautions.
 
 ```
 [1] Créer la caution
-    (banque, nature, marché [optionnel], numéro, désignation, organisme, montant, taux, date de prise)
+    (banque, nature, marché [obligatoire sauf caution provisoire], numéro, désignation, organisme, montant, taux, date de prise)
         ↓
     → Aucune commission à la création : si la stratégie de la banque le prévoit, le prorata d'entrée
       (jours de la période de prise, daté du jour de prise) est généré par le traitement automatique
@@ -1705,7 +1705,12 @@ PDF, la valeur n'existe pas dans G-Banque. L'étendre à toutes les natures est 
 
 1. Le numéro de caution est unique.
 2. La date de prise ne peut pas être dans le futur.
-3. Le marché est optionnel — une caution peut exister sans marché associé.
+3. Une caution est obligatoirement rattachée à un marché, **sauf la caution provisoire** (nature
+   « Cautions Provisoires », liée à un appel d'offres donc sans marché acquis), qui peut exister sans
+   marché. La règle est contrôlée à la création, à la modification et à la clôture. Conséquence pour
+   les cautions antérieures à cette règle : une caution d'une autre nature enregistrée sans marché n'est
+   pas modifiée automatiquement, mais ne peut plus être corrigée ni clôturée tant qu'un marché n'a pas
+   été renseigné.
 4. La modification d'une caution reste possible après sa clôture (correction) : toute correction
    d'un champ qui influence la commission de clôture la recalcule ; la modification est bloquée si
    cette commission est déjà payée ou introuvable (voir section 4, action **Modifier**).

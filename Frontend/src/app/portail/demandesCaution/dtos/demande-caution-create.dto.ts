@@ -1,5 +1,4 @@
 export interface DemandeCautionCreateDto {
-  contexte: 'APPEL_OFFRES' | 'MARCHE_ACQUIS';
   referenceContexte: string;
   nomMarche: string;
   montantMarche: number;
@@ -13,6 +12,8 @@ export interface DemandeCautionCreateDto {
 
 export interface DemandeCautionResponseDto extends DemandeCautionCreateDto {
   id: number;
+  /** Déduit du type : provisoire = appel d'offres, autre type = marché acquis. */
+  contexte: 'APPEL_OFFRES' | 'MARCHE_ACQUIS';
   statut: 'A_SIGNER_DT';
   creePar: string;
   createdAt: string;

@@ -379,7 +379,7 @@ suppression définitive est réservée à l'administrateur système, ce qui prot
 
 ### Dépôt d'une demande
 
-Un membre de Marchés ou de Finance peut enregistrer une demande de caution liée à un appel d'offres ou à un marché actif déjà acquis. G-Banque conserve les données de la demande, l'auteur et l'heure, puis lui attribue un numéro et le statut **À signer DT**. Le tableau et le Kanban donnent accès au suivi; un formulaire professionnel peut être imprimé avec les deux emplacements de signature DT et DF et l’adresse de Staport.
+Un membre de Marchés ou de Finance peut enregistrer une demande de caution liée à un appel d'offres (caution provisoire) ou à un marché actif déjà acquis (autres natures de caution) ; cette règle garantit que chaque garantie hors provisoire est rattachée à un marché, comme les cautions elles-mêmes. G-Banque conserve les données de la demande, l'auteur et l'heure, puis lui attribue un numéro et le statut **À signer DT**. Le tableau et le Kanban donnent accès au suivi; un formulaire professionnel peut être imprimé avec les deux emplacements de signature DT et DF et l’adresse de Staport.
 
 Dans cette première tranche, Marchés saisit la demande, imprime le document et obtient la signature DT sur papier. Le scan et le passage vers Finance, le choix de la banque par DF et l’import final des signatures seront livrés dans une étape ultérieure. Les cartes Kanban reflètent le statut enregistré; aucun déplacement manuel n’est permis.
 
