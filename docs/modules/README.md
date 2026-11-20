@@ -1575,7 +1575,7 @@ déclenche son recalcul automatique.
 | Création / modification d'une caution | Formulaire — la date de main levée n'apparaît qu'en modification d'une caution déjà clôturée (correction) |
 | Commissions sur cautions | Liste des commissions générées (prorata d'entrée, mensuelles, clôture) — export PDF disponible |
 | TVA sur cautions | Liste des TVA générées sur les commissions (banques concernées uniquement) — export PDF disponible (nouveau, 2026-07-22) |
-| Export (PDF ou Excel) | Export de l'intégralité des cautions filtrées (pas seulement la page affichée) — format et colonnes du document sélectionnables à la demande (Excel : nouveau, 20/09/2026) |
+| Export (PDF ou Excel) | Export de l'intégralité des cautions filtrées (pas seulement la page affichée) — format et colonnes du document sélectionnables à la demande (Excel : nouveau, 20/09/2026). Le PDF est structuré par banque puis par nature, avec une synthèse d'orientation des nouvelles demandes (voir « Contenu du PDF des cautions » ci-dessous) |
 | Rattrapage des commissions | Assistant réservé à l'administrateur système : choix du mois de génération, lot début/fin et banques, aperçu des lignes manquantes et sélection avant création |
 
 #### Actions disponibles
@@ -1602,6 +1602,35 @@ déclenche son recalcul automatique.
   colonne doit être sélectionnée ; toutes sont cochées par défaut, le format PDF est présélectionné.
 - **Exporter en PDF** les commissions sur cautions ou les TVA sur cautions selon les filtres
   appliqués à chacun de ces deux écrans (sélection de colonnes non disponible sur ces deux exports).
+
+#### Contenu du PDF des cautions
+
+Le PDF des cautions (nouveau, 20/11/2026) est conçu pour aider le financier à décider **où diriger
+une nouvelle demande de caution**. Il peut contenir une seule banque ou plusieurs, selon les filtres.
+Aucun montant n'y est suivi de la devise : toutes les banques utilisées fonctionnent en dirhams.
+
+1. **Synthèse « Où diriger une nouvelle demande de caution »** (première page) : pour chaque nature
+   de caution présente dans l'état, un tableau des banques disposant d'une **ligne fonctionnelle
+   active** pour cette nature, classées par **disponible décroissant**. Chaque ligne indique le
+   plafond, l'encours, le disponible (en vert ; en rouge s'il est négatif, c'est-à-dire en
+   dépassement), le taux et la date de fin de la ligne. Les banques sans ligne active pour une nature
+   n'y figurent pas. Si un filtre de banque est posé, seule cette banque est présentée ; sinon, toutes
+   les banques ayant une ligne active sur les natures concernées le sont, même sans caution dans l'état.
+2. **Détail par banque** : une page par banque (ordre alphabétique), puis, pour chaque nature (ordre
+   alphabétique), un tableau des cautions (de la plus récente à la plus ancienne date de prise). Les
+   colonnes Banque et Nature ne sont pas répétées dans les tableaux, puisqu'elles figurent dans les
+   titres. Chaque tableau se termine par une ligne **TOTAL** (nombre de cautions et montant cumulé),
+   affichée si la colonne Montant est sélectionnée.
+3. **Disponibilité de la ligne** : sous chaque tableau, un bandeau rappelle la ligne fonctionnelle
+   active de la banque pour cette nature (plafond, encours, disponible, taux, fin), ou indique
+   qu'aucune ligne active n'existe. Le bandeau est rouge si le disponible est négatif.
+
+Règles : les valeurs de plafond, encours et disponible sont celles de la ligne fonctionnelle (voir
+le module Lignes fonctionnelles) et sont indépendantes des filtres appliqués aux cautions — le total
+d'un tableau ne correspond donc à l'encours de la ligne que si l'état contient toutes les cautions
+de la banque et de la nature concernées. Si une banque a plusieurs lignes actives pour une même
+nature, la ligne non rattachée à des marchés est retenue. L'export Excel reste inchangé (tableau
+unique).
 - **Générer manuellement** les commissions du mois (normalement automatique, voir section 6).
 
 ---

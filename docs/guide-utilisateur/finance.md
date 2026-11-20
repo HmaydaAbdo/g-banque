@@ -776,6 +776,26 @@ pour la date de prise (du/au) et la date de main levée (du/au).
 > actuellement affichée à l'écran — avec uniquement les colonnes sélectionnées, dans le format
 > choisi.
 
+**Lire le PDF des cautions** (nouveau, 20/11/2026) — il sert aussi à savoir où diriger une nouvelle
+demande de caution :
+
+- **Première page — « Où diriger une nouvelle demande de caution »** : un tableau par nature de
+  caution. Les banques y sont classées de la plus disponible à la moins disponible. Pour chacune :
+  plafond, encours, **disponible** (vert ; rouge s'il est négatif, donc en dépassement), taux et fin
+  de la ligne fonctionnelle active. Une banque sans ligne active pour une nature n'apparaît pas dans
+  son tableau. Si vous avez filtré sur une banque, seule cette banque est présentée.
+- **Pages suivantes** : une page par banque, puis un tableau par nature avec les cautions
+  correspondantes et, en dernière ligne, le **TOTAL** (nombre de cautions et montant). Les colonnes
+  Banque et Nature ne sont pas répétées : elles figurent dans les titres. La ligne TOTAL n'apparaît
+  que si la colonne **Montant** est cochée.
+- **Sous chaque tableau** : un bandeau rappelle la ligne fonctionnelle active de la banque pour cette
+  nature (plafond, encours, disponible, taux, fin), ou indique « aucune ligne active pour cette
+  banque et cette nature ». Le bandeau est rouge si le disponible est négatif.
+
+Les montants du PDF sont exprimés sans devise (tout est en dirhams). Le disponible reflète la ligne
+fonctionnelle, quels que soient les filtres appliqués aux cautions. L'export Excel garde son format
+habituel (un seul tableau).
+
 ### Consulter les commissions sur cautions
 
 *Accès : sidebar → Les Cautions → Commissions sur cautions*

@@ -40,6 +40,8 @@ import staport.finance.gBanque.marches.entities.Marche;
 import staport.finance.gBanque.marches.service.IMarcheService;
 import staport.finance.gBanque.prefinancement.enums.Status;
 import staport.finance.gBanque.reports.service.StaportPdfReportService;
+import staport.finance.gBanque.LigneFonctionnelle.generalLignes.dtos.LigneFonctionnelleResponse;
+import staport.finance.gBanque.LigneFonctionnelle.generalLignes.services.ILigneFonctionnelleService;
 import staport.finance.gBanque.reports.service.StaportExcelReportService;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
@@ -104,6 +106,7 @@ public class CautionServiceImpl implements ICautionService {
     private final CommissionCautionStrategieFactory  strategieFactory;
     private final StaportPdfReportService            staportPdfReportService;
     private final StaportExcelReportService          staportExcelReportService;
+    private final ILigneFonctionnelleService         ligneFonctionnelleService;
 
     /** Taux de TVA légal applicable aux commissions sur cautions bancaires (statutaire, non configurable). */
     private static final BigDecimal TAUX_TVA = new BigDecimal("0.10");
@@ -119,7 +122,8 @@ public class CautionServiceImpl implements ICautionService {
             IImpotEtTaxeService impotEtTaxeService,
             CommissionCautionStrategieFactory strategieFactory,
             StaportPdfReportService staportPdfReportService,
-            StaportExcelReportService staportExcelReportService) {
+            StaportExcelReportService staportExcelReportService,
+            ILigneFonctionnelleService ligneFonctionnelleService) {
         this.cautionRepository    = cautionRepository;
         this.cautionMapper        = cautionMapper;
         this.banqueService        = banqueService;
@@ -130,6 +134,7 @@ public class CautionServiceImpl implements ICautionService {
         this.strategieFactory     = strategieFactory;
         this.staportPdfReportService = staportPdfReportService;
         this.staportExcelReportService = staportExcelReportService;
+        this.ligneFonctionnelleService = ligneFonctionnelleService;
     }
 
     // ── Création ──────────────────────────────────────────────────────────────
@@ -329,14 +334,39 @@ public class CautionServiceImpl implements ICautionService {
             Sort.by(Sort.Direction.DESC, "dateDePrise")
         );
 
-        BigDecimal totalMontant = cautions.stream()
-            .map(Caution::getMontant)
-            .filter(java.util.Objects::nonNull)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
-
         List<String> filterLines = buildFilterSummary(criteres);
-        List<String> colonnes = resolveCautionColonnes(colonnesSelectionnees);
-        boolean montantInclus = colonnes.contains("montant");
+        // Banque et nature sont portées par les titres de section : colonnes inutiles dans les tableaux.
+        List<String> colonnes = resolveCautionColonnes(colonnesSelectionnees).stream()
+                .filter(c -> !c.equals("banque") && !c.equals("nature"))
+                .collect(Collectors.toList());
+        if (colonnes.isEmpty()) {
+            colonnes = CAUTION_EXPORT_COLUMNS.stream()
+                    .filter(c -> !c.equals("banque") && !c.equals("nature"))
+                    .collect(Collectors.toList());
+        }
+        final List<String> colonnesPdf = colonnes;
+
+        // Regroupement banque → nature (ordre alphabétique), cautions triées par date de prise décroissante.
+        Map<Banque, Map<NatureLigneFonctionnelle, List<Caution>>> parBanque = new java.util.TreeMap<>(
+                java.util.Comparator.comparing(Banque::getNom, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(Banque::getId));
+        for (Caution c : cautions) {
+            parBanque.computeIfAbsent(c.getBanque(), b -> new java.util.TreeMap<>(
+                            java.util.Comparator.comparing(NatureLigneFonctionnelle::getLabel, String.CASE_INSENSITIVE_ORDER)
+                                    .thenComparing(NatureLigneFonctionnelle::getId)))
+                    .computeIfAbsent(c.getNature(), n -> new java.util.ArrayList<>())
+                    .add(c);
+        }
+
+        // Lignes fonctionnelles actives des natures présentes — une par couple banque + nature.
+        Map<Long, String> labelsNatures = new java.util.HashMap<>();
+        cautions.forEach(c -> labelsNatures.put(c.getNature().getId(), c.getNature().getLabel()));
+        Map<String, LigneFonctionnelleResponse> lignes = new java.util.LinkedHashMap<>();
+        for (LigneFonctionnelleResponse l : ligneFonctionnelleService.getLignesActivesParNatures(labelsNatures.keySet())) {
+            if (criteres.banqueId() == null || criteres.banqueId().equals(l.banqueId())) {
+                lignes.put(l.banqueId() + ":" + l.natureLigneFonctionnelleId(), l);
+            }
+        }
 
         try {
             return staportPdfReportService.generateReport(
@@ -349,9 +379,6 @@ public class CautionServiceImpl implements ICautionService {
 
                         Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
                         Font subFont   = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                        Font hdrFont   = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                        Font cellFont  = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-                        Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
 
                         Paragraph title = new Paragraph("État des Cautions", titleFont);
                         title.setAlignment(Element.ALIGN_CENTER);
@@ -367,96 +394,30 @@ public class CautionServiceImpl implements ICautionService {
                         sub.setSpacingAfter(8f);
                         doc.add(sub);
 
-                        Color medBlue    = Color.decode("#2563eb");
-                        Color lightBlue  = Color.decode("#dbeafe");
-                        Color rowAlt     = Color.decode("#f8fafc");
-                        Color green      = Color.decode("#16a34a");
-                        Color orange     = Color.decode("#ea580c");
-                        Color borderGray = Color.decode("#e5e7eb");
+                        addSyntheseOrientation(doc, labelsNatures, lignes);
 
-                        float[] colWidths = new float[colonnes.size()];
-                        for (int i = 0; i < colonnes.size(); i++) {
-                            colWidths[i] = CAUTION_COLUMN_WIDTHS.get(colonnes.get(i));
+                        if (parBanque.isEmpty()) {
+                            doc.add(new Paragraph("Aucune caution ne correspond aux critères.", subFont));
                         }
-                        PdfPTable table = new PdfPTable(colWidths);
-                        table.setWidthPercentage(100f);
-                        table.setSpacingBefore(8f);
-                        table.setHeaderRows(1);
+                        for (Map.Entry<Banque, Map<NatureLigneFonctionnelle, List<Caution>>> banque : parBanque.entrySet()) {
+                            doc.newPage();
+                            Paragraph bankTitle = new Paragraph("Banque : " + banque.getKey().getNom(),
+                                    FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, Color.decode("#1e3a8a")));
+                            bankTitle.setSpacingAfter(4f);
+                            doc.add(bankTitle);
 
-                        for (String colonne : colonnes) {
-                            PdfPCell c = new PdfPCell(new Phrase(CAUTION_COLUMN_LABELS.get(colonne), hdrFont));
-                            c.setBackgroundColor(medBlue);
-                            c.setPadding(5f);
-                            c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                            c.setBorderColor(Color.WHITE);
-                            c.setBorderWidth(0.5f);
-                            table.addCell(c);
-                        }
+                            for (Map.Entry<NatureLigneFonctionnelle, List<Caution>> nature : banque.getValue().entrySet()) {
+                                Paragraph natureTitle = new Paragraph(
+                                        nature.getKey().getLabel() + "  (" + nature.getValue().size() + " caution(s))",
+                                        FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.BLACK));
+                                natureTitle.setSpacingBefore(8f);
+                                doc.add(natureTitle);
 
-                        for (int i = 0; i < cautions.size(); i++) {
-                            Caution c = cautions.get(i);
-                            Color rowBg = i % 2 == 0 ? Color.WHITE : rowAlt;
-
-                            for (String colonne : colonnes) {
-                                if (colonne.equals("statut")) {
-                                    boolean actif = Boolean.TRUE.equals(c.getActif());
-                                    PdfPCell statusCell = new PdfPCell(new Phrase(
-                                            actif ? "ACTIVE" : "INACTIVE",
-                                            FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));
-                                    statusCell.setBackgroundColor(actif ? green : orange);
-                                    statusCell.setPadding(4f);
-                                    statusCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-                                    statusCell.setBorderColor(borderGray);
-                                    statusCell.setBorderWidth(0.5f);
-                                    table.addCell(statusCell);
-                                } else {
-                                    addPdfCell(table, cautionColumnValue(colonne, c), cellFont, rowBg, borderGray,
-                                            cautionColumnAlign(colonne));
-                                }
+                                addCautionTable(doc, nature.getValue(), colonnesPdf);
+                                addDisponibiliteLigne(doc,
+                                        lignes.get(banque.getKey().getId() + ":" + nature.getKey().getId()));
                             }
                         }
-
-                        // Ligne total — uniquement si la colonne Montant est incluse dans l'export
-                        if (montantInclus) {
-                            int montantIndex = colonnes.indexOf("montant");
-                            String totalLabelText = "TOTAL — " + cautions.size() + " caution(s)";
-
-                            if (montantIndex > 0) {
-                                PdfPCell totalLabel = new PdfPCell(new Phrase(totalLabelText, totalFont));
-                                totalLabel.setColspan(montantIndex);
-                                totalLabel.setBackgroundColor(lightBlue);
-                                totalLabel.setPadding(5f);
-                                totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                                totalLabel.setBorderColor(medBlue);
-                                table.addCell(totalLabel);
-
-                                PdfPCell totalVal = new PdfPCell(
-                                        new Phrase(MontantFormatter.format(totalMontant) + " MAD", totalFont));
-                                totalVal.setBackgroundColor(lightBlue);
-                                totalVal.setPadding(5f);
-                                totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                                totalVal.setBorderColor(medBlue);
-                                table.addCell(totalVal);
-                            } else {
-                                PdfPCell totalVal = new PdfPCell(new Phrase(
-                                        totalLabelText + " : " + MontantFormatter.format(totalMontant) + " MAD", totalFont));
-                                totalVal.setBackgroundColor(lightBlue);
-                                totalVal.setPadding(5f);
-                                totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                                totalVal.setBorderColor(medBlue);
-                                table.addCell(totalVal);
-                            }
-
-                            int remaining = colonnes.size() - montantIndex - 1;
-                            for (int j = 0; j < remaining; j++) {
-                                PdfPCell empty = new PdfPCell(new Phrase(""));
-                                empty.setBackgroundColor(lightBlue);
-                                empty.setBorderColor(medBlue);
-                                table.addCell(empty);
-                            }
-                        }
-
-                        doc.add(table);
 
                     } catch (DocumentException e) {
                         throw new RuntimeException("Erreur génération contenu PDF cautions", e);
@@ -466,6 +427,214 @@ public class CautionServiceImpl implements ICautionService {
         } catch (DocumentException e) {
             throw new RuntimeException("Erreur lors de la génération du PDF des cautions", e);
         }
+    }
+
+    /**
+     * Synthèse d'aide à la décision : pour chaque nature présente dans l'état, les banques disposant
+     * d'une ligne fonctionnelle active, classées par solde disponible décroissant — pour savoir où
+     * orienter une nouvelle demande de caution.
+     */
+    private void addSyntheseOrientation(com.lowagie.text.Document doc, Map<Long, String> labelsNatures,
+                                        Map<String, LigneFonctionnelleResponse> lignes) throws DocumentException {
+        if (lignes.isEmpty()) {
+            return;
+        }
+        Font sectionFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, Color.decode("#1e3a8a"));
+        Font natureFont  = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.BLACK);
+        Font hdrFont     = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
+        Font cellFont    = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
+        Color medBlue    = Color.decode("#2563eb");
+        Color rowAlt     = Color.decode("#f8fafc");
+        Color borderGray = Color.decode("#e5e7eb");
+
+        Paragraph titre = new Paragraph("Où diriger une nouvelle demande de caution", sectionFont);
+        titre.setSpacingBefore(4f);
+        titre.setSpacingAfter(2f);
+        doc.add(titre);
+        Paragraph aide = new Paragraph("Par nature de caution, banques classées par solde disponible décroissant "
+                + "(ligne fonctionnelle active uniquement).",
+                FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151")));
+        aide.setSpacingAfter(4f);
+        doc.add(aide);
+
+        List<Long> naturesTriees = labelsNatures.keySet().stream()
+                .sorted(java.util.Comparator.comparing(labelsNatures::get, String.CASE_INSENSITIVE_ORDER))
+                .collect(Collectors.toList());
+
+        for (Long natureId : naturesTriees) {
+            List<LigneFonctionnelleResponse> deLaNature = lignes.values().stream()
+                    .filter(l -> natureId.equals(l.natureLigneFonctionnelleId()))
+                    .sorted(java.util.Comparator.comparing(
+                            (LigneFonctionnelleResponse l) -> l.solde() != null ? l.solde() : BigDecimal.valueOf(Long.MIN_VALUE))
+                            .reversed())
+                    .collect(Collectors.toList());
+            if (deLaNature.isEmpty()) {
+                continue;
+            }
+            Paragraph natureTitle = new Paragraph(labelsNatures.get(natureId), natureFont);
+            natureTitle.setSpacingBefore(6f);
+            doc.add(natureTitle);
+
+            PdfPTable table = new PdfPTable(new float[] {26f, 16f, 16f, 16f, 10f, 16f});
+            table.setWidthPercentage(100f);
+            table.setSpacingBefore(3f);
+            for (String h : List.of("Banque", "Plafond", "Encours", "Disponible", "Taux (%)", "Fin de ligne")) {
+                PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
+                c.setBackgroundColor(medBlue);
+                c.setPadding(4f);
+                c.setHorizontalAlignment(Element.ALIGN_CENTER);
+                c.setBorderColor(Color.WHITE);
+                table.addCell(c);
+            }
+            for (int i = 0; i < deLaNature.size(); i++) {
+                LigneFonctionnelleResponse l = deLaNature.get(i);
+                Color bg = i % 2 == 0 ? Color.WHITE : rowAlt;
+                addPdfCell(table, l.banqueNom(), cellFont, bg, borderGray, Element.ALIGN_LEFT);
+                addPdfCell(table, montantOuTiret(l.plafond()), cellFont, bg, borderGray, Element.ALIGN_RIGHT);
+                addPdfCell(table, montantOuTiret(l.encours()), cellFont, bg, borderGray, Element.ALIGN_RIGHT);
+                boolean depassement = l.solde() != null && l.solde().signum() < 0;
+                addPdfCell(table, montantOuTiret(l.solde()),
+                        FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8,
+                                depassement ? Color.decode("#dc2626") : Color.decode("#15803d")),
+                        bg, borderGray, Element.ALIGN_RIGHT);
+                addPdfCell(table, l.taux() != null ? l.taux().toPlainString() : "—", cellFont, bg, borderGray, Element.ALIGN_RIGHT);
+                addPdfCell(table, l.dateFin() != null ? l.dateFin().format(DATE_FMT) : "—", cellFont, bg, borderGray, Element.ALIGN_CENTER);
+            }
+            doc.add(table);
+        }
+    }
+
+    /** Tableau des cautions d'une (banque, nature) avec la ligne de total en pied. */
+    private void addCautionTable(com.lowagie.text.Document doc, List<Caution> cautions,
+                                 List<String> colonnes) throws DocumentException {
+        Font hdrFont   = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
+        Font cellFont  = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
+        Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
+        Color medBlue    = Color.decode("#2563eb");
+        Color lightBlue  = Color.decode("#dbeafe");
+        Color rowAlt     = Color.decode("#f8fafc");
+        Color green      = Color.decode("#16a34a");
+        Color orange     = Color.decode("#ea580c");
+        Color borderGray = Color.decode("#e5e7eb");
+
+        BigDecimal totalMontant = cautions.stream()
+                .map(Caution::getMontant)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        float[] colWidths = new float[colonnes.size()];
+        for (int i = 0; i < colonnes.size(); i++) {
+            colWidths[i] = CAUTION_COLUMN_WIDTHS.get(colonnes.get(i));
+        }
+        PdfPTable table = new PdfPTable(colWidths);
+        table.setWidthPercentage(100f);
+        table.setSpacingBefore(4f);
+        table.setHeaderRows(1);
+
+        for (String colonne : colonnes) {
+            PdfPCell c = new PdfPCell(new Phrase(CAUTION_COLUMN_LABELS.get(colonne).replace(" (MAD)", ""), hdrFont));
+            c.setBackgroundColor(medBlue);
+            c.setPadding(5f);
+            c.setHorizontalAlignment(Element.ALIGN_CENTER);
+            c.setBorderColor(Color.WHITE);
+            c.setBorderWidth(0.5f);
+            table.addCell(c);
+        }
+
+        for (int i = 0; i < cautions.size(); i++) {
+            Caution c = cautions.get(i);
+            Color rowBg = i % 2 == 0 ? Color.WHITE : rowAlt;
+
+            for (String colonne : colonnes) {
+                if (colonne.equals("statut")) {
+                    boolean actif = Boolean.TRUE.equals(c.getActif());
+                    PdfPCell statusCell = new PdfPCell(new Phrase(
+                            actif ? "ACTIVE" : "INACTIVE",
+                            FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));
+                    statusCell.setBackgroundColor(actif ? green : orange);
+                    statusCell.setPadding(4f);
+                    statusCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+                    statusCell.setBorderColor(borderGray);
+                    statusCell.setBorderWidth(0.5f);
+                    table.addCell(statusCell);
+                } else {
+                    addPdfCell(table, cautionColumnValue(colonne, c), cellFont, rowBg, borderGray,
+                            cautionColumnAlign(colonne));
+                }
+            }
+        }
+
+        // Ligne total — uniquement si la colonne Montant est incluse dans l'export
+        int montantIndex = colonnes.indexOf("montant");
+        if (montantIndex >= 0) {
+            String totalLabelText = "TOTAL — " + cautions.size() + " caution(s)";
+            String totalValeur = MontantFormatter.format(totalMontant);
+
+            if (montantIndex > 0) {
+                PdfPCell totalLabel = new PdfPCell(new Phrase(totalLabelText, totalFont));
+                totalLabel.setColspan(montantIndex);
+                totalLabel.setBackgroundColor(lightBlue);
+                totalLabel.setPadding(5f);
+                totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
+                totalLabel.setBorderColor(medBlue);
+                table.addCell(totalLabel);
+
+                PdfPCell totalVal = new PdfPCell(new Phrase(totalValeur, totalFont));
+                totalVal.setBackgroundColor(lightBlue);
+                totalVal.setPadding(5f);
+                totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
+                totalVal.setBorderColor(medBlue);
+                table.addCell(totalVal);
+            } else {
+                PdfPCell totalVal = new PdfPCell(new Phrase(totalLabelText + " : " + totalValeur, totalFont));
+                totalVal.setBackgroundColor(lightBlue);
+                totalVal.setPadding(5f);
+                totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
+                totalVal.setBorderColor(medBlue);
+                table.addCell(totalVal);
+            }
+
+            int remaining = colonnes.size() - montantIndex - 1;
+            for (int j = 0; j < remaining; j++) {
+                PdfPCell empty = new PdfPCell(new Phrase(""));
+                empty.setBackgroundColor(lightBlue);
+                empty.setBorderColor(medBlue);
+                table.addCell(empty);
+            }
+        }
+
+        doc.add(table);
+    }
+
+    /** Bandeau de disponibilité de la ligne fonctionnelle active sous le tableau d'une (banque, nature). */
+    private void addDisponibiliteLigne(com.lowagie.text.Document doc, LigneFonctionnelleResponse ligne)
+            throws DocumentException {
+        Font font = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.decode("#374151"));
+        String texte;
+        if (ligne == null) {
+            texte = "Ligne fonctionnelle : aucune ligne active pour cette banque et cette nature.";
+        } else {
+            texte = "Ligne fonctionnelle active  •  Plafond : " + montantOuTiret(ligne.plafond())
+                    + "  •  Encours : " + montantOuTiret(ligne.encours())
+                    + "  •  Disponible : " + montantOuTiret(ligne.solde())
+                    + (ligne.taux() != null ? "  •  Taux : " + ligne.taux().toPlainString() + " %" : "")
+                    + (ligne.dateFin() != null ? "  •  Fin : " + ligne.dateFin().format(DATE_FMT) : "");
+        }
+        PdfPCell cell = new PdfPCell(new Phrase(texte, font));
+        cell.setBackgroundColor(ligne != null && ligne.solde() != null && ligne.solde().signum() < 0
+                ? Color.decode("#fee2e2") : Color.decode("#ecfdf5"));
+        cell.setPadding(5f);
+        cell.setBorderColor(Color.decode("#e5e7eb"));
+        PdfPTable bandeau = new PdfPTable(1);
+        bandeau.setWidthPercentage(100f);
+        bandeau.setSpacingBefore(2f);
+        bandeau.setSpacingAfter(6f);
+        bandeau.addCell(cell);
+        doc.add(bandeau);
+    }
+
+    private String montantOuTiret(BigDecimal montant) {
+        return montant != null ? MontantFormatter.format(montant) : "—";
     }
 
     private void addPdfCell(PdfPTable table, String text, Font font,

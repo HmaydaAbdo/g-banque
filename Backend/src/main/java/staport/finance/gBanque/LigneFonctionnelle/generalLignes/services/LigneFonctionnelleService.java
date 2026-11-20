@@ -1086,6 +1086,23 @@ public class LigneFonctionnelleService implements ILigneFonctionnelleService{
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<LigneFonctionnelleResponse> getLignesActivesParNatures(java.util.Collection<Long> natureIds) {
+        if (natureIds == null || natureIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Map<String, LigneFonctionnelle> parCouple = new java.util.LinkedHashMap<>();
+        for (LigneFonctionnelle l : ligneFonctionnelleRepository.findActivesByNatureIds(natureIds)) {
+            String cle = l.getBanque().getId() + ":" + l.getNatureLigneFonctionnelle().getId();
+            LigneFonctionnelle existante = parCouple.get(cle);
+            if (existante == null || (!existante.getMarches().isEmpty() && l.getMarches().isEmpty())) {
+                parCouple.put(cle, l);
+            }
+        }
+        return parCouple.values().stream().map(ligneFonctionnelleMapper::toDto).collect(Collectors.toList());
+    }
+
+    @Override
     public Map<Long, BigDecimal> getActivePlafondsForBanks(List<Long> bankIds, String fcCode) {
         if (bankIds == null || bankIds.isEmpty()) {
             return Collections.emptyMap();

@@ -95,6 +95,14 @@ public interface LigneFonctionnelleRepository extends JpaRepository<LigneFonctio
 """)
     List<Object[]> findActivePlafondsByBankIds(@Param("ids") List<Long> ids, @Param("code") String code);
 
+    /**
+     * Lignes actives des natures données, avec banque, nature et marchés chargés (lecture seule,
+     * sans verrou) — utilisé par l'état des cautions pour afficher la disponibilité par banque.
+     */
+    @EntityGraph(attributePaths = {"banque", "natureLigneFonctionnelle", "marches"})
+    @Query("SELECT l FROM LigneFonctionnelle l WHERE l.actif = true AND l.natureLigneFonctionnelle.id IN :natureIds")
+    List<LigneFonctionnelle> findActivesByNatureIds(@Param("natureIds") java.util.Collection<Long> natureIds);
+
     /** Vérifie l'existence d'au moins une ligne fonctionnelle active pour une banque donnée. */
     boolean existsByBanqueIdAndActifTrue(Long banqueId);
 

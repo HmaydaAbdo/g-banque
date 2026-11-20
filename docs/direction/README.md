@@ -404,6 +404,11 @@ mensuelle, et suivi du statut de chaque caution sont pris en charge directement 
   filtrées indépendamment sur une plage précise.
 - **Export PDF ou Excel** : état complet des cautions (avec filtres) exportable en un clic, au
   format PDF pour le partage externe ou Excel pour le retraitement et l'analyse en interne.
+- **Aide à la décision pour les nouvelles demandes** : le PDF s'ouvre sur une synthèse qui, pour
+  chaque type de caution, classe les banques par disponibilité décroissante de leur ligne
+  fonctionnelle active (plafond, encours, disponible, taux, échéance). Le financier voit d'un
+  coup d'œil vers quelle banque orienter une nouvelle demande, puis retrouve le détail par banque et
+  par type de caution, avec le total de chaque tableau.
 - **Couverture** : prise → suivi mensuel des commissions → main levée, pour les quatre banques
   partenaires citées.
 

@@ -84,6 +84,13 @@ public interface ILigneFonctionnelleService {
 
     BigDecimal getPlafondFCInternal(Long banqueId, Long fcNatureId);
 
+    /**
+     * Lignes fonctionnelles générales actives (une par couple banque + nature), encours et solde
+     * inclus, pour les natures données. Une ligne sans marché est préférée à une ligne rattachée
+     * à des marchés lorsqu'un même couple en compte plusieurs.
+     */
+    List<LigneFonctionnelleResponse> getLignesActivesParNatures(java.util.Collection<Long> natureIds);
+
     Map<Long, BigDecimal> getActivePlafondsForBanks(List<Long> bankIds, String fcCode);
 
     /**
