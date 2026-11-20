@@ -18,6 +18,8 @@ brancher le calcul, les écrans de lignes, le Récapitulatif et le PDF des cauti
 modèles standards (liste + page formulaire, suppression réservée à `SYSTEM_ADMIN`). Règle du 20/11/2026 : une caution exige un
 marché sauf la provisoire (code de nature `CAUT_PROV`, contrôlé à la création, modification et clôture) ; le contexte d'une demande
 découle de sa nature (provisoire = appel d'offres, autres = marché acquis).
+Demande (V81) : ville d'exécution (tous types) et date d'ouverture (appel d'offres) ; la date souhaitée est proposée à
+ouverture − 2 jours. Les demandes déposées avant V81 n'ont pas de ville : elle est exigée à leur prochaine modification.
 **À traiter (règles métier à définir avec HMAYDA au fil du cycle, rien n'est supposé) :**
 - circuit après signature DT : scan, traitement Finance, choix de banque par DF, émission d'une caution liée à la demande
   (aucun lien demande → caution aujourd'hui) — HMAYDA décrira le circuit ;

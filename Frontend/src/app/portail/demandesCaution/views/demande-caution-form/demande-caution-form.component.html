@@ -1,10 +1,8 @@
 <main class="demand-caution-page">
   <header class="demand-caution-header">
-    <div>
-      <a routerLink="/portail/demandes-caution" class="demand-caution-breadcrumb">Demandes de caution</a>
-      <h1>{{ enEdition ? 'Modifier la demande n° ' + demandeId : 'Déposer une demande de caution' }}</h1>
-      <p>Renseignez les informations du marché et la caution souhaitée.</p>
-    </div>
+    <a routerLink="/portail/demandes-caution" class="demand-caution-breadcrumb">Demandes de caution</a>
+    <h1>{{ enEdition ? 'Modifier la demande n° ' + demandeId : 'Déposer une demande de caution' }}</h1>
+    <p>Renseignez les informations du marché et la caution souhaitée.</p>
   </header>
 
   <nav class="wizard-steps" aria-label="Étapes du formulaire">
@@ -15,8 +13,8 @@
     @if (etape === 1) {
     <section class="demand-caution-section">
       <h2>Marché concerné</h2>
-      <div class="demand-caution-grid">
-        <label class="demand-caution-field">
+      <div class="demand-caution-grid" [class.ctx-ao]="contexte === 'APPEL_OFFRES'" [class.ctx-acquis]="contexte === 'MARCHE_ACQUIS'">
+        <label class="demand-caution-field f-nature">
           <span>Nature de la caution <b aria-hidden="true">*</b></span>
           <select formControlName="typeCaution" (change)="typeCautionChange()">
             @for (option of typeCautionOptions; track option.value) {
@@ -33,7 +31,7 @@
         </label>
 
         @if (contexte === 'MARCHE_ACQUIS') {
-          <label class="demand-caution-field demand-caution-field--wide">
+          <label class="demand-caution-field f-marche">
             <span>Marché G-Banque <b aria-hidden="true">*</b></span>
             <select formControlName="marcheId" (change)="marcheChange()" required>
               <option [ngValue]="null">Sélectionner un marché actif</option>
@@ -47,31 +45,51 @@
           </label>
         }
 
-        <label class="demand-caution-field">
-          <span>Référence de l’appel d’offres ou du marché <b aria-hidden="true">*</b></span>
+        <label class="demand-caution-field f-ref">
+          <span>{{ libelles.reference }} <b aria-hidden="true">*</b></span>
           <input pInputText formControlName="referenceContexte" maxlength="100" />
           @if (form.controls.referenceContexte.touched && form.controls.referenceContexte.invalid) {
             <small>La référence est obligatoire (100 caractères maximum).</small>
           }
         </label>
 
-        <label class="demand-caution-field demand-caution-field--wide">
-          <span>Nom du marché <b aria-hidden="true">*</b></span>
+        @if (contexte === 'APPEL_OFFRES') {
+          <label class="demand-caution-field f-ouverture">
+            <span>Date d’ouverture <b aria-hidden="true">*</b></span>
+            <input pInputText type="date" formControlName="dateOuverture" (change)="dateOuvertureChange()" />
+            @if (form.controls.dateOuverture.touched && form.controls.dateOuverture.invalid) {
+              <small>La date d’ouverture est obligatoire.</small>
+            } @else {
+              <small class="demand-caution-hint">Date limite d’acceptation des candidatures.</small>
+            }
+          </label>
+        }
+
+        <label class="demand-caution-field f-nom">
+          <span>{{ libelles.nom }} <b aria-hidden="true">*</b></span>
           <input pInputText formControlName="nomMarche" maxlength="255" />
           @if (form.controls.nomMarche.touched && form.controls.nomMarche.invalid) {
-            <small>Le nom du marché est obligatoire.</small>
+            <small>Ce champ est obligatoire.</small>
           }
         </label>
 
-        <label class="demand-caution-field">
-          <span>Montant du marché (MAD) <b aria-hidden="true">*</b></span>
+        <label class="demand-caution-field f-montant">
+          <span>{{ libelles.montant }} <b aria-hidden="true">*</b></span>
           <input pInputText type="number" min="0.01" step="0.01" formControlName="montantMarche" />
           @if (form.controls.montantMarche.touched && form.controls.montantMarche.invalid) {
             <small>Saisissez un montant supérieur à zéro.</small>
           }
         </label>
 
-        <label class="demand-caution-field">
+        <label class="demand-caution-field f-ville">
+          <span>Ville d’exécution <b aria-hidden="true">*</b></span>
+          <input pInputText formControlName="villeExecution" maxlength="100" />
+          @if (form.controls.villeExecution.touched && form.controls.villeExecution.invalid) {
+            <small>La ville d’exécution est obligatoire.</small>
+          }
+        </label>
+
+        <label class="demand-caution-field f-maitre">
           <span>Maître d’ouvrage / bénéficiaire <b aria-hidden="true">*</b></span>
           <input pInputText formControlName="maitreOuvrage" maxlength="255" />
           @if (form.controls.maitreOuvrage.touched && form.controls.maitreOuvrage.invalid) {
@@ -85,28 +103,19 @@
 
     <section class="demand-caution-section">
       <h2>Caution demandée</h2>
-      <label class="demand-caution-field">
-        <span>Modèle à utiliser par la banque <b aria-hidden="true">*</b></span>
-        <select formControlName="modeleCaution">
-          <option value="STANDARD">Modèle standard de la banque</option>
-          <option value="SPECIFIQUE">Modèle spécifique (joindre un exemple)</option>
-        </select>
-      </label>
-      @if (form.controls.modeleCaution.value === 'SPECIFIQUE') {
-        <label class="demand-caution-field">
-          <span>Exemple du modèle spécifique @if (!exempleExistant) {<b aria-hidden="true">*</b>}</span>
-          <input type="file" (change)="choisirExemple($event)" [required]="!exempleExistant" />
-          @if (exempleModele) {
-            <small>Fichier sélectionné : {{ exempleModele.name }}</small>
-          } @else if (exempleExistant) {
-            <small>Exemple enregistré : {{ exempleExistant }} — choisissez un fichier pour le remplacer.</small>
+      <div class="demand-caution-grid">
+        <label class="demand-caution-field f-modele">
+          <span>Modèle à utiliser par la banque <b aria-hidden="true">*</b></span>
+          <select formControlName="modeleCaution">
+            <option value="STANDARD">Modèle standard de la banque</option>
+            <option value="SPECIFIQUE">Modèle spécifique (joindre un exemple)</option>
+          </select>
+          @if (form.controls.modeleCaution.value === 'STANDARD') {
+            <small class="demand-caution-hint">G-Banque utilisera le modèle standard enregistré pour la banque concernée.</small>
           }
         </label>
-      } @else {
-        <p>G-Banque utilisera le modèle standard enregistré par Marchés pour la banque concernée.</p>
-      }
-      <div class="demand-caution-grid">
-        <label class="demand-caution-field">
+
+        <label class="demand-caution-field f-mc">
           <span>Montant demandé (MAD) <b aria-hidden="true">*</b></span>
           <input pInputText type="number" min="0.01" step="0.01" formControlName="montantCaution" />
           @if (form.controls.montantCaution.touched && form.controls.montantCaution.invalid) {
@@ -114,13 +123,27 @@
           }
         </label>
 
-        <label class="demand-caution-field">
+        <label class="demand-caution-field f-date">
           <span>Date souhaitée de réception <b aria-hidden="true">*</b></span>
           <input pInputText type="date" formControlName="dateSouhaitee" />
           @if (form.controls.dateSouhaitee.touched && form.controls.dateSouhaitee.invalid) {
-            <small>La date souhaitée est obligatoire.</small>
+            <small>{{ form.controls.dateSouhaitee.errors?.['passee'] ? 'La date souhaitée ne peut pas être passée.' : 'La date souhaitée est obligatoire.' }}</small>
+          } @else if (contexte === 'APPEL_OFFRES') {
+            <small class="demand-caution-hint">Proposée 2 jours avant l’ouverture ; modifiable.</small>
           }
         </label>
+
+        @if (form.controls.modeleCaution.value === 'SPECIFIQUE') {
+          <label class="demand-caution-field f-exemple">
+            <span>Exemple du modèle spécifique @if (!exempleExistant) {<b aria-hidden="true">*</b>}</span>
+            <input type="file" (change)="choisirExemple($event)" [required]="!exempleExistant" />
+            @if (exempleModele) {
+              <small class="demand-caution-hint">Fichier sélectionné : {{ exempleModele.name }}</small>
+            } @else if (exempleExistant) {
+              <small class="demand-caution-hint">Exemple enregistré : {{ exempleExistant }} — choisissez un fichier pour le remplacer.</small>
+            }
+          </label>
+        }
       </div>
     </section>
 

@@ -17,6 +17,7 @@ import staport.finance.gBanque.marches.service.IMarcheService;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
 import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
 import staport.finance.gBanque.exception.customExceptions.FileStorageException;
+import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import org.springframework.data.domain.Page;
@@ -85,7 +86,7 @@ public class DemandeCautionService implements IDemandeCautionService {
         boolean fichierFourni = exempleModele != null && !exempleModele.isEmpty();
         if (dto.modeleCaution() != ModeleCautionDemande.SPECIFIQUE) {
             if (fichierFourni) {
-                throw new FileStorageException("Un exemple joint n'est accepté que pour un modèle spécifique.");
+                throw new ValidationException("Un exemple joint n'est accepté que pour un modèle spécifique.");
             }
             demande.setExempleNomFichier(null);
             demande.setExempleTypeContenu(null);
@@ -94,7 +95,7 @@ public class DemandeCautionService implements IDemandeCautionService {
         }
         if (!fichierFourni) {
             if (demande.getExempleNomFichier() == null) {
-                throw new FileStorageException("Joignez l'exemple du modèle spécifique choisi.");
+                throw new ValidationException("Joignez l'exemple du modèle spécifique choisi.");
             }
             return;
         }

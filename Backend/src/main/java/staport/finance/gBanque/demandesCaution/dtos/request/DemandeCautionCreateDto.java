@@ -48,6 +48,13 @@ public record DemandeCautionCreateDto(
         @FutureOrPresent(message = "La date souhaitée ne peut pas être dans le passé")
         LocalDate dateSouhaitee,
 
+        @NotBlank(message = "La ville d'exécution est obligatoire")
+        @Size(max = 100, message = "La ville d'exécution ne peut pas dépasser 100 caractères")
+        String villeExecution,
+
+        /* Date d'ouverture : obligatoire pour un appel d'offres, absente pour un marché acquis. */
+        LocalDate dateOuverture,
+
         Long marcheId,
 
         @NotNull(message = "Le choix du modèle bancaire est obligatoire")
@@ -56,6 +63,16 @@ public record DemandeCautionCreateDto(
     @AssertTrue(message = "Un marché G-Banque doit être sélectionné pour toute caution autre que provisoire")
     public boolean isMarcheSelectionnePourMarcheAcquis() {
         return typeCaution == null || typeCaution.contexte() != ContexteDemandeCaution.MARCHE_ACQUIS || marcheId != null;
+    }
+
+    @AssertTrue(message = "La date d'ouverture est obligatoire pour une caution provisoire (appel d'offres)")
+    public boolean isDateOuverturePresentePourAppelOffres() {
+        return typeCaution == null || typeCaution.contexte() != ContexteDemandeCaution.APPEL_OFFRES || dateOuverture != null;
+    }
+
+    @AssertTrue(message = "La date d'ouverture ne concerne que les appels d'offres (caution provisoire)")
+    public boolean isAucuneDateOuverturePourMarcheAcquis() {
+        return typeCaution == null || typeCaution.contexte() != ContexteDemandeCaution.MARCHE_ACQUIS || dateOuverture == null;
     }
 
     @AssertTrue(message = "Aucun marché G-Banque ne doit être sélectionné pour une caution provisoire (appel d'offres)")

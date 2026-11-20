@@ -7,9 +7,19 @@
 .demand-caution-page {
   display: grid;
   gap: 1.25rem;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 1.5rem;
+  width: 100%;
+  margin: 0;
+  padding: 1.5rem 2rem;
+  justify-items: start;
+  align-content: start;
+}
+
+.demand-caution-page > * {
+  width: 100%;
+}
+
+.demand-caution-header {
+  text-align: left;
 }
 
 .demand-caution-header h1 {
@@ -54,9 +64,31 @@
 
 .demand-caution-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 1rem 1.25rem;
 }
+
+/* Largeurs par champ (sur 12 colonnes) : trois champs par ligne, hauteur identique, largeur adaptée au contenu. */
+.demand-caution-grid .demand-caution-field { grid-column: span 4; align-content: start; }
+.ctx-ao .f-nature { grid-column: span 4; }
+.ctx-ao .f-ref { grid-column: span 3; }
+.ctx-ao .f-ouverture { grid-column: span 5; }
+.ctx-ao .f-nom { grid-column: span 6; }
+.ctx-ao .f-montant { grid-column: span 3; }
+.ctx-ao .f-ville { grid-column: span 3; }
+.ctx-ao .f-maitre { grid-column: 1 / -1; }
+.ctx-acquis .f-nature { grid-column: span 4; }
+.ctx-acquis .f-marche { grid-column: span 5; }
+.ctx-acquis .f-ref { grid-column: span 3; }
+.ctx-acquis .f-nom { grid-column: span 6; }
+.ctx-acquis .f-montant { grid-column: span 3; }
+.ctx-acquis .f-ville { grid-column: span 3; }
+.ctx-acquis .f-maitre { grid-column: 1 / -1; }
+.f-modele { grid-column: span 6 !important; }
+.f-mc { grid-column: span 3 !important; }
+.f-date { grid-column: span 3 !important; }
+.f-exemple { grid-column: 1 / -1 !important; }
 
 .demand-caution-field {
   display: grid;
@@ -81,6 +113,12 @@
 .demand-caution-field select {
   width: 100%;
   min-height: 2.75rem;
+  box-sizing: border-box;
+}
+
+.demand-caution-field input:not([type="file"]),
+.demand-caution-field select {
+  height: 2.75rem;
 }
 
 .demand-caution-field select {
@@ -89,10 +127,6 @@
   border-radius: 6px;
   color: var(--text-color);
   background: var(--surface-card);
-}
-
-.demand-caution-field--wide {
-  grid-column: 1 / -1;
 }
 
 .demand-caution-success {
@@ -118,7 +152,7 @@
     grid-template-columns: 1fr;
   }
 
-  .demand-caution-field--wide {
-    grid-column: auto;
+  .demand-caution-grid .demand-caution-field {
+    grid-column: 1 / -1 !important;
   }
 }

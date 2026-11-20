@@ -69,6 +69,13 @@ public class DemandeCaution {
     @Column(name = "date_souhaitee", nullable = false)
     private LocalDate dateSouhaitee;
 
+    @Column(name = "ville_execution", length = 100)
+    private String villeExecution;
+
+    /** Date d'ouverture de l'appel d'offres (limite des candidatures) — renseignée pour un appel d'offres uniquement. */
+    @Column(name = "date_ouverture")
+    private LocalDate dateOuverture;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "modele_caution", nullable = false, length = 20)
     private ModeleCautionDemande modeleCaution;
@@ -122,6 +129,10 @@ public class DemandeCaution {
     public void setMaitreOuvrage(String maitreOuvrage) { this.maitreOuvrage = maitreOuvrage; }
     public LocalDate getDateSouhaitee() { return dateSouhaitee; }
     public void setDateSouhaitee(LocalDate dateSouhaitee) { this.dateSouhaitee = dateSouhaitee; }
+    public String getVilleExecution() { return villeExecution; }
+    public void setVilleExecution(String villeExecution) { this.villeExecution = villeExecution; }
+    public LocalDate getDateOuverture() { return dateOuverture; }
+    public void setDateOuverture(LocalDate dateOuverture) { this.dateOuverture = dateOuverture; }
     public ModeleCautionDemande getModeleCaution() { return modeleCaution; }
     public void setModeleCaution(ModeleCautionDemande modeleCaution) { this.modeleCaution = modeleCaution; }
     public String getExempleNomFichier() { return exempleNomFichier; }

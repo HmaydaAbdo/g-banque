@@ -1504,11 +1504,13 @@ Les champs obligatoires sont :
 | Information | Utilité |
 |---|---|
 | Nature de la caution | Détermine le contexte : provisoire = appel d'offres (données saisies), autre nature = marché acquis (sélection dans G-Banque). |
-| Référence et nom du marché | Permettent d'identifier le dossier concerné. |
-| Montant du marché | Montant déclaré par Marchés pour ce dossier. |
+| Référence et nom (ou objet) | Permettent d'identifier le dossier concerné. Pour un appel d'offres, on parle de **numéro** et d'**objet** de l'appel d'offres ; pour un marché acquis, de **numéro** et de nom du marché (même terme que dans les cautions). |
+| Budget (appel d'offres) ou montant du marché (marché acquis) | Montant déclaré par Marchés pour ce dossier : le budget de l'appel d'offres, ou le montant du marché acquis. |
+| Ville d'exécution | Ville où les travaux seront exécutés. Obligatoire pour tous les types de demande. |
+| Date d'ouverture (appel d'offres uniquement) | Date limite d'acceptation des candidatures pour cet appel d'offres. Obligatoire pour une caution provisoire ; sans objet pour un marché acquis. |
 | Montant de la caution | Décrit la garantie demandée (la nature est choisie à la première étape ; quatre natures : provisoire, définitive, restitution d’avance, retenue de garantie). |
 | Maître d'ouvrage / bénéficiaire | Identifie l'organisme qui recevra la caution. |
-| Date souhaitée de réception | Indique quand Marchés a besoin de la caution. La date ne peut pas être passée. |
+| Date souhaitée de réception | Indique quand Marchés souhaite recevoir la caution. La date ne peut pas être passée. Pour un appel d'offres, elle est proposée automatiquement **2 jours avant la date d'ouverture** tant que l'utilisateur ne l'a pas saisie lui-même ; elle reste modifiable. |
 
 Le système enregistre l'auteur et l'heure du dépôt au statut **À signer DT**. Les demandes sont consultables dans les vues Tableau et Kanban. Le Kanban est en lecture seule : cliquer sur une carte ouvre la liste filtrée sur son état; aucun glisser-déposer ne change le statut. Le formulaire imprimable porte l’identité et l’adresse de Staport ainsi que deux zones de signature (DT et DF), avec la banque à compléter ultérieurement par Finance. Le membre Marchés imprime ce document pour obtenir la signature DT. Cette première tranche n’intègre pas encore le scan du document signé, le traitement Finance, le choix de banque ni l’émission de la caution dans le module Caution.
 

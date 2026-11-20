@@ -23,6 +23,8 @@ public record DemandeCautionResponseDto(
         BigDecimal montantCaution,
         String maitreOuvrage,
         LocalDate dateSouhaitee,
+        String villeExecution,
+        LocalDate dateOuverture,
         StatutDemandeCaution statut,
         String creePar,
         Instant createdAt

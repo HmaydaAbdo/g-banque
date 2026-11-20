@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -10,6 +10,12 @@ import {
 import { DemandeCautionService } from '../../services/demande-caution.service';
 import { MarcheService } from '../../../Marches/service/marche-service.service';
 import { MarcheResponseDTO } from '../../../Marches/dtos/marche-response.dto';
+
+/** Même règle que le serveur : la date souhaitée de réception ne peut pas être passée. */
+function datePasseeInterdite(control: AbstractControl): ValidationErrors | null {
+  const aujourdhui = new Date().toLocaleDateString('en-CA');
+  return control.value && control.value < aujourdhui ? { passee: true } : null;
+}
 
 @Component({
   selector: 'app-demande-caution-form',
@@ -39,7 +45,9 @@ export class DemandeCautionFormComponent implements OnInit {
     typeCaution: ['PROVISOIRE' as DemandeCautionCreateDto['typeCaution'], Validators.required],
     montantCaution: [null as number | null, [Validators.required, Validators.min(0.01)]],
     maitreOuvrage: ['', [Validators.required, Validators.maxLength(255)]],
-    dateSouhaitee: ['', Validators.required],
+    dateSouhaitee: ['', [Validators.required, datePasseeInterdite]],
+    villeExecution: ['', [Validators.required, Validators.maxLength(100)]],
+    dateOuverture: [null as string | null, Validators.required],
     marcheId: [null as number | null],
     modeleCaution: ['STANDARD' as 'STANDARD' | 'SPECIFIQUE', Validators.required],
   });
@@ -60,6 +68,13 @@ export class DemandeCautionFormComponent implements OnInit {
     return this.form.controls.typeCaution.value === 'PROVISOIRE' ? 'APPEL_OFFRES' : 'MARCHE_ACQUIS';
   }
 
+  /** Vocabulaire adapté : un appel d'offres n'est pas un marché (objet, budget), un marché acquis l'est. */
+  get libelles(): { reference: string; nom: string; montant: string } {
+    return this.contexte === 'APPEL_OFFRES'
+      ? { reference: 'N° de l’appel d’offres', nom: 'Objet de l’appel d’offres', montant: 'Budget (MAD)' }
+      : { reference: 'Numéro du marché', nom: 'Nom du marché', montant: 'Montant du marché (MAD)' };
+  }
+
   choisirExemple(event: Event): void {
     this.exempleModele = (event.target as HTMLInputElement).files?.[0] ?? null;
   }
@@ -67,8 +82,8 @@ export class DemandeCautionFormComponent implements OnInit {
   continuer(): void {
     const c = this.form.controls;
     const controles = this.contexte === 'MARCHE_ACQUIS'
-      ? [c.typeCaution, c.marcheId]
-      : [c.typeCaution, c.referenceContexte, c.nomMarche, c.montantMarche, c.maitreOuvrage];
+      ? [c.typeCaution, c.marcheId, c.villeExecution]
+      : [c.typeCaution, c.referenceContexte, c.dateOuverture, c.nomMarche, c.montantMarche, c.villeExecution, c.maitreOuvrage];
     controles.forEach(controle => controle.markAsTouched());
     if (controles.every(controle => controle.valid)) this.etape = 2;
   }
@@ -96,10 +111,13 @@ export class DemandeCautionFormComponent implements OnInit {
           montantCaution: demande.montantCaution,
           maitreOuvrage: demande.maitreOuvrage,
           dateSouhaitee: demande.dateSouhaitee,
+          villeExecution: demande.villeExecution ?? '',
+          dateOuverture: demande.dateOuverture,
           marcheId: demande.marcheId,
           modeleCaution: demande.modeleCaution,
         });
         this.exempleExistant = demande.exempleNomFichier;
+        this.appliquerContexte();
       },
       error: () => this.router.navigate(['/portail/demandes-caution']),
     });
@@ -108,9 +126,32 @@ export class DemandeCautionFormComponent implements OnInit {
   /** Changer de type change de contexte : on repart d'une saisie vierge du marché. */
   typeCautionChange(): void {
     this.form.controls.marcheId.setValue(null);
+    this.appliquerContexte();
     if (this.contexte === 'APPEL_OFFRES') {
       this.form.patchValue({ referenceContexte: '', nomMarche: '', montantMarche: null, maitreOuvrage: '' });
     }
+  }
+
+  /** La date d'ouverture n'existe que pour un appel d'offres : obligatoire dans ce cas, absente sinon. */
+  private appliquerContexte(): void {
+    const ouverture = this.form.controls.dateOuverture;
+    if (this.contexte === 'APPEL_OFFRES') {
+      ouverture.addValidators(Validators.required);
+    } else {
+      ouverture.clearValidators();
+      ouverture.setValue(null);
+    }
+    ouverture.updateValueAndValidity();
+  }
+
+  /** La date souhaitée de réception est proposée 2 jours avant l'ouverture, tant que l'utilisateur ne l'a pas saisie lui-même. */
+  dateOuvertureChange(): void {
+    const souhaitee = this.form.controls.dateSouhaitee;
+    const ouverture = this.form.controls.dateOuverture.value;
+    if (!ouverture || this.enEdition || souhaitee.dirty) return;
+    const date = new Date(`${ouverture}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() - 2);
+    souhaitee.setValue(date.toISOString().slice(0, 10));
   }
 
   marcheChange(): void {

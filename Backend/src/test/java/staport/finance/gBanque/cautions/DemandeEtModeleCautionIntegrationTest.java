@@ -22,7 +22,7 @@ import jakarta.validation.Validation;
 import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
 import staport.finance.gBanque.demandesCaution.enums.TypeCautionDemande;
 import staport.finance.gBanque.exception.customExceptions.DuplicateEntryException;
-import staport.finance.gBanque.exception.customExceptions.FileStorageException;
+import staport.finance.gBanque.exception.customExceptions.ValidationException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -70,7 +70,7 @@ class DemandeEtModeleCautionIntegrationTest extends AbstractIntegrationTest {
     private static DemandeCautionCreateDto demande(String reference, ModeleCautionDemande modele) {
         return new DemandeCautionCreateDto(reference, "Marché test",
                 new BigDecimal("1000000.00"), TypeCautionDemande.PROVISOIRE, new BigDecimal("15000.00"),
-                "Maître d'ouvrage", LocalDate.now().plusDays(5), null, modele);
+                "Maître d'ouvrage", LocalDate.now().plusDays(5), "Meknès", LocalDate.now().plusDays(7), null, modele);
     }
 
     private static MockMultipartFile fichier(String nom) {
@@ -113,7 +113,7 @@ class DemandeEtModeleCautionIntegrationTest extends AbstractIntegrationTest {
         assertThat(standard.exempleNomFichier()).isNull();
 
         assertThatThrownBy(() -> demandes.modifier(creee.id(), demande("AO-2", ModeleCautionDemande.SPECIFIQUE), null))
-                .isInstanceOf(FileStorageException.class);
+                .isInstanceOf(ValidationException.class);
     }
 
     @Test
@@ -126,7 +126,7 @@ class DemandeEtModeleCautionIntegrationTest extends AbstractIntegrationTest {
 
         DemandeCautionCreateDto provisoireAvecMarche = new DemandeCautionCreateDto(provisoire.referenceContexte(),
                 provisoire.nomMarche(), provisoire.montantMarche(), TypeCautionDemande.PROVISOIRE,
-                provisoire.montantCaution(), provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), 1L, provisoire.modeleCaution());
+                provisoire.montantCaution(), provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), "Meknès", provisoire.dateOuverture(), 1L, provisoire.modeleCaution());
         assertThat(validateur.validate(provisoireAvecMarche)).hasSize(1);
 
         for (TypeCautionDemande type : new TypeCautionDemande[]{TypeCautionDemande.DEFINITIVE, TypeCautionDemande.AVANCE,
@@ -134,9 +134,24 @@ class DemandeEtModeleCautionIntegrationTest extends AbstractIntegrationTest {
             assertThat(type.contexte()).isEqualTo(ContexteDemandeCaution.MARCHE_ACQUIS);
             DemandeCautionCreateDto sansMarche = new DemandeCautionCreateDto(provisoire.referenceContexte(),
                     provisoire.nomMarche(), provisoire.montantMarche(), type, provisoire.montantCaution(),
-                    provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), null, provisoire.modeleCaution());
+                    provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), "Meknès", null, null, provisoire.modeleCaution());
             assertThat(validateur.validate(sansMarche)).hasSize(1);
         }
+
+        DemandeCautionCreateDto provisoireSansOuverture = new DemandeCautionCreateDto(provisoire.referenceContexte(),
+                provisoire.nomMarche(), provisoire.montantMarche(), TypeCautionDemande.PROVISOIRE, provisoire.montantCaution(),
+                provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), "Meknès", null, null, provisoire.modeleCaution());
+        assertThat(validateur.validate(provisoireSansOuverture)).hasSize(1);
+
+        DemandeCautionCreateDto definitiveAvecOuverture = new DemandeCautionCreateDto(provisoire.referenceContexte(),
+                provisoire.nomMarche(), provisoire.montantMarche(), TypeCautionDemande.DEFINITIVE, provisoire.montantCaution(),
+                provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), "Meknès", provisoire.dateOuverture(), 1L, provisoire.modeleCaution());
+        assertThat(validateur.validate(definitiveAvecOuverture)).hasSize(1);
+
+        DemandeCautionCreateDto sansVille = new DemandeCautionCreateDto(provisoire.referenceContexte(),
+                provisoire.nomMarche(), provisoire.montantMarche(), TypeCautionDemande.PROVISOIRE, provisoire.montantCaution(),
+                provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), " ", provisoire.dateOuverture(), null, provisoire.modeleCaution());
+        assertThat(validateur.validate(sansVille)).hasSize(1);
     }
 
     @Test

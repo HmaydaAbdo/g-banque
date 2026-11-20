@@ -6,6 +6,9 @@ export interface DemandeCautionCreateDto {
   montantCaution: number;
   maitreOuvrage: string;
   dateSouhaitee: string;
+  villeExecution: string;
+  /** Date d'ouverture de l'appel d'offres (limite des candidatures) ; null pour un marché acquis. */
+  dateOuverture: string | null;
   marcheId: number | null;
   modeleCaution: 'STANDARD' | 'SPECIFIQUE';
 }

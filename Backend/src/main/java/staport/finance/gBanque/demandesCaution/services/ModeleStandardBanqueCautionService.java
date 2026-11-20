@@ -13,6 +13,7 @@ import staport.finance.gBanque.demandesCaution.entities.ModeleStandardBanqueCaut
 import staport.finance.gBanque.demandesCaution.repositories.ModeleStandardBanqueCautionRepository;
 import staport.finance.gBanque.exception.customExceptions.DuplicateEntryException;
 import staport.finance.gBanque.exception.customExceptions.FileStorageException;
+import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
 
 import java.io.IOException;
@@ -93,7 +94,7 @@ public class ModeleStandardBanqueCautionService implements IModeleStandardBanque
 
     private void renseignerFichier(ModeleStandardBanqueCaution modele, MultipartFile fichier) {
         if (fichier == null || fichier.isEmpty()) {
-            throw new FileStorageException("Le fichier du modèle bancaire est obligatoire.");
+            throw new ValidationException("Le fichier du modèle bancaire est obligatoire.");
         }
         try {
             modele.setNomFichier(fichier.getOriginalFilename() == null ? "modele" : fichier.getOriginalFilename());

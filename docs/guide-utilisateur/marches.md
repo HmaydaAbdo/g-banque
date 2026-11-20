@@ -26,8 +26,8 @@ département Marchés.
 
 L'écran **Demandes de caution** propose deux vues :
 
-- **Tableau** : numéro, référence et nom du marché, nature, montant de la caution, date souhaitée,
-  état et actions. Le champ **Rechercher** filtre sur la référence, le nom du marché ou le maître
+- **Tableau** : numéro, numéro et objet de l'appel d'offres ou du marché, nature, montant de la caution, date souhaitée,
+  état et actions. Le champ **Rechercher** filtre sur le numéro, l'objet ou le nom du marché ou le maître
   d'ouvrage ; la liste **État** filtre par état.
 - **Kanban** : les demandes regroupées par état. Cliquer sur une carte ouvre le tableau filtré sur
   cet état. Les cartes ne peuvent pas être déplacées.
@@ -39,14 +39,16 @@ Le KPI en haut de l'écran indique le nombre de demandes **À signer DT**.
 1. Dans l'écran **Demandes de caution**, cliquez sur **Nouvelle demande** (en haut à droite).
 2. Dans l'étape **Nature & marché**, choisissez la nature de la caution : provisoire, définitive,
    restitution d'avance ou retenue de garantie. Le formulaire s'adapte automatiquement :
-   - **Caution provisoire** (appel d'offres) : saisissez manuellement la référence, le nom, le
-     montant et le maître d'ouvrage ;
+   - **Caution provisoire** (appel d'offres) : saisissez manuellement le numéro de l'appel
+     d'offres, sa **date d'ouverture** (date limite d'acceptation des candidatures), son objet,
+     son budget, la ville d'exécution et le maître d'ouvrage ;
    - **Autre nature** (marché déjà acquis) : sélectionnez un marché actif, dont les données sont
-     reprises automatiquement.
+     reprises automatiquement ; indiquez la ville d'exécution.
    Si vous changez de nature en cours de saisie, la saisie du marché est effacée.
 3. Cliquez sur **Continuer**.
-4. Dans **Caution & modèle**, saisissez le montant de la caution et la date souhaitée (aujourd'hui
-   ou une date future).
+4. Dans **Caution & modèle**, saisissez le montant de la caution et la date à laquelle vous
+   souhaitez la recevoir (aujourd'hui ou une date future). Pour un appel d'offres, cette date est
+   proposée automatiquement 2 jours avant la date d'ouverture ; vous pouvez la modifier.
 5. Indiquez si la banque utilisera son modèle standard ou un modèle spécifique. Pour un modèle
    spécifique, joignez l'exemple. La banque émettrice n'est pas choisie à cette étape ; le DF la
    choisira ultérieurement.
@@ -55,7 +57,7 @@ Le KPI en haut de l'écran indique le nombre de demandes **À signer DT**.
 7. Imprimez le formulaire pour obtenir la signature DT. Le document comporte aussi un emplacement de
    signature DF et un champ banque à compléter pendant l'étape Finance.
 
-Tous les champs sont obligatoires. Les montants doivent être supérieurs à zéro. Si une valeur manque
+Tous les champs sont obligatoires (la date d'ouverture ne concerne que les appels d'offres). Les montants doivent être supérieurs à zéro. Si une valeur manque
 ou n'est pas valide, le formulaire signale l'information à corriger et la demande n'est pas déposée.
 
 ### Modifier une demande
