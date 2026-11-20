@@ -73,6 +73,10 @@
   color: var(--red-500);
 }
 
+.demand-caution-field small.demand-caution-hint {
+  color: var(--text-color-secondary);
+}
+
 .demand-caution-field input,
 .demand-caution-field select {
   width: 100%;
