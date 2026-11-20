@@ -806,8 +806,9 @@ demande de caution :
   G-Banque (c'est le cas des natures de caution aujourd'hui), les colonnes Encours et Disponible
   affichent « — » ; la nature est alors classée par plafond décroissant, et une note sous le tableau
   l'indique.
-- **Pages suivantes** : une page par banque, puis un tableau par nature avec les cautions actives
-  correspondantes. Le titre (banque › nature, nombre de cautions) se répète en haut de chaque page si le
+- **Détail** : chaque banque commence sur une nouvelle page, sauf la première, qui suit la synthèse sur la
+  même page (si vous filtrez sur une seule banque, tout tient à la suite, sans page vide) ; pour chaque
+  banque, un tableau par nature avec les cautions actives correspondantes. Le titre (banque › nature, nombre de cautions) se répète en haut de chaque page si le
   tableau en occupe plusieurs. La dernière ligne de cautions est le **TOTAL** (nombre de cautions et
   montant), qui n'apparaît que si la colonne **Montant** est cochée.
 - **Dernière ligne de chaque tableau** : elle rappelle la ligne fonctionnelle active de la banque pour

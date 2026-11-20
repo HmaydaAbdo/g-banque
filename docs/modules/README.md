@@ -1675,8 +1675,9 @@ titres des tableaux. Si aucune caution active ne correspond aux critères, le PD
    n'est pas calculé pour une nature** (c'est le cas des natures de caution à ce jour — voir ci-dessous),
    le disponible reste vide pour cette nature, qui est alors classée par **plafond décroissant**, et une
    note sous le tableau le précise.
-2. **Détail par banque** : une page par banque (ordre alphabétique), puis, pour chaque nature (ordre
-   alphabétique), un tableau des cautions actives (de la plus récente à la plus ancienne date de prise).
+2. **Détail par banque** : chaque banque (ordre alphabétique) commence sur une nouvelle page, sauf la
+   première, qui suit directement la synthèse sur la même page (aucune page vide, y compris lorsque
+   l'état ne contient qu'une banque) ; puis, pour chaque nature (ordre alphabétique), un tableau des cautions actives (de la plus récente à la plus ancienne date de prise).
    Le titre du tableau (banque › nature, nombre de cautions) est répété à chaque page lorsque le tableau
    s'étend sur plusieurs pages. Il se termine par une ligne **TOTAL** (nombre de cautions et montant
    cumulé), affichée si la colonne Montant est sélectionnée. Les taux sont affichés sans zéros inutiles

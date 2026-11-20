@@ -404,8 +404,13 @@ public class CautionServiceImpl implements ICautionService {
                         if (parBanque.isEmpty()) {
                             doc.add(new Paragraph("Aucune caution active ne correspond aux critères.", subFont));
                         }
+                        boolean premiereBanque = true;
                         for (Map.Entry<Banque, Map<NatureLigneFonctionnelle, List<Caution>>> banque : parBanque.entrySet()) {
-                            doc.newPage();
+                            // Saut de page entre deux banques seulement : la première suit directement la synthèse.
+                            if (!premiereBanque) {
+                                doc.newPage();
+                            }
+                            premiereBanque = false;
                             boolean premiere = true;
                             for (Map.Entry<NatureLigneFonctionnelle, List<Caution>> nature : banque.getValue().entrySet()) {
                                 addCautionTable(doc, banque.getKey().getNom(), nature.getKey().getLabel(), nature.getValue(),

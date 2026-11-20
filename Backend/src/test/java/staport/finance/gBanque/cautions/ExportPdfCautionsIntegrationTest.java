@@ -117,6 +117,25 @@ class ExportPdfCautionsIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("Une seule banque : aucune page vide, les cautions suivent directement la synthèse (avec ou sans ligne active)")
+    void exportUneBanque_pasDePageVide() throws Exception {
+        long alpha = banque("BanqueAlpha");
+        long beta = banque("BanqueBeta");
+        long definitive = nature("NatureDefinitive");
+        ligne(beta, definitive, "3000000");          // Alpha n'a aucune ligne active : pas de synthèse pour elle
+        caution(alpha, definitive, "100000");
+        caution(beta, definitive, "40000");
+
+        for (long banque : new long[] {alpha, beta}) {
+            byte[] pdf = cautionService.exporterPdf(
+                    new CautionSearchCriteria(null, banque, null, null, null, null, null, null, null, null, null), null);
+            PdfReader reader = new PdfReader(pdf);
+            assertThat(reader.getNumberOfPages()).isEqualTo(1);
+            assertThat(new PdfTextExtractor(reader).getTextFromPage(1)).contains("TOTAL — 1 caution(s)");
+        }
+    }
+
+    @Test
     @DisplayName("Filtre banque : la synthèse ne présente que la banque filtrée")
     void exportFiltreBanque() throws Exception {
         long alpha = banque("BanqueAlpha");
