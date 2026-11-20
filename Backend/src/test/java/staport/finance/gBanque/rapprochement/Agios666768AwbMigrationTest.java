@@ -18,7 +18,7 @@ class Agios666768AwbMigrationTest extends AbstractMigrationTest {
             assertThat(texte(st, "SELECT type_agios || ':' || periodicite || ':' || periode_numero || ':' || annee || ':' || montant_calcule || ':' || montant_facture FROM agios WHERE id=66"))
                     .isEqualTo("FACILITE_CAISSE:TRIMESTRIEL:2:2026:74391.7600:71696.4400");
             assertThat(texte(st, "SELECT type_agios || ':' || periodicite || ':' || periode_numero || ':' || annee || ':' || montant || ':' || montant_calcule || ':' || montant_facture FROM agios WHERE id=67"))
-                    .isEqualTo("DROIT_CONSTATE:TRIMESTRIEL:2:2026:202336.57:193047.0000:202336.5700");
+                    .isEqualTo("DROIT_CONSTATE:TRIMESTRIEL:2:2026:202336.5700:193047.0000:202336.5700");
             assertThat(texte(st, "SELECT montant_facture-montant_calcule FROM agios WHERE id=66")).isEqualTo("-2695.3200");
             assertThat(texte(st, "SELECT montant_facture-montant_calcule FROM agios WHERE id=67")).isEqualTo("9289.5700");
             assertThat(texte(st, "SELECT count(*) FROM agios WHERE id=68")).isEqualTo("0");

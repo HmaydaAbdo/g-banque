@@ -16,9 +16,9 @@ class Agios9295AwbMigrationTest extends AbstractMigrationTest {
         migrer(url, "77");
         try (var c = connexion(url); Statement st = c.createStatement()) {
             assertThat(texte(st, "SELECT type_agios || ':' || periode_numero || ':' || montant || ':' || montant_calcule || ':' || montant_facture FROM agios WHERE id=92"))
-                    .isEqualTo("FACILITE_CAISSE:3:72599.78:74394.8400:72599.7800");
+                    .isEqualTo("FACILITE_CAISSE:3:72599.7800:74394.8400:72599.7800");
             assertThat(texte(st, "SELECT type_agios || ':' || periode_numero || ':' || montant || ':' || montant_calcule || ':' || montant_facture FROM agios WHERE id=94"))
-                    .isEqualTo("DROIT_CONSTATE:3:160333.85:160334.0800:160333.8500");
+                    .isEqualTo("DROIT_CONSTATE:3:160333.8500:160334.0800:160333.8500");
             assertThat(texte(st, "SELECT montant_facture-montant_calcule FROM agios WHERE id=92")).isEqualTo("-1795.0600");
             assertThat(texte(st, "SELECT montant_facture-montant_calcule FROM agios WHERE id=94")).isEqualTo("-0.2300");
             assertThat(texte(st, "SELECT count(*) FROM agios WHERE id IN (93,95)")).isEqualTo("0");
