@@ -88,12 +88,32 @@ class ExportPdfCautionsIntegrationTest extends AbstractIntegrationTest {
         String texte = texte(pdf);
 
         assertThat(texte).contains("Où diriger une nouvelle demande de caution");
-        assertThat(texte).contains("Banque : BanqueAlpha").contains("Banque : BanqueBeta");
+        assertThat(texte).contains("BanqueAlpha").contains("BanqueBeta");
         assertThat(texte).contains("NatureDefinitive").contains("NatureProvisoire");
+        assertThat(texte).contains("4 caution(s) active(s)");
         assertThat(texte).contains("TOTAL — 2 caution(s)");     // Alpha / définitive
         assertThat(texte).contains("Ligne fonctionnelle active");
         assertThat(texte).contains("aucune ligne active pour cette banque et cette nature");   // Alpha / provisoire
         assertThat(texte).doesNotContain("MAD");
+    }
+
+    @Test
+    @DisplayName("Seules les cautions actives figurent dans les tableaux et dans les totaux")
+    void exportCautionsActivesSeulement() throws Exception {
+        long alpha = banque("BanqueAlpha");
+        long definitive = nature("NatureDefinitive");
+        ligne(alpha, definitive, "5000000");
+        caution(alpha, definitive, "100000");
+        caution(alpha, definitive, "300000");
+        jdbc.update("INSERT INTO cautions (created_at, updated_at, date_de_prise, date_de_main_levee, montant, taux, banque_id, nature_id, "
+                + "designation, numero_caution, organisme, actif) VALUES (CURRENT_DATE, CURRENT_DATE, DATE '2026-01-10', DATE '2026-02-10', 999000, 1.2, "
+                + alpha + ", " + definitive + ", 'Cloturee', 'CLOTUREE1', 'Organisme', false)");
+
+        String texte = texte(cautionService.exporterPdf(
+                new CautionSearchCriteria(null, null, null, null, null, null, null, null, null, null, null), null));
+
+        assertThat(texte).contains("2 caution(s) active(s)").contains("TOTAL — 2 caution(s)");
+        assertThat(texte).doesNotContain("CLOTUREE1").doesNotContain("INACTIVE");
     }
 
     @Test

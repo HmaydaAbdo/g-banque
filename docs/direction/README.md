@@ -418,7 +418,9 @@ mensuelle, et suivi du statut de chaque caution sont pris en charge directement 
   chaque type de caution, classe les banques par disponibilité décroissante de leur ligne
   fonctionnelle active (plafond, encours, disponible, taux, échéance). Le financier voit d'un
   coup d'œil vers quelle banque orienter une nouvelle demande, puis retrouve le détail par banque et
-  par type de caution, avec le total de chaque tableau.
+  par type de caution (cautions actives uniquement), avec le total de chaque tableau. La synthèse
+  tient sur une page et s'enrichira du disponible réel de chaque ligne dès que le calcul des encours
+  sera étendu à toutes les natures de ligne.
 - **Couverture** : prise → suivi mensuel des commissions → main levée, pour les quatre banques
   partenaires citées.
 

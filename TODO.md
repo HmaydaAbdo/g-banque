@@ -2,6 +2,16 @@
 
 ## En attente
 
+### Chantier — Encours et solde des lignes fonctionnelles pour toutes les natures (demandé le 20/11/2026)
+
+`EncoursCalculatorService` ne calcule l'encours et le solde que pour 5 codes de nature : facilité de caisse, escompte
+commercial, préfinancement, droit constaté, factoring ; toutes les autres natures (cautions — les 5 natures de caution
+en production —, leasing, CMT, etc.) retombent sur la branche par défaut et renvoient `null`. Conséquence visible : le PDF
+des cautions affiche « — » en encours et disponible, et classe les banques par plafond. **À faire, nature par nature, avec
+HMAYDA (rien n'est supposé) :** définir ce qui consomme la ligne (cautions actives ? lesquelles selon la nature, la
+banque, le marché ?), la formule du solde, le traitement des lignes rattachées à des marchés et des sous-lignes, puis
+brancher le calcul, les écrans de lignes, le Récapitulatif et le PDF des cautions (qui se remplira sans autre changement).
+
 ### Module Caution — cycle de vie demande → caution (20/11/2026, branche `hmayda/caution-cycle-8875f1`)
 
 **Fait :** groupe unique « Les Cautions » partagé Finance / Marchés (membre et directeur), CRUD des demandes et des

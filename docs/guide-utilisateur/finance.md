@@ -794,22 +794,30 @@ pour la date de prise (du/au) et la date de main levée (du/au).
 **Lire le PDF des cautions** (nouveau, 20/11/2026) — il sert aussi à savoir où diriger une nouvelle
 demande de caution :
 
-- **Première page — « Où diriger une nouvelle demande de caution »** : un tableau par nature de
-  caution. Les banques y sont classées de la plus disponible à la moins disponible. Pour chacune :
-  plafond, encours, **disponible** (vert ; rouge s'il est négatif, donc en dépassement), taux et fin
-  de la ligne fonctionnelle active. Une banque sans ligne active pour une nature n'apparaît pas dans
-  son tableau. Si vous avez filtré sur une banque, seule cette banque est présentée.
-- **Pages suivantes** : une page par banque, puis un tableau par nature avec les cautions
-  correspondantes et, en dernière ligne, le **TOTAL** (nombre de cautions et montant). Les colonnes
-  Banque et Nature ne sont pas répétées : elles figurent dans les titres. La ligne TOTAL n'apparaît
-  que si la colonne **Montant** est cochée.
-- **Sous chaque tableau** : un bandeau rappelle la ligne fonctionnelle active de la banque pour cette
-  nature (plafond, encours, disponible, taux, fin), ou indique « aucune ligne active pour cette
-  banque et cette nature ». Le bandeau est rouge si le disponible est négatif.
+- **Seules les cautions actives** figurent dans le PDF, quel que soit le filtre de statut choisi. Les
+  colonnes **Statut** et **Main levée** n'y sont donc jamais reprises (ni Banque et Nature, déjà dans les
+  titres) ; elles restent disponibles dans l'export Excel.
+- **Première page — « Où diriger une nouvelle demande de caution »** : un seul tableau compact, avec une
+  bande par nature de caution. Les banques y sont classées de la plus disponible à la moins disponible.
+  Pour chacune : plafond, encours, **disponible** (vert ; rouge s'il est négatif, donc en dépassement),
+  taux et fin de la ligne fonctionnelle active. Une banque sans ligne active pour une nature n'apparaît
+  pas dans sa bande. Si vous avez filtré sur une banque, seule cette banque est présentée.
+- **Encours et disponible vides** : pour les natures dont l'encours n'est pas encore calculé par
+  G-Banque (c'est le cas des natures de caution aujourd'hui), les colonnes Encours et Disponible
+  affichent « — » ; la nature est alors classée par plafond décroissant, et une note sous le tableau
+  l'indique.
+- **Pages suivantes** : une page par banque, puis un tableau par nature avec les cautions actives
+  correspondantes. Le titre (banque › nature, nombre de cautions) se répète en haut de chaque page si le
+  tableau en occupe plusieurs. La dernière ligne de cautions est le **TOTAL** (nombre de cautions et
+  montant), qui n'apparaît que si la colonne **Montant** est cochée.
+- **Dernière ligne de chaque tableau** : elle rappelle la ligne fonctionnelle active de la banque pour
+  cette nature (plafond, encours, disponible, taux, fin), ou indique « aucune ligne active pour cette
+  banque et cette nature ». Elle est rouge si le disponible est négatif ; « non calculé » s'affiche à la
+  place de l'encours ou du disponible lorsqu'ils ne sont pas calculés.
 
-Les montants du PDF sont exprimés sans devise (tout est en dirhams). Le disponible reflète la ligne
-fonctionnelle, quels que soient les filtres appliqués aux cautions. L'export Excel garde son format
-habituel (un seul tableau).
+Les montants du PDF sont exprimés sans devise (tout est en dirhams) et les taux sans zéros inutiles
+(0,60). Le disponible reflète la ligne fonctionnelle, quels que soient les filtres appliqués aux cautions.
+L'export Excel garde son format habituel (un seul tableau, toutes les cautions filtrées).
 
 ### Consulter les commissions sur cautions
 

@@ -1651,35 +1651,52 @@ déclenche son recalcul automatique.
 - **Exporter en PDF** les commissions sur cautions ou les TVA sur cautions selon les filtres
   appliqués à chacun de ces deux écrans (sélection de colonnes non disponible sur ces deux exports).
 
+- **Générer manuellement** les commissions du mois (normalement automatique, voir section 6).
+
 #### Contenu du PDF des cautions
 
 Le PDF des cautions (nouveau, 20/11/2026) est conçu pour aider le financier à décider **où diriger
 une nouvelle demande de caution**. Il peut contenir une seule banque ou plusieurs, selon les filtres.
-Aucun montant n'y est suivi de la devise : toutes les banques utilisées fonctionnent en dirhams.
+Les montants n'y sont pas suivis de la devise : toutes les banques utilisées fonctionnent en dirhams.
 
-1. **Synthèse « Où diriger une nouvelle demande de caution »** (première page) : pour chaque nature
-   de caution présente dans l'état, un tableau des banques disposant d'une **ligne fonctionnelle
-   active** pour cette nature, classées par **disponible décroissant**. Chaque ligne indique le
-   plafond, l'encours, le disponible (en vert ; en rouge s'il est négatif, c'est-à-dire en
-   dépassement), le taux et la date de fin de la ligne. Les banques sans ligne active pour une nature
-   n'y figurent pas. Si un filtre de banque est posé, seule cette banque est présentée ; sinon, toutes
-   les banques ayant une ligne active sur les natures concernées le sont, même sans caution dans l'état.
+**Seules les cautions actives y figurent** (tableaux, totaux et nombre de cautions de l'en-tête), quel
+que soit le filtre de statut de l'écran : une caution clôturée ne mobilise plus la ligne. Pour cette raison
+les colonnes Statut et Main levée, sans objet pour des cautions actives, ne sont jamais reprises dans le
+PDF (elles restent disponibles dans l'export Excel), pas plus que Banque et Nature, déjà portées par les
+titres des tableaux. Si aucune caution active ne correspond aux critères, le PDF l'indique.
+
+1. **Synthèse « Où diriger une nouvelle demande de caution »** (première page, un seul tableau compact) :
+   pour chaque nature de caution présente dans l'état, les banques disposant d'une **ligne fonctionnelle
+   active** pour cette nature, classées par **disponible décroissant**. Chaque ligne indique le plafond,
+   l'encours, le disponible (en vert ; en rouge s'il est négatif, c'est-à-dire en dépassement), le taux et
+   la date de fin de la ligne. Les banques sans ligne active pour une nature n'y figurent pas. Si un
+   filtre de banque est posé, seule cette banque est présentée ; sinon, toutes les banques ayant une
+   ligne active sur les natures concernées le sont, même sans caution dans l'état. **Tant que l'encours
+   n'est pas calculé pour une nature** (c'est le cas des natures de caution à ce jour — voir ci-dessous),
+   le disponible reste vide pour cette nature, qui est alors classée par **plafond décroissant**, et une
+   note sous le tableau le précise.
 2. **Détail par banque** : une page par banque (ordre alphabétique), puis, pour chaque nature (ordre
-   alphabétique), un tableau des cautions (de la plus récente à la plus ancienne date de prise). Les
-   colonnes Banque et Nature ne sont pas répétées dans les tableaux, puisqu'elles figurent dans les
-   titres. Chaque tableau se termine par une ligne **TOTAL** (nombre de cautions et montant cumulé),
-   affichée si la colonne Montant est sélectionnée.
-3. **Disponibilité de la ligne** : sous chaque tableau, un bandeau rappelle la ligne fonctionnelle
+   alphabétique), un tableau des cautions actives (de la plus récente à la plus ancienne date de prise).
+   Le titre du tableau (banque › nature, nombre de cautions) est répété à chaque page lorsque le tableau
+   s'étend sur plusieurs pages. Il se termine par une ligne **TOTAL** (nombre de cautions et montant
+   cumulé), affichée si la colonne Montant est sélectionnée. Les taux sont affichés sans zéros inutiles
+   (par exemple 0,60).
+3. **Disponibilité de la ligne** : dernière ligne de chaque tableau, elle rappelle la ligne fonctionnelle
    active de la banque pour cette nature (plafond, encours, disponible, taux, fin), ou indique
-   qu'aucune ligne active n'existe. Le bandeau est rouge si le disponible est négatif.
+   qu'aucune ligne active n'existe. Elle est rouge si le disponible est négatif ; l'encours et le
+   disponible sont indiqués « non calculé » lorsqu'ils ne le sont pas.
 
 Règles : les valeurs de plafond, encours et disponible sont celles de la ligne fonctionnelle (voir
-le module Lignes fonctionnelles) et sont indépendantes des filtres appliqués aux cautions — le total
-d'un tableau ne correspond donc à l'encours de la ligne que si l'état contient toutes les cautions
-de la banque et de la nature concernées. Si une banque a plusieurs lignes actives pour une même
-nature, la ligne non rattachée à des marchés est retenue. L'export Excel reste inchangé (tableau
-unique).
-- **Générer manuellement** les commissions du mois (normalement automatique, voir section 6).
+le module Lignes fonctionnelles) et sont indépendantes des filtres appliqués aux cautions. Si une
+banque a plusieurs lignes actives pour une même nature, la ligne non rattachée à des marchés est
+retenue. L'export Excel reste inchangé (tableau unique, toutes les cautions filtrées, colonnes au choix).
+
+**Encours des lignes — limite connue.** Le calcul de l'encours et du solde d'une ligne fonctionnelle n'est
+aujourd'hui défini que pour cinq natures : facilité de caisse, escompte commercial, préfinancement, droit
+constaté et factoring. Pour toutes les autres natures — dont les natures de caution, mais aussi le
+leasing, le crédit moyen terme, etc. — l'encours et le solde restent vides : ce n'est pas un oubli du
+PDF, la valeur n'existe pas dans G-Banque. L'étendre à toutes les natures est un chantier à part
+(règles de calcul à définir, nature par nature, avec la direction financière).
 
 ---
 
