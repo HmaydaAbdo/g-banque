@@ -132,8 +132,10 @@ class ModificationTransactionRapprochementCloIntegrationTest extends AbstractInt
     // ── Données ────────────────────────────────────────────────────────────────
 
     private BigDecimal totalAgios(long banque) {
-        return jdbc.queryForObject("SELECT COALESCE(SUM(total_agios_ttc), 0) FROM agios_trimestriel "
-                + "WHERE banque_id = ? AND type_agios = 'DROIT_CONSTATE'", BigDecimal.class, banque);
+        // Calculé porté par les agios prévus (créés par le calcul de nuit) ou, pour une période clôturée, par la période.
+        return jdbc.queryForObject("SELECT (SELECT COALESCE(SUM(total_agios_ttc), 0) FROM agios_trimestriel "
+                + "WHERE banque_id = ? AND type_agios = 'DROIT_CONSTATE') + (SELECT COALESCE(SUM(montant_calcule), 0) FROM agios "
+                + "WHERE banque_id = ? AND type_agios = 'DROIT_CONSTATE')", BigDecimal.class, banque, banque);
     }
 
     private long nouvelleBanque() {

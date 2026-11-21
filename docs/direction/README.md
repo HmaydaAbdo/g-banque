@@ -792,7 +792,7 @@ automatique des charges récurrentes connues à l'avance.
 
 La reprise du quatrième trimestre 2025 individualise les natures d'agios et les commissions sur caution, en préservant les totaux bancaires et leur rapprochement. Les montants calculés et facturés disponibles permettent d'identifier les écarts ; pour le préfinancement BMCE repris, le calculé communiqué par Finance diffère du facturé. Aucun calcul journalier historique artificiel n'est créé. La reprise du factoring BMCI de janvier 2026 rend également lisibles les montants calculé et facturé confirmés par Finance. L'unification du détail journalier dans la liste des agios reste à réaliser.
 
-Les agios d'escompte sont calculés pour chaque LCN rapprochée, puis comparés au montant facturé par la banque. Le lien avec la LCN et le contrôle des annulations facilitent le suivi des écarts. Avant facturation, la prévision est hors TVA ; la TVA est renseignée au rapprochement.
+Les agios d'escompte sont calculés pour chaque LCN rapprochée, puis comparés au montant facturé par la banque. Le lien avec la LCN et le contrôle des annulations facilitent le suivi des écarts. Dès sa création, la prévision est calculée toutes taxes comprises, comme pour tous les autres agios ; le taux de TVA réel est confirmé au rapprochement.
 
 Pour la facilité de caisse, le préfinancement, les droits constatés et le factoring, G-Banque fait apparaître chaque nuit, dans la liste des agios, l'agios prévu de chaque période en cours, avec son montant calculé à jour : la direction voit en continu ce que les banques devraient facturer, sans saisie préalable. Au rapprochement, le montant facturé fait apparaître l'écart.
 

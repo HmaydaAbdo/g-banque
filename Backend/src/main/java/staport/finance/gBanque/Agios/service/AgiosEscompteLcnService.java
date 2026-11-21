@@ -102,16 +102,16 @@ public class AgiosEscompteLcnService {
 
     private static void appliquerCalcul(Agios a, Donnees d) {
         BigDecimal taux = a.getTauxAnnuel();
-        BigDecimal tva = a.getTauxTvaCalcul() == null ? BigDecimal.ZERO : a.getTauxTvaCalcul();
-        var resultat = EscompteLcnCalcul.calculer(d.montant(), taux, tva, d.dateValeur(), d.echeance());
+        if (a.getTauxTvaCalcul() == null) {
+            a.setTauxTvaCalcul(EscompteLcnCalcul.TVA_PAR_DEFAUT);
+        }
+        var resultat = EscompteLcnCalcul.calculer(d.montant(), taux, a.getTauxTvaCalcul(), d.dateValeur(), d.echeance());
         a.setAnnee(d.dateValeur().getYear());
         a.setDateEmission(d.dateValeur());
         a.setMontantCalculeHt(resultat.interetsHt());
+        a.setMontantCalcule(resultat.totalTtc());
         if (a.getMontantFacture() == null) {
-            a.setMontant(resultat.interetsHt());
-            a.setMontantCalcule(null);
-        } else {
-            a.setMontantCalcule(resultat.totalTtc());
+            a.setMontant(resultat.totalTtc());
         }
     }
 }

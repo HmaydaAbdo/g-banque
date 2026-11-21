@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import staport.finance.gBanque.Agios.service.calculateurs.EscompteLcnCalcul;
 import staport.finance.gBanque.Agios.entities.Agios;
 import staport.finance.gBanque.Agios.exceptions.AgiosBusinessException;
 import staport.finance.gBanque.Agios.exceptions.AgiosNotFoundException;
@@ -198,9 +199,8 @@ public class AgiosValidationService implements IAgiosValidationService {
         agios.setDateValeur(null);
         if (agios.estIndividuel()) {
             agios.setMontantFacture(null);
-            agios.setTauxTvaCalcul(null);
-            agios.setMontantCalcule(null);
-            agios.setMontant(agios.getMontantCalculeHt());
+            appliquerTvaTheorique(agios, EscompteLcnCalcul.TVA_PAR_DEFAUT);
+            agios.setMontant(agios.getMontantCalcule());
         }
         agiosRepository.save(agios);
 

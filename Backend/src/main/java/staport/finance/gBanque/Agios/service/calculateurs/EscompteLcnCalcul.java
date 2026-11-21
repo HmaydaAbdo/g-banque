@@ -11,6 +11,9 @@ public final class EscompteLcnCalcul {
     private static final BigDecimal DIVISEUR = new BigDecimal("36000");
     private static final BigDecimal CENT = new BigDecimal("100");
 
+    /** TVA retenue pour le calculé TTC tant que le taux réel n'a pas été saisi au rapprochement. */
+    public static final BigDecimal TVA_PAR_DEFAUT = new BigDecimal("10");
+
     private EscompteLcnCalcul() { }
 
     public record Resultat(long jours, BigDecimal interetsHt, BigDecimal tva, BigDecimal totalTtc) { }

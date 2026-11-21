@@ -145,23 +145,23 @@ public class PrefinancementParRemboursementStrategie implements PrefinancementAg
                 "Aucune opération payée n'est antérieure à ce remboursement sur le marché " + marche.getNom()
                         + " : impossible de déterminer la période des intérêts."));
 
-        BigDecimal tva = a.getTauxTvaCalcul() == null ? BigDecimal.ZERO : a.getTauxTvaCalcul();
+        if (a.getTauxTvaCalcul() == null) {
+            a.setTauxTvaCalcul(EscompteLcnCalcul.TVA_PAR_DEFAUT);
+        }
         // jours = date du remboursement − date de départ (départ exclu, remboursement inclus)
-        var resultat = EscompteLcnCalcul.calculer(montant, a.getTauxAnnuel(), tva, depart.plusDays(1), date);
+        var resultat = EscompteLcnCalcul.calculer(montant, a.getTauxAnnuel(), a.getTauxTvaCalcul(), depart.plusDays(1), date);
 
         a.setAnnee(date.getYear());
         a.setDateEmission(date);
         a.setMontantCalculeHt(resultat.interetsHt());
+        a.setMontantCalcule(resultat.totalTtc());
         if (a.getMontantFacture() == null) {
-            a.setMontant(resultat.interetsHt());
-            a.setMontantCalcule(null);
+            a.setMontant(resultat.totalTtc());
             a.setLibelle(libelle(a, marche, date));
             a.setObservation(String.format(Locale.FRANCE,
                     "Agios du remboursement de préfinancement du %s (%.2f DH, marché %s – %s, %d jours du %s au %s)",
                     DATE.format(date), montant, marche.getNumero(), marche.getNom(), ChronoUnit.DAYS.between(depart, date),
                     DATE.format(depart.plusDays(1)), DATE.format(date)));
-        } else {
-            a.setMontantCalcule(resultat.totalTtc());
         }
     }
 

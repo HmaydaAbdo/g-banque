@@ -51,7 +51,7 @@ class PrefinancementAgiosParRemboursementIntegrationTest extends AbstractIntegra
 
         Long agiosId = jdbc.queryForObject("SELECT id FROM agios WHERE prefinancement_id=" + (ID + 1), Long.class);
         assertThat(jdbc.queryForObject("SELECT montant_calcule_ht FROM agios WHERE id=?", BigDecimal.class, agiosId)).isEqualByComparingTo("12160.39");
-        assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId)).isNull();
+        assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId)).as("calculé TTC dès la création (TVA 10 %)").isEqualByComparingTo("13376.43");
         assertThat(jdbc.queryForObject("SELECT type_agios || ':' || periodicite || ':' || taux_annuel || ':' || status FROM agios WHERE id=?", String.class, agiosId))
                 .isEqualTo("PREFINANCEMENT:PAR_REMBOURSEMENT:5.5000:PREVU");
         assertThat(jdbc.queryForObject("SELECT libelle FROM agios WHERE id=?", String.class, agiosId))
@@ -72,6 +72,7 @@ class PrefinancementAgiosParRemboursementIntegrationTest extends AbstractIntegra
         reverse.annulerTransaction(facture.id());
         em.flush();
         assertThat(jdbc.queryForObject("SELECT montant_facture FROM agios WHERE id=?", BigDecimal.class, agiosId)).isNull();
+        assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId)).as("calculé TTC conservé après annulation").isEqualByComparingTo("14045.25");
 
         Long transactionRemboursement = jdbc.queryForObject("SELECT id FROM transaction WHERE transaction_source='PREFINANCEMENT' AND referent=" + (ID + 1), Long.class);
         reverse.annulerTransaction(transactionRemboursement);

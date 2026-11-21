@@ -33,7 +33,8 @@ class AgiosEscompteLcnIntegrationTest extends AbstractIntegrationTest {
         em.flush();
         Long agiosId = jdbc.queryForObject("SELECT id FROM agios WHERE lcn_id=950001", Long.class);
         assertThat(jdbc.queryForObject("SELECT montant_calcule_ht FROM agios WHERE id=?", BigDecimal.class, agiosId)).isEqualByComparingTo("5086.03");
-        assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId)).isNull();
+        assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId)).as("calculé TTC dès la création (TVA 10 %)").isEqualByComparingTo("5594.63");
+        assertThat(jdbc.queryForObject("SELECT taux_tva_calcul FROM agios WHERE id=?", BigDecimal.class, agiosId)).isEqualByComparingTo("10");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM transaction WHERE transaction_source='LCN_ESCOMPTE' AND referent=950001", Integer.class)).isEqualTo(1);
         var facture = agiosValidation.processAgiosToTransaction(new AgiosValidationRequest(agiosId, null,
                 new BigDecimal("509.10"), null, LocalDate.of(2026, 2, 25), LocalDate.of(2026, 2, 25),
@@ -50,6 +51,7 @@ class AgiosEscompteLcnIntegrationTest extends AbstractIntegrationTest {
         reverse.annulerTransaction(facture.id());
         em.flush();
         assertThat(jdbc.queryForObject("SELECT montant_facture FROM agios WHERE id=?", BigDecimal.class, agiosId)).isNull();
+        assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId)).as("calculé TTC conservé après annulation").isEqualByComparingTo("5492.92");
         Long transactionLcn = jdbc.queryForObject("SELECT id FROM transaction WHERE transaction_source='LCN_ESCOMPTE' AND referent=950001", Long.class);
         reverse.annulerTransaction(transactionLcn);
         em.flush();
