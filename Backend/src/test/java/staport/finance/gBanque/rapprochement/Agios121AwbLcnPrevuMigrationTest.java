@@ -13,7 +13,7 @@ class Agios121AwbLcnPrevuMigrationTest extends AbstractMigrationTest {
     @Test
     void ventileLAgiosPrevuEnUnAgiosParLcn() throws Exception {
         String url = preparerSource();
-        migrer(url, "82");
+        migrer(url, "84");
         try (var c = connexion(url); Statement st = c.createStatement()) {
             assertThat(texte(st, "SELECT status || ':' || type_agios || ':' || periodicite || ':' || annee || ':' || montant || ':' || montant_calcule_ht || ':' || taux_annuel || ':' || coalesce(montant_facture::text,'null') || ':' || coalesce(montant_calcule::text,'null') FROM agios WHERE lcn_id=516"))
                     .isEqualTo("PREVU:ESCOMPTE_LCN:PAR_LCN:2026:5005.4300:5005.4300:5.7500:null:null");
@@ -32,7 +32,7 @@ class Agios121AwbLcnPrevuMigrationTest extends AbstractMigrationTest {
         try (var c = connexion(url); Statement st = c.createStatement()) {
             st.execute("UPDATE lcns SET date_echeance='2026-12-21' WHERE id=518");
         }
-        assertThatThrownBy(() -> migrer(url, "82")).hasStackTraceContaining("V82 : agios 121");
+        assertThatThrownBy(() -> migrer(url, "84")).hasStackTraceContaining("V84 : agios 121");
         try (var c = connexion(url); Statement st = c.createStatement()) {
             assertThat(texte(st, "SELECT count(*) FROM agios")).isEqualTo("1");
             assertThat(texte(st, "SELECT montant FROM agios WHERE id=121")).isEqualTo("15995.7100");
@@ -50,7 +50,7 @@ class Agios121AwbLcnPrevuMigrationTest extends AbstractMigrationTest {
 
     private static String preparerSource() throws Exception {
         String url = baseJetable();
-        migrer(url, "81");
+        migrer(url, "83");
         try (var c = connexion(url); Statement st = c.createStatement()) {
             st.execute("SET session_replication_role=replica");
             st.execute("INSERT INTO banque(id,date_creation,date_modification,numero_compte,agence,nom,address,devise,logo_data) VALUES (1,now(),now(),'TEST','AGENCE','AWB','ADRESSE','MAD',decode('00','hex'))");

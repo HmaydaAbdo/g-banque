@@ -42,7 +42,7 @@ BEGIN
           AND NOT EXISTS (SELECT 1 FROM agios_journalier j WHERE j.agios_id=121)
           AND NOT EXISTS (SELECT 1 FROM agios x WHERE x.lcn_id IN (516, 517, 518))
     ) THEN
-        RAISE EXCEPTION 'V82 : agios 121 ou LCN 1222444/1222445/1222446 divergents, reprise annulée';
+        RAISE EXCEPTION 'V84 : agios 121 ou LCN 1222444/1222445/1222446 divergents, reprise annulée';
     END IF;
 
     UPDATE agios SET type_agios='ESCOMPTE_LCN', periodicite='PAR_LCN', annee=2026, lcn_id=516,

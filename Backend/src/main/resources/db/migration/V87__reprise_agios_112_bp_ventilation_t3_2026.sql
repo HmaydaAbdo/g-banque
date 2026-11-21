@@ -4,7 +4,7 @@
 --   facilité de caisse     3 636,65 (calcul 21, calculé 3 664,18, écart −27,53 ; agios 112 conservé avec la transaction 6143) ;
 --   droit constaté        68 848,81 (calcul 35, calculé 72 073,35, écart −3 224,54 ; nouvel agios) ;
 --   commission sur caution 77 468,94 (nouvelle commission manuelle, sans caution individuelle).
--- Le préfinancement du T3 de BP est l'agios prévu 113 (V83) : il n'est pas concerné.
+-- Le préfinancement du T3 de BP est l'agios prévu 113 (V85) : il n'est pas concerné.
 -- TVA : la transaction 6143 porte une TVA de 0,00, conservée ; les totaux du rapprochement 70 (débit, TVA) restent inchangés.
 -- Le détail journalier de chaque calcul est rattaché à son agios, puis les périodes calculées 21 et 35 sont supprimées.
 -- Pas de révision Envers SQL (décision V21/V22).
@@ -38,7 +38,7 @@ BEGIN
           AND ((p.id=21 AND p.type_agios='FACILITE_CAISSE' AND p.total_agios_ttc=3664.18)
             OR (p.id=35 AND p.type_agios='DROIT_CONSTATE'  AND p.total_agios_ttc=72073.35))
     ) <> 2 THEN
-        RAISE EXCEPTION 'V85 : agios 112, transaction 6143 ou calculs 21 et 35 divergents, reprise annulée';
+        RAISE EXCEPTION 'V87 : agios 112, transaction 6143 ou calculs 21 et 35 divergents, reprise annulée';
     END IF;
 
     SELECT ARRAY[sum(debit), sum(credit), sum(tva_deductible), sum(tva_collectee)] INTO avant
@@ -79,7 +79,7 @@ BEGIN
     UPDATE agios_journalier SET agios_id=112,   trimestre_id=NULL WHERE trimestre_id=21;
     UPDATE agios_journalier SET agios_id=id_dc, trimestre_id=NULL WHERE trimestre_id=35;
     IF (SELECT count(*) FROM agios_journalier WHERE agios_id IN (112, id_dc)) <> nb_lignes THEN
-        RAISE EXCEPTION 'V85 : lignes journalières des agios 112 et du droit constaté non rattachées';
+        RAISE EXCEPTION 'V87 : lignes journalières des agios 112 et du droit constaté non rattachées';
     END IF;
     DELETE FROM agios_trimestriel WHERE id IN (21, 35);
 
@@ -87,6 +87,6 @@ BEGIN
     SELECT ARRAY[sum(debit), sum(credit), sum(tva_deductible), sum(tva_collectee)] INTO apres
     FROM transaction WHERE rapprochement_id=70;
     IF avant IS DISTINCT FROM apres THEN
-        RAISE EXCEPTION 'V85 : les totaux du rapprochement 70 ont changé (% -> %)', avant, apres;
+        RAISE EXCEPTION 'V87 : les totaux du rapprochement 70 ont changé (% -> %)', avant, apres;
     END IF;
 END $$;

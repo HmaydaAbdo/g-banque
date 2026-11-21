@@ -27,13 +27,13 @@ BEGIN
           AND NOT EXISTS (SELECT 1 FROM transaction t WHERE t.transaction_source='AGIOS' AND t.referent=120)
           AND NOT EXISTS (SELECT 1 FROM agios_journalier j WHERE j.agios_id=120)
     ) THEN
-        RAISE EXCEPTION 'V81 : agios 120 ou calcul 56 divergent, reprise annulée';
+        RAISE EXCEPTION 'V83 : agios 120 ou calcul 56 divergent, reprise annulée';
     END IF;
 
     SELECT count(*) INTO nb_lignes FROM agios_journalier WHERE trimestre_id=56;
     UPDATE agios_journalier SET agios_id=120, trimestre_id=NULL WHERE trimestre_id=56;
     IF (SELECT count(*) FROM agios_journalier WHERE agios_id=120) <> nb_lignes THEN
-        RAISE EXCEPTION 'V81 : lignes journalières de l''agios 120 non rattachées';
+        RAISE EXCEPTION 'V83 : lignes journalières de l''agios 120 non rattachées';
     END IF;
     DELETE FROM agios_trimestriel WHERE id=56;
 

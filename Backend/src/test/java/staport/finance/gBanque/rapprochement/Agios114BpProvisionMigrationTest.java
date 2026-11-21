@@ -13,7 +13,7 @@ class Agios114BpProvisionMigrationTest extends AbstractMigrationTest {
     @Test
     void deplaceLAgiosVersUneProvisionPrevue() throws Exception {
         String url = preparerSource();
-        migrer(url, "84");
+        migrer(url, "86");
         try (var c = connexion(url); Statement st = c.createStatement()) {
             assertThat(texte(st, "SELECT count(*) FROM agios WHERE id=114")).isEqualTo("0");
             assertThat(texte(st, "SELECT banque_id || ':' || montant || ':' || sens || ':' || motif || ':' || status || ':' || date_emission || ':' || libelle FROM provision"))
@@ -28,7 +28,7 @@ class Agios114BpProvisionMigrationTest extends AbstractMigrationTest {
         try (var c = connexion(url); Statement st = c.createStatement()) {
             st.execute("UPDATE agios SET montant=79579.51 WHERE id=114");
         }
-        assertThatThrownBy(() -> migrer(url, "84")).hasStackTraceContaining("V84 : agios 114");
+        assertThatThrownBy(() -> migrer(url, "86")).hasStackTraceContaining("V86 : agios 114");
         try (var c = connexion(url); Statement st = c.createStatement()) {
             assertThat(texte(st, "SELECT count(*) FROM agios WHERE id=114")).isEqualTo("1");
             assertThat(texte(st, "SELECT count(*) FROM provision")).isEqualTo("0");
@@ -46,7 +46,7 @@ class Agios114BpProvisionMigrationTest extends AbstractMigrationTest {
 
     private static String preparerSource() throws Exception {
         String url = baseJetable();
-        migrer(url, "83");
+        migrer(url, "85");
         try (var c = connexion(url); Statement st = c.createStatement()) {
             st.execute("SET session_replication_role=replica");
             st.execute("INSERT INTO banque(id,date_creation,date_modification,numero_compte,agence,nom,address,devise,logo_data) VALUES (7,now(),now(),'TEST','AGENCE','BP','ADRESSE','MAD',decode('00','hex'))");

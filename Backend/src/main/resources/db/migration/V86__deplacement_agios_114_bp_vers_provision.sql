@@ -20,7 +20,7 @@ BEGIN
           AND NOT EXISTS (SELECT 1 FROM agios_journalier j WHERE j.agios_id=114)
           AND NOT EXISTS (SELECT 1 FROM agios x WHERE x.agios_principal_id=114)
     ) THEN
-        RAISE EXCEPTION 'V84 : agios 114 divergent, déplacement vers les provisions annulé';
+        RAISE EXCEPTION 'V86 : agios 114 divergent, déplacement vers les provisions annulé';
     END IF;
 
     INSERT INTO provision (banque_id,montant,date_emission,sens,motif,status,libelle,observation)
