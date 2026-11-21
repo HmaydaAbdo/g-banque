@@ -4,6 +4,7 @@
 -- soit le calculé du calcul 42 (01/07 au 30/09/2026, 92 jours, HT 330 015,22 + TVA 33 001,99).
 -- L'agios reste PREVU, sans montant facturé : le calcul de nuit continue de le recalculer sur l'agios lui-même jusqu'au rapprochement.
 -- Le détail journalier de la période 42 est rattaché à l'agios 113, puis la période calculée 42 est supprimée.
+-- Le prévu est accepté à 283 075,43 (valeur d'origine) ou déjà à 363 017,21 (corrigé en production avant la migration).
 -- Pas de révision Envers SQL (décision V21/V22).
 DO $$
 DECLARE
@@ -16,7 +17,7 @@ BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM agios a
         JOIN agios_trimestriel p ON p.id=42
-        WHERE a.id=113 AND a.banque_id=7 AND a.status='PREVU' AND a.montant=283075.43
+        WHERE a.id=113 AND a.banque_id=7 AND a.status='PREVU' AND a.montant IN (283075.43, 363017.21)
           AND a.date_operation IS NULL AND a.date_valeur IS NULL AND a.date_emission='2026-09-30'
           AND a.type_agios IS NULL AND a.periodicite IS NULL AND a.periode_numero IS NULL AND a.annee IS NULL
           AND a.montant_facture IS NULL AND a.montant_calcule IS NULL AND a.agios_principal_id IS NULL

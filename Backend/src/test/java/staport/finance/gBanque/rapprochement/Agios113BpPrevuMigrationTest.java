@@ -24,6 +24,20 @@ class Agios113BpPrevuMigrationTest extends AbstractMigrationTest {
     }
 
     @Test
+    void accepteUnPrevuDejaCorrigeAuMontantCible() throws Exception {
+        String url = preparerSource();
+        try (var c = connexion(url); Statement st = c.createStatement()) {
+            st.execute("UPDATE agios SET montant=363017.21 WHERE id=113");
+        }
+        migrer(url, "85");
+        try (var c = connexion(url); Statement st = c.createStatement()) {
+            assertThat(texte(st, "SELECT type_agios || ':' || montant || ':' || montant_calcule FROM agios WHERE id=113"))
+                    .isEqualTo("PREFINANCEMENT:363017.2100:363017.2100");
+            assertThat(texte(st, "SELECT count(*) FROM agios_trimestriel WHERE id=42")).isEqualTo("0");
+        }
+    }
+
+    @Test
     void refuseUnPrevuDifferentSansRienModifier() throws Exception {
         String url = preparerSource();
         try (var c = connexion(url); Statement st = c.createStatement()) {
