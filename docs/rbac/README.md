@@ -2072,6 +2072,7 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | POST | `/agios` | `FINANCE_OR_ADMIN` | Création d'un agios manuel. |
 | GET | `/agios/{id}` | `FINANCE_OR_ADMIN` | Lecture par ID. |
 | POST | `/agios/search` | `FINANCE_OR_ADMIN` | Recherche paginée. |
+| GET | `/agios/{id}/journalier` | `FINANCE_OR_ADMIN` | Détail journalier porté par l'agios (`agios_journalier.agios_id`), trié par date puis marché ; liste vide si l'agios n'a pas de calcul journalier ; 404 si l'agios n'existe pas. Lecture seule (GBAN-24). |
 | PUT | `/agios/{id}` | `FINANCE_OR_ADMIN` | Modification — bloquée en service si l'agios est déjà `PAYE`. |
 | DELETE | `/agios/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`) : suppression toujours `SYSTEM_ADMIN`. Refusée en plus si l'agios n'est plus au statut PREVU (règle métier générale "PAYE non supprimable", `conventions/architecture.md`). |
 | GET | `/agios/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Agios en attente de paiement (vue Encours) pour une banque. |
@@ -2104,7 +2105,7 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
 | Route | Guard | Rôle vérifié |
 |---|---|---|
-| `/portail/agios` (parent — liste, `new`, `edit/:id`, `calcul`, `calcul/detail/:banqueId/:type/:trim/:annee`) | `departmentGuard('Finance')` (posé une seule fois au niveau du parent dans `portail.routes.ts`) | `DEPT_Finance:MEMBER` ou `DEPT_Finance:DIRECTOR`. `SYSTEM_ADMIN` passe toujours. |
+| `/portail/agios` (parent — liste, `new`, `edit/:id`, `:id/journalier`, `calcul`, `calcul/detail/:banqueId/:type/:trim/:annee`) | `departmentGuard('Finance')` (posé une seule fois au niveau du parent dans `portail.routes.ts`) | `DEPT_Finance:MEMBER` ou `DEPT_Finance:DIRECTOR`. `SYSTEM_ADMIN` passe toujours. |
 
 Toutes les routes du module (Agios ponctuel et Calcul automatique) héritent du même guard — aucun guard supplémentaire n'est posé sur la sous-arborescence `calcul`.
 
@@ -2124,6 +2125,7 @@ Toutes les routes du module (Agios ponctuel et Calcul automatique) héritent du 
 
 | Action | Condition d'affichage | Composant |
 |---|---|---|
+| Bouton "Détail journalier" (ligne) | Agios principal de périodicité trimestrielle ou mensuelle, hors escompte LCN (`aDetailJournalier`) — aucune condition de rôle : visible à toute l'équipe Finance, comme l'endpoint de lecture | `AgiosListComponent` |
 | Bouton "Supprimer" (agios ponctuel) | `isSystemAdmin()` | `AgiosListComponent` |
 | Bouton bascule de statut (toggle PREVU ↔ PAYE) | `isSystemAdmin()` | `AgiosListComponent` |
 | Bouton "Recalculer" (ligne, période OUVERT) | `trim.statut === OUVERT` — visible à toute l'équipe Finance (route sous `departmentGuard('Finance')`) | `AgiosCalculDashboardComponent` |

@@ -1,0 +1,123 @@
+<div class="flex flex-column gap-3 p-3 pb-6" style="height:100vh;overflow-y:auto">
+
+  <div class="flex align-items-start justify-content-between gap-2">
+    <div class="flex flex-column gap-1">
+      <div class="flex align-items-center gap-2 flex-wrap">
+        <h2 class="text-900 font-bold m-0" style="font-size:1.15rem;letter-spacing:-0.01em">
+          {{ typeLabel }}
+          <span class="ml-2 font-normal text-500 text-base">{{ periodeLabel }}</span>
+        </h2>
+        @if (agios) {
+          <p-tag [value]="agios.status" [severity]="agios.status === 'PAYE' ? 'success' : 'info'" styleClass="text-xs"></p-tag>
+        }
+      </div>
+      <p-breadcrumb [model]="items" styleClass="border-none p-0"
+                    [style]="{'background':'transparent','padding':'0','font-size':'0.78rem'}">
+        <ng-template pTemplate="item" let-item>
+          @if (item.route) {
+            <a [routerLink]="item.route" class="p-menuitem-link">
+              <span [ngClass]="[item.icon ? item.icon : '', 'text-400', 'text-xs']"></span>
+              <span class="text-400 text-xs ml-1">{{ item.label }}</span>
+            </a>
+          } @else {
+            <span class="text-500 text-xs font-semibold">{{ item.label }}</span>
+          }
+        </ng-template>
+      </p-breadcrumb>
+    </div>
+    <button pButton pRipple icon="pi pi-arrow-left" label="Retour" class="p-button-text p-button-secondary" size="small"
+            (click)="retour()"></button>
+  </div>
+
+  @if (agios) {
+    <div class="surface-card border-round-xl border-1 surface-border px-4 py-3 flex flex-wrap align-items-center gap-5"
+         style="box-shadow:0 1px 10px rgba(0,0,0,0.06)">
+      <div class="flex flex-column gap-0">
+        <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">BANQUE</span>
+        <span class="font-bold text-800 text-base">{{ agios.banqueNom }}</span>
+      </div>
+      <div class="flex flex-column gap-0">
+        <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">AGIOS</span>
+        <span class="font-bold text-800 text-base">{{ agios.libelle }}</span>
+      </div>
+      <div class="flex flex-column gap-0">
+        <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">MONTANT CALCULÉ</span>
+        <span class="font-bold text-800 text-base">
+          {{ agios.montantCalcule == null ? '—' : (agios.montantCalcule | number:'1.2-2') + ' DH TTC' }}
+        </span>
+      </div>
+      <div class="flex flex-column gap-0">
+        <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">MONTANT FACTURÉ</span>
+        <span class="font-bold text-800 text-base">
+          {{ agios.montantFacture == null ? '—' : (agios.montantFacture | number:'1.2-2') + ' DH' }}
+        </span>
+      </div>
+    </div>
+  }
+
+  <div class="surface-card border-round-xl border-1 surface-border" style="box-shadow:0 1px 10px rgba(0,0,0,0.06)">
+    <div class="px-3 py-2 border-bottom-1 surface-border flex align-items-center justify-content-between">
+      <span class="font-semibold text-700 text-sm">Détail journalier</span>
+      <span class="text-400 text-xs">{{ jours.length }} lignes</span>
+    </div>
+
+    <p-table [value]="jours"
+             [loading]="loading"
+             [paginator]="jours.length > 31"
+             [rows]="31"
+             [rowsPerPageOptions]="[31, 62, 93]"
+             responsiveLayout="scroll"
+             styleClass="p-datatable-sm"
+             rowHover>
+
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="min-width:110px">Date</th>
+          @if (avecMarche) {
+            <th style="min-width:150px">Marché</th>
+          }
+          <th class="text-right" style="min-width:120px">Solde</th>
+          <th class="text-right" style="min-width:115px">Base calcul</th>
+          <th class="text-center" style="width:80px">Taux %</th>
+          <th class="text-right" style="min-width:110px">Agios HT</th>
+          <th class="text-right" style="min-width:90px">TVA</th>
+          <th class="text-right" style="min-width:110px">Agios TTC</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-jour>
+        <tr>
+          <td class="font-semibold text-800">{{ jour.dateValeur | date:'dd/MM/yyyy' }}</td>
+          @if (avecMarche) {
+            <td class="text-700 text-sm font-medium">{{ jour.marcheNumero || '—' }}</td>
+          }
+          <td class="text-right font-semibold">{{ jour.soldeJournalier | number:'1.2-2' }}</td>
+          <td class="text-right text-700">
+            @if (jour.baseCalcul > 0) { {{ jour.baseCalcul | number:'1.2-2' }} } @else { <span class="text-300">—</span> }
+          </td>
+          <td class="text-center text-500 text-xs">
+            @if (jour.baseCalcul > 0) { {{ jour.tauxApplique | number:'1.2-2' }} } @else { <span class="text-300">—</span> }
+          </td>
+          <td class="text-right">{{ jour.agiosHT | number:'1.2-2' }}</td>
+          <td class="text-right text-600">{{ jour.tva | number:'1.2-2' }}</td>
+          <td class="text-right font-bold">{{ jour.agiosTTC | number:'1.2-2' }}</td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="footer">
+        <tr>
+          <td [attr.colspan]="avecMarche ? 5 : 4" class="font-semibold text-700">Total</td>
+          <td class="text-right font-semibold">{{ totalHT | number:'1.2-2' }}</td>
+          <td class="text-right font-semibold">{{ totalTVA | number:'1.2-2' }}</td>
+          <td class="text-right font-bold">{{ totalTTC | number:'1.2-2' }}</td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptyMessage">
+        <tr>
+          <td [attr.colspan]="avecMarche ? 8 : 7">Aucun détail journalier pour cet agios.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

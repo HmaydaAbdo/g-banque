@@ -246,6 +246,16 @@ export class AgiosListComponent implements OnInit {
     return status === Status.PAYE ? 'success' : 'danger';
   }
 
+  /**
+   * Le détail journalier existe pour les agios calculés jour par jour (facilité de caisse, droit constaté,
+   * préfinancement trimestriel, factoring mensuel) ; ni pour l'escompte LCN, ni pour un remboursement, ni pour un complément.
+   */
+  aDetailJournalier(agios: AgiosResponseDto): boolean {
+    return !agios.agiosPrincipalId
+      && (agios.periodicite === 'TRIMESTRIEL' || agios.periodicite === 'MENSUEL')
+      && agios.typeAgios !== 'ESCOMPTE_LCN';
+  }
+
   isSystemAdmin(): boolean {
     return this.authService.isSystemAdmin();
   }

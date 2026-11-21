@@ -35,6 +35,16 @@ public interface AgiosJournalierRepository extends JpaRepository<AgiosJournalier
 
     List<AgiosJournalier> findByAgiosId(Long agiosId);
 
+    /** Détail journalier porté par un agios, par date puis par numéro de marché (marché absent en tête). */
+    @Query("""
+        SELECT j FROM AgiosJournalier j
+        JOIN FETCH j.banque
+        LEFT JOIN FETCH j.marche m
+        WHERE j.agios.id = :agiosId
+        ORDER BY j.dateValeur, m.numero
+    """)
+    List<AgiosJournalier> findDetailByAgiosId(@Param("agiosId") Long agiosId);
+
     /** Vrai si l'agios porte son propre détail journalier (période reprise et calculée au sein de l'agios). */
     boolean existsByAgiosId(Long agiosId);
 

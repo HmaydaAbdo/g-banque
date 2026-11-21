@@ -20,6 +20,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import staport.finance.gBanque.Agios.dtos.AgiosJournalierResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosSearchDto;
@@ -28,7 +29,9 @@ import staport.finance.gBanque.Agios.enums.PeriodeCalculAgios;
 import staport.finance.gBanque.Agios.enums.TypeAgios;
 import staport.finance.gBanque.Agios.exceptions.AgiosBusinessException;
 import staport.finance.gBanque.Agios.exceptions.AgiosNotFoundException;
+import staport.finance.gBanque.Agios.mapper.AgiosCalculatorMapper;
 import staport.finance.gBanque.Agios.mapper.AgiosMapper;
+import staport.finance.gBanque.Agios.repository.AgiosJournalierRepository;
 import staport.finance.gBanque.Agios.repository.AgiosRepository;
 import staport.finance.gBanque.Agios.spec.AgiosSpec;
 import staport.finance.gBanque.Bank.entities.Banque;
@@ -63,18 +66,24 @@ public class AgiosService implements IAgiosService {
     private static final Color BORDER_GRAY = Color.decode("#e5e7eb");
 
     private final AgiosRepository agiosRepository;
+    private final AgiosJournalierRepository agiosJournalierRepository;
+    private final AgiosCalculatorMapper agiosCalculatorMapper;
     private final IBanqueService banqueService;
     private final AgiosMapper agiosMapper;
     private final StaportPdfReportService staportPdfReportService;
     private final ReverseTransactionService reverseTransactionService;
 
     public AgiosService(AgiosRepository agiosRepository,
+                        AgiosJournalierRepository agiosJournalierRepository,
+                        AgiosCalculatorMapper agiosCalculatorMapper,
                         IBanqueService banqueService,
                         AgiosMapper agiosMapper,
                         StaportPdfReportService staportPdfReportService,
                         ReverseTransactionService reverseTransactionService) {
         this.reverseTransactionService = reverseTransactionService;
         this.agiosRepository = agiosRepository;
+        this.agiosJournalierRepository = agiosJournalierRepository;
+        this.agiosCalculatorMapper = agiosCalculatorMapper;
         this.banqueService   = banqueService;
         this.agiosMapper     = agiosMapper;
         this.staportPdfReportService = staportPdfReportService;
@@ -141,6 +150,16 @@ public class AgiosService implements IAgiosService {
     public AgiosResponseDto getById(Long id) {
         log.info("Récupération de l'agios — id: {}", id);
         return versDto(findAgiosOuLeverException(id));
+    }
+
+    /** Détail journalier porté par l'agios (vide pour un agios sans calcul journalier : LCN, remboursement, complément). */
+    @Transactional(readOnly = true)
+    public List<AgiosJournalierResponseDto> getDetailJournalier(Long id) {
+        log.info("Détail journalier de l'agios — id: {}", id);
+        findAgiosOuLeverException(id);
+        return agiosJournalierRepository.findDetailByAgiosId(id).stream()
+                .map(agiosCalculatorMapper::toJourDto)
+                .toList();
     }
 
     @Transactional(readOnly = true)

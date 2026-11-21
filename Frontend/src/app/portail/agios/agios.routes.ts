@@ -14,6 +14,10 @@ export const AGIOS_ROUTES: Routes = [
     loadComponent: () => import('./views/agios-form/agios.form.component').then(m => m.AgiosFormComponent)
   },
   {
+    path: ':id/journalier',
+    loadComponent: () => import('./views/agios-journalier/agios-journalier.component').then(m => m.AgiosJournalierComponent)
+  },
+  {
     path: 'calcul',
     loadComponent: () => import('../agios-calcul/views/agios-calcul-dashboard/agios-calcul-dashboard.component').then(m => m.AgiosCalculDashboardComponent)
   },

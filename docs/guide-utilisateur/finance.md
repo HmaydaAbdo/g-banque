@@ -1667,6 +1667,17 @@ Le bouton **Période** ouvre un panneau de recherche par plage de dates, avec un
 pour chacune des trois dates de l'agios : date d'émission (du/au), date d'opération (du/au) et date
 de valeur (du/au).
 
+### Consulter le détail journalier d'un agios
+
+Sur chaque ligne d'agios calculé jour par jour (facilité de caisse, droit constaté, préfinancement trimestriel, factoring mensuel), un bouton en forme de calendrier **Détail journalier** apparaît dans la colonne Actions, avant le crayon. Il n'existe pas pour l'escompte LCN, le préfinancement facturé par remboursement ni les compléments.
+
+1. Cliquer sur le bouton calendrier de la ligne voulue.
+2. La page affiche en haut le type et la période, le statut, la banque, le libellé, le montant calculé (TTC) et le montant facturé.
+3. Le tableau liste un jour par ligne : date, marché (uniquement si l'agios en porte), solde, base de calcul, taux, agios hors taxes, TVA et agios TTC. Le total figure en bas ; au-delà de 31 lignes, le tableau est paginé.
+4. Le bouton **Retour** (ou le fil d'Ariane **Agios**) ramène à la liste.
+
+Si l'agios n'a pas de calcul journalier (par exemple un agios saisi à la main), le tableau indique « Aucun détail journalier pour cet agios ». Cet écran est en lecture seule : aucune modification n'y est possible. Droits requis : équipe Finance ou administrateur.
+
 ### Exporter les agios en PDF
 
 Bouton **Exporter PDF** dans la barre d'outils de l'écran. Génère un document PDF reprenant tous

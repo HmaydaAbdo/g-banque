@@ -14,12 +14,14 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import staport.finance.gBanque.Agios.dtos.AgiosJournalierResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosSearchDto;
 import staport.finance.gBanque.Agios.service.AgiosService;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Contrôleur REST du module Agios.
@@ -74,6 +76,19 @@ public class AgiosController {
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<AgiosResponseDto> getById(@PathVariable Long id) {
         return ResponseEntity.ok(agiosService.getById(id));
+    }
+
+    // ── Détail journalier ─────────────────────────────────────────────────────
+
+    @Operation(summary = "Détail journalier d'un agios",
+            description = "Jours calculés portés par l'agios, triés par date puis par marché ; liste vide si l'agios n'a pas de calcul journalier")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "Agios introuvable")
+    })
+    @GetMapping("/{id}/journalier")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<List<AgiosJournalierResponseDto>> getDetailJournalier(@PathVariable Long id) {
+        return ResponseEntity.ok(agiosService.getDetailJournalier(id));
     }
 
     // ── Recherche paginée ─────────────────────────────────────────────────────

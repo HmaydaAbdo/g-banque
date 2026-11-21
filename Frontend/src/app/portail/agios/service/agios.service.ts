@@ -6,6 +6,7 @@ import { environment } from '../../../../environments/environment';
 import { AgiosRequestDto } from '../dtos/AgiosRequestDto';
 import { AgiosResponseDto } from '../dtos/AgiosResponseDto';
 import { AgiosSearchDto } from '../dtos/AgiosSearchDto';
+import { AgiosJournalierResponseDto } from '../../agios-calcul/dtos/AgiosJournalierResponseDto';
 import { PageResponse } from '../../global/types/PageResponse';
 import { toLocalDateString } from '../../global/types/date.utils';
 
@@ -23,6 +24,11 @@ export class AgiosService {
 
   getById(id: number): Observable<AgiosResponseDto> {
     return this.http.get<AgiosResponseDto>(`${this.apiUrl}/${id}`);
+  }
+
+  /** Détail journalier porté par l'agios (vide pour un agios sans calcul journalier). */
+  getDetailJournalier(id: number): Observable<AgiosJournalierResponseDto[]> {
+    return this.http.get<AgiosJournalierResponseDto[]>(`${this.apiUrl}/${id}/journalier`);
   }
 
   searchAgios(

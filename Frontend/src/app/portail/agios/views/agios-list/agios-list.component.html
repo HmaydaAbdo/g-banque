@@ -209,6 +209,12 @@
             <p-tag [value]="agios.status" [severity]="getStatusSeverity(agios.status)"></p-tag>
           </td>
           <td class="flex flex-row align-items-center gap-2">
+            @if (aDetailJournalier(agios)) {
+              <button pButton pRipple icon="pi pi-calendar"
+                      class="p-button-rounded p-button-outlined p-button-secondary mr-2"
+                      pTooltip="Détail journalier"
+                      [routerLink]="['/portail/agios', agios.id, 'journalier']"></button>
+            }
             <button pButton pRipple icon="pi pi-pencil"
                     class="p-button-rounded p-button-outlined p-button-secondary mr-2"
                     [disabled]="agios.individuel"
