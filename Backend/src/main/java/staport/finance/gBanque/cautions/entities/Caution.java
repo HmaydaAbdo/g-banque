@@ -84,6 +84,13 @@ public class Caution {
 
 
 
+    /**
+     * Numéro de l'appel d'offres d'origine — facultatif, caution provisoire uniquement. Lien exact avec
+     * les demandes de caution du même appel d'offres (détection des doublons à l'import).
+     */
+    @Column(length = 100)
+    private String numeroAppelOffres;
+
     @Column(nullable = false, columnDefinition = "TEXT")
     private String designation;
 
@@ -139,6 +146,9 @@ public class Caution {
 
     public String getNumeroCaution() { return numeroCaution; }
     public void setNumeroCaution(String numeroCaution) { this.numeroCaution = numeroCaution; }
+
+    public String getNumeroAppelOffres() { return numeroAppelOffres; }
+    public void setNumeroAppelOffres(String numeroAppelOffres) { this.numeroAppelOffres = numeroAppelOffres; }
 
     public String getDesignation() { return designation; }
     public void setDesignation(String designation) { this.designation = designation; }

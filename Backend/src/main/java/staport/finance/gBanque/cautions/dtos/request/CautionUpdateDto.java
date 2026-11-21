@@ -54,6 +54,10 @@ public record CautionUpdateDto(
     @DecimalMin(value = "0.000000", inclusive = true, message = "Le taux ne peut pas être négatif")
     @DecimalMax(value = "100.000000", message = "Le taux ne peut pas dépasser 100%")
     @Digits(integer = 3, fraction = 6, message = "Format taux invalide (max 3 entiers, 6 décimales)")
-    BigDecimal taux
+    BigDecimal taux,
+
+    /* Facultatif, caution provisoire uniquement (contrôlé au niveau service) : lien avec l'appel d'offres. */
+    @Size(max = 100, message = "Le numéro d'appel d'offres ne peut pas dépasser 100 caractères")
+    String numeroAppelOffres
 
 ) {}

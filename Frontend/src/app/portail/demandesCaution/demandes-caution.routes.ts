@@ -16,6 +16,11 @@ export const DEMANDES_CAUTION_ROUTES: Routes = [
       .then(m => m.DemandeCautionFormComponent),
   },
   {
+    path: 'import',
+    loadComponent: () => import('./views/demande-caution-import/demande-caution-import.component')
+      .then(m => m.DemandeCautionImportComponent),
+  },
+  {
     path: 'modifier/:id',
     loadComponent: () => import('./views/demande-caution-form/demande-caution-form.component')
       .then(m => m.DemandeCautionFormComponent),

@@ -68,6 +68,14 @@ public interface CautionRepository extends JpaRepository<Caution, Long>,
     boolean existsByNumeroCaution(String numeroCaution);
 
     /**
+     * Cautions rattachées à un appel d'offres (comparaison sans casse ni espaces de bordure) — utilisé
+     * par le contrôle des doublons de l'import en lot des demandes.
+     */
+    @EntityGraph(value = "Caution.avecAssociations")
+    @Query("SELECT c FROM Caution c WHERE lower(trim(c.numeroAppelOffres)) = lower(trim(:numero)) ORDER BY c.id")
+    List<Caution> findByNumeroAppelOffres(@Param("numero") String numeroAppelOffres);
+
+    /**
      * Vérifie l'unicité en excluant la caution courante — utilisé lors de la modification.
      */
     boolean existsByNumeroCautionAndIdNot(String numeroCaution, Long id);

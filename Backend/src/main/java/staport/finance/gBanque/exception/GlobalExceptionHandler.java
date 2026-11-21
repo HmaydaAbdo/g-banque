@@ -9,6 +9,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import staport.finance.gBanque.exception.customExceptions.DuplicateEntryException;
 import staport.finance.gBanque.exception.customExceptions.FileStorageException;
@@ -95,6 +96,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleDuplicateEntry(DuplicateEntryException ex) {
         log.warn("Entrée dupliquée : {}", ex.getMessage());
         return build(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
+    }
+
+    // ── 413 — Fichier envoyé trop volumineux ──────────────────────────────────
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleTailleFichier(MaxUploadSizeExceededException ex) {
+        log.warn("Fichier trop volumineux : {}", ex.getMessage());
+        return build(HttpStatus.PAYLOAD_TOO_LARGE, "Payload Too Large",
+                "Le fichier envoyé est trop volumineux (taille maximale : 30 Mo).");
     }
 
     // ── 500 — Erreurs techniques ──────────────────────────────────────────────

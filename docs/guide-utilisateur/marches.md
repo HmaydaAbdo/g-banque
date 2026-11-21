@@ -60,6 +60,36 @@ Le KPI en haut de l'écran indique le nombre de demandes **À signer DT**.
 Tous les champs sont obligatoires (la date d'ouverture ne concerne que les appels d'offres). Les montants doivent être supérieurs à zéro. Si une valeur manque
 ou n'est pas valide, le formulaire signale l'information à corriger et la demande n'est pas déposée.
 
+### Importer plusieurs demandes depuis Excel
+
+Cette fonction crée plusieurs demandes d'un coup à partir d'un fichier Excel.
+
+**Préparer le fichier**
+
+1. Dans l'écran **Demandes de caution**, cliquez sur la flèche à droite du bouton **Importer un fichier Excel**, puis sur **Télécharger le modèle Excel**.
+2. Ouvrez le fichier. La feuille **Demandes** contient les colonnes à remplir : *N° de l'appel d'offres*, *Objet de l'appel d'offres*, *Budget (MAD)*, *Ville d'exécution*, *Date d'ouverture*, *Maître d'ouvrage / bénéficiaire*, *Montant demandé (MAD)* et, facultativement, *Date souhaitée de réception*. La feuille **Mode d'emploi** rappelle ces règles.
+3. Collez vos lignes sous les intitulés (vous pouvez supprimer la ligne « EXEMPLE — à supprimer »). Si votre propre fichier utilise d'autres intitulés (par exemple « Budget »), renommez-les comme dans le modèle. Les majuscules, accents et espaces en trop n'ont pas d'importance ; les colonnes supplémentaires sont ignorées.
+4. Enregistrez au format **Classeur Excel (.xlsx)** : 500 lignes et 30 Mo au maximum. Si le fichier est très lourd, supprimez les lignes vides sous vos données.
+
+**Importer**
+
+1. Cliquez sur **Importer un fichier Excel**.
+2. **Étape 1 – Importer** : glissez le fichier dans la zone, ou cliquez sur **Parcourir**. Rien n'est enregistré à ce stade. Si le fichier est refusé (format, colonne obligatoire manquante, trop de lignes…), un message vous dit quoi corriger.
+3. **Étape 2 – Contrôler** : G-Banque résume ce qu'il a lu : lignes, corrections automatiques (dates, montants, espaces…), lignes avec anomalie, doublons possibles. Pour chaque ligne à examiner, vous pouvez cliquer sur **Exclure** (la ligne ne sera pas créée) ou **Réintégrer**. Pour chaque **doublon possible** (numéro déjà utilisé par une demande, une caution ou une autre ligne du fichier), G-Banque liste les demandes et cautions déjà enregistrées ; cliquez sur **Créer quand même** ou **Exclure cette ligne**. Vous ne pouvez pas continuer tant que tous les doublons ne sont pas tranchés.
+4. **Étape 3 – Compléter** : la liste de gauche montre chaque ligne (✔ complète, ○ incomplète, barrée si exclue) ; cliquez pour changer de ligne, ou utilisez **Ligne précédente / suivante** et **Aller à la prochaine ligne incomplète**. Pour chaque ligne :
+   - choisissez la **nature** de la caution (**Appliquer cette nature à toutes les lignes** pour aller plus vite). Pour une caution **provisoire**, les informations du fichier sont reprises et modifiables. Pour une **autre nature**, choisissez le **marché G-Banque** : ses informations remplacent celles du fichier et la date d'ouverture disparaît ;
+   - complétez ou corrigez la ville d'exécution, le montant demandé et la date souhaitée (proposée 2 jours avant l'ouverture ; si cette date est déjà passée, saisissez-la) ;
+   - choisissez le **modèle** : standard ou spécifique (dans ce cas, joignez l'exemple). **Appliquer ce modèle à toutes les lignes** est disponible.
+   La liste « Ce qui reste à renseigner » sous le formulaire indique ce qui manque. Le bouton **Récapitulatif** s'active quand toutes les lignes sont complètes.
+5. **Étape 4 – Créer** : vérifiez le récapitulatif (nombre de demandes, montant total) puis cliquez sur **Créer N demandes**. G-Banque contrôle une dernière fois ; s'il trouve un problème, il liste les lignes concernées avec un lien **Corriger**.
+6. Une fois les demandes créées, la liste affiche chacune avec un lien **Imprimer** pour obtenir le formulaire à faire signer par le DT.
+
+**À savoir**
+
+- **Tout ou rien** : si une seule ligne est refusée, aucune demande n'est créée ; vous corrigez puis relancez la création.
+- Votre avancement est conservé dans le navigateur : si vous actualisez la page ou quittez l'écran, vous reprenez où vous étiez. **Recommencer avec un autre fichier** efface ce brouillon. Les exemples de modèles spécifiques ne sont pas conservés : joignez-les de nouveau.
+- Les demandes créées ont le même état (**À signer DT**) et les mêmes droits que celles déposées une à une.
+
 ### Modifier une demande
 
 1. Dans le tableau, cliquez sur **Modifier** sur la ligne de la demande.

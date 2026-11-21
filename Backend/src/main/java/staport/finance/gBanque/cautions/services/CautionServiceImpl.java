@@ -159,6 +159,7 @@ public class CautionServiceImpl implements ICautionService {
         NatureLigneFonctionnelle nature = natureService.findOrThrow(dto.natureId());
         Marche marche = dto.marcheId() != null ? marcheService.findOrThrow(dto.marcheId()) : null;
         verifierMarcheRequis(nature, marche);
+        verifierNumeroAppelOffres(nature, dto.numeroAppelOffres());
 
         // 3. Mapping + injection des associations
         Caution caution = cautionMapper.toEntity(dto);
@@ -201,6 +202,7 @@ public class CautionServiceImpl implements ICautionService {
         NatureLigneFonctionnelle nature = natureService.findOrThrow(dto.natureId());
         Marche marche = dto.marcheId() != null ? marcheService.findOrThrow(dto.marcheId()) : null;
         verifierMarcheRequis(nature, marche);
+        verifierNumeroAppelOffres(nature, dto.numeroAppelOffres());
 
         // Application de tous les champs modifiables
         cautionMapper.applyUpdate(dto, caution);
@@ -240,6 +242,20 @@ public class CautionServiceImpl implements ICautionService {
         }
     }
 
+    /**
+     * Règle métier : le numéro d'appel d'offres n'a de sens que pour la caution provisoire, seule
+     * nature liée à un appel d'offres plutôt qu'à un marché acquis.
+     */
+    private void verifierNumeroAppelOffres(NatureLigneFonctionnelle nature, String numeroAppelOffres) {
+        if (numeroAppelOffres != null && !numeroAppelOffres.isBlank()
+                && !NatureLigneFonctionnelleService.CAUT_PROV_CODE.equals(nature.getCode())) {
+            throw new CautionBusinessException(
+                "Le numéro d'appel d'offres ne concerne que la caution provisoire, pas la nature « "
+                + nature.getLabel() + " »."
+            );
+        }
+    }
+
     // ── Lecture ───────────────────────────────────────────────────────────────
 
     @Override
@@ -264,6 +280,14 @@ public class CautionServiceImpl implements ICautionService {
 
         // Mapping vers DTOs — les associations sont déjà chargées par l'EntityGraph
         return page.map(cautionMapper::toDto);
+    }
+
+    @Override
+    public List<CautionResponseDto> rechercherParNumeroAppelOffres(String numeroAppelOffres) {
+        if (numeroAppelOffres == null || numeroAppelOffres.isBlank()) {
+            return List.of();
+        }
+        return cautionRepository.findByNumeroAppelOffres(numeroAppelOffres).stream().map(cautionMapper::toDto).toList();
     }
 
     // ── Export PDF ────────────────────────────────────────────────────────────

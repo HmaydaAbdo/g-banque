@@ -1,0 +1,457 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow: auto;
+}
+
+.imp-page {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.5rem 2rem;
+  color: var(--text-color);
+}
+
+.imp-header h1 {
+  margin: 0.4rem 0;
+  font-size: clamp(1.4rem, 2vw, 2rem);
+}
+
+.imp-header p,
+.imp-lien,
+.imp-aide {
+  color: var(--text-color-secondary);
+}
+
+.imp-lien {
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.imp-etapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  color: var(--text-color-secondary);
+}
+
+.imp-etapes span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.imp-etapes b {
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: var(--surface-border);
+}
+
+.imp-etapes .fait b,
+.imp-etapes .actif b {
+  background: var(--primary-color);
+  color: var(--primary-color-text);
+}
+
+.imp-etapes .actif {
+  color: var(--primary-color);
+  font-weight: 700;
+}
+
+.imp-carte {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.75rem;
+  background: var(--surface-card);
+}
+
+.imp-carte h2,
+.imp-carte h3 {
+  margin: 0;
+}
+
+.imp-carte p {
+  margin: 0;
+}
+
+.imp-aide {
+  font-size: 0.875rem;
+}
+
+.imp-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 1.1rem;
+  border-radius: var(--border-radius);
+  background: var(--primary-color);
+  color: var(--primary-color-text);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.imp-lien-bouton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-color);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.imp-depot {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 2rem 1rem;
+  border: 2px dashed var(--surface-border);
+  border-radius: 0.75rem;
+  text-align: center;
+}
+
+.imp-depot.survol {
+  border-color: var(--primary-color);
+  background: var(--surface-ground);
+}
+
+.imp-depot-icone {
+  font-size: 2.2rem;
+  color: var(--primary-color);
+}
+
+.imp-modele {
+  font-size: 0.9rem;
+}
+
+.imp-erreur,
+.imp-avertissement,
+.imp-correction {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  font-size: 0.9rem;
+}
+
+.imp-erreur {
+  color: var(--red-600);
+}
+
+.imp-avertissement {
+  color: var(--orange-700, var(--yellow-900));
+}
+
+.imp-correction {
+  color: var(--text-color-secondary);
+}
+
+.imp-synthese {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imp-synthese li {
+  display: grid;
+}
+
+.imp-synthese strong {
+  font-size: 1.6rem;
+}
+
+.imp-synthese .alerte strong {
+  color: var(--red-600);
+}
+
+.imp-case {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.imp-lignes {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.imp-ligne {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+}
+
+.imp-ligne.exclue {
+  opacity: 0.6;
+}
+
+.imp-ligne header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
+.imp-ligne header span {
+  flex: 1;
+  color: var(--text-color-secondary);
+}
+
+.imp-doublon {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem;
+  border-radius: var(--border-radius);
+  background: var(--yellow-50, var(--surface-ground));
+  border: 1px solid var(--yellow-300, var(--surface-border));
+  color: var(--text-color);
+}
+
+.imp-doublon ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+}
+
+.imp-doublon-titre {
+  font-weight: 600;
+}
+
+.imp-sous-titre {
+  font-size: 0.85rem;
+  color: var(--text-color-secondary);
+}
+
+.imp-doublon-actions,
+.imp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.imp-actions {
+  justify-content: flex-end;
+}
+
+.imp-actions .imp-aide {
+  margin-right: auto;
+}
+
+.imp-complement {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+.imp-cote {
+  display: grid;
+  gap: 0.5rem;
+  max-height: 70vh;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.75rem;
+  background: var(--surface-card);
+}
+
+.imp-cote ul {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imp-cote button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: var(--border-radius);
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.imp-cote button.courante {
+  background: var(--surface-ground);
+  font-weight: 700;
+  outline: 1px solid var(--primary-color);
+}
+
+.imp-cote button.exclue {
+  text-decoration: line-through;
+  color: var(--text-color-secondary);
+}
+
+.imp-ok {
+  color: var(--green-600);
+}
+
+.imp-grille {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.imp-champ {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+}
+
+.imp-champ.imp-large,
+.imp-marche {
+  grid-column: 1 / -1;
+}
+
+.imp-champ span b {
+  color: var(--red-600);
+}
+
+.imp-champ small {
+  color: var(--text-color-secondary);
+}
+
+.imp-champ input[type='text'],
+.imp-champ input[type='number'],
+.imp-champ input[type='date'],
+.imp-champ select {
+  padding: 0.6rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  background: var(--surface-card);
+  color: var(--text-color);
+  font: inherit;
+}
+
+.imp-marche {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-radius: var(--border-radius);
+  background: var(--surface-ground);
+}
+
+.imp-marche dt {
+  font-size: 0.8rem;
+  color: var(--text-color-secondary);
+}
+
+.imp-marche dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.imp-a-faire {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--red-600);
+  font-size: 0.9rem;
+}
+
+.imp-table {
+  overflow: auto;
+}
+
+.imp-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.imp-table th,
+.imp-table td {
+  padding: 0.7rem 0.6rem;
+  border-bottom: 1px solid var(--surface-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.imp-table th {
+  font-size: 0.8rem;
+  color: var(--text-color-secondary);
+}
+
+.imp-table small {
+  display: block;
+  color: var(--text-color-secondary);
+}
+
+.imp-problemes {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.imp-succes h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--green-600);
+}
+
+.imp-liste-creees {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imp-liste-creees li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.imp-liste-creees li span:first-child {
+  flex: 1;
+}
+
+.imp-avis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  border-radius: var(--border-radius);
+  background: var(--surface-ground);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 800px) {
+  .imp-page {
+    padding: 1rem;
+  }
+
+  .imp-complement,
+  .imp-grille,
+  .imp-marche {
+    grid-template-columns: 1fr;
+  }
+
+  .imp-cote {
+    max-height: 14rem;
+  }
+}

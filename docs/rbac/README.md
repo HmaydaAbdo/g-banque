@@ -821,6 +821,17 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | PUT | `/demandes-caution/{id}` | `CAUTION_ACCESS` | Modification (nouveau, 20/11/2026) — mêmes validations que le dépôt ; nouvel exemple facultatif si un exemple de modèle spécifique est déjà enregistré. |
 | DELETE | `/demandes-caution/{id}` | `SYSTEM_ADMIN` | Suppression définitive (nouveau, 20/11/2026) — règle transverse. |
 
+### Endpoints — `DemandeCautionLotController` (base `/demandes-caution/lot`) — import Excel en lot (nouveau)
+
+| Méthode | URL | `@PreAuthorize` | Justification |
+|---|---|---|---|
+| GET | `/demandes-caution/lot/modele` | `CAUTION_ACCESS` | Téléchargement du fichier Excel modèle de l'import. |
+| POST | `/demandes-caution/lot/analyse` | `CAUTION_ACCESS` | Lecture et contrôle du fichier (multipart `fichier`) ; n'enregistre rien. |
+| POST | `/demandes-caution/lot/controle` | `CAUTION_ACCESS` | Validation d'un lot de lignes comme le ferait la création ; n'enregistre rien. |
+| POST | `/demandes-caution/lot` | `CAUTION_ACCESS` | Création du lot en une seule transaction (multipart : `demandes` JSON + parties `exemple_<index>` facultatives) ; l'auteur est l'utilisateur authentifié. |
+
+Même niveau d'accès que le dépôt individuel (`POST /demandes-caution`) : aucune autorité supplémentaire. Le dépassement de taille d'un fichier (30 Mo) est refusé en 413.
+
 ### Endpoints — `ModeleStandardBanqueCautionController` (base `/demandes-caution/modeles-standards`)
 
 | Méthode | URL | `@PreAuthorize` | Justification |
@@ -836,7 +847,7 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
 | Route | Guard | Autorité |
 |---|---|---|
-| `/portail/demandes-caution` (liste), `/nouvelle`, `/modifier/:id`, `/imprimer/:id`, `/modeles-standards` (liste), `/modeles-standards/nouveau`, `/modeles-standards/modifier/:id` | `departmentGuard(['Finance', 'MARCHES'])` sur la route parente (`portail.routes.ts`) | Membre ou directeur de Finance ou de Marchés ; `SYSTEM_ADMIN` passe toujours. |
+| `/portail/demandes-caution` (liste), `/nouvelle`, `/import` (assistant d'import Excel, nouveau), `/modifier/:id`, `/imprimer/:id`, `/modeles-standards` (liste), `/modeles-standards/nouveau`, `/modeles-standards/modifier/:id` | `departmentGuard(['Finance', 'MARCHES'])` sur la route parente (`portail.routes.ts`) | Membre ou directeur de Finance ou de Marchés ; `SYSTEM_ADMIN` passe toujours. |
 
 `departmentGuard` accepte depuis le 20/11/2026 un département ou une liste de départements (accès
 si l'utilisateur appartient à l'un d'eux) ; les appels à un seul département sont inchangés.

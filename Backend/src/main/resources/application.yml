@@ -7,6 +7,12 @@
 spring:
   application:
     name: gBanque
+  servlet:
+    multipart:
+      # Import Excel des demandes de caution : un classeur alourdi par des cellules vides mises en forme
+      # peut dépasser 20 Mo compressés ; les exemples de modèle joints restent bien en dessous.
+      max-file-size: 30MB
+      max-request-size: 60MB
   data:
     web:
       pageable:

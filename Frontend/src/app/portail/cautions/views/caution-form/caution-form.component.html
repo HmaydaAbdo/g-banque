@@ -123,6 +123,16 @@
           }
         </div>
 
+        <!-- N° de l'appel d'offres — caution provisoire uniquement, facultatif -->
+        @if (provisoire) {
+          <div class="col-12 md:col-6 lg:col-4">
+            <label class="font-semibold block mb-2 text-700 text-sm">N° de l’appel d’offres</label>
+            <input pInputText formControlName="numeroAppelOffres" maxlength="100"
+                   placeholder="Ex: AO-2026-014" />
+            <small class="text-500">Facultatif. Permet de retrouver la demande de caution correspondante.</small>
+          </div>
+        }
+
         <!-- N° Caution -->
         <div class="col-12 md:col-6 lg:col-4">
           <label class="font-semibold block mb-2 text-700 text-sm">

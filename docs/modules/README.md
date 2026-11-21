@@ -1531,6 +1531,28 @@ Le formulaire de création est présenté en deux étapes : (1) nature de la cau
   limiteront la modification au fil du circuit (après signature DT, traitement Finance, émission)
   seront définies avec les étapes suivantes du cycle.
 
+#### Importer plusieurs demandes depuis un fichier Excel
+
+Depuis la liste des demandes, le bouton **Importer un fichier Excel** (réservé aux mêmes profils que le dépôt d'une demande) ouvre un assistant qui crée plusieurs demandes d'un coup. Le menu du bouton propose **Télécharger le modèle Excel**.
+
+**Le fichier modèle.** Il est généré par G-Banque avec les intitulés exacts des champs de l'application. Il contient une feuille « Demandes » (intitulés + une ligne d'exemple « EXEMPLE — à supprimer », ignorée à l'import) et une feuille « Mode d'emploi ». Colonnes obligatoires : **N° de l'appel d'offres**, **Objet de l'appel d'offres**, **Budget (MAD)**, **Ville d'exécution**, **Date d'ouverture**, **Maître d'ouvrage / bénéficiaire**, **Montant demandé (MAD)** ; colonne facultative : **Date souhaitée de réception**. Il n'y a pas de colonne « nature » ni « modèle » : ces choix se font dans l'assistant, ligne par ligne.
+
+**Lecture du fichier.** Seul le format .xlsx est accepté (30 Mo et 500 lignes de demandes au maximum). Les intitulés sont reconnus sans tenir compte des accents, des majuscules ni des espaces en trop ; une ligne de titre peut précéder les intitulés ; les colonnes inconnues sont ignorées et signalées ; si une colonne obligatoire manque, l'import est refusé avec un message renvoyant au modèle. La feuille « Demandes » est lue en priorité, à défaut la première feuille. Les lignes vides sous les données sont ignorées. Nettoyages automatiques, toujours signalés ligne par ligne : espaces superflus supprimés, dates Excel ou saisies en texte (jj/mm/aaaa, jj-mm-aaaa, jj.mm.aaaa, aaaa-mm-jj) converties, montants écrits en texte (« 1 234 567,50 MAD ») convertis et arrondis à deux décimales, ville mise en forme (majuscule initiale, sans autre transformation). Une valeur manquante ou illisible est une anomalie bloquante, à corriger dans l'assistant.
+
+**Les quatre étapes.**
+1. **Importer** : dépôt du fichier ; rien n'est enregistré.
+2. **Contrôler** : synthèse (lignes lues, corrections, anomalies, doublons) et détail des lignes à examiner. L'utilisateur peut exclure une ligne (elle ne sera pas créée) et doit trancher chaque doublon possible.
+3. **Compléter** : une ligne à la fois, avec la liste des lignes à gauche (complète, incomplète, exclue). Pour chaque ligne l'utilisateur choisit la **nature** (aucune par défaut, avec un raccourci « appliquer cette nature à toutes les lignes »). Provisoire : les données de l'appel d'offres du fichier sont conservées ; autre nature : il choisit un **marché G-Banque actif**, dont le numéro, le nom, le montant et le maître d'ouvrage remplacent ceux du fichier (la date d'ouverture est alors supprimée) ; revenir à provisoire rétablit les données du fichier. Il choisit aussi le **modèle** (standard ou spécifique, sans valeur par défaut, raccourci « appliquer à toutes ») et, pour un modèle spécifique, joint l'exemple. La date souhaitée est proposée deux jours avant l'ouverture ; si cette date est déjà passée, l'utilisateur la saisit lui-même. Les règles de validation sont celles du dépôt individuel.
+4. **Créer** : récapitulatif (nombre de demandes, montant total demandé). Le serveur contrôle de nouveau toutes les lignes ; s'il relève un problème, les lignes concernées sont listées avec un lien « Corriger ». Sinon toutes les demandes sont créées, puis listées avec un lien d'impression.
+
+**Doublons.** Une ligne est signalée lorsque son numéro (insensible à la casse et aux espaces) correspond à une demande déjà enregistrée, au numéro d'appel d'offres d'une caution, ou à une autre ligne du même fichier. L'assistant liste les demandes et les cautions déjà liées à ce numéro, pour que l'utilisateur sache ce qui est déjà fait, et lui demande, pour chaque ligne, de **créer quand même** ou d'**exclure** ; il ne peut pas continuer tant qu'il n'a pas tranché. Si le choix d'un marché change le numéro d'une ligne, la décision est redemandée au contrôle final.
+
+**Tout ou rien.** La création se fait en une seule opération : si une seule ligne est refusée, aucune demande n'est créée, et le message indique les lignes en cause. Chaque demande créée suit ensuite les règles habituelles (statut **À signer DT**, auteur, traçabilité propre).
+
+**Brouillon.** L'avancement de l'assistant est conservé dans le navigateur le temps de la session : actualiser la page ou revenir plus tard reprend là où l'utilisateur s'était arrêté. Les fichiers « exemple » des modèles spécifiques ne sont pas conservés et doivent être joints de nouveau.
+
+**N° d'appel d'offres sur les cautions.** Pour permettre de retrouver les cautions liées à un appel d'offres, une caution **provisoire** peut porter, de façon facultative, le **numéro de l'appel d'offres** (100 caractères maximum). Les autres natures ne peuvent pas en porter : l'enregistrement est refusé avec le message « Le numéro d'appel d'offres ne concerne que la caution provisoire ». Les cautions existantes n'en ont pas ; aucune donnée n'a été modifiée, et les utilisateurs peuvent le renseigner en modifiant la caution.
+
 #### Modèles standards de caution
 
 Le référentiel des modèles standards associe à une banque le fichier de modèle de caution qu'elle

@@ -46,7 +46,7 @@ class MarcheObligatoireCautionIntegrationTest extends AbstractIntegrationTest {
 
     private CautionCreateDto creation(long banque, long nature) {
         return new CautionCreateDto(banque, nature, null, LocalDate.now(), "MO-" + UNICITE.incrementAndGet(),
-                "Désignation", "Organisme", new BigDecimal("100000.00"), new BigDecimal("1.5"));
+                "Désignation", "Organisme", new BigDecimal("100000.00"), new BigDecimal("1.5"), null);
     }
 
     @Test
@@ -74,7 +74,7 @@ class MarcheObligatoireCautionIntegrationTest extends AbstractIntegrationTest {
                 + nature + ", 'Ancienne', 'ANC" + UNICITE.incrementAndGet() + "', 'Organisme', true) RETURNING id", Long.class);
 
         CautionUpdateDto modif = new CautionUpdateDto(banque, nature, null, LocalDate.now(), null, "ANC-X", "Ancienne",
-                "Organisme", new BigDecimal("1000.00"), BigDecimal.ONE);
+                "Organisme", new BigDecimal("1000.00"), BigDecimal.ONE, null);
         assertThatThrownBy(() -> cautions.modifier(id, modif)).isInstanceOf(CautionBusinessException.class);
         assertThatThrownBy(() -> cautions.cloturer(id, new CloturerCautionRequest(LocalDate.now())))
                 .isInstanceOf(CautionBusinessException.class);

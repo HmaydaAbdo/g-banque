@@ -24,6 +24,7 @@ export interface CautionResponseDto {
   montant:       number;
   taux:          number;
   actif:         boolean;
+  numeroAppelOffres: string | null;
 
   // Audit
   createdAt: string;

@@ -38,6 +38,7 @@ public record CautionResponseDto(
     BigDecimal montant,
     BigDecimal taux,
     Boolean    actif,
+    String     numeroAppelOffres,
 
     // ── Audit ────────────────────────────────────────────────────────────────
     LocalDate createdAt,

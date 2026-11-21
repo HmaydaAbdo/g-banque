@@ -28,6 +28,9 @@ ouverture − 2 jours. Les demandes déposées avant V81 n'ont pas de ville : el
 - annulation d'une main levée / réouverture d'une caution clôturée par erreur ;
 - évolution du montant d'une caution en cours de vie ;
 - 32 cautions legacy sans commission liée : ne rien toucher en base sans accord.
+- import Excel des demandes (V82) : les cautions existantes n'ont pas de N° d'appel d'offres (champ facultatif,
+  provisoire seulement) — les utilisateurs peuvent le renseigner à la modification ; aucune reprise de données faite.
+  Pas encore d'affichage ni de colonne d'export du N° d'appel d'offres dans la liste des cautions (à décider).
 
 ### Mise en production — PostgreSQL 18, Flyway, environnement unique, sessions par cookies (en cours, 10/10/2026)
 

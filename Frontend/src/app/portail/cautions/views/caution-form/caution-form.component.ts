@@ -70,6 +70,8 @@ export class CautionFormComponent implements OnInit {
   loading = false;
   readonly today = new Date();
   marcheRequired = false;
+  /** Caution provisoire : seule nature qui peut porter un n° d'appel d'offres. */
+  provisoire = false;
 
   // ── Listes statiques (courtes, chargées en une seule fois) ────────────────
   banques: any[] = [];
@@ -104,6 +106,7 @@ export class CautionFormComponent implements OnInit {
       banqueId:      [null, Validators.required],
       natureId:      [null, Validators.required],
       marcheId:      [null],
+      numeroAppelOffres: [null, Validators.maxLength(100)],
       dateDePrise:      [null, Validators.required],
       dateDeMainLevee:  [null],
       numeroCaution: [null, [Validators.required, Validators.maxLength(100)]],
@@ -293,6 +296,8 @@ export class CautionFormComponent implements OnInit {
   updateMarcheValidator(natureCode: string): void {
     const marcheControl = this.form.get('marcheId')!;
     this.marcheRequired = natureCode !== 'CAUT_PROV';
+    this.provisoire = natureCode === 'CAUT_PROV';
+    if (!this.provisoire) this.form.get('numeroAppelOffres')!.setValue(null);
     if (this.marcheRequired) {
       marcheControl.setValidators(Validators.required);
     } else {
@@ -319,6 +324,7 @@ export class CautionFormComponent implements OnInit {
         const v = this.form.value;
         const dto: CautionRequestDto = {
           ...v,
+          numeroAppelOffres: this.provisoire && v.numeroAppelOffres?.trim() ? v.numeroAppelOffres.trim() : null,
           dateDePrise: toLocalDateString(v.dateDePrise)!,
           // Non envoyé à la création — le backend ne l'accepte plus (se remplit via Clôturer).
           dateDeMainLevee: this.isEditMode

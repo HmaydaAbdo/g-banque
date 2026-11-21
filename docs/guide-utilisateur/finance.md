@@ -709,6 +709,8 @@ pour la date de prise (du/au) et la date de main levée (du/au).
    - **Marché** (obligatoire pour toutes les natures sauf **Cautions Provisoires**, pour lesquelles
      il reste facultatif ; le champ affiche une étoile dès que le choix de la nature le rend
      obligatoire)
+   - **N° de l'appel d'offres** (facultatif, **uniquement pour une caution provisoire** — le champ
+     n'apparaît que pour cette nature ; permet de retrouver les demandes et cautions d'un même appel d'offres)
    - **Numéro de caution** (obligatoire, unique)
    - **Désignation** et **Organisme** bénéficiaire (obligatoires)
    - **Date de prise** (obligatoire, ne peut pas être dans le futur)

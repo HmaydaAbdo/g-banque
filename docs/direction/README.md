@@ -383,6 +383,10 @@ Un membre de Marchés ou de Finance peut enregistrer une demande de caution lié
 
 Dans cette première tranche, Marchés saisit la demande, imprime le document et obtient la signature DT sur papier. Le scan et le passage vers Finance, le choix de la banque par DF et l’import final des signatures seront livrés dans une étape ultérieure. Les cartes Kanban reflètent le statut enregistré; aucun déplacement manuel n’est permis.
 
+### Dépôt de plusieurs demandes en une fois
+
+Marchés peut déposer des dizaines de demandes de caution à partir d'un simple fichier Excel : G-Banque fournit un modèle aux intitulés identiques à ceux de l'application, lit le fichier, nettoie les saisies (dates, montants, espaces) et accompagne l'utilisateur ligne par ligne pour compléter ce que le fichier ne contient pas (nature, marché, modèle bancaire). Les contrôles sont ceux du dépôt unitaire, et la création est « tout ou rien » : aucune demande partielle ne peut apparaître en cas d'erreur. G-Banque signale aussi les appels d'offres déjà traités, en listant les demandes et cautions existantes, ce qui évite les doublons et les cautions demandées deux fois. Le gain de temps est direct sur les campagnes d'appels d'offres, avec une fiabilité de saisie accrue et des demandes immédiatement prêtes à imprimer pour signature DT.
+
 ### Ce que ce module résout
 
 G-Banque automatise la gestion complète des cautions bancaires de Staport, de leur émission à leur

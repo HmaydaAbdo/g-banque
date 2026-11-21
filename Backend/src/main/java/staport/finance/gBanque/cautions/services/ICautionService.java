@@ -65,6 +65,14 @@ public interface ICautionService {
     Page<CautionResponseDto> rechercher(CautionSearchCriteria criteres, Pageable pageable);
 
     /**
+     * Cautions rattachées à un appel d'offres donné (lien exact par numéro d'appel d'offres).
+     * Utilisé par le contrôle des doublons de l'import en lot des demandes de caution.
+     *
+     * @param numeroAppelOffres numéro d'appel d'offres (comparé sans casse ni espaces de bordure)
+     */
+    List<CautionResponseDto> rechercherParNumeroAppelOffres(String numeroAppelOffres);
+
+    /**
      * Suppression physique (hard delete) de la caution.
      *
      * <p>Règle métier : la suppression est interdite lorsque la caution est inactive
