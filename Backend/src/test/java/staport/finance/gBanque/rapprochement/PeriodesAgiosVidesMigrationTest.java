@@ -48,7 +48,7 @@ class PeriodesAgiosVidesMigrationTest extends AbstractMigrationTest {
             st.execute(periode(4, 3, "DROIT_CONSTATE", "0.00", 0));
         }
 
-        migrer(url, null);
+        migrer(url, "12");
 
         try (var c = connexion(url); Statement st = c.createStatement()) {
             assertThat(texte(st, "SELECT count(*) FROM agios_trimestriel WHERE id IN (1, 2, 4)")).isEqualTo("0");
@@ -68,7 +68,7 @@ class PeriodesAgiosVidesMigrationTest extends AbstractMigrationTest {
             st.execute(periode(7, 1, "FACTORING", "110.00", 10));
         }
 
-        migrer(url, null);
+        migrer(url, "12");
 
         try (var c = connexion(url); Statement st = c.createStatement()) {
             assertThat(texte(st, "SELECT count(*) FROM agios_trimestriel WHERE id = 7")).isEqualTo("1");
