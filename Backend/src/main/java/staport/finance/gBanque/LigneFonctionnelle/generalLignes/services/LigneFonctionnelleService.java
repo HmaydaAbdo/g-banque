@@ -1099,7 +1099,25 @@ public class LigneFonctionnelleService implements ILigneFonctionnelleService{
                 parCouple.put(cle, l);
             }
         }
-        return parCouple.values().stream().map(ligneFonctionnelleMapper::toDto).collect(Collectors.toList());
+        return parCouple.values().stream().map(this::representantPourNature).collect(Collectors.toList());
+    }
+
+    /**
+     * Ligne présentée pour une banque et une nature : pour une sous-ligne, plafond, encours et disponible sont ceux de
+     * la ligne mère (seule la mère porte le disponible), la nature restant celle de la sous-ligne.
+     */
+    private LigneFonctionnelleResponse representantPourNature(LigneFonctionnelle ligne) {
+        if (ligne.getLigneMere() == null) {
+            return ligneFonctionnelleMapper.toDto(ligne);
+        }
+        LigneFonctionnelleResponse mere = ligneFonctionnelleMapper.toDto(ligne.getLigneMere());
+        NatureLigneFonctionnelle nature = ligne.getNatureLigneFonctionnelle();
+        return new LigneFonctionnelleResponse(
+                mere.id(), mere.banqueId(), mere.banqueNom(),
+                nature.getId(), nature.getLabel(), nature.getDescription(),
+                mere.marches(), mere.plafond(), mere.encours(), mere.solde(), mere.taux(), mere.dateDepart(), mere.dateFin(),
+                mere.dateCreation(), mere.dateModification(), mere.actif(), mere.expired(),
+                null, mere.sousLignes(), false, mere.estLigneMere());
     }
 
     @Override

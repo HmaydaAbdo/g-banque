@@ -40,6 +40,7 @@ public interface CautionMapper {
     @Mapping(source = "marche.id",     target = "marcheId")
     @Mapping(source = "marche.numero", target = "marcheNumero")
     @Mapping(source = "marche.nom",    target = "marcheNom")
+    @Mapping(target = "avertissement", ignore = true)
     CautionResponseDto toDto(Caution caution);
 
     // ── Apply Update ──────────────────────────────────────────────────────────

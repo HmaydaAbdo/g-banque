@@ -42,6 +42,18 @@ public record CautionResponseDto(
 
     // ── Audit ────────────────────────────────────────────────────────────────
     LocalDate createdAt,
-    LocalDate updatedAt
+    LocalDate updatedAt,
 
-) {}
+    // ── Avertissement (uniquement à la création / modification) ────────────────
+    /** Message en français si l'enregistrement fait dépasser le plafond de la ligne ; {@code null} sinon. */
+    String avertissement
+
+) {
+
+    /** Même caution accompagnée d'un avertissement à présenter à l'utilisateur. */
+    public CautionResponseDto avecAvertissement(String message) {
+        return new CautionResponseDto(id, banqueId, banqueNom, natureId, natureLabel, natureCode, marcheId, marcheNumero,
+                marcheNom, dateDePrise, dateDeMainLevee, numeroCaution, designation, organisme, montant, taux, actif,
+                numeroAppelOffres, createdAt, updatedAt, message);
+    }
+}

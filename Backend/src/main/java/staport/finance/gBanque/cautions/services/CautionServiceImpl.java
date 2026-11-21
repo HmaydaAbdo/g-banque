@@ -42,6 +42,8 @@ import staport.finance.gBanque.marches.service.IMarcheService;
 import staport.finance.gBanque.prefinancement.enums.Status;
 import staport.finance.gBanque.reports.service.StaportPdfReportService;
 import staport.finance.gBanque.LigneFonctionnelle.generalLignes.dtos.LigneFonctionnelleResponse;
+import staport.finance.gBanque.LigneFonctionnelle.generalLignes.entities.LigneFonctionnelle;
+import staport.finance.gBanque.LigneFonctionnelle.generalLignes.services.EncoursCautionService;
 import staport.finance.gBanque.LigneFonctionnelle.generalLignes.services.ILigneFonctionnelleService;
 import staport.finance.gBanque.reports.service.StaportExcelReportService;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
@@ -109,6 +111,7 @@ public class CautionServiceImpl implements ICautionService {
     private final StaportPdfReportService            staportPdfReportService;
     private final StaportExcelReportService          staportExcelReportService;
     private final ILigneFonctionnelleService         ligneFonctionnelleService;
+    private final EncoursCautionService              encoursCautionService;
 
     /** Taux de TVA légal applicable aux commissions sur cautions bancaires (statutaire, non configurable). */
     private static final BigDecimal TAUX_TVA = new BigDecimal("0.10");
@@ -125,7 +128,8 @@ public class CautionServiceImpl implements ICautionService {
             CommissionCautionStrategieFactory strategieFactory,
             StaportPdfReportService staportPdfReportService,
             StaportExcelReportService staportExcelReportService,
-            ILigneFonctionnelleService ligneFonctionnelleService) {
+            ILigneFonctionnelleService ligneFonctionnelleService,
+            EncoursCautionService encoursCautionService) {
         this.cautionRepository    = cautionRepository;
         this.cautionMapper        = cautionMapper;
         this.banqueService        = banqueService;
@@ -137,6 +141,7 @@ public class CautionServiceImpl implements ICautionService {
         this.staportPdfReportService = staportPdfReportService;
         this.staportExcelReportService = staportExcelReportService;
         this.ligneFonctionnelleService = ligneFonctionnelleService;
+        this.encoursCautionService = encoursCautionService;
     }
 
     // ── Création ──────────────────────────────────────────────────────────────
@@ -160,6 +165,7 @@ public class CautionServiceImpl implements ICautionService {
         Marche marche = dto.marcheId() != null ? marcheService.findOrThrow(dto.marcheId()) : null;
         verifierMarcheRequis(nature, marche);
         verifierNumeroAppelOffres(nature, dto.numeroAppelOffres());
+        verifierRattachement(banque, nature, marche, true);
 
         // 3. Mapping + injection des associations
         Caution caution = cautionMapper.toEntity(dto);
@@ -174,8 +180,9 @@ public class CautionServiceImpl implements ICautionService {
         // 5. Le prorata d'entrée n'est plus créé ici : il est généré par le batch de commissions en fin de période
         //    (mois ou trimestre de prise), avec dateEmission = dateDePrise.
 
-        // 6. Rechargement avec associations pour la réponse (garantit la cohérence du DTO)
-        return toDto(sauvegardee.getId());
+        // 6. Rechargement avec associations pour la réponse (garantit la cohérence du DTO), avertissement éventuel
+        //    de dépassement du plafond de la ligne (la caution est enregistrée dans tous les cas).
+        return toDto(sauvegardee.getId()).avecAvertissement(avertissementDepassement(sauvegardee));
     }
 
     // ── Modification ──────────────────────────────────────────────────────────
@@ -203,6 +210,9 @@ public class CautionServiceImpl implements ICautionService {
         Marche marche = dto.marcheId() != null ? marcheService.findOrThrow(dto.marcheId()) : null;
         verifierMarcheRequis(nature, marche);
         verifierNumeroAppelOffres(nature, dto.numeroAppelOffres());
+        verifierDateMainLeveeNonFuture(dto.dateDeMainLevee());
+        // Une caution clôturée est une écriture historique : la ligne qui la couvrait peut avoir été désactivée depuis.
+        verifierRattachement(banque, nature, marche, !etaitCloturee);
 
         // Application de tous les champs modifiables
         cautionMapper.applyUpdate(dto, caution);
@@ -226,7 +236,7 @@ public class CautionServiceImpl implements ICautionService {
         Caution modifiee = cautionRepository.save(caution);
         log.info("Caution modifiée — id: {}", modifiee.getId());
 
-        return toDto(modifiee.getId());
+        return toDto(modifiee.getId()).avecAvertissement(avertissementDepassement(modifiee));
     }
 
     /**
@@ -240,6 +250,81 @@ public class CautionServiceImpl implements ICautionService {
                 + " » : seule la caution provisoire peut être enregistrée sans marché."
             );
         }
+    }
+
+    /**
+     * Règles de rattachement d'une caution à une ligne fonctionnelle : une provisoire n'a jamais de marché ; toute autre
+     * nature doit avoir un marché de la banque de la caution ; et, si demandé, une ligne fonctionnelle active doit exister
+     * pour consommer le plafond (messages destinés à l'utilisateur final).
+     */
+    private void verifierRattachement(Banque banque, NatureLigneFonctionnelle nature, Marche marche, boolean ligneActiveRequise) {
+        boolean provisoire = NatureLigneFonctionnelleService.CAUT_PROV_CODE.equals(nature.getCode());
+        if (provisoire && marche != null) {
+            throw new CautionBusinessException(
+                "Une caution provisoire ne peut pas être rattachée à un marché : elle dépend d'un appel d'offres, pas d'un marché acquis. "
+                + "Retirez le marché (« " + marche.getNumero() + " »)."
+            );
+        }
+        if (marche != null && !marche.getBanque().getId().equals(banque.getId())) {
+            throw new CautionBusinessException(
+                "Le marché « " + marche.getNumero() + " » appartient à la banque « " + marche.getBanque().getNom()
+                + " », pas à la banque « " + banque.getNom() + " ». Choisissez un marché de la banque « " + banque.getNom()
+                + " » ou changez la banque de la caution."
+            );
+        }
+        if (ligneActiveRequise && encoursCautionService.resoudre(banque.getId(), nature, marche).estVide()) {
+            throw new CautionBusinessException(
+                "Aucune ligne fonctionnelle active de nature « " + nature.getLabel() + " » pour la banque « " + banque.getNom() + " »"
+                + (marche != null ? " couvrant le marché « " + marche.getNumero() + " »" : "")
+                + ". Créez d'abord cette ligne dans « Lignes fonctionnelles », puis enregistrez la caution."
+            );
+        }
+    }
+
+    /** Une main levée ne peut être saisie qu'une fois obtenue : la date ne peut pas être dans le futur. */
+    private void verifierDateMainLeveeNonFuture(java.time.LocalDate dateDeMainLevee) {
+        if (dateDeMainLevee != null && dateDeMainLevee.isAfter(java.time.LocalDate.now())) {
+            throw new CautionBusinessException(
+                "La date de main levée (" + dateDeMainLevee.format(DATE_FMT) + ") ne peut pas être postérieure à aujourd'hui. "
+                + "Saisissez la date effective de la main levée, ou celle du jour."
+            );
+        }
+    }
+
+    /**
+     * Avertissement (jamais bloquant) lorsque la caution enregistrée fait dépasser le plafond de la ligne qu'elle consomme.
+     * Pour une sous-ligne, le plafond et l'encours sont ceux de la ligne mère. {@code null} si pas de dépassement.
+     */
+    private String avertissementDepassement(Caution caution) {
+        java.time.LocalDate aujourdhui = java.time.LocalDate.now();
+        java.time.LocalDate date = caution.getDateDePrise().isAfter(aujourdhui) ? caution.getDateDePrise() : aujourdhui;
+        if (caution.getDateDeMainLevee() != null && !caution.getDateDeMainLevee().isAfter(date)) {
+            return null;    // caution libérée : elle ne mobilise plus aucune ligne
+        }
+        EncoursCautionService.LigneConsommee consommee = encoursCautionService.resoudre(
+                caution.getBanque().getId(), caution.getNature(), caution.getMarche());
+        BigDecimal plafond;
+        BigDecimal encours;
+        String natureLigne;
+        if (consommee.generale() != null) {
+            LigneFonctionnelle ligne = consommee.generaleAffichee();
+            plafond = ligne.getPlafond();
+            encours = encoursCautionService.encoursGenerale(ligne, date);
+            natureLigne = ligne.getNatureLigneFonctionnelle().getLabel();
+        } else if (consommee.specifique() != null) {
+            plafond = consommee.specifique().getPlafond();
+            encours = encoursCautionService.encoursSpecifique(consommee.specifique(), date);
+            natureLigne = consommee.specifique().getNatureLigneFonctionnelle().getLabel();
+        } else {
+            return null;
+        }
+        if (encours.compareTo(plafond) <= 0) {
+            return null;
+        }
+        return "Attention : cette caution fait dépasser le plafond de la ligne fonctionnelle « " + natureLigne + " » de la banque « "
+                + caution.getBanque().getNom() + " ». Plafond : " + MontantFormatter.format(plafond) + ", encours : "
+                + MontantFormatter.format(encours) + ", dépassement : " + MontantFormatter.format(encours.subtract(plafond))
+                + ". La caution est bien enregistrée.";
     }
 
     /**
@@ -902,6 +987,7 @@ public class CautionServiceImpl implements ICautionService {
             throw new CautionBusinessException("La caution id: " + id + " est déjà clôturée.");
         }
         verifierMarcheRequis(caution.getNature(), caution.getMarche());
+        verifierDateMainLeveeNonFuture(request.dateDeMainLevee());
 
         // 3. Résolution de la stratégie
         String nomBanque = caution.getBanque().getNom();

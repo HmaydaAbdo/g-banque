@@ -40,6 +40,15 @@ public interface LigneFonctionnelleRepository extends JpaRepository<LigneFonctio
     Optional<LigneFonctionnelle> findByBanqueIdAndNatureLigneFonctionnelleIdAndActifTrue(Long banqueId, Long natureLigneFonctionnelleId);
 
     /**
+     * Lignes générales actives d'une banque pour une nature (une par jeu de marchés), marchés et ligne mère chargés
+     * — utilisé par le calcul d'encours des lignes de caution.
+     */
+    @EntityGraph(attributePaths = {"banque", "natureLigneFonctionnelle", "marches", "ligneMere"})
+    @Query("SELECT l FROM LigneFonctionnelle l WHERE l.actif = true AND l.banque.id = :banqueId "
+            + "AND l.natureLigneFonctionnelle.id = :natureId")
+    List<LigneFonctionnelle> findActivesByBanqueAndNature(@Param("banqueId") Long banqueId, @Param("natureId") Long natureId);
+
+    /**
      * Idem, mais résolue via le code système (immuable) de la nature plutôt que son ID technique.
      * Préféré pour toute association métier automatique (ex. Lcn ↔ Escompte Commercial) — voir
      * {@code NatureLigneFonctionnelleService}.

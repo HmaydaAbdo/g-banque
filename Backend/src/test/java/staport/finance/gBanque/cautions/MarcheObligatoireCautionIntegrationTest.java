@@ -52,7 +52,14 @@ class MarcheObligatoireCautionIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Une caution provisoire peut être créée sans marché")
     void provisoireSansMarche() {
-        CautionResponseDto creee = cautions.creer(creation(banque(), nature("CAUT_PROV")));
+        long banque = banque();
+        long provisoire = nature("CAUT_PROV");
+        // Une ligne fonctionnelle active est nécessaire pour consommer un plafond.
+        jdbc.update("INSERT INTO ligne_fonctionnelle (banque_id, nature_ligne_id, actif, date_depart, date_fin, taux, plafond, "
+                + "date_creation, date_modification) VALUES (" + banque + ", " + provisoire + ", true, DATE '2026-01-01', "
+                + "DATE '2030-12-31', 1.25, 1000000, now(), now())");
+
+        CautionResponseDto creee = cautions.creer(creation(banque, provisoire));
         assertThat(creee.id()).isNotNull();
     }
 

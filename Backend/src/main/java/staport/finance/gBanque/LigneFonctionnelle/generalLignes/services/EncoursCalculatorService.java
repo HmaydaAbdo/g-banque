@@ -4,6 +4,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import staport.finance.gBanque.Bank.entities.Banque;
+import staport.finance.gBanque.LigneFonctionnelle.generalLignes.entities.LigneFonctionnelle;
+import staport.finance.gBanque.LigneFonctionnelle.specifiqueLignes.entities.LigneFonctionnelleSpecifique;
 import staport.finance.gBanque.droitConstate.entities.DroitConstate;
 import staport.finance.gBanque.factoring.entities.Factoring;
 import staport.finance.gBanque.marches.entities.Marche;
@@ -15,9 +17,11 @@ import staport.finance.gBanque.prefinancement.enums.Type;
 import staport.finance.gBanque.transactions.service.ITransactionService;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 
+import static staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services.NatureLigneFonctionnelleService.CAUTION_CODES;
 import static staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services.NatureLigneFonctionnelleService.DROIT_CONSTATE_CODE;
 import static staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services.NatureLigneFonctionnelleService.ESC_COM_CODE;
 import static staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services.NatureLigneFonctionnelleService.FACTORING_CODE;
@@ -39,10 +43,32 @@ public class EncoursCalculatorService {
     private final LcnReader lcnReader;
     private final ITransactionService transactionService;
 
+    private final EncoursCautionService encoursCautionService;
+
     public EncoursCalculatorService(LcnReader lcnReader,
-                                    ITransactionService transactionService) {
+                                    ITransactionService transactionService,
+                                    EncoursCautionService encoursCautionService) {
         this.lcnReader = lcnReader;
         this.transactionService = transactionService;
+        this.encoursCautionService = encoursCautionService;
+    }
+
+    /** Vrai si la nature est une nature de caution (encours calculé à partir des cautions). */
+    public boolean estNatureCaution(String natureCode) {
+        return natureCode != null && CAUTION_CODES.contains(natureCode);
+    }
+
+    /**
+     * Encours d'une ligne générale de caution (ligne mère incluse) à une date donnée : somme des cautions qui la
+     * consomment — voir {@link EncoursCautionService}.
+     */
+    public BigDecimal calculateEncoursCautions(LigneFonctionnelle ligne, LocalDate date) {
+        return encoursCautionService.encoursGenerale(ligne, date);
+    }
+
+    /** Encours d'une ligne spécifique de caution à une date donnée. */
+    public BigDecimal calculateEncoursCautions(LigneFonctionnelleSpecifique ligne, LocalDate date) {
+        return encoursCautionService.encoursSpecifique(ligne, date);
     }
 
     /**
@@ -92,6 +118,11 @@ public class EncoursCalculatorService {
                                      BigDecimal plafond, BigDecimal encours) {
         if (natureCode == null || encours == null) {
             return null;
+        }
+
+        if (estNatureCaution(natureCode)) {
+            // Disponible d'une ligne de caution : plafond - encours (négatif en cas de dépassement, signalé à l'écran).
+            return plafond.subtract(encours);
         }
 
         List<Marche> safeMarches = marches != null ? marches : Collections.emptyList();

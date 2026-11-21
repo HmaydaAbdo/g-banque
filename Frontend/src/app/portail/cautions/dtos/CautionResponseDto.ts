@@ -29,4 +29,7 @@ export interface CautionResponseDto {
   // Audit
   createdAt: string;
   updatedAt: string;
+
+  /** Renseigné uniquement à la création / modification : message si la caution fait dépasser le plafond de la ligne. */
+  avertissement?: string | null;
 }

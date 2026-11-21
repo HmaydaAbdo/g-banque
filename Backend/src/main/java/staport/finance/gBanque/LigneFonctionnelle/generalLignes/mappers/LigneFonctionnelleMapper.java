@@ -227,13 +227,15 @@ public abstract class LigneFonctionnelleMapper {
                 .collect(Collectors.toList());
         BigDecimal plafond = ligneFonctionnelle.getPlafond();
 
-        BigDecimal encours = encoursCalculatorService.calculateEncours(
-                ligneId,
-                natureCode,
-                marches,
-                ligneFonctionnelle.getBanque(),
-                plafond
-        );
+        BigDecimal encours = encoursCalculatorService.estNatureCaution(natureCode)
+                ? encoursCalculatorService.calculateEncoursCautions(ligneFonctionnelle, java.time.LocalDate.now())
+                : encoursCalculatorService.calculateEncours(
+                        ligneId,
+                        natureCode,
+                        marches,
+                        ligneFonctionnelle.getBanque(),
+                        plafond
+                );
 
         BigDecimal solde = encoursCalculatorService.calculateSolde(
                 ligneId,

@@ -63,6 +63,16 @@ public interface CautionRepository extends JpaRepository<Caution, Long>,
     List<Caution> findActivesAvecBanqueEtNature();
 
     /**
+     * Cautions d'une banque qui mobilisent le plafond à la date donnée : prise à cette date ou avant, et main
+     * levée absente ou postérieure à cette date (une main levée le jour {@code date} libère le plafond ce jour-là).
+     * Utilisé exclusivement par le calcul d'encours des lignes fonctionnelles de caution.
+     */
+    @EntityGraph(value = "Caution.avecAssociations")
+    @Query("SELECT c FROM Caution c WHERE c.banque.id = :banqueId AND c.dateDePrise <= :date "
+            + "AND (c.dateDeMainLevee IS NULL OR c.dateDeMainLevee > :date)")
+    List<Caution> findMobilisantesALaDate(@Param("banqueId") Long banqueId, @Param("date") java.time.LocalDate date);
+
+    /**
      * Vérifie l'unicité du numéro de caution — utilisé avant création et modification.
      */
     boolean existsByNumeroCaution(String numeroCaution);

@@ -809,10 +809,9 @@ demande de caution :
   Pour chacune : plafond, encours, **disponible** (vert ; rouge s'il est négatif, donc en dépassement),
   taux et fin de la ligne fonctionnelle active. Une banque sans ligne active pour une nature n'apparaît
   pas dans sa bande. Si vous avez filtré sur une banque, seule cette banque est présentée.
-- **Encours et disponible vides** : pour les natures dont l'encours n'est pas encore calculé par
-  G-Banque (c'est le cas des natures de caution aujourd'hui), les colonnes Encours et Disponible
-  affichent « — » ; la nature est alors classée par plafond décroissant, et une note sous le tableau
-  l'indique.
+- **Encours et disponible** : ils sont calculés par G-Banque à partir des cautions actives à la date du
+  jour (voir « Encours et disponible d'une ligne de caution » ci-dessous). Si une banque dépend d'une
+  ligne mère, ce sont le plafond et le disponible de la ligne mère qui sont indiqués.
 - **Détail** : chaque banque commence sur une nouvelle page, sauf la première, qui suit la synthèse sur la
   même page (si vous filtrez sur une seule banque, tout tient à la suite, sans page vide) ; pour chaque
   banque, un tableau par nature avec les cautions actives correspondantes. Le titre (banque › nature, nombre de cautions) se répète en haut de chaque page si le
@@ -820,12 +819,35 @@ demande de caution :
   montant), qui n'apparaît que si la colonne **Montant** est cochée.
 - **Dernière ligne de chaque tableau** : elle rappelle la ligne fonctionnelle active de la banque pour
   cette nature (plafond, encours, disponible, taux, fin), ou indique « aucune ligne active pour cette
-  banque et cette nature ». Elle est rouge si le disponible est négatif ; « non calculé » s'affiche à la
-  place de l'encours ou du disponible lorsqu'ils ne sont pas calculés.
+  banque et cette nature ». Elle est rouge si le disponible est négatif.
 
 Les montants du PDF sont exprimés sans devise (tout est en dirhams) et les taux sans zéros inutiles
 (0,60). Le disponible reflète la ligne fonctionnelle, quels que soient les filtres appliqués aux cautions.
 L'export Excel garde son format habituel (un seul tableau, toutes les cautions filtrées).
+
+**Encours et disponible d'une ligne de caution** (nouveau) — l'encours d'une ligne est la somme des
+montants des cautions qui la consomment ; le disponible est le plafond moins l'encours. Vous n'avez rien
+à saisir : le calcul se met à jour dès qu'une caution est créée, corrigée ou levée.
+
+- **Une caution compte** à partir de sa date de prise, et jusqu'à sa date de main levée : le jour de la
+  main levée, elle libère le plafond. Une caution dont la date de prise est dans le futur ne compte pas
+  encore.
+- **Ligne mère** : si la banque a une ligne mère « Caution Administrative », c'est elle qui porte le
+  disponible affiché ; les sous-lignes ne servent qu'à répartir son plafond.
+- **Plafond dépassé** : vous pouvez quand même enregistrer la caution. Un message orange vous indique
+  le plafond, l'encours et le dépassement ; le disponible devient négatif et s'affiche en rouge.
+
+**À la création ou à la modification d'une caution**, l'application refuse l'enregistrement et vous
+explique pourquoi dans les cas suivants :
+
+- **Caution provisoire avec un marché** : une caution provisoire n'a pas de marché. Le champ Marché est
+  grisé quand vous choisissez cette nature ; retirez le marché si le message apparaît.
+- **Marché d'une autre banque** : le message indique le marché et les deux banques. Choisissez un marché de
+  la banque de la caution, ou changez la banque.
+- **Aucune ligne active** : le message indique la nature et la banque. Créez d'abord la ligne dans
+  « Lignes fonctionnelles », puis enregistrez la caution. Une caution déjà clôturée reste corrigeable.
+- **Date de main levée dans le futur** (à la clôture ou en correction) : saisissez la date effective de la
+  main levée, ou celle du jour. Le calendrier ne propose pas de date future.
 
 ### Consulter les commissions sur cautions
 

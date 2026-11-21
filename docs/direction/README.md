@@ -423,8 +423,16 @@ mensuelle, et suivi du statut de chaque caution sont pris en charge directement 
   fonctionnelle active (plafond, encours, disponible, taux, échéance). Le financier voit d'un
   coup d'œil vers quelle banque orienter une nouvelle demande, puis retrouve le détail par banque et
   par type de caution (cautions actives uniquement), avec le total de chaque tableau. La synthèse
-  tient sur une page et s'enrichira du disponible réel de chaque ligne dès que le calcul des encours
-  sera étendu à toutes les natures de ligne.
+  tient sur une page.
+- **Disponible réel des lignes de caution** : pour chaque ligne fonctionnelle de caution, G-Banque
+  calcule en continu l'encours (cautions en cours) et le disponible (plafond moins encours), sans aucune
+  saisie. Le disponible se met à jour dès qu'une caution est prise, corrigée ou levée, et peut être
+  consulté à une date passée. Un dépassement de plafond n'est jamais bloquant mais déclenche un
+  avertissement clair et apparaît en rouge, ce qui permet de décider en connaissance de cause.
+- **Cohérence des cautions** : le rattachement d'une caution à sa banque, son marché et sa ligne est
+  contrôlé à la saisie (marché de la bonne banque, ligne active existante, pas de marché pour une
+  caution provisoire, pas de main levée à une date future), avec des messages explicites pour
+  l'utilisateur.
 - **Couverture** : prise → suivi mensuel des commissions → main levée, pour les quatre banques
   partenaires citées.
 

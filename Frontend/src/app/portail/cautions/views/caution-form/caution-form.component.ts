@@ -300,8 +300,12 @@ export class CautionFormComponent implements OnInit {
     if (!this.provisoire) this.form.get('numeroAppelOffres')!.setValue(null);
     if (this.marcheRequired) {
       marcheControl.setValidators(Validators.required);
+      marcheControl.enable({ emitEvent: false });
     } else {
+      // Une caution provisoire ne peut pas avoir de marché : le champ est vidé et désactivé.
       marcheControl.clearValidators();
+      marcheControl.setValue(null);
+      marcheControl.disable({ emitEvent: false });
     }
     marcheControl.updateValueAndValidity();
     this.cdr.markForCheck();
@@ -337,11 +341,17 @@ export class CautionFormComponent implements OnInit {
           : this.cautionService.creer(dto);
 
         req$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-          next: () => {
+          next: (enregistree) => {
             this.loading = false;
             this.messageService.add({ severity: 'success', summary: 'Succès' });
+            // Dépassement du plafond : la caution est enregistrée, mais l'utilisateur doit pouvoir lire l'avertissement.
+            if (enregistree?.avertissement) {
+              this.messageService.add({
+                severity: 'warn', summary: 'Plafond dépassé', detail: enregistree.avertissement, life: 9000,
+              });
+            }
             this.cdr.markForCheck();
-            setTimeout(() => this.location.back(), 800);
+            setTimeout(() => this.location.back(), enregistree?.avertissement ? 9000 : 800);
           },
           error: err => {
             this.loading = false;

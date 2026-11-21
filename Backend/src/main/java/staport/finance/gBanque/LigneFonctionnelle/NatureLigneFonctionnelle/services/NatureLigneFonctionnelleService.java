@@ -66,6 +66,17 @@ public class NatureLigneFonctionnelleService implements INatureLigneFonctionnell
     public static final String CAUT_ADMIN_CODE = "CAUT_ADMIN";
     /** Caution provisoire — seule nature de caution pouvant exister sans marché (appel d'offres). */
     public static final String CAUT_PROV_CODE = "CAUT_PROV";
+    public static final String CAUT_REST_ACOMP_CODE = "CAUT_REST_ACOMP";
+    public static final String CAUT_DEF_CODE = "CAUT_DEF";
+    public static final String CAUT_RET_GAR_CODE = "CAUT_RET_GAR";
+    public static final String CAUT_DIV_CODE = "CAUT_DIV";
+
+    /**
+     * Natures de caution : seules concernées par le calcul d'encours fondé sur les cautions
+     * (voir {@code EncoursCautionService}). Les autres natures gardent leur calcul propre ou aucun.
+     */
+    public static final java.util.Set<String> CAUTION_CODES = java.util.Set.of(
+            CAUT_ADMIN_CODE, CAUT_REST_ACOMP_CODE, CAUT_PROV_CODE, CAUT_DEF_CODE, CAUT_RET_GAR_CODE, CAUT_DIV_CODE);
 
     private final NatureLigneFonctionnelleRepository repository;
     private final NatureLigneFonctionnelleMapper mapper;

@@ -102,13 +102,15 @@ public abstract class LigneFonctionnelleSpecifiqueMapper {
                 ? List.of(entity.getMarche())
                 : Collections.emptyList();
 
-        BigDecimal encours = encoursCalculatorService.calculateEncours(
-                entity.getId(),
-                natureCode,
-                marcheList,
-                entity.getMarche() != null ? entity.getMarche().getBanque() : null,
-                entity.getPlafond()
-        );
+        BigDecimal encours = encoursCalculatorService.estNatureCaution(natureCode) && entity.getMarche() != null
+                ? encoursCalculatorService.calculateEncoursCautions(entity, java.time.LocalDate.now())
+                : encoursCalculatorService.calculateEncours(
+                        entity.getId(),
+                        natureCode,
+                        marcheList,
+                        entity.getMarche() != null ? entity.getMarche().getBanque() : null,
+                        entity.getPlafond()
+                );
 
         BigDecimal solde = encoursCalculatorService.calculateSolde(
                 entity.getId(),

@@ -2,15 +2,20 @@
 
 ## En attente
 
-### Chantier — Encours et solde des lignes fonctionnelles pour toutes les natures (demandé le 20/11/2026)
+### Chantier — Encours et solde des lignes fonctionnelles (demandé le 20/11/2026)
 
-`EncoursCalculatorService` ne calcule l'encours et le solde que pour 5 codes de nature : facilité de caisse, escompte
-commercial, préfinancement, droit constaté, factoring ; toutes les autres natures (cautions — les 5 natures de caution
-en production —, leasing, CMT, etc.) retombent sur la branche par défaut et renvoient `null`. Conséquence visible : le PDF
-des cautions affiche « — » en encours et disponible, et classe les banques par plafond. **À faire, nature par nature, avec
-HMAYDA (rien n'est supposé) :** définir ce qui consomme la ligne (cautions actives ? lesquelles selon la nature, la
-banque, le marché ?), la formule du solde, le traitement des lignes rattachées à des marchés et des sous-lignes, puis
-brancher le calcul, les écrans de lignes, le Récapitulatif et le PDF des cautions (qui se remplira sans autre changement).
+**Fait (21/11/2026) pour les 6 natures de caution** (`CAUT_ADMIN`, `CAUT_REST_ACOMP`, `CAUT_PROV`, `CAUT_DEF`, `CAUT_RET_GAR`,
+`CAUT_DIV`) : encours = somme des cautions mobilisantes à la date (prise ≤ D, main levée vide ou > D), disponible = plafond −
+encours, une ligne consommée par caution (spécifique du marché > générale listant le marché > générale sans marché), ligne mère
+seule affichée (la sous-ligne ne sert qu'en interne), dépassement = avertissement, contrôles de rattachement à la création et à
+la modification, main levée future interdite. Code : `EncoursCautionService`, `CautionReader`, `EncoursCalculatorService`.
+**Reste à faire (avec HMAYDA, rien n'est supposé) :**
+- les **autres natures** (leasing, CMT, etc.) retombent toujours sur la branche par défaut et renvoient `null` ;
+- **consultation à une date passée** : le calcul sait répondre à une date (`EncoursCautionService`), mais aucun écran ni
+  endpoint ne permet encore de choisir la date (HMAYDA : « oui, ça nous aidera ») ;
+- **Récapitulatif** : brancher l'encours/disponible des cautions si pertinent ;
+- **liste des cautions existantes non conformes** (marché d'une autre banque, marché sur une provisoire, aucune ligne
+  active) : à établir en lecture seule sur la base de production, HMAYDA décide au cas par cas — aucune donnée modifiée.
 
 ### Module Caution — cycle de vie demande → caution (20/11/2026, branche `hmayda/caution-cycle-8875f1`)
 

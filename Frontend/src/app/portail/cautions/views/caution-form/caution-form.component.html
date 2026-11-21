@@ -121,6 +121,15 @@
               Obligatoire.
             </small>
           }
+          @if (provisoire) {
+            <small class="text-500">
+              Une caution provisoire dépend d'un appel d'offres : elle n'a pas de marché.
+            </small>
+          } @else {
+            <small class="text-500">
+              Le marché doit appartenir à la banque choisie.
+            </small>
+          }
         </div>
 
         <!-- N° de l'appel d'offres — caution provisoire uniquement, facultatif -->
@@ -182,6 +191,7 @@
               formControlName="dateDeMainLevee"
               dateFormat="dd/mm/yy"
               [showIcon]="true"
+              [maxDate]="today"
               appendTo="body"
               placeholder="jj/mm/aaaa">
             </p-calendar>

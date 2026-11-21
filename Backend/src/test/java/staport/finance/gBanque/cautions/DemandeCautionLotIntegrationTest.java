@@ -234,6 +234,7 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
         Map<String, Object> existante = demande(numero, "PROVISOIRE", null);
         mockMvc.perform(demandeRequete("/demandes-caution", existante)).andExpect(status().isCreated());
         long banque = banque();
+        ligneActive(banque, nature("CAUT_PROV"));
         cautions.creer(new CautionCreateDto(banque, nature("CAUT_PROV"), null, LocalDate.now(), ref("CAU-"), "Désignation", "Organisme",
                 new BigDecimal("100000.00"), new BigDecimal("1.5"), numero.toLowerCase()));
 
@@ -429,6 +430,7 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
     void numeroAppelOffresCaution() {
         long banque = banque();
         String numero = ref("AOC-");
+        ligneActive(banque, nature("CAUT_PROV"));
         CautionResponseDto creee = cautions.creer(new CautionCreateDto(banque, nature("CAUT_PROV"), null, LocalDate.now(), ref("CAU-"),
                 "Désignation", "Organisme", new BigDecimal("100000.00"), new BigDecimal("1.5"), numero));
         assertThat(creee.numeroAppelOffres()).isEqualTo(numero);
@@ -448,6 +450,13 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
         return jdbc.queryForObject("INSERT INTO banque (date_creation, date_modification, numero_compte, agence, nom, address, devise, "
                 + "logo_data) VALUES (CURRENT_DATE, CURRENT_DATE, 'LT" + n + "', 'Agence', 'BANQUE LT" + n + "', 'Adresse', 'MAD', "
                 + "decode('00', 'hex')) RETURNING id", Long.class);
+    }
+
+    /** Ligne fonctionnelle générale active : une caution ne peut être créée que si elle a une ligne à consommer. */
+    private void ligneActive(long banque, long nature) {
+        jdbc.update("INSERT INTO ligne_fonctionnelle (banque_id, nature_ligne_id, actif, date_depart, date_fin, taux, plafond, "
+                + "date_creation, date_modification) VALUES (" + banque + ", " + nature + ", true, DATE '2026-01-01', "
+                + "DATE '2030-12-31', 1.25, 1000000, now(), now())");
     }
 
     private long nature(String code) {

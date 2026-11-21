@@ -1695,10 +1695,12 @@ titres des tableaux. Si aucune caution active ne correspond aux critères, le PD
    l'encours, le disponible (en vert ; en rouge s'il est négatif, c'est-à-dire en dépassement), le taux et
    la date de fin de la ligne. Les banques sans ligne active pour une nature n'y figurent pas. Si un
    filtre de banque est posé, seule cette banque est présentée ; sinon, toutes les banques ayant une
-   ligne active sur les natures concernées le sont, même sans caution dans l'état. **Tant que l'encours
-   n'est pas calculé pour une nature** (c'est le cas des natures de caution à ce jour — voir ci-dessous),
-   le disponible reste vide pour cette nature, qui est alors classée par **plafond décroissant**, et une
-   note sous le tableau le précise.
+   ligne active sur les natures concernées le sont, même sans caution dans l'état. L'encours et le
+   disponible sont ceux calculés pour les natures de caution (voir « Encours et disponible des lignes de
+   caution » ci-dessous), à la date du jour ; si pour une nature l'encours n'était pas calculable, le
+   disponible resterait vide et la nature serait classée par **plafond décroissant**, avec une note sous
+   le tableau. Lorsqu'une banque a une **ligne mère** (Caution Administrative) dont dépend la nature,
+   le plafond, l'encours et le disponible présentés sont ceux de la **ligne mère**.
 2. **Détail par banque** : chaque banque (ordre alphabétique) commence sur une nouvelle page, sauf la
    première, qui suit directement la synthèse sur la même page (aucune page vide, y compris lorsque
    l'état ne contient qu'une banque) ; puis, pour chaque nature (ordre alphabétique), un tableau des cautions actives (de la plus récente à la plus ancienne date de prise).
@@ -1716,12 +1718,38 @@ le module Lignes fonctionnelles) et sont indépendantes des filtres appliqués a
 banque a plusieurs lignes actives pour une même nature, la ligne non rattachée à des marchés est
 retenue. L'export Excel reste inchangé (tableau unique, toutes les cautions filtrées, colonnes au choix).
 
-**Encours des lignes — limite connue.** Le calcul de l'encours et du solde d'une ligne fonctionnelle n'est
-aujourd'hui défini que pour cinq natures : facilité de caisse, escompte commercial, préfinancement, droit
-constaté et factoring. Pour toutes les autres natures — dont les natures de caution, mais aussi le
-leasing, le crédit moyen terme, etc. — l'encours et le solde restent vides : ce n'est pas un oubli du
-PDF, la valeur n'existe pas dans G-Banque. L'étendre à toutes les natures est un chantier à part
-(règles de calcul à définir, nature par nature, avec la direction financière).
+#### Encours et disponible des lignes de caution
+
+Pour les six natures de caution (codes `CAUT_ADMIN`, `CAUT_REST_ACOMP`, `CAUT_PROV`, `CAUT_DEF`,
+`CAUT_RET_GAR`, `CAUT_DIV`), l'**encours** d'une ligne fonctionnelle est calculé à
+chaque affichage à partir des cautions ; il n'est jamais saisi ni stocké. Le **disponible** est le
+**plafond moins l'encours**. Les autres natures (leasing, crédit moyen terme, etc.) gardent leur propre
+calcul ou n'en ont pas : leur encours reste vide, comme avant.
+
+- **Ce qui consomme le plafond** : le **montant** des cautions. À une date D, une caution consomme la ligne
+  si sa date de prise est **antérieure ou égale à D** et si elle n'a **pas de main levée, ou une main levée
+  postérieure à D**. Une caution dont la date de prise est dans le futur ne compte donc pas encore ; une
+  caution dont la main levée est à la date D ne compte plus ce jour-là (le plafond est libéré le jour de la
+  main levée). Corriger la date de prise, la date de main levée ou le montant d'une caution met l'encours à
+  jour immédiatement, y compris pour une caution déjà clôturée. L'encours affiché est celui d'aujourd'hui ;
+  le calcul sait aussi répondre pour une date passée ou future.
+- **Quelle ligne une caution consomme** : une seule, jamais deux. Pour une caution rattachée à un marché
+  et à une nature : la ligne **spécifique** de ce marché pour cette nature si elle existe ; sinon la ligne
+  **générale** de la banque pour cette nature qui liste ce marché ; sinon la ligne générale de la banque
+  pour cette nature qui n'est liée à aucun marché. Une caution sans marché (la caution provisoire)
+  consomme la ligne générale de sa banque et de sa nature, de préférence celle qui n'est liée à aucun
+  marché. Un marché ne peut avoir qu'une ligne active par nature, générale ou spécifique : l'application le
+  garantit déjà à la création des lignes.
+- **Ligne mère et sous-lignes** : la ligne mère (nature Caution Administrative) répartit en interne son
+  plafond entre des sous-lignes. Seule la **ligne mère** porte l'encours et le disponible affichés, y
+  compris dans le PDF : une caution consomme à la fois sa sous-ligne et la mère, mais le disponible est
+  celui de la mère, pas le plus petit des deux.
+- **Dépassement du plafond** : il n'est jamais bloquant. La caution est enregistrée, un **avertissement
+  en français** s'affiche (plafond, encours, montant du dépassement) et le disponible apparaît en rouge, en
+  négatif.
+
+Contrôles ajoutés à la création et à la modification d'une caution (et rappel du contrôle de la date de
+main levée, voir règles métier) : voir la section 5.
 
 ---
 
@@ -1755,6 +1783,25 @@ PDF, la valeur n'existe pas dans G-Banque. L'étendre à toutes les natures est 
    traitement automatique **à la fin de la période de prise** (fin du mois pour BMCI et SAHAM BANK,
    1er du mois suivant pour CDM, fin du trimestre civil pour BP), avec **la date de prise comme date
    d'émission**. AWB calcule déjà ce premier mois dans son traitement mensuel.
+11. **Caution provisoire = jamais de marché.** Une caution de nature « Cautions Provisoires » (code
+    `CAUT_PROV`) ne peut pas être rattachée à un marché : la création ou la modification est refusée si un
+    marché est saisi. Sur le formulaire, le champ Marché est vidé et désactivé pour cette nature.
+12. **Marché de la banque de la caution.** Pour toute autre nature, le marché doit appartenir à la **même
+    banque** que la caution ; sinon la création ou la modification est refusée, avec un message qui nomme
+    le marché et les deux banques.
+13. **Une ligne active est nécessaire.** La création (et la modification d'une caution active) est refusée
+    si aucune ligne fonctionnelle active ne peut être consommée par la caution (voir « Encours et
+    disponible des lignes de caution »). Une caution déjà **clôturée** reste corrigeable même si la ligne
+    qui la couvrait n'est plus active.
+14. **Date de main levée jamais dans le futur.** À la clôture comme à la correction de la date, une date
+    postérieure à aujourd'hui est refusée ; l'écran ne propose pas de date future.
+15. **Dépassement de plafond** : avertissement, jamais de blocage (voir plus haut).
+
+Tous les messages d'erreur sont rédigés en français et indiquent la cause et la marche à suivre. Les
+cautions déjà enregistrées qui ne respectent pas ces règles (marché d'une autre banque, marché sur une
+provisoire, absence de ligne active) ne sont **pas modifiées** : leur liste est établie à part et la
+correction se décide au cas par cas ; ces cautions ne pourront toutefois plus être modifiées sans corriger
+l'anomalie.
 
 ---
 
