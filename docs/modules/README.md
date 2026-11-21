@@ -4221,7 +4221,18 @@ générés automatiquement le **dernier jour de chaque mois, à 07h00**.
 
 **Règle d'idempotence** : avant toute génération automatique, le système vérifie si un agios avec le même libellé a déjà été créé pour la période concernée. Si oui, la génération est ignorée — aucun doublon n'est possible.
 
-Types de charges pouvant être automatisées : frais bancaires, impôts et taxes, agios récurrents, prélèvements.
+Types de charges pouvant être automatisées : frais bancaires, impôts et taxes, prélèvements (les agios ne passent plus par les charges fixes : ils sont calculés chaque nuit).
+
+#### Frais d'arrêté de compte (GBAN-20)
+
+À chaque **fin de trimestre**, une banque facture un frais d'arrêté de compte pour chaque type d'agios trimestriel qu'elle a facturé. G-Banque le génère automatiquement, **le dernier jour du trimestre à 20h00** (31/03, 30/06, 30/09, 31/12), sous forme de **frais bancaires** :
+
+- **Banques concernées** : celles qui ont une configuration dans Administration → Frais d'arrêté de compte (aujourd'hui AWB, à **110,00 DH** par type d'agios). Le montant se modifie dans cet écran, sans intervention technique ; il s'applique aux générations suivantes et ne change pas les frais déjà émis.
+- **Types d'agios concernés** : facilité de caisse, droit constaté, préfinancement (agios trimestriel). Le factoring et l'escompte LCN sont exclus.
+- **Un frais par type existant** : si la banque n'a pas d'agios d'un type pour le trimestre, ou si son montant est à zéro, ce type est ignoré. Le montant testé est celui que l'on voit dans la liste des agios : le facturé s'il existe, sinon le calculé.
+- **Libellé** : porte la banque, le type et la période, par exemple « Frais arrêté de compte AWB – Facilité de caisse – T4 2026 » ; l'observation reprend le même texte. La date d'émission est le dernier jour du trimestre ; le frais est créé **À payer (PREVU)** et suit ensuite le cycle de vie d'un frais bancaire.
+- **Anti-doublon** : un frais déjà présent pour la même banque, le même libellé et le même trimestre n'est jamais recréé.
+- **Première génération automatique** : le 31/12/2026 (T4 2026). Les frais des trimestres T4 2025 à T3 2026 ont été repris à la main et ne sont pas régénérés.
 
 Les définitions de ces charges (banque, libellé, montant, jour d'émission, etc.) sont
 administrables via l'écran Administration → Charges fixes bancaires (voir

@@ -1739,6 +1739,10 @@ toute autre opération (voir « Module États des encours » ci-dessous). Pour u
 
 Les agios récurrents (facilité de caisse, préfinancement, droits constatés, factoring) sont créés **automatiquement chaque nuit** par le calcul, avec le statut **À payer (PREVU)** — voir « Calcul automatique des agios » ci-dessous. Les charges fixes ne génèrent plus d'agios.
 
+### Frais d'arrêté de compte générés automatiquement
+
+Le dernier jour de chaque trimestre (20h00), un frais bancaire **À payer** est créé pour chaque type d'agios trimestriel existant d'une banque configurée (facilité de caisse, droit constaté, préfinancement), par exemple « Frais arrêté de compte AWB – Facilité de caisse – T4 2026 » de 110,00 DH. Vous les retrouvez dans le module Frais bancaires, où ils se traitent comme les autres frais. Un type sans agios, ou dont l'agios est à zéro, ne génère rien. Le montant se règle dans Administration → Frais d'arrêté de compte (administrateur).
+
 ### Calcul automatique des agios (Facilité de Caisse, Préfinancement, Droits Constatés, Factoring)
 
 *Accès : sidebar → Agios → Calcul des Agios*

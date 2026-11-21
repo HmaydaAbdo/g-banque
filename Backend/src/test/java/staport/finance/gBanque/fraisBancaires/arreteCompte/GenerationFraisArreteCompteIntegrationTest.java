@@ -1,0 +1,113 @@
+package staport.finance.gBanque.fraisBancaires.arreteCompte;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import staport.finance.gBanque.AbstractIntegrationTest;
+import staport.finance.gBanque.exception.customExceptions.DuplicateEntryException;
+import staport.finance.gBanque.fraisBancaires.arreteCompte.dtos.FraisArreteCompteConfigRequestDto;
+import staport.finance.gBanque.fraisBancaires.arreteCompte.service.GenerationFraisArreteCompteService;
+import staport.finance.gBanque.fraisBancaires.arreteCompte.service.IFraisArreteCompteConfigService;
+
+import java.math.BigDecimal;
+import java.sql.Statement;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** GBAN-20 : frais d'arrêté de compte générés à chaque fin de trimestre, par type d'agios trimestriel existant. */
+class GenerationFraisArreteCompteIntegrationTest extends AbstractIntegrationTest {
+
+    private static final long BANQUE = 900301L;
+    private static final long BANQUE_SANS_CONFIG = 900302L;
+    private static final int ANNEE = 2026;
+
+    @Autowired private GenerationFraisArreteCompteService generation;
+    @Autowired private IFraisArreteCompteConfigService configService;
+    @Autowired private JdbcTemplate jdbc;
+
+    @Test
+    @DisplayName("Un frais par type d'agios trimestriel non nul ; zéro, absent, factoring et autres banques ignorés ; idempotent")
+    void genereUnFraisParTypeExistant() {
+        preparerDonnees();
+
+        GenerationFraisArreteCompteService.Resultat premier = generation.generer(ANNEE, 4);
+
+        assertThat(premier.generes()).as("facilité de caisse (facturé 2000 prime sur calculé) et préfinancement").isEqualTo(2);
+        assertThat(premier.dejaPresents()).isZero();
+        List<String> frais = jdbc.queryForList(
+                "SELECT libelle || '|' || montant || '|' || date_emission || '|' || status || '|' || observation FROM frais_bancaire "
+                        + "WHERE banque_id=? ORDER BY libelle", String.class, BANQUE);
+        assertThat(frais).containsExactly(
+                "Frais arrêté de compte BANQUE ARRETE – Facilité de caisse – T4 2026|110.0000|2026-12-31|PREVU|"
+                        + "Frais arrêté de compte BANQUE ARRETE – Facilité de caisse – T4 2026",
+                "Frais arrêté de compte BANQUE ARRETE – Préfinancement – T4 2026|110.0000|2026-12-31|PREVU|"
+                        + "Frais arrêté de compte BANQUE ARRETE – Préfinancement – T4 2026");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM frais_bancaire WHERE banque_id=?", Integer.class, BANQUE_SANS_CONFIG))
+                .as("banque sans configuration : aucun frais").isZero();
+
+        GenerationFraisArreteCompteService.Resultat second = generation.generer(ANNEE, 4);
+        assertThat(second.generes()).as("anti-doublon sur le libellé").isZero();
+        assertThat(second.dejaPresents()).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM frais_bancaire WHERE banque_id=?", Integer.class, BANQUE)).isEqualTo(2);
+
+        assertThat(generation.generer(ANNEE, 3).generes()).as("aucun agios au trimestre 3").isZero();
+    }
+
+    @Test
+    @DisplayName("Une seule configuration par banque ; montant strictement positif")
+    void uneConfigurationParBanque() {
+        preparerDonnees();
+        jdbc.update("DELETE FROM frais_arrete_compte_config WHERE banque_id=?", BANQUE_SANS_CONFIG);
+
+        configService.create(new FraisArreteCompteConfigRequestDto(BANQUE_SANS_CONFIG, new BigDecimal("75.00")));
+
+        assertThat(jdbc.queryForObject("SELECT montant FROM frais_arrete_compte_config WHERE banque_id=?", BigDecimal.class, BANQUE_SANS_CONFIG))
+                .isEqualByComparingTo("75.00");
+        assertThatThrownBy(() -> configService.create(new FraisArreteCompteConfigRequestDto(BANQUE_SANS_CONFIG, new BigDecimal("80.00"))))
+                .isInstanceOf(DuplicateEntryException.class);
+        jdbc.update("DELETE FROM frais_arrete_compte_config WHERE banque_id=?", BANQUE_SANS_CONFIG);
+    }
+
+    private void preparerDonnees() {
+        jdbc.update("DELETE FROM frais_bancaire WHERE banque_id IN (?, ?)", BANQUE, BANQUE_SANS_CONFIG);
+        jdbc.update("DELETE FROM agios WHERE banque_id IN (?, ?)", BANQUE, BANQUE_SANS_CONFIG);
+        jdbc.update("DELETE FROM frais_arrete_compte_config WHERE banque_id IN (?, ?)", BANQUE, BANQUE_SANS_CONFIG);
+        jdbc.update("DELETE FROM banque WHERE id IN (?, ?)", BANQUE, BANQUE_SANS_CONFIG);
+        jdbc.execute((java.sql.Connection c) -> {
+            try (Statement st = c.createStatement()) {
+                st.execute("SET session_replication_role = replica");
+                insererBanque(st, BANQUE, "BANQUE ARRETE");
+                insererBanque(st, BANQUE_SANS_CONFIG, "BANQUE SANS CONFIG");
+                st.execute("INSERT INTO frais_arrete_compte_config (banque_id, montant) VALUES (" + BANQUE + ", 110.00)");
+                // Facilité de caisse : calculé 5000, facturé 2000 -> compte pour 2000 ; droit constaté à zéro ; préfinancement 1200.
+                agios(st, 900301, BANQUE, "FACILITE_CAISSE", "TRIMESTRIEL", 4, "montant_calcule, montant_facture", "5000, 2000");
+                agios(st, 900302, BANQUE, "DROIT_CONSTATE", "TRIMESTRIEL", 4, "montant_calcule", "0");
+                agios(st, 900303, BANQUE, "PREFINANCEMENT", "TRIMESTRIEL", 4, "montant_calcule", "1200");
+                // Factoring mensuel de décembre : jamais concerné.
+                agios(st, 900304, BANQUE, "FACTORING", "MENSUEL", 12, "montant_calcule", "900");
+                // Banque sans configuration : ses agios ne génèrent rien.
+                agios(st, 900305, BANQUE_SANS_CONFIG, "FACILITE_CAISSE", "TRIMESTRIEL", 4, "montant_calcule", "3000");
+                st.execute("SET session_replication_role = origin");
+            } catch (java.sql.SQLException e) {
+                throw new IllegalStateException(e);
+            }
+            return null;
+        });
+    }
+
+    private static void insererBanque(Statement st, long id, String nom) throws java.sql.SQLException {
+        st.execute("INSERT INTO banque (id, date_creation, date_modification, numero_compte, agence, nom, address, devise, logo_data) "
+                + "VALUES (" + id + ", now(), now(), 'IT-ARRETE-" + id + "', 'AGENCE', '" + nom + "', 'ADRESSE', 'MAD', decode('00', 'hex'))");
+    }
+
+    private static void agios(Statement st, long id, long banque, String type, String periodicite, int periode,
+                              String colonnesMontant, String valeursMontant) throws java.sql.SQLException {
+        st.execute("INSERT INTO agios (id, banque_id, status, libelle, observation, date_emission, type_agios, periodicite, "
+                + "periode_numero, annee, " + colonnesMontant + ") VALUES (" + id + ", " + banque + ", 'PREVU', 'Agios " + id
+                + "', 'Agios " + id + "', '2026-12-31', '" + type + "', '" + periodicite + "', " + periode + ", " + ANNEE + ", "
+                + valeursMontant + ")");
+    }
+}

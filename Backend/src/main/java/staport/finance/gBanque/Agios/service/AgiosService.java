@@ -24,6 +24,8 @@ import staport.finance.gBanque.Agios.dtos.AgiosRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosSearchDto;
 import staport.finance.gBanque.Agios.entities.Agios;
+import staport.finance.gBanque.Agios.enums.PeriodeCalculAgios;
+import staport.finance.gBanque.Agios.enums.TypeAgios;
 import staport.finance.gBanque.Agios.exceptions.AgiosBusinessException;
 import staport.finance.gBanque.Agios.exceptions.AgiosNotFoundException;
 import staport.finance.gBanque.Agios.mapper.AgiosMapper;
@@ -44,6 +46,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -75,6 +78,25 @@ public class AgiosService implements IAgiosService {
         this.banqueService   = banqueService;
         this.agiosMapper     = agiosMapper;
         this.staportPdfReportService = staportPdfReportService;
+    }
+
+    // ── Montants trimestriels (frais d'arrêté de compte) ──────────────────────
+
+    private static final Set<TypeAgios> TYPES_ARRETE_DE_COMPTE =
+            Set.of(TypeAgios.FACILITE_CAISSE, TypeAgios.DROIT_CONSTATE, TypeAgios.PREFINANCEMENT);
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<TypeAgios, BigDecimal> montantsAgiosTrimestriels(Long banqueId, int annee, int trimestre) {
+        Map<TypeAgios, BigDecimal> montants = new EnumMap<>(TypeAgios.class);
+        for (Agios a : agiosRepository.findByBanqueIdAndPeriodiciteAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(
+                banqueId, PeriodeCalculAgios.TRIMESTRIEL.name(), trimestre, annee)) {
+            BigDecimal montant = a.getMontantFacture() != null ? a.getMontantFacture() : a.getMontantCalcule();
+            if (TYPES_ARRETE_DE_COMPTE.contains(a.getTypeAgios()) && montant != null && montant.signum() > 0) {
+                montants.putIfAbsent(a.getTypeAgios(), montant);
+            }
+        }
+        return montants;
     }
 
     // ── Création ──────────────────────────────────────────────────────────────

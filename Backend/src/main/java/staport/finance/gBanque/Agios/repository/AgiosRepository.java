@@ -24,6 +24,10 @@ public interface AgiosRepository extends JpaRepository<Agios, Long>, JpaSpecific
     Optional<Agios> findFirstByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(
             Long banqueId, staport.finance.gBanque.Agios.enums.TypeAgios typeAgios, Integer periodeNumero, Integer annee);
 
+    /** Agios principaux (hors compléments) d'une banque pour une périodicité, un numéro de période et une année. */
+    List<Agios> findByBanqueIdAndPeriodiciteAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(
+            Long banqueId, String periodicite, Integer periodeNumero, Integer annee);
+
     /** Somme des facturés des compléments de chaque agios principal donné : [id du principal, total]. */
     @Query("select a.agiosPrincipalId, sum(a.montantFacture) from Agios a "
             + "where a.agiosPrincipalId in :principalIds and a.montantFacture is not null group by a.agiosPrincipalId")

@@ -311,6 +311,20 @@ immédiatement à la prochaine exécution du batch (chaque dimanche à 12h).
 
 ---
 
+## Configuration des frais d'arrêté de compte
+
+*Accès : sidebar → Administration → Frais d'arrêté de compte*
+
+À chaque fin de trimestre (dernier jour, 20h00), G-Banque crée un frais bancaire pour chaque type d'agios trimestriel existant d'une banque (facilité de caisse, droit constaté, préfinancement). Cette page fixe le **montant de ce frais pour chaque banque**. Une seule configuration est possible par banque ; AWB est configurée à 110,00 DH.
+
+- **Nouvelle configuration** : bouton en haut à droite ; choisissez une banque (seules les banques sans configuration sont proposées) et saisissez le montant (supérieur à 0). Cliquez sur « Créer ».
+- **Modifier** : icône crayon ; seul le montant se change (la banque est figée). Le nouveau montant s'applique aux générations suivantes, pas aux frais déjà créés.
+- **Supprimer** : icône corbeille, avec confirmation ; plus aucun frais d'arrêté de compte n'est alors généré pour cette banque.
+
+Un type sans agios sur le trimestre, ou dont l'agios est à zéro, ne produit pas de frais ; le factoring et l'escompte LCN ne sont jamais concernés. Les frais créés apparaissent dans la liste des frais bancaires (« Frais arrêté de compte AWB – Facilité de caisse – T4 2026 », À payer) et se gèrent comme n'importe quel frais bancaire.
+
+---
+
 ## Configuration Charges fixes bancaires
 
 *Accès : sidebar → Administration → Charges fixes bancaires*

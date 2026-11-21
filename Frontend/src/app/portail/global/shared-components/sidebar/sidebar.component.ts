@@ -221,6 +221,7 @@ export class SidebarComponent implements OnInit {
         { label: 'Configuration Lignes Fonctionnelles', icon: 'pi pi-sliders-h', routerLink: '/portail/admin/lignes-fonctionnelles-config' },
         { label: 'Commissions sur cautions', icon: 'pi pi-percentage', routerLink: '/portail/admin/caution-commission-config' },
         { label: 'Charges fixes bancaires', icon: 'pi pi-calendar-times', routerLink: '/portail/admin/charges-fixes-config' },
+        { label: 'Frais d\'arrêté de compte', icon: 'pi pi-receipt', routerLink: '/portail/admin/frais-arrete-compte-config' },
       ]
     },
     {

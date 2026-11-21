@@ -1973,6 +1973,21 @@ historiquement à ce module. Remplace `ChargesFixesRegistry` (Java codé en dur)
 | POST | `/charge-fixe-config/generations/preview` | `SYSTEM_ADMIN` (classe) | Aperçu du rattrapage mensuel. |
 | POST | `/charge-fixe-config/generations` | `SYSTEM_ADMIN` (classe) | Génération des configurations mensuelles sélectionnées. |
 
+### Endpoints (`FraisArreteCompteConfigController`, base `/frais-bancaires/arrete-compte-config`) — GBAN-20
+
+Administration du montant du frais d'arrêté de compte par banque (une configuration par banque), consommé par `GenerationFraisArreteCompteService`.
+
+| Méthode | URL | `@PreAuthorize` | Justification |
+|---|---|---|---|
+| GET | `/frais-bancaires/arrete-compte-config` | `SYSTEM_ADMIN` (classe) | Consultation réservée à l'admin système. |
+| POST | `/frais-bancaires/arrete-compte-config` | `SYSTEM_ADMIN` (classe) | Création réservée à l'admin système. |
+| PUT | `/frais-bancaires/arrete-compte-config/{id}` | `SYSTEM_ADMIN` (classe) | Modification réservée à l'admin système. |
+| DELETE | `/frais-bancaires/arrete-compte-config/{id}` | `SYSTEM_ADMIN` (classe) | Suppression réservée à l'admin système. |
+
+La route Angular `/portail/admin/frais-arrete-compte-config` n'a pas de guard propre — elle hérite de `systemAdminGuard` posé au niveau parent (`portail/admin`). Sidebar : item « Frais d'arrêté de compte » sous le groupe « Administration » (`requiredAuthority: SYSTEM_ADMIN` hérité du groupe). Aucune divergence entre restriction backend et frontend.
+
+`FraisArreteCompteScheduler` (dernier jour de chaque trimestre à 20h00, `Africa/Casablanca`) n'expose aucun endpoint : tâche planifiée, non soumise au RBAC.
+
 Les routes Angular `/portail/admin/charges-fixes-config` et `/portail/admin/charges-fixes-rattrapage` n'ont pas de guard propre — elles héritent de
 `systemAdminGuard` posé au niveau parent (`portail/admin`), comme toutes les routes du module
 Administration. Sidebar : item "Charges fixes bancaires" sous le groupe "Administration"

@@ -48,6 +48,11 @@ export const ADMIN_ROUTES: Routes = [
       .then(m => m.CautionCommissionConfigListComponent)
   },
   {
+    path: 'frais-arrete-compte-config',
+    loadComponent: () => import('./frais-arrete-compte-config/views/frais-arrete-compte-config-list/frais-arrete-compte-config-list.component')
+      .then(m => m.FraisArreteCompteConfigListComponent)
+  },
+  {
     path: 'charges-fixes-config',
     loadComponent: () => import('./charges-fixes-config/views/charge-fixe-config-list/charge-fixe-config-list.component')
       .then(m => m.ChargeFixeConfigListComponent)
