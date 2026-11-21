@@ -16,6 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -137,21 +138,26 @@ public class LigneFonctionnelleController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "id,asc") String[] sort,
-            @ModelAttribute LigneFonctionnelleSearchCriteria searchCriteria) {
+            @ModelAttribute LigneFonctionnelleSearchCriteria searchCriteria,
+            @Parameter(description = "Date D de consultation de l'encours et du disponible des lignes de caution (aujourd'hui par défaut, pas de date future)")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference) {
 
         Sort.Direction direction = Sort.Direction.fromString(sort[1]);
         Sort sortOrder = Sort.by(direction, sort[0]);
         Pageable pageable = PageRequest.of(page, PageableUtils.clampSize(size), sortOrder);
 
-        return ResponseEntity.ok(ligneFonctionnelleService.getPaginatedLigneFonctionnelles(searchCriteria, pageable));
+        return ResponseEntity.ok(ligneFonctionnelleService.getPaginatedLigneFonctionnelles(searchCriteria, pageable, dateReference));
     }
 
     @Operation(summary = "Exporter en PDF les lignes fonctionnelles générales filtrées",
             description = "Mêmes critères que GET /lignes-fonctionnelles — sans pagination, réutilisé par les écrans encours (actif=true) et archivées (actif=false)")
     @PreAuthorize(FINANCE_OR_ADMIN)
     @GetMapping("/export/pdf")
-    public ResponseEntity<byte[]> exportPdf(@ModelAttribute LigneFonctionnelleSearchCriteria searchCriteria) {
-        byte[] pdf = ligneFonctionnelleService.exportPdf(searchCriteria);
+    public ResponseEntity<byte[]> exportPdf(
+            @ModelAttribute LigneFonctionnelleSearchCriteria searchCriteria,
+            @Parameter(description = "Date D de consultation de l'encours et du disponible des lignes de caution (aujourd'hui par défaut, pas de date future)")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference) {
+        byte[] pdf = ligneFonctionnelleService.exportPdf(searchCriteria, dateReference);
         String suffix = Boolean.FALSE.equals(searchCriteria.actif()) ? "_archivees" : "_encours";
         String filename = "lignes_fonctionnelles" + suffix + "_" + LocalDate.now() + ".pdf";
         HttpHeaders headers = new HttpHeaders();

@@ -145,8 +145,22 @@ export class LignesFonctionnellesComponent implements OnInit, OnDestroy {
       natureLigneFonctionnelleId: [null],
       marcheId: [null],
       actif: [true],
-      isExpired: [null]
+      isExpired: [null],
+      // Date D de consultation de l'encours des cautions (hors critères de recherche : envoyée à part).
+      dateReference: [null as Date | null]
     });
+  }
+
+  /** Aujourd'hui : borne haute du calendrier (pas de consultation à une date future). */
+  readonly today = new Date();
+
+  /** Critères de recherche sans la date D, et date D au format ISO yyyy-MM-dd (heure locale). */
+  private splitCriteria(): { criteria: LigneFonctionnelleSearchCriteria; dateReference: string | null } {
+    const { dateReference, ...criteria } = this.searchForm.value;
+    const iso = dateReference instanceof Date
+      ? `${dateReference.getFullYear()}-${String(dateReference.getMonth() + 1).padStart(2, '0')}-${String(dateReference.getDate()).padStart(2, '0')}`
+      : null;
+    return { criteria: criteria as LigneFonctionnelleSearchCriteria, dateReference: iso };
   }
 
   private loadStaticDropdowns(): void {
@@ -340,10 +354,10 @@ export class LignesFonctionnellesComponent implements OnInit, OnDestroy {
     const actualSortField = Array.isArray(this.sortField) ? this.sortField[0] : this.sortField;
     const sort = `${actualSortField},${this.sortOrder === 1 ? 'asc' : 'desc'}`;
 
-    const searchCriteria: LigneFonctionnelleSearchCriteria = this.searchForm.value;
+    const { criteria: searchCriteria, dateReference } = this.splitCriteria();
 
     this.ligneFonctionnelleService
-      .getCurrentLigneFonctionnelles(searchCriteria, page, this.rows, sort)
+      .getCurrentLigneFonctionnelles(searchCriteria, page, this.rows, sort, dateReference)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (data) => {
@@ -379,7 +393,8 @@ export class LignesFonctionnellesComponent implements OnInit, OnDestroy {
       natureLigneFonctionnelleId: null,
       marcheId: null,
       actif: true,
-      isExpired: false
+      isExpired: false,
+      dateReference: null
     });
   }
 
@@ -449,9 +464,9 @@ export class LignesFonctionnellesComponent implements OnInit, OnDestroy {
 
   exportPdf(): void {
     this.exporting = true;
-    const criteria: LigneFonctionnelleSearchCriteria = this.searchForm.value;
+    const { criteria, dateReference } = this.splitCriteria();
 
-    this.ligneFonctionnelleService.exportPdf(criteria).subscribe({
+    this.ligneFonctionnelleService.exportPdf(criteria, dateReference).subscribe({
       next: (blob: Blob) => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');

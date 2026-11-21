@@ -154,6 +154,25 @@
       </p-dropdown>
     </div>
 
+    <!-- Date D de consultation de l'encours des cautions -->
+    <div class="flex flex-column flex-1" style="min-width: 190px;">
+      <label for="filterDateReference" class="block text-900 text-center font-medium mb-2"
+             pTooltip="Encours et disponible des lignes de caution à cette date. Les autres natures sont toujours affichées à aujourd'hui.">
+        Encours au
+      </label>
+      <p-calendar
+        inputId="filterDateReference"
+        formControlName="dateReference"
+        dateFormat="dd/mm/yy"
+        [showIcon]="true"
+        [showClear]="true"
+        [maxDate]="today"
+        appendTo="body"
+        placeholder="Aujourd'hui"
+        styleClass="w-full">
+      </p-calendar>
+    </div>
+
     <!-- Clear Button -->
     <div>
       <p-button icon="pi pi-times" severity="secondary"

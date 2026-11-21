@@ -76,9 +76,13 @@ export class LigneFonctionnelleService {
     criteria: LigneFonctionnelleSearchCriteria,
     page: number,
     size: number,
-    sort: string
+    sort: string,
+    dateReference?: string | null
   ): Observable<PageResponse<LigneFonctionnelleResponse>> {
-    const params = this.buildParams(criteria, page, size, sort);
+    let params = this.buildParams(criteria, page, size, sort);
+    if (dateReference) {
+      params = params.set('dateReference', dateReference);
+    }
     return this.http.get<PageResponse<LigneFonctionnelleResponse>>(this.apiUrl, { params });
   }
 
@@ -258,8 +262,11 @@ export class LigneFonctionnelleService {
    * écrans encours (criteria.actif = true) et archivées (criteria.actif = false).
    * GET /lignes-fonctionnelles/export/pdf
    */
-  exportPdf(criteria: LigneFonctionnelleSearchCriteria): Observable<Blob> {
+  exportPdf(criteria: LigneFonctionnelleSearchCriteria, dateReference?: string | null): Observable<Blob> {
     let params = new HttpParams();
+    if (dateReference) {
+      params = params.set('dateReference', dateReference);
+    }
     if (criteria) {
       Object.keys(criteria).forEach(key => {
         const value = (criteria as any)[key];

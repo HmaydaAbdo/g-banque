@@ -42,8 +42,12 @@ public interface ILigneFonctionnelleService {
 
     LigneFonctionnelleResponse getLigneFonctionnelleById(Long id);
 
+    /**
+     * @param dateReference date D à laquelle l'encours et le disponible des lignes de caution sont calculés ;
+     *                      {@code null} = aujourd'hui. Une date postérieure à aujourd'hui est refusée.
+     */
     Page<LigneFonctionnelleResponse> getPaginatedLigneFonctionnelles(
-            LigneFonctionnelleSearchCriteria criteria, Pageable pageable);
+            LigneFonctionnelleSearchCriteria criteria, Pageable pageable, java.time.LocalDate dateReference);
 
     Page<LigneFonctionnelleResponse> getPaginatedLignesFonctionnellesByBanqueId(
             Long banqueId, LigneFonctionnelleSearchCriteria criteria, Pageable pageable);
@@ -111,5 +115,5 @@ public interface ILigneFonctionnelleService {
      * — sans pagination. Réutilisé par les écrans encours ({@code criteria.actif() == true}) et
      * archivées ({@code criteria.actif() == false}).
      */
-    byte[] exportPdf(LigneFonctionnelleSearchCriteria criteria);
+    byte[] exportPdf(LigneFonctionnelleSearchCriteria criteria, java.time.LocalDate dateReference);
 }

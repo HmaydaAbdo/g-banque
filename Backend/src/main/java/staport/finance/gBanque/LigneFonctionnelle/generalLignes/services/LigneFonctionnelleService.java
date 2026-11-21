@@ -223,7 +223,9 @@ public class LigneFonctionnelleService implements ILigneFonctionnelleService{
 
     @Override
     @Transactional(readOnly = true)
-    public Page<LigneFonctionnelleResponse> getPaginatedLigneFonctionnelles(LigneFonctionnelleSearchCriteria criteria, Pageable pageable) {
+    public Page<LigneFonctionnelleResponse> getPaginatedLigneFonctionnelles(LigneFonctionnelleSearchCriteria criteria, Pageable pageable,
+                                                                           LocalDate dateReference) {
+        LocalDate dateD = resoudreDateReference(dateReference);
         log.info("Fetching paginated lignes fonctionnelles (Mère/Indépendante only) - Page: {}, Size: {}", pageable.getPageNumber(), pageable.getPageSize());
         log.debug("Search criteria: {}", criteria);
 
@@ -239,7 +241,20 @@ public class LigneFonctionnelleService implements ILigneFonctionnelleService{
                 ligneFonctionnellesPage.getNumber() + 1,
                 ligneFonctionnellesPage.getTotalPages());
 
-        return ligneFonctionnellesPage.map(ligneFonctionnelleMapper::toDto);
+        return ligneFonctionnellesPage.map(l -> ligneFonctionnelleMapper.toDto(l, dateD));
+    }
+
+    /** Date D de consultation de l'encours des lignes de caution : aujourd'hui par défaut, jamais dans le futur. */
+    private LocalDate resoudreDateReference(LocalDate dateReference) {
+        LocalDate aujourdhui = LocalDate.now();
+        if (dateReference == null) {
+            return aujourdhui;
+        }
+        if (dateReference.isAfter(aujourdhui)) {
+            throw new IllegalArgumentException("La date de consultation (" + dateReference
+                    + ") ne peut pas être postérieure à aujourd'hui. Choisissez la date du jour ou une date passée.");
+        }
+        return dateReference;
     }
     // =========================================================================================
     // 4. READ (PAGINATION FILTRÉE PAR BANQUE - MÈRES/INDÉPENDANTES UNIQUEMENT)
@@ -1163,13 +1178,14 @@ public class LigneFonctionnelleService implements ILigneFonctionnelleService{
      */
     @Override
     @Transactional(readOnly = true)
-    public byte[] exportPdf(LigneFonctionnelleSearchCriteria criteria) {
-        log.info("Export PDF des lignes fonctionnelles générales — critères: {}", criteria);
+    public byte[] exportPdf(LigneFonctionnelleSearchCriteria criteria, LocalDate dateReference) {
+        LocalDate dateD = resoudreDateReference(dateReference);
+        log.info("Export PDF des lignes fonctionnelles générales — critères: {}, date de consultation: {}", criteria, dateD);
 
         Specification<LigneFonctionnelle> spec = LigneFonctionnelleSpecification.searchByCriteria(criteria)
                 .and(LigneFonctionnelleSpecification.isLigneMereOrIndependante());
         List<LigneFonctionnelle> entities = ligneFonctionnelleRepository.findAll(spec, Sort.by(Sort.Direction.ASC, "id"));
-        List<LigneFonctionnelleResponse> lignes = entities.stream().map(ligneFonctionnelleMapper::toDto).collect(Collectors.toList());
+        List<LigneFonctionnelleResponse> lignes = entities.stream().map(l -> ligneFonctionnelleMapper.toDto(l, dateD)).collect(Collectors.toList());
 
         String title = "Lignes Fonctionnelles Générales" + statusSuffix(criteria);
         BigDecimal totalPlafond = lignes.stream()
@@ -1203,7 +1219,10 @@ public class LigneFonctionnelleService implements ILigneFonctionnelleService{
                     doc.add(titleParagraph);
 
                     Paragraph sub = new Paragraph(
-                            "Exporté le " + LocalDate.now().format(dateFmt) + "  •  " + lignes.size() + " ligne(s)",
+                            "Exporté le " + LocalDate.now().format(dateFmt)
+                                    + (dateD.isBefore(LocalDate.now())
+                                            ? "  •  Encours des cautions au " + dateD.format(dateFmt) : "")
+                                    + "  •  " + lignes.size() + " ligne(s)",
                             subFont);
                     sub.setAlignment(Element.ALIGN_CENTER);
                     sub.setSpacingAfter(8f);

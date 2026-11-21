@@ -11,8 +11,9 @@ seule affichée (la sous-ligne ne sert qu'en interne), dépassement = avertissem
 la modification, main levée future interdite. Code : `EncoursCautionService`, `CautionReader`, `EncoursCalculatorService`.
 **Reste à faire (avec HMAYDA, rien n'est supposé) :**
 - les **autres natures** (leasing, CMT, etc.) retombent toujours sur la branche par défaut et renvoient `null` ;
-- **consultation à une date passée** : le calcul sait répondre à une date (`EncoursCautionService`), mais aucun écran ni
-  endpoint ne permet encore de choisir la date (HMAYDA : « oui, ça nous aidera ») ;
+- **consultation à une date passée** : fait (21/11/2026) — filtre « Encours au » sur « Lignes fonctionnelles en cours »
+  (paramètre `dateReference`, liste + export PDF, date future refusée). Non fait : détail d'une ligne, écran des lignes
+  spécifiques et archives (toujours à aujourd'hui) ;
 - **Récapitulatif** : brancher l'encours/disponible des cautions si pertinent ;
 - **liste des cautions existantes non conformes** (marché d'une autre banque, marché sur une provisoire, aucune ligne
   active) : à établir en lecture seule sur la base de production, HMAYDA décide au cas par cas — aucune donnée modifiée.

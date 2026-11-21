@@ -832,6 +832,13 @@ montants des cautions qui la consomment ; le disponible est le plafond moins l'e
 - **Une caution compte** à partir de sa date de prise, et jusqu'à sa date de main levée : le jour de la
   main levée, elle libère le plafond. Une caution dont la date de prise est dans le futur ne compte pas
   encore.
+- **Voir l'encours à une date passée** : sur l'écran **Lignes fonctionnelles** (en cours), le filtre
+  **Encours au** propose un calendrier. Laissez-le vide pour voir la situation d'aujourd'hui ; choisissez une
+  date passée pour voir l'encours et le disponible des lignes de caution tels qu'ils étaient ce jour-là
+  (la croix du champ revient à aujourd'hui, ainsi que le bouton de remise à zéro des filtres). Le calendrier ne propose
+  pas de date future. Le PDF exporté suit cette date et la rappelle sous le titre. Cette date ne change que
+  les lignes de caution : les autres natures s'affichent toujours à aujourd'hui, et le plafond, le taux et
+  les dates de la ligne restent ceux d'aujourd'hui.
 - **Ligne mère** : si la banque a une ligne mère « Caution Administrative », c'est elle qui porte le
   disponible affiché ; les sous-lignes ne servent qu'à répartir son plafond.
 - **Plafond dépassé** : vous pouvez quand même enregistrer la caution. Un message orange vous indique

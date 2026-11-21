@@ -341,7 +341,7 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 | POST | `/lignes-fonctionnelles` | `FINANCE_OR_ADMIN` | Création — donnée financière propre au département Finance. |
 | PUT | `/lignes-fonctionnelles/{id}` | `FINANCE_OR_ADMIN` | Modification. |
 | GET | `/lignes-fonctionnelles/{id}` | `FINANCE_OR_ADMIN` | Détail — donnée financière, pas un référentiel dropdown (contrairement à Nature). |
-| GET | `/lignes-fonctionnelles` | `FINANCE_OR_ADMIN` | Liste paginée. |
+| GET | `/lignes-fonctionnelles` | `FINANCE_OR_ADMIN` | Liste paginée. Paramètre facultatif `dateReference` (date D de consultation de l'encours des lignes de caution) : aucune autorisation supplémentaire, même règle que la liste. |
 | GET | `/lignes-fonctionnelles/marche/{marcheId}` | `FINANCE_OR_ADMIN` | Lignes d'un marché. |
 | PUT | `/lignes-fonctionnelles/deactivate/{ligneId}` | `FINANCE_OR_ADMIN` | Désactivation. |
 | DELETE | `/lignes-fonctionnelles/{id}` | `SYSTEM_ADMIN` | Règle transverse (`security.md`) : suppression toujours `SYSTEM_ADMIN`. Interdit directement sur une sous-ligne. |

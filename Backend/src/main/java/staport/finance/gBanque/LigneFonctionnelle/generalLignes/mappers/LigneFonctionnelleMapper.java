@@ -106,10 +106,18 @@ public abstract class LigneFonctionnelleMapper {
      * à {@link #buildDto}.
      */
     public LigneFonctionnelleResponse toDto(LigneFonctionnelle ligneFonctionnelle) {
+        return toDto(ligneFonctionnelle, LocalDate.now());
+    }
+
+    /**
+     * Comme {@link #toDto(LigneFonctionnelle)}, mais l'encours et le disponible des lignes de caution sont
+     * calculés à la date de référence D fournie. Les autres natures ne dépendent pas d'une date.
+     */
+    public LigneFonctionnelleResponse toDto(LigneFonctionnelle ligneFonctionnelle, LocalDate dateReference) {
         if (ligneFonctionnelle == null) {
             return null;
         }
-        BigDecimal[] encoursSolde = computeEncoursAndSolde(ligneFonctionnelle);
+        BigDecimal[] encoursSolde = computeEncoursAndSolde(ligneFonctionnelle, dateReference);
         return buildDto(ligneFonctionnelle, encoursSolde[0], encoursSolde[1]);
     }
 
@@ -214,7 +222,7 @@ public abstract class LigneFonctionnelleMapper {
      *
      * @return un tableau à deux éléments {@code [encours, solde]} (peuvent être {@code null}).
      */
-    private BigDecimal[] computeEncoursAndSolde(LigneFonctionnelle ligneFonctionnelle) {
+    private BigDecimal[] computeEncoursAndSolde(LigneFonctionnelle ligneFonctionnelle, LocalDate dateReference) {
         if (ligneFonctionnelle.getNatureLigneFonctionnelle() == null) {
             return new BigDecimal[] { null, null };
         }
@@ -228,7 +236,7 @@ public abstract class LigneFonctionnelleMapper {
         BigDecimal plafond = ligneFonctionnelle.getPlafond();
 
         BigDecimal encours = encoursCalculatorService.estNatureCaution(natureCode)
-                ? encoursCalculatorService.calculateEncoursCautions(ligneFonctionnelle, java.time.LocalDate.now())
+                ? encoursCalculatorService.calculateEncoursCautions(ligneFonctionnelle, dateReference)
                 : encoursCalculatorService.calculateEncours(
                         ligneId,
                         natureCode,

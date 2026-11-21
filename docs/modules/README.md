@@ -1731,8 +1731,14 @@ calcul ou n'en ont pas : leur encours reste vide, comme avant.
   postérieure à D**. Une caution dont la date de prise est dans le futur ne compte donc pas encore ; une
   caution dont la main levée est à la date D ne compte plus ce jour-là (le plafond est libéré le jour de la
   main levée). Corriger la date de prise, la date de main levée ou le montant d'une caution met l'encours à
-  jour immédiatement, y compris pour une caution déjà clôturée. L'encours affiché est celui d'aujourd'hui ;
-  le calcul sait aussi répondre pour une date passée ou future.
+  jour immédiatement, y compris pour une caution déjà clôturée.
+- **Consultation à une date D** : par défaut, l'encours et le disponible affichés sont ceux d'aujourd'hui.
+  Sur l'écran des lignes fonctionnelles en cours, le filtre **Encours au** permet de les consulter à une date
+  passée (la règle ci-dessus s'applique à cette date) ; la date du jour est la limite, une date future est
+  refusée. La date choisie s'applique aussi à l'export PDF, dont le sous-titre rappelle alors la date de
+  consultation. Seuls l'encours et le disponible des **lignes de caution** dépendent de la date ; pour les
+  autres natures, les valeurs restent celles d'aujourd'hui. Le plafond, le taux et les dates de la ligne
+  sont toujours ceux d'aujourd'hui (la consultation ne reconstitue pas l'historique de la ligne elle-même).
 - **Quelle ligne une caution consomme** : une seule, jamais deux. Pour une caution rattachée à un marché
   et à une nature : la ligne **spécifique** de ce marché pour cette nature si elle existe ; sinon la ligne
   **générale** de la banque pour cette nature qui liste ce marché ; sinon la ligne générale de la banque

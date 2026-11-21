@@ -128,6 +128,36 @@ class EncoursCautionsIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("Date D : la liste des lignes affiche l'encours et le disponible à la date choisie ; date future refusée")
+    void consultationALaDateD() {
+        long a = banque("EncBanqueA");
+        long definitive = nature("CAUT_DEF", "Cautions Définitives");
+        long m1 = marche(a, "M1");
+        ligne(a, definitive, "10000", null);
+        LocalDate aujourdhui = LocalDate.now();
+        cautionSql(a, definitive, m1, "100", aujourdhui.minusDays(60), null);
+        cautionSql(a, definitive, m1, "200", aujourdhui.minusDays(60), aujourdhui.minusDays(5));
+        var criteres = new staport.finance.gBanque.LigneFonctionnelle.generalLignes.dtos.LigneFonctionnelleSearchCriteria(
+                a, definitive, null, null, true, null);
+        var page = org.springframework.data.domain.PageRequest.of(0, 10);
+
+        LigneFonctionnelleResponse aujourdhuiDto = ligneService.getPaginatedLigneFonctionnelles(criteres, page, null).getContent().get(0);
+        assertThat(aujourdhuiDto.encours()).as("sans date : aujourd'hui").isEqualByComparingTo("100");
+        assertThat(aujourdhuiDto.solde()).isEqualByComparingTo("9900");
+
+        LigneFonctionnelleResponse passe = ligneService
+                .getPaginatedLigneFonctionnelles(criteres, page, aujourdhui.minusDays(10)).getContent().get(0);
+        assertThat(passe.encours()).as("avant la main levée de la caution de 200").isEqualByComparingTo("300");
+        assertThat(passe.solde()).isEqualByComparingTo("9700");
+        assertThat(passe.plafond()).isEqualByComparingTo("10000");
+
+        assertThatThrownBy(() -> ligneService.getPaginatedLigneFonctionnelles(criteres, page, aujourdhui.plusDays(1)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("postérieure à aujourd'hui");
+        assertThat(ligneService.exportPdf(criteres, aujourdhui.minusDays(10))).isNotEmpty();
+    }
+
+    @Test
     @DisplayName("Dates : prise future non comptée, main levée libère le plafond le jour même, consultation à une date passée")
     void encoursSelonLesDates() {
         long a = banque("EncBanqueA");
