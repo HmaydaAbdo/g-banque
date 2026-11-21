@@ -25,7 +25,7 @@ Un changement qui touche la base, la sécurité, les sessions ou une montée de 
 * les tests automatiques verts (CI) ;
 * pour une migration de base : une **répétition** — sauvegarde de production restaurée dans un PostgreSQL 18 jetable, backend démarré dessus (migrations appliquées, schéma validé, écrans clés vérifiés) ;
 * un **parcours navigateur** des écrans concernés (connexion, rechargement, action modifiante, déconnexion), sur la stack locale ;
-* la liste des actions de déploiement (variables `.env`, ordre) écrite dans `TODO.md`.
+* la liste des actions de déploiement (variables `.env`, ordre) écrite dans un ticket Jira (projet GBAN).
 
 Les comptes de test créés pour une recette sont supprimés à la fin de la recette.
 
@@ -41,7 +41,7 @@ Les comptes de test créés pour une recette sont supprimés à la fin de la rec
 # Règles de la pipeline
 
 * **Reproductibilité** : `npm ci` (jamais `npm install`) ; `package-lock.json` versionné ; versions de base d'images épinglées au minimum en `major.minor`.
-* **Un seuil bloquant ne se désactive pas pour faire passer une PR.** Un contrôle temporairement non bloquant est marqué dans le workflow (commentaire + entrée `TODO.md`) et retiré dès que possible.
+* **Un seuil bloquant ne se désactive pas pour faire passer une PR.** Un contrôle temporairement non bloquant est marqué dans le workflow (commentaire + ticket Jira du projet GBAN) et retiré dès que possible.
 * Les mises à jour de dépendances se font à la main, comme un lot validé par la CI (Dependabot volontairement non utilisé : trop de PR et de runs à suivre). Les montées de version **majeures** (Java, Spring Boot, Angular, Node) sont des chantiers décidés, jamais automatiques.
 * Toute version ajoutée (action GitHub, image Docker, dépendance) est vérifiée avant usage : elle existe réellement (tag publié), elle a au moins deux semaines, et les notes de version des majeures ont été lues. Les images de `docker-compose.yml` sont épinglées (jamais `latest`) ; une image dont l'éditeur a figé `latest` est épinglée par empreinte.
 * Les téléchargements Docker Hub de la CI sont authentifiés (limite des pulls anonymes).

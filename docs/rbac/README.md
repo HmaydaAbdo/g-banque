@@ -1319,7 +1319,7 @@ Détail dans `docs/modules/droits-constate.md` et la mémoire `modules_sweep`.
 
 **Anomalie hors périmètre repérée, non corrigée** : `droitConstate/dtos/AgregatedSuivieLcnLigneResponseDto.java`
 est un DTO actif du module LCN, mal rangé dans le package `droitConstate.dtos` — laissé intact
-pendant ce sweep (aucune modification demandée sur ce fichier), voir `TODO.md`.
+pendant ce sweep (aucune modification demandée sur ce fichier), voir Jira (projet GBAN).
 
 ---
 

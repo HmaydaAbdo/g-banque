@@ -15,7 +15,7 @@ import java.util.Objects;
  * <p>{@code transactionSource} et {@code miseADispositionNumber} sont renseignés par
  * {@code MiseAdispositionTransactionMapper} depuis respectivement {@code Transaction.getTransactionSource()}
  * et {@code MiseADisposition.getNumero()} (corrigé le 11/07/2026, décision utilisateur explicite —
- * voir TODO.md).
+ * voir Jira, projet GBAN).
  */
 public class MiseAdispositionTransactionResponseDto {
 

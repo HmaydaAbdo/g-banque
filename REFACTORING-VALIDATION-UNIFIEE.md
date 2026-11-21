@@ -1,8 +1,8 @@
 # Refactoring — Écran de validation unifié (encaissement/décaissement)
 
-> Fichier de suivi de ce chantier. Complète `TODO.md` (qui reste le suivi général du projet) —
+> Fichier de suivi de ce chantier. Complète Jira (projet GBAN) (qui reste le suivi général du projet) —
 > celui-ci est dédié au refactoring de l'écran de validation et au chantier repo unique / GitHub
-> qui le précède. Mis à jour au fil des sessions, dans le même esprit que `TODO.md`.
+> qui le précède. Mis à jour au fil des sessions, dans le même esprit que Jira (projet GBAN).
 
 ---
 
@@ -246,13 +246,13 @@ filtres de recherche, restauration des critères des anciens écrans). État à 
   anciens écrans séparés permettaient.
 - **Reste en attente, PAS abandonné** : le rattrapage documentaire (`docs/modules`,
   `docs/direction`, `docs/guide-utilisateur`) volontairement différé à une passe unique plutôt que
-  fragmenté au fil des sources (décision HMAYDA du 19/09/2026) — périmètre exact dans `TODO.md` ;
+  fragmenté au fil des sources (décision HMAYDA du 19/09/2026) — périmètre exact dans Jira (projet GBAN) ;
   la correction éventuelle des données Mise à disposition déjà en base avec `type=ENCAISSEMENT` ;
   la ré-exécution de `sql/v_recapitulatif_encours.sql` sur la base réelle (3 nouvelles colonnes,
   sans quoi le backend échoue) ; la vérification manuelle par HMAYDA de tout ce qui n'a pu être
   testé que par compilation dans cet environnement (aucune session connectée disponible ici).
 - Ce fichier reste la référence historique du chantier ; le prochain travail sur États des encours
-  (refonte visuelle de la page, déjà différée — voir `TODO.md`) repartira d'une nouvelle section
+  (refonte visuelle de la page, déjà différée — voir Jira (projet GBAN)) repartira d'une nouvelle section
   plutôt que de rouvrir celle-ci.
 
 **21/09/2026 (suite 3) — Recherche du récapitulatif : restauration des critères des anciens écrans
@@ -314,7 +314,7 @@ Deux décisions d'architecture soumises à HMAYDA avant tout code (CLAUDE.md) :
   et Taxes) plutôt que d'en dupliquer. Émetteur/organisme n'ont demandé AUCUN changement frontend
   visible — ils passent par le même champ « Libellé / Observation » déjà en place.
 - Vérifié par `mvn -o compile` (backend, succès) et `tsc --noEmit` + console du serveur de dev
-  (frontend, aucune nouvelle erreur). Ajouté au rattrapage documentaire déjà différé (`TODO.md`).
+  (frontend, aucune nouvelle erreur). Ajouté au rattrapage documentaire déjà différé (Jira (projet GBAN)).
 
 **21/09/2026 (suite 2) — Filtres « Libellé » et « Observation » du récapitulatif fusionnés en un
 seul champ.** HMAYDA : « je veux combiner recherche libellé/observation en un seul champ, et la
@@ -336,7 +336,7 @@ nécessaire) + frontend :
   `observations` restent deux colonnes distinctes dans `RecaputilatifItem`, seule la RECHERCHE est
   fusionnée).
 - Vérifié par `mvn -o compile` (backend, succès) et `tsc --noEmit` + console du serveur de dev
-  (frontend, aucune nouvelle erreur). Ajouté au rattrapage documentaire déjà différé (`TODO.md`).
+  (frontend, aucune nouvelle erreur). Ajouté au rattrapage documentaire déjà différé (Jira (projet GBAN)).
 
 **21/09/2026 (suite) — Leasing/CMT : dialogue d'édition d'échéance remplacé par une page routée,
 Éditer activé depuis le récap.** Confirmé par HMAYDA après présentation des options (règle
@@ -377,7 +377,7 @@ CLAUDE.md « ne jamais décider seul une évolution d'architecture »).
 - **Documentation** : `docs/rbac/README.md` mis à jour dans le même changement (Chapitre 4 Leasing,
   chapitre CMT, Chapitre 29 États des encours) — nouvelles routes, nouveau guard,
   `EDIT_REQUIRES_SYSTEM_ADMIN`. `docs/modules`/`docs/guide-utilisateur` ajoutés au rattrapage
-  documentaire déjà différé (voir `TODO.md`).
+  documentaire déjà différé (voir Jira (projet GBAN)).
 - **Non vérifié visuellement** : toujours pas de session connectée disponible ici pour cliquer
   réellement sur Éditer une échéance Leasing/CMT depuis le tableau d'amortissement ou depuis le
   récap — vérifié uniquement par `tsc --noEmit` (aucune nouvelle erreur) et console du serveur de

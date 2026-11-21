@@ -14,7 +14,7 @@ import java.lang.reflect.Method;
  * de Service annotée {@link AuditableAction} — voir Backend/CLAUDE.md,
  * section "Audit". Remplace les anciens aspects dédiés par entité au fur et
  * à mesure de la migration module par module (coexistence assumée pendant la
- * transition — voir TODO.md).
+ * transition — voir Jira, projet GBAN).
  *
  * <p>N'écrit jamais le détail champ-par-champ ({@code LogEntryDetail}) — il
  * est lu à la demande via {@link EnversDiffService}, à partir du numéro de

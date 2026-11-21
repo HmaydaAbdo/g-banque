@@ -4,7 +4,7 @@
  *
  * Logique RBAC partagée — factorisée le 16/07/2026 pour éliminer une duplication mot pour mot
  * entre `NavbarComponent.filterMenuItems()` et `SidebarComponent.hasRequiredAuthority()` (voir
- * `TODO.md`). Reste volontairement une simple fonction pure : seul le prédicat d'autorité était
+ * Jira (projet GBAN)). Reste volontairement une simple fonction pure : seul le prédicat d'autorité était
  * dupliqué, pas la traversée (navbar filtre une liste plate, sidebar une arborescence récursive
  * avec élagage des parents sans enfant visible) — chaque composant garde donc sa propre logique de
  * parcours et appelle uniquement cette fonction pour la vérification d'autorité.

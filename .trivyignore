@@ -3,7 +3,7 @@
 #
 # Spring Framework 6.2.x : corrigées uniquement en 7.0.9 (Spring Boot 4), pas de correctif 6.2 public.
 # Vérifié le 10/10/2026 sur le code backend : aucune des conditions d'exploitation n'est réunie.
-# À retirer lors du passage à Spring Boot 4 (cf. TODO.md, chantier « Sécurité des images et dépendances backend »).
+# À retirer lors du passage à Spring Boot 4 (cf. ticket Jira GBAN-29, montées de version).
 
 # XsltView (SSRF/RCE) : aucune utilisation de XsltView dans le code.
 CVE-2026-47884

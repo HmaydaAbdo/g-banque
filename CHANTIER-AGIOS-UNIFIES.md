@@ -398,7 +398,7 @@ affichage « temps réel » au sens strict. **[À TRANCHER avec Finance]**
 - Comparer calculé et facturé sur tout l'historique 2026 migré, banque par banque, avec le seuil de l'étape 0.
 - Vérifier les soldes de rapprochement et les encours avant/après migration (aucun écart toléré).
 - Documentation : `docs/modules` (ch. 23), `docs/direction`, `docs/guide-utilisateur`, `docs/rbac` (ch. 20),
-  conventions, `TODO.md` — **tâche non terminée tant que les quatre niveaux ne sont pas synchronisés**.
+  conventions, tickets Jira (projet GBAN, Epic GBAN-1) — **tâche non terminée tant que les quatre niveaux ne sont pas synchronisés**.
 - Supprimer le dead code (anciens DTO/endpoints/écrans) et lancer `graphify update .`.
 
 ---
@@ -422,7 +422,7 @@ affichage « temps réel » au sens strict. **[À TRANCHER avec Finance]**
 # 7. Démarrage de la session dédiée
 
 1. Lire : ce fichier, `CLAUDE.md`, `conventions/architecture.md`, `conventions/design-patterns.md`,
-   `conventions/jpa.md`, `conventions/database.md`, `TODO.md` (section « Chantier — Agios unifiés »).
+   `conventions/jpa.md`, `conventions/database.md`, tickets Jira de l'Epic GBAN-1.
 2. Obtenir la base à jour (dump) et la charger dans un schéma d'analyse **séparé** ; rejouer
    les scripts d'analyse (historique git, `a9563902^:sql/analyse_agios/`).
 3. Reprendre au point : décisions du 10/10 avec Finance (§4) → étape 1 → étape 2.
