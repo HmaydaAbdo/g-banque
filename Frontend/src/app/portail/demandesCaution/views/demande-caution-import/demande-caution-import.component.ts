@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -158,11 +159,26 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
         this.lignes = resultat.lignes.map(ligne => this.versBrouillon(ligne));
         this.aller(2);
       },
-      error: () => {
+      error: (erreur: HttpErrorResponse) => {
         this.chargement = false;
-        this.erreurFichier = 'Le fichier n’a pas été accepté (voir le message affiché). Corrigez-le puis réessayez.';
+        this.erreurFichier = this.messageErreurFichier(erreur);
       },
     });
+  }
+
+  /** Explique en français simple pourquoi le fichier est refusé : message du serveur quand il y en a un. */
+  private messageErreurFichier(erreur: HttpErrorResponse): string {
+    if (erreur.status === 413) {
+      return 'Le fichier est trop lourd pour être envoyé (30 Mo maximum). Supprimez les lignes vides sous vos données, puis réessayez.';
+    }
+    if (erreur.status === 0) {
+      return 'Le serveur est injoignable. Vérifiez votre connexion puis réessayez.';
+    }
+    const message = erreur.error?.message;
+    if (erreur.status === 400 && typeof message === 'string' && message.trim()) {
+      return message;
+    }
+    return 'Le fichier n’a pas pu être lu. Réessayez ; si le problème continue, contactez l’administrateur.';
   }
 
   private versBrouillon(ligne: LigneImport): LigneBrouillon {

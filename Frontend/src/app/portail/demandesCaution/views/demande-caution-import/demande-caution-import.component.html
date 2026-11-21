@@ -1,7 +1,11 @@
 <ng-template #blocDoublon let-ligne="ligne" let-doublon="doublon">
   <div class="imp-doublon" role="group" aria-label="Doublon possible">
     <p class="imp-doublon-titre"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-      La référence « {{ ligne.referenceContexte }} » existe déjà dans G-Banque. Vérifiez ce qui est déjà fait avant de décider.</p>
+      @if (doublon.demandes.length || doublon.cautions.length) {
+        La référence « {{ ligne.referenceContexte }} » existe déjà dans G-Banque. Vérifiez ce qui est déjà fait avant de décider.
+      } @else {
+        La référence « {{ ligne.referenceContexte }} » est répétée dans le fichier. Décidez quelles lignes créer.
+      }</p>
     @if (doublon.demandes.length) {
       <p class="imp-sous-titre">Demandes de caution déjà enregistrées</p>
       <ul>
