@@ -27,6 +27,8 @@ Un changement qui touche la base, la sécurité, les sessions ou une montée de 
 * un **parcours navigateur** des écrans concernés (connexion, rechargement, action modifiante, déconnexion), sur la stack locale ;
 * la liste des actions de déploiement (variables `.env`, ordre) écrite dans un ticket Jira (projet GBAN).
 
+La recette d'un ticket se fait sur les **images publiées par la CI** après le push sur `main` (`docker compose pull`), jamais sur des images ou conteneurs construits localement (voir `LECONS.md`, règle 2).
+
 Les comptes de test créés pour une recette sont supprimés à la fin de la recette.
 
 ## Usage de l'IA

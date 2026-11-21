@@ -525,14 +525,16 @@
   } @else if (unitValidationDetail && unitValidationForm) {
     <form [formGroup]="unitValidationForm" (ngSubmit)="confirmUnitValidation()">
       <div class="grid p-fluid mt-3">
-        @if (unitValidationDetail.escompteLcn) {
-          <div class="col-12 mb-3">Calculé : {{ unitValidationDetail.montantCalculeHt | number:'1.2-2' }} DH HT</div>
+        @if (unitValidationDetail.saisieFacture) {
+          @if (unitValidationDetail.montantCalcule != null) {
+            <div class="col-12 mb-3">Calculé : {{ unitValidationDetail.montantCalcule | number:'1.2-2' }} DH TTC</div>
+          }
           <div class="col-12 md:col-6 mb-3">
             <label for="recapAgiosFacture">Montant facturé TTC (DH)</label>
             <input id="recapAgiosFacture" pInputText type="number" min="0.01" step="0.01" formControlName="montantFacture">
             @if (isUnitValidationInvalid('montantFacture')) { <small class="p-error">Le montant facturé est obligatoire et doit être positif.</small> }
           </div>
-          @if (unitValidationForm.get('tva')?.value?.montantTva != null) {
+          @if (unitValidationDetail.individuel && unitValidationForm.get('tva')?.value?.montantTva != null) {
             <div class="col-12 md:col-6 mb-3">
               <label for="recapAgiosTauxCalcul">Taux de TVA du calcul théorique (%)</label>
               <input id="recapAgiosTauxCalcul" pInputText type="number" min="0" max="100" step="0.01" formControlName="tauxTvaCalcul">

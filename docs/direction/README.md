@@ -794,7 +794,7 @@ La reprise du quatrième trimestre 2025 individualise les natures d'agios et les
 
 Les agios d'escompte sont calculés pour chaque LCN rapprochée, puis comparés au montant facturé par la banque. Le lien avec la LCN et le contrôle des annulations facilitent le suivi des écarts. Dès sa création, la prévision est calculée toutes taxes comprises, comme pour tous les autres agios ; le taux de TVA réel est confirmé au rapprochement.
 
-Pour la facilité de caisse, le préfinancement, les droits constatés et le factoring, G-Banque fait apparaître chaque nuit, dans la liste des agios, l'agios prévu de chaque période en cours, avec son montant calculé à jour : la direction voit en continu ce que les banques devraient facturer, sans saisie préalable. Au rapprochement, le montant facturé fait apparaître l'écart.
+Pour la facilité de caisse, le préfinancement, les droits constatés et le factoring, G-Banque fait apparaître chaque nuit, dans la liste des agios, l'agios prévu de chaque période en cours, avec son montant calculé à jour : la direction voit en continu ce que les banques devraient facturer, sans saisie préalable. Un agios n'a que deux montants, tous deux TTC : le calculé, qui nourrit les prévisions, et le facturé, saisi au rapprochement ; l'écart s'en déduit toujours, sans troisième chiffre à réconcilier. Au rapprochement, le montant facturé fait apparaître l'écart.
 
 Les agios de préfinancement s'adaptent à la façon dont chaque banque facture : par trimestre, ou par remboursement pour BMCI. Chaque remboursement produit son agios, calculé au jour près et comparé au montant réellement facturé ; l'écart est visible immédiatement, ligne par ligne.
 

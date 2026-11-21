@@ -14,7 +14,6 @@ public record AgiosResponseDto(
         Long id,
         String libelle,
         String observation,
-        BigDecimal montant,
         Long banqueId,
         String banqueNom,
         LocalDate dateEmission,

@@ -3,8 +3,6 @@ package staport.finance.gBanque.chargesFixes;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import staport.finance.gBanque.Agios.dtos.AgiosRequestDto;
-import staport.finance.gBanque.Agios.service.IAgiosService;
 import staport.finance.gBanque.Bank.entities.Banque;
 import staport.finance.gBanque.chargesFixes.config.entities.ChargeFixeConfig;
 import staport.finance.gBanque.chargesFixes.config.services.interfaces.IChargeFixeConfigService;
@@ -35,18 +33,15 @@ public class GenerationChargeFixeService {
     private final IChargeFixeConfigService configService;
     private final IFraisBancaireService fraisBancaireService;
     private final IImpotEtTaxeService impotEtTaxeService;
-    private final IAgiosService agiosService;
     private final IPrelevementService prelevementService;
 
     public GenerationChargeFixeService(IChargeFixeConfigService configService,
                                        IFraisBancaireService fraisBancaireService,
                                        IImpotEtTaxeService impotEtTaxeService,
-                                       IAgiosService agiosService,
                                        IPrelevementService prelevementService) {
         this.configService = configService;
         this.fraisBancaireService = fraisBancaireService;
         this.impotEtTaxeService = impotEtTaxeService;
-        this.agiosService = agiosService;
         this.prelevementService = prelevementService;
     }
 
@@ -127,7 +122,6 @@ public class GenerationChargeFixeService {
         return switch (config.getType()) {
             case FRAIS_BANCAIRE -> fraisBancaireService.existsChargeFixeGeneree(banqueId, libelle, debut, fin);
             case IMPOT_TAXE -> impotEtTaxeService.existsImpotTaxeGenere(banqueId, libelle, debut, fin);
-            case AGIOS -> agiosService.existsChargeFixeGeneree(banqueId, libelle, debut, fin);
             case PRELEVEMENT -> prelevementService.existsChargeFixeGeneree(banqueId, libelle, debut, fin);
         };
     }
@@ -138,8 +132,6 @@ public class GenerationChargeFixeService {
                     libelle, libelle, config.getMontant(), banque.getId(), dateEmission));
             case IMPOT_TAXE -> impotEtTaxeService.createImpotEtTaxe(new ImpotEtTaxeRequestDto(
                     libelle, libelle, config.getMontant(), banque.getId(), config.getMotif(), dateEmission));
-            case AGIOS -> agiosService.createAgios(new AgiosRequestDto(
-                    libelle, libelle, config.getMontant(), banque.getId(), dateEmission));
             case PRELEVEMENT -> {
                 PrelevementRequestDto dto = new PrelevementRequestDto();
                 dto.setLibelle(libelle);

@@ -316,7 +316,7 @@ immédiatement à la prochaine exécution du batch (chaque dimanche à 12h).
 *Accès : sidebar → Administration → Charges fixes bancaires*
 
 Cette page permet de gérer la liste des charges fixes bancaires récurrentes — frais bancaires,
-impôts/taxes, agios et prélèvements connus à l'avance — générées automatiquement chaque mois pour
+impôts/taxes et prélèvements connus à l'avance — générées automatiquement chaque mois pour
 chaque banque (voir `docs/modules/README.md#chap21`, Module Frais bancaires, section "Génération
 automatique mensuelle").
 La banque de chaque charge est affichée dans une colonne triable, au même titre que les autres
@@ -331,7 +331,7 @@ Pour chaque charge, les informations suivantes sont modifiables :
 
 - **Banque** : banque à laquelle la charge est rattachée.
 - **Libellé** : nom de la charge tel qu'il apparaîtra (avant ajout éventuel de la période).
-- **Type** : Frais bancaire, Impôt / Taxe, Agios ou Prélèvement — détermine dans quel module la
+- **Type** : Frais bancaire, Impôt / Taxe ou Prélèvement — détermine dans quel module la
   charge sera créée chaque mois.
 - **Motif** : uniquement pour le type Impôt / Taxe (ex. TVA, IR) — obligatoire dans ce cas.
 - **Montant**.
@@ -359,7 +359,7 @@ Pour chaque charge, les informations suivantes sont modifiables :
 2. Confirmer la suppression.
 
 La suppression n'arrête que la génération automatique future de cette charge — elle n'affecte aucun
-frais bancaire, impôt/taxe, agios ou prélèvement déjà généré les mois précédents.
+frais bancaire, impôt/taxe ou prélèvement déjà généré les mois précédents.
 
 Le changement (création, modification, suppression) s'applique à la prochaine génération automatique
 mensuelle (dernier jour du mois, à 07h00) — il n'affecte pas le mois en cours si la génération a déjà

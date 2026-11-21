@@ -25,9 +25,6 @@ public class Agios {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, precision = 19, scale = 4)
-    private BigDecimal montant;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "type_agios", length = 50)
     private TypeAgios typeAgios;
@@ -42,9 +39,11 @@ public class Agios {
     @Column(name = "annee")
     private Integer annee;
 
+    /** Montant TTC facturé par la banque, saisi au rapprochement (ou à la saisie manuelle). Jamais écrasé par le calcul. */
     @Column(name = "montant_facture", precision = 19, scale = 4)
     private BigDecimal montantFacture;
 
+    /** Montant TTC calculé : alimente les prévisions et reste figé une fois l'agios rapproché. */
     @Column(name = "montant_calcule", precision = 19, scale = 4)
     private BigDecimal montantCalcule;
 
@@ -99,14 +98,6 @@ public class Agios {
 
     public Long getId() {
         return id;
-    }
-
-    public BigDecimal getMontant() {
-        return montant;
-    }
-
-    public void setMontant(BigDecimal montant) {
-        this.montant = montant;
     }
 
     public TypeAgios getTypeAgios() { return typeAgios; }

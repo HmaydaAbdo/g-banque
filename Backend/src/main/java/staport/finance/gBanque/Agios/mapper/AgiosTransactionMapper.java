@@ -27,7 +27,7 @@ public class AgiosTransactionMapper {
         transaction.setDateOperations(dto.dateOperation());
         transaction.setLibelle(dto.libelle() != null ? dto.libelle() : agios.getLibelle());
         transaction.setTransactionSource(TransactionSource.AGIOS);
-        transaction.setDebit(agios.getMontant());
+        transaction.setDebit(agios.getMontantFacture());
         transaction.setCredit(BigDecimal.ZERO);
         transaction.setBanqueDePrelevement(agios.getBanque());
 

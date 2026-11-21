@@ -29,6 +29,12 @@ Une tâche n'est terminée que lorsque le code, la documentation et les conventi
 
 ---
 
+# Leçons et règles de travail
+
+Avant de commencer, lire `LECONS.md` : les règles de conduite tirées du travail déjà fait (un ticket à la fois terminé à 100 %, preuves sur les images livrées par la CI, etc.). Il complète les conventions et s'enrichit à chaque nouvelle leçon.
+
+---
+
 # Ordre de lecture
 
 1. conventions/architecture.md

@@ -47,7 +47,7 @@ public class ChargeFixeConfig {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal montant;
 
-    /** FRAIS_BANCAIRE | IMPOT_TAXE | AGIOS | PRELEVEMENT — détermine le service cible du scheduler. */
+    /** FRAIS_BANCAIRE | IMPOT_TAXE | PRELEVEMENT — détermine le service cible du scheduler. */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private TypeChargeFixe type;

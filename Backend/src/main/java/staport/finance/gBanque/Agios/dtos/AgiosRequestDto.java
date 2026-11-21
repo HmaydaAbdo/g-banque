@@ -20,9 +20,8 @@ public record AgiosRequestDto(
         @NotEmpty(message = "L'observation est obligatoire")
         String observation,
 
-        @NotNull(message = "Le montant est obligatoire")
         @Positive(message = "Le montant doit être positif")
-        BigDecimal montant,
+        BigDecimal montantFacture,
 
         @NotNull(message = "La banque est obligatoire")
         Long banqueId,
@@ -36,9 +35,4 @@ public record AgiosRequestDto(
         BigDecimal montantCalcule
 
 ) {
-    /** Compatibilité des créations ponctuelles et des charges fixes. */
-    public AgiosRequestDto(String libelle, String observation, BigDecimal montant,
-                           Long banqueId, LocalDate dateEmission) {
-        this(libelle, observation, montant, banqueId, dateEmission, null, null, null, null, null);
-    }
 }

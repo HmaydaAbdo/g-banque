@@ -3375,7 +3375,7 @@ manuelle (voir section 4, "Génération automatique récurrente").
 ### 3. Cycle de vie d'un prélèvement
 
 ```
-Création (manuelle ou automatique)
+Création (saisie manuelle)
   ↓
 PREVU
   │
@@ -3467,7 +3467,7 @@ chacun un événement journalisé, utile au diagnostic. La génération automati
 |--------|------------------------|
 | **Comptes bancaires** | Chaque prélèvement est rattaché à un compte bancaire. |
 | **Rapprochement** | La validation d'un prélèvement crée une transaction rattachée à un rapprochement. |
-| **Frais bancaires, Impôts et Taxes, Agios** | Partagent le même mécanisme de génération automatique récurrente (charges fixes). |
+| **Frais bancaires, Impôts et Taxes, Prélèvements** | Partagent le même mécanisme de génération automatique récurrente (charges fixes). |
 
 Aucune dépendance avec la synchronisation FunPaiement — ce module en est totalement absent (voir
 section 1). Ne pas confondre cette absence de synchronisation externe avec la génération automatique
@@ -3805,7 +3805,7 @@ génération automatique mensuelle produit également un événement journalisé
 |--------|------------------------|
 | **Comptes bancaires** | Chaque frais bancaire est rattaché à un compte bancaire. |
 | **Rapprochement** | La validation d'un frais bancaire crée une transaction rattachée à un rapprochement. |
-| **Impôts et Taxes / Agios / Prélèvements** | Partagent le même traitement automatique mensuel de génération des charges fixes, chacun pour son propre type de charge. |
+| **Impôts et Taxes / Prélèvements** | Partagent le même traitement automatique mensuel de génération des charges fixes, chacun pour son propre type de charge. |
 
 ---
 
@@ -3838,7 +3838,7 @@ Le module Agios couvre deux périmètres distincts :
 
 ### 2. Définitions métier
 
-**Agios** : charge financière facturée par une banque sur un compte courant. Dans G-Banque, un agios est rattaché à une banque, daté, porteur d'un montant et d'un libellé, et suit un cycle de vie à deux statuts.
+**Agios** : charge financière facturée par une banque sur un compte courant. Dans G-Banque, un agios est rattaché à une banque, daté, porteur d'un libellé et de deux montants TTC (le calculé et le facturé), et suit un cycle de vie à deux statuts.
 
 **Facilité de Caisse (FC)** : autorisation de découvert accordée par la banque. L'agios FC est calculé sur le montant des jours où le solde du compte est négatif (découvert).
 
@@ -4071,7 +4071,7 @@ Un marché n'est calculé pour un de ces trois types que s'il remplit **deux con
 
 Lorsqu'un agios facturé est repris (type, période, calculé et facturé renseignés) et qu'il possède un détail journalier, ce détail est rattaché à l'agios lui-même : il n'existe plus de période calculée distincte pour cet agios. Chaque nuit, le calcul recalcule ses lignes journalières selon les règles habituelles, et son montant calculé est la somme de ce détail ; le facturé reste celui du rapprochement et l'écart est facturé moins calculé. Un agios déjà payé n'est plus recalculé : son calculé reste celui retenu au rapprochement, et ses lignes journalières ne sont plus modifiées. Les agios qui n'ont pas encore été repris continuent d'être calculés par période.
 
-**Création automatique de l'agios prévu (facilité de caisse, préfinancement, droits constatés, factoring).** Lorsqu'une période (trimestre ou mois) a de l'encours et qu'elle n'est portée ni par un agios ni par une période calculée, le calcul de nuit crée lui-même l'agios correspondant : statut prévu, sans facturé, libellé « AGIOS / DROITS CONSTATÉS T4 2026 » ou « AGIOS / FACTORING 11/2026 » (l'observation reprend le libellé). Il porte son détail journalier et son calculé, recalculés chaque nuit jusqu'au rapprochement. Tant que l'agios n'est pas payé, son montant (prévu) est le calculé ; seul le facturé est saisi, au rapprochement. La date d'émission est la date de création de l'agios, renseignée automatiquement. Une période sans aucun jour d'encours (0 DH) ne crée pas d'agios. Au rapprochement, le facturé est saisi, l'agios devient payé et son calcul s'arrête. Les périodes ouvertes qui existaient déjà ont été converties de la même façon en agios prévus ; les périodes clôturées ne changent pas. Un agios saisi sans détail journalier reste, comme avant, calculé par période.
+**Création automatique de l'agios prévu (facilité de caisse, préfinancement, droits constatés, factoring).** Lorsqu'une période (trimestre ou mois) a de l'encours et qu'elle n'est portée ni par un agios ni par une période calculée, le calcul de nuit crée lui-même l'agios correspondant : statut prévu, sans facturé, libellé « AGIOS / DROITS CONSTATÉS T4 2026 » ou « AGIOS / FACTORING 11/2026 » (l'observation reprend le libellé). Il porte son détail journalier et son calculé, recalculés chaque nuit jusqu'au rapprochement. Tant que l'agios n'est pas payé, seul son calculé évolue ; le facturé est saisi au rapprochement. La date d'émission est la date de création de l'agios, renseignée automatiquement. Une période sans aucun jour d'encours (0 DH) ne crée pas d'agios. Au rapprochement, le facturé est saisi, l'agios devient payé et son calcul s'arrête. Les périodes ouvertes qui existaient déjà ont été converties de la même façon en agios prévus ; les périodes clôturées ne changent pas. Un agios saisi sans détail journalier reste, comme avant, calculé par période.
 
 Les agios sur LCN à l'escompte et ceux du préfinancement facturé par remboursement ne passent pas par ce calcul de nuit : ils sont créés et calculés une fois, au moment de l'opération, et apparaissent déjà dans la liste des agios.
 
@@ -4082,6 +4082,14 @@ Chaque LCN escomptée rapprochée produit un agios individuel lié à cette LCN.
 Dès la création, l'agios porte son calculé TTC, qui alimente la liste, les encours et les prévisions : la TVA retenue est de 10 % tant que le taux réel n'est pas connu. Lors du rapprochement de l'agios, Finance renseigne le montant TTC facturé et la TVA de la transaction. Si la TVA est saisie par un taux, ce taux remplace les 10 % dans le calcul théorique ; si elle est saisie par un montant, Finance renseigne séparément le taux pour le calcul théorique. La TVA théorique est calculée sur les intérêts HT et arrondie à deux décimales. L'écart compare le facturé TTC au calculé TTC. Annuler la transaction de l'agios le remet en attente avec son calculé TTC à 10 %.
 
 Modifier la transaction de la LCN recalcule son agios avec le taux d'escompte initial. Le facturé et sa transaction sont conservés. Annuler la transaction de la LCN supprime son agios s'il n'est pas facturé ; s'il est rapproché, il faut annuler d'abord la transaction de l'agios. Une ligne ou un taux d'escompte manquant, ou une date de valeur après l'échéance, bloque le rapprochement avec un message. Les montants prévisionnels agrégés incluent les agios d'escompte non facturés en TTC.
+
+**Deux montants seulement (GBAN-46, décision du 21/11/2026).** Un agios ne porte que deux montants, tous deux TTC : le **calculé**, qui alimente les prévisions et les encours et se fige au rapprochement, et le **facturé**, saisi au rapprochement. L'écart se déduit toujours (facturé − calculé) et n'est jamais saisi. Un agios non payé est valorisé par son calculé ; s'il porte déjà un facturé (saisie manuelle), c'est le facturé. Il n'existe plus de troisième montant « prévu » distinct. Les encours affichent donc « le facturé s'il existe, sinon le calculé ».
+
+**Saisie manuelle.** Un agios créé à la main (sans type ni période) ne porte pas de calculé : le montant saisi est son facturé. Il est obligatoire et strictement positif.
+
+**Rapprochement d'un agios.** Le montant facturé TTC est obligatoire pour rapprocher n'importe quel agios (périodique, LCN, préfinancement) : c'est lui qui devient le débit de la transaction. Pour un agios issu d'une saisie manuelle, il est déjà renseigné et sert de montant par défaut. Annuler la transaction d'un agios calculé le remet en attente à son calculé et efface son facturé ; un agios saisi à la main garde son montant.
+
+**Charge fixe « agios ».** Le type de charge fixe « Agios » n'existe plus. La charge fixe n°15 (« AGIOS UTILISATION LIGNE ASMN FACTORING », montant fixe) est supprimée : le factoring est calculé chaque nuit comme les autres agios. L'agios forfaitaire de 110 DH d'AWB fera l'objet d'un traitement dédié (GBAN-20).
 
 Si la TVA de la transaction de l'agios est modifiée après son rapprochement, le montant calculé TTC est recalculé avec le nouveau taux. Lorsque la TVA est corrigée en montant, Finance renseigne aussi le taux de TVA du calcul théorique ; sans ce taux la modification est refusée avec un message explicite. Une modification qui laisse la TVA inchangée (dates, libellé, observation) ne touche pas au calcul théorique.
 
@@ -4099,7 +4107,7 @@ Reprise de BMCI (Guercif-Nador, 1er trimestre 2026, confirmée par Finance) : le
 
 ### 7. Cycle de vie d'un agios
 
-#### Agios ponctuel (saisie manuelle ou charge fixe automatique)
+#### Agios ponctuel (saisie manuelle)
 
 ```
 Création (manuelle ou automatique)
@@ -4193,7 +4201,7 @@ Chacun des écrans du module dispose d'un bouton **Exporter PDF**. Le document g
 l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas
 seulement la page affichée, ainsi que le ou les totaux pertinents :
 
-- **Liste des agios ponctuels** : libellé, banque, montant, date d'émission et statut de chaque
+- **Liste des agios ponctuels** : libellé, banque, montant (le facturé s'il existe, sinon le calculé), date d'émission et statut de chaque
   agios correspondant aux filtres (banque, statut, libellé), avec le montant total exporté.
 - **Carte « Agios » du Récapitulatif** (par banque) : l'export du Récapitulatif reprend exactement les lignes filtrées (voir chapitre 31).
 - **Tableau de bord du calcul automatique** (trimestres/périodes) : banque, type d'agios, période,
@@ -4285,7 +4293,7 @@ administrables via l'écran Administration → Charges fixes bancaires (voir
 | **Préfinancement** | L'encours PREFI est reconstitué depuis les opérations de déblocage et remboursement du module Préfinancement. |
 | **Droits Constatés** | L'encours DC est reconstitué depuis les opérations de déblocage et remboursement du module Droits Constatés. |
 | **Factoring** | L'encours Factoring est reconstitué depuis les opérations de déblocage et remboursement du module Factoring. |
-| **Charges fixes** | Le module Charges Fixes génère automatiquement des agios récurrents en début de mois. |
+| **Charges fixes** | Les charges fixes ne génèrent plus d'agios : les agios récurrents sont calculés chaque nuit (voir « Création automatique de l'agios prévu »). |
 
 ---
 
@@ -4458,7 +4466,7 @@ un événement journalisé, utile au diagnostic.
 | **Rapprochement** | La validation d'un impôt/taxe crée une transaction rattachée à un rapprochement. |
 | **Commissions** | Un impôt/taxe SAHAM BANK génère automatiquement une commission. Inversement, une TVA peut être générée depuis une commission (voir Cautions). |
 | **Cautions** | La clôture d'une caution génère une commission qui génère elle-même une TVA dans ce module ; la suppression ou la modification de la commission source répercute automatiquement la TVA liée. |
-| **Frais bancaires, Agios, Prélèvements** | Partagent le même mécanisme de génération automatique récurrente (charges fixes). |
+| **Frais bancaires, Impôts et Taxes, Prélèvements** | Partagent le même mécanisme de génération automatique récurrente (charges fixes). |
 
 ---
 

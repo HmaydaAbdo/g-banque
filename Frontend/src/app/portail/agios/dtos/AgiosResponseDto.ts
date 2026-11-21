@@ -7,7 +7,6 @@ export interface AgiosResponseDto {
   id: number;
   libelle: string;
   observation: string;
-  montant: number;
   banqueId: number;
   banqueNom: string;
   dateEmission: string;

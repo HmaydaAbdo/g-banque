@@ -34,6 +34,7 @@ import staport.finance.gBanque.Bank.services.IBanqueService;
 import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
+import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.prefinancement.enums.Status;
 import staport.finance.gBanque.reports.service.StaportPdfReportService;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
@@ -76,26 +77,22 @@ public class AgiosService implements IAgiosService {
         this.staportPdfReportService = staportPdfReportService;
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public boolean existsChargeFixeGeneree(Long banqueId, String libelle, LocalDate debut, LocalDate fin) {
-        return agiosRepository.existsByBanqueIdAndLibelleAndDateEmissionBetween(banqueId, libelle, debut, fin);
-    }
-
     // ── Création ──────────────────────────────────────────────────────────────
 
     @Override
     @AuditableAction(operation = AuditOperation.CREATE, entity = Agios.class)
     @Transactional
     public AgiosResponseDto createAgios(AgiosRequestDto dto) {
-        log.info("Création d'un agios — banqueId: {}, montant: {}", dto.banqueId(), dto.montant());
+        log.info("Création d'un agios — banqueId: {}, facturé: {}, calculé: {}", dto.banqueId(), dto.montantFacture(), dto.montantCalcule());
 
         Banque banque = findBanqueOuLeverException(dto.banqueId());
+
+        exigerUnMontant(dto);
 
         Agios agios = new Agios();
         agios.setLibelle(dto.libelle());
         agios.setObservation(dto.observation());
-        agios.setMontant(dto.montant());
+        agios.setMontantFacture(dto.montantFacture());
         agios.setBanque(banque);
         agios.setDateEmission(dto.dateEmission());
         if (dto.typeAgios() != null) agios.setTypeAgios(dto.typeAgios());
@@ -107,6 +104,13 @@ public class AgiosService implements IAgiosService {
         Agios saved = agiosRepository.save(agios);
         log.info("Agios créé — id: {}, statut: {}", saved.getId(), saved.getStatus());
         return versDto(saved);
+    }
+
+    /** Un agios porte au moins un montant : le facturé (saisie manuelle) ou le calculé (période issue du calcul). */
+    private static void exigerUnMontant(AgiosRequestDto dto) {
+        if (dto.montantFacture() == null && dto.montantCalcule() == null) {
+            throw new ValidationException("Le montant est obligatoire");
+        }
     }
 
     // ── Lecture ───────────────────────────────────────────────────────────────
@@ -153,8 +157,10 @@ public class AgiosService implements IAgiosService {
         }
         Banque banque = findBanqueOuLeverException(dto.banqueId());
 
+        exigerUnMontant(dto);
+
         agios.setLibelle(dto.libelle());
-        agios.setMontant(dto.montant());
+        agios.setMontantFacture(dto.montantFacture());
         agios.setBanque(banque);
         agios.setDateEmission(dto.dateEmission());
         agios.setObservation(dto.observation());
@@ -251,10 +257,15 @@ public class AgiosService implements IAgiosService {
      *
      * @param scopeLabel {@code "encours"} pour libeller le total en conséquence, {@code null} sinon
      */
+    /** Montant d'un agios dans les listes et exports : le facturé s'il existe, sinon le calculé. */
+    private static BigDecimal montantAffiche(AgiosResponseDto a) {
+        return a.montantFacture() != null ? a.montantFacture() : a.montantCalcule();
+    }
+
     private byte[] generateAgiosListPdf(String title, List<AgiosResponseDto> agios,
                                         List<String> filterLines, String scopeLabel) {
         BigDecimal totalMontant = agios.stream()
-                .map(AgiosResponseDto::montant)
+                .map(AgiosService::montantAffiche)
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -306,7 +317,7 @@ public class AgiosService implements IAgiosService {
 
                         addAgiosPdfCell(table, a.libelle(), cellFont, rowBg, Element.ALIGN_LEFT);
                         addAgiosPdfCell(table, a.banqueNom(), cellFont, rowBg, Element.ALIGN_LEFT);
-                        addAgiosPdfCell(table, MontantFormatter.format(a.montant()), cellFont, rowBg, Element.ALIGN_RIGHT);
+                        addAgiosPdfCell(table, MontantFormatter.format(montantAffiche(a)), cellFont, rowBg, Element.ALIGN_RIGHT);
                         addAgiosPdfCell(table, a.dateEmission() != null ? a.dateEmission().format(DATE_FMT) : "—", cellFont, rowBg, Element.ALIGN_CENTER);
 
                         PdfPCell statusCell = new PdfPCell(new Phrase(

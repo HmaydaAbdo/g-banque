@@ -39,13 +39,13 @@
         </div>
 
         <div class="field col-12 md:col-4">
-          <label>Montant (MAD)</label>
+          <label>Montant facturé TTC (MAD)</label>
           <p-inputNumber
-            formControlName="montant"
+            formControlName="montantFacture"
             mode="decimal"
             [minFractionDigits]="2"
             [maxFractionDigits]="2"
-            [ngClass]="{'ng-invalid ng-dirty': f['montant'].invalid && f['montant'].touched}"
+            [ngClass]="{'ng-invalid ng-dirty': f['montantFacture'].invalid && f['montantFacture'].touched}"
           ></p-inputNumber>
         </div>
 

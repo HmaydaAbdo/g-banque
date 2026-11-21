@@ -1654,7 +1654,7 @@ Les agios sont des charges facturées par la banque (pénalités de découvert, 
 
 ### Consulter la liste des agios
 
-La liste affiche tous les agios avec leur libellé, leur banque, leur montant, leur date d'émission, leur date d'opération, leur date de valeur, leur observation (ces trois derniers ajoutés le 2026-07-27) et leur statut. Elle est paginée, triable et filtrable.
+La liste affiche tous les agios avec leur libellé, leur banque, leur facturé et leur calculé TTC (il n'y a plus de colonne « Montant » séparée), leur date d'émission, leur date d'opération, leur date de valeur, leur observation (ces trois derniers ajoutés le 2026-07-27) et leur statut. Elle est paginée, triable et filtrable.
 
 **Filtrer les agios :**
 - Sélectionner une **banque** dans le premier menu déroulant.
@@ -1679,7 +1679,7 @@ agios, ainsi que le montant total de l'ensemble exporté. Le fichier est téléc
 1. Cliquer sur **Nouveau**.
 2. Renseigner les informations :
    - **Banque** : banque à laquelle l'agios est rattaché (obligatoire)
-   - **Montant** : montant en MAD (strictement positif, obligatoire)
+   - **Montant facturé TTC** : montant en MAD facturé par la banque (strictement positif, obligatoire)
    - **Date d'émission** : date de facturation (obligatoire)
    - **Libellé** : intitulé de l'agios (obligatoire)
    - **Observation** : commentaire ou contexte (obligatoire)
@@ -1725,7 +1725,7 @@ toute autre opération (voir « Module États des encours » ci-dessous). Pour u
 1. Ouvrir la carte **Agios**. Les filtres **Libellé / Observation** et **Montant exact** permettent de
    retrouver une ligne ; **Exporter PDF** génère un état des lignes filtrées, avec le total.
 2. Cliquer sur le bouton **Valider** de la ligne. La fenêtre « Passage au rapprochement bancaire »
-   s'ouvre : **Date d'émission** (non modifiable), **TVA** (taux ou montant), **Date de valeur**,
+   s'ouvre : le **calculé TTC** est rappelé, puis saisissez le **Montant facturé TTC** (obligatoire pour tout agios, sauf pour un agios saisi à la main dont le montant est déjà renseigné), la **Date d'émission** (non modifiable), la **TVA** (taux ou montant), **Date de valeur**,
    **Date de l'opération**, **Libellé** et **Observation** (tous obligatoires).
 3. Cliquer sur **Valider**.
 
@@ -1737,7 +1737,7 @@ toute autre opération (voir « Module États des encours » ci-dessous). Pour u
 
 ### Agios générés automatiquement
 
-Certains agios récurrents sont configurés et générés **automatiquement en fin de mois**. Ils apparaissent dans la liste avec le statut **À payer (PREVU)** — aucune action n'est nécessaire pour les créer.
+Les agios récurrents (facilité de caisse, préfinancement, droits constatés, factoring) sont créés **automatiquement chaque nuit** par le calcul, avec le statut **À payer (PREVU)** — voir « Calcul automatique des agios » ci-dessous. Les charges fixes ne génèrent plus d'agios.
 
 ### Calcul automatique des agios (Facilité de Caisse, Préfinancement, Droits Constatés, Factoring)
 
@@ -1748,7 +1748,7 @@ Le tableau de bord de calcul affiche les périodes d'agios calculées automatiqu
 - **OUVERT** : calculs provisoires, mis à jour chaque nuit automatiquement.
 - **CLOTURÉ** : montants définitifs, agios créé automatiquement.
 
-> **Agios prévus créés automatiquement.** Pour une période qui a de l'encours, le calcul de nuit crée directement dans la liste des agios une ligne **prévue** (« AGIOS / DROITS CONSTATÉS T4 2026 », « AGIOS / FACTORING 11/2026 »…), sans montant facturé. Son montant calculé est mis à jour chaque nuit, et le montant prévu est ce calculé. Sa date d'émission est sa date de création. Vous n'avez rien à saisir : au rapprochement, indiquez le montant facturé ; l'agios passe en **payé** et n'est plus recalculé. Une période sans aucun encours ne crée pas de ligne.
+> **Agios prévus créés automatiquement.** Pour une période qui a de l'encours, le calcul de nuit crée directement dans la liste des agios une ligne **prévue** (« AGIOS / DROITS CONSTATÉS T4 2026 », « AGIOS / FACTORING 11/2026 »…), sans montant facturé. Son montant calculé est mis à jour chaque nuit, et seul ce calculé évolue tant que l'agios n'est pas payé. Sa date d'émission est sa date de création. Vous n'avez rien à saisir : au rapprochement, indiquez le montant facturé ; l'agios passe en **payé** et n'est plus recalculé. Une période sans aucun encours ne crée pas de ligne.
 
 > Pour le Préfinancement, les Droits Constatés et le Factoring, une banque n'apparaît dans le tableau qu'à partir de sa **première opération payée** de ce type : tant qu'elle n'en a aucune, aucune période n'est créée.
 

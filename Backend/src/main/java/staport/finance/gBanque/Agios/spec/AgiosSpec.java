@@ -51,10 +51,11 @@ public class AgiosSpec {
         };
     }
 
+    /** Montant affiché d'un agios : le facturé s'il existe, sinon le calculé. */
     public static Specification<Agios> hasMontant(BigDecimal montant) {
         return (root, query, cb) -> {
             if (montant == null) return null;
-            return cb.equal(root.get("montant"), montant);
+            return cb.equal(cb.coalesce(root.<BigDecimal>get("montantFacture"), root.<BigDecimal>get("montantCalcule")), montant);
         };
     }
 

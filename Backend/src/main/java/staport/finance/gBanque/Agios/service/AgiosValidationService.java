@@ -81,26 +81,28 @@ public class AgiosValidationService implements IAgiosValidationService {
             throw new AgiosBusinessException("L'agios ID " + dto.idAgio() + " est déjà payé.");
         }
 
+        // Le facturé est le montant comptabilisé : saisi ici, ou déjà porté par l'agios (saisie manuelle).
+        BigDecimal montantFacture = dto.montantFacture() != null ? dto.montantFacture() : agios.getMontantFacture();
+        if (montantFacture == null || montantFacture.signum() <= 0) {
+            throw new ValidationException("Saisissez le montant TTC facturé par la banque pour cet agios.");
+        }
+        if (montantFacture.stripTrailingZeros().scale() > 2) {
+            throw new ValidationException("Le montant facturé ne peut pas avoir plus de deux décimales.");
+        }
+        agios.setMontantFacture(montantFacture.setScale(2, RoundingMode.HALF_UP));
+
         if (agios.estIndividuel()) {
-            if (dto.montantFacture() == null || dto.montantFacture().signum() <= 0) {
-                throw new ValidationException("Saisissez le montant TTC facturé par la banque pour cet agios.");
-            }
-            if (dto.montantFacture().stripTrailingZeros().scale() > 2) {
-                throw new ValidationException("Le montant facturé ne peut pas avoir plus de deux décimales.");
-            }
             BigDecimal tauxCalcul = dto.tauxTva() != null ? BigDecimal.valueOf(dto.tauxTva()) : dto.tauxTvaCalcul();
             if (tauxCalcul == null || tauxCalcul.signum() < 0 || tauxCalcul.compareTo(BigDecimal.valueOf(100)) > 0) {
                 throw new ValidationException("Saisissez le taux de TVA utilisé pour calculer le montant théorique TTC (entre 0 et 100 %).");
             }
-            agios.setMontant(dto.montantFacture().setScale(2, RoundingMode.HALF_UP));
-            agios.setMontantFacture(agios.getMontant());
             appliquerTvaTheorique(agios, tauxCalcul);
         }
 
         // Règles de saisie de la TVA (taux choisi XOR montant saisi, bornes) : logique métier,
         // donc portée par le service et non par le mapper (conventions/architecture.md).
         BigDecimal montantTva = TvaResolver.resoudre(
-                agios.getMontant(), dto.tauxTva(), dto.montantTva());
+                agios.getMontantFacture(), dto.tauxTva(), dto.montantTva());
 
         Transaction transactionEntity = agiosTransactionMapper.toEntity(dto, agios, montantTva);
         Transaction savedTransaction  = saveTransactionWithCascade(
@@ -109,7 +111,6 @@ public class AgiosValidationService implements IAgiosValidationService {
                 dto.rapprochementId(), agios.estIndividuel());
 
         agios.setStatus(Status.PAYE);
-        agios.setMontantFacture(agios.getMontant());
         agios.setObservation(savedTransaction.getObservation());
         agios.setLibelle(savedTransaction.getLibelle());
         agios.setDateValeur(savedTransaction.getDateValeur());
@@ -197,10 +198,12 @@ public class AgiosValidationService implements IAgiosValidationService {
         agios.setStatus(Status.PREVU);
         agios.setDateOperation(null);
         agios.setDateValeur(null);
-        if (agios.estIndividuel()) {
+        if (agios.getMontantCalcule() != null) {
+            // Agios calculé : il redevient prévu au montant calculé, le facturé sera ressaisi au prochain rapprochement.
             agios.setMontantFacture(null);
+        }
+        if (agios.estIndividuel()) {
             appliquerTvaTheorique(agios, EscompteLcnCalcul.TVA_PAR_DEFAUT);
-            agios.setMontant(agios.getMontantCalcule());
         }
         agiosRepository.save(agios);
 

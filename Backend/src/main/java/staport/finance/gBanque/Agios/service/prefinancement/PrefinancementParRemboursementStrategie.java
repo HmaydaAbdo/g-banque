@@ -156,7 +156,6 @@ public class PrefinancementParRemboursementStrategie implements PrefinancementAg
         a.setMontantCalculeHt(resultat.interetsHt());
         a.setMontantCalcule(resultat.totalTtc());
         if (a.getMontantFacture() == null) {
-            a.setMontant(resultat.totalTtc());
             a.setLibelle(libelle(a, marche, date));
             a.setObservation(String.format(Locale.FRANCE,
                     "Agios du remboursement de préfinancement du %s (%.2f DH, marché %s – %s, %d jours du %s au %s)",

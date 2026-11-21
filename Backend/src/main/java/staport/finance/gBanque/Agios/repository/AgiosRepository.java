@@ -6,7 +6,6 @@ import org.springframework.stereotype.Repository;
 import staport.finance.gBanque.Agios.entities.Agios;
 import staport.finance.gBanque.prefinancement.enums.Status;
 
-import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -45,9 +44,6 @@ public interface AgiosRepository extends JpaRepository<Agios, Long>, JpaSpecific
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Agios a where a.id = :id")
     Optional<Agios> findByIdForUpdate(@Param("id") Long id);
-
-    boolean existsByBanqueIdAndLibelleAndDateEmissionBetween(
-            Long banqueId, String libelle, LocalDate start, LocalDate end);
 
     long countByStatus(Status status);
 }

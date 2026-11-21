@@ -1958,8 +1958,8 @@ dur auparavant (`ChargesFixesRegistry`, supprimé).
 
 ### Endpoints (`ChargeFixeConfigController`, base `/charge-fixe-config`)
 
-Administration des charges fixes bancaires récurrentes (frais bancaires, impôts/taxes, agios,
-prélèvements), partagées par les modules Frais bancaires, Impôts et Taxes, Agios et Prélèvements —
+Administration des charges fixes bancaires récurrentes (frais bancaires, impôts/taxes,
+prélèvements), partagées par les modules Frais bancaires, Impôts et Taxes et Prélèvements —
 documentées ici car le package `chargesFixes` (scheduler + configuration) est rattaché
 historiquement à ce module. Remplace `ChargesFixesRegistry` (Java codé en dur), conformément à
 `conventions/configuration.md`.

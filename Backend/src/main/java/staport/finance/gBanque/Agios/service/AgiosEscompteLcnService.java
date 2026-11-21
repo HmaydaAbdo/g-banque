@@ -110,8 +110,5 @@ public class AgiosEscompteLcnService {
         a.setDateEmission(d.dateValeur());
         a.setMontantCalculeHt(resultat.interetsHt());
         a.setMontantCalcule(resultat.totalTtc());
-        if (a.getMontantFacture() == null) {
-            a.setMontant(resultat.totalTtc());
-        }
     }
 }

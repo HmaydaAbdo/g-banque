@@ -146,7 +146,6 @@
               {field: 'id',      header: 'Id',           sortable: true},
                {field: 'libelle',      header: 'Libellé',          sortable: true},
                {field: 'banque.nom',    header: 'Banque',            sortable: true},
-               {field: 'montant',      header: 'Montant',           sortable: true},
                {field: 'typeAgios',    header: 'Type',              sortable: false},
                {field: 'annee',        header: 'Période',           sortable: false},
                {field: 'montantFacture', header: 'Facturé',          sortable: false},
@@ -181,7 +180,6 @@
           <td>{{ agios.id }}</td>
           <td>{{ agios.libelle }}</td>
           <td>{{ agios.banqueNom }}</td>
-          <td>{{ agios.montant | number:'1.2-2' }} MAD</td>
           <td>{{ agios.typeAgios === 'ESCOMPTE_LCN' ? 'Escompte LCN' : agios.typeAgios ?? '—' }}
             @if (agios.individuel) { <small class="block">Taux : {{ agios.tauxAnnuel | number:'1.2-4' }} %</small> }
           </td>

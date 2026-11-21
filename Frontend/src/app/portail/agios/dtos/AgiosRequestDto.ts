@@ -1,7 +1,8 @@
 
 
 export interface AgiosRequestDto {
-  montant: number;
+  /** Montant TTC facturé par la banque (saisie manuelle). */
+  montantFacture: number;
   banqueId: number;
   dateEmission: string;
   libelle?: string;

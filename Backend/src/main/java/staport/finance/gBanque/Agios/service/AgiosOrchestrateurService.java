@@ -637,7 +637,7 @@ public class AgiosOrchestrateurService {
                     String.format("Clôture trimestrielle | HT: %s | TVA: %s | Jours: %d/%d",
                             trimestre.getTotalAgiosHT(), trimestre.getTotalTVA(),
                             trimestre.getNbJoursCalcules(), trimestre.getNbJoursTotal()),
-                    trimestre.getTotalAgiosTTC(),
+                    null,
                     banqueId,
                     LocalDate.now(ZONE_MAROC),
                     type,
@@ -910,7 +910,6 @@ public class AgiosOrchestrateurService {
         agios.setLibelle(libelle);
         agios.setObservation(libelle);
         agios.setDateEmission(LocalDate.now(ZONE_MAROC));
-        agios.setMontant(BigDecimal.ZERO);
         agios.setMontantCalcule(BigDecimal.ZERO);
         return agiosRepository.save(agios);
     }
@@ -918,7 +917,7 @@ public class AgiosOrchestrateurService {
     /**
      * Enregistre les totaux d'une période : sur l'agios repris s'il existe, sinon sur la période calculée.
      *
-     * <p>Sur l'agios non payé, le montant (prévu) est le calculé : seul le facturé est saisi, au rapprochement. Un agios créé
+     * <p>Sur l'agios non payé, seul le calculé évolue : le facturé est saisi au rapprochement. Un agios créé
      * par le calcul de nuit dont la période est vide (aucun jour avec encours, 0 DH) n'est pas conservé.</p>
      */
     private void persisterTotaux(AgiosTrimestriel trimestre, Agios agiosRepris, boolean agiosCree, BigDecimal totalHT,
@@ -931,7 +930,6 @@ public class AgiosOrchestrateurService {
                         agiosRepris.getTypeAgios(), agiosRepris.getBanque().getNom(), agiosRepris.getPeriodeNumero(), agiosRepris.getAnnee());
                 return;
             }
-            agiosRepris.setMontant(totalTTC);
             agiosRepris.setMontantCalcule(totalTTC);
             agiosRepository.save(agiosRepris);
             return;

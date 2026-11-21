@@ -301,7 +301,6 @@ export class ChargeFixeConfigListComponent implements OnInit {
     switch (t) {
       case TypeChargeFixe.FRAIS_BANCAIRE: return 'info';
       case TypeChargeFixe.IMPOT_TAXE:     return 'warning';
-      case TypeChargeFixe.AGIOS:          return 'danger';
       case TypeChargeFixe.PRELEVEMENT:    return 'success';
     }
   }

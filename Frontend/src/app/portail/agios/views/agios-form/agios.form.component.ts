@@ -56,7 +56,7 @@ export class AgiosFormComponent implements OnInit {
 
   agiosForm = this.fb.group({
     banqueId:     [null as number | null, Validators.required],
-    montant:      [null as number | null, [Validators.required, Validators.min(0.01)]],
+    montantFacture: [null as number | null, [Validators.required, Validators.min(0.01)]],
     dateEmission: [null as Date | null,   Validators.required],
     observation:  [null as string | null, Validators.required],
     libelle:      [null as string | null, Validators.required],
@@ -118,7 +118,7 @@ export class AgiosFormComponent implements OnInit {
           banqueId:     agios.banqueId,
           observation:  agios.observation,
           libelle:      agios.libelle,
-          montant:      agios.montant,
+          montantFacture: agios.montantFacture,
           dateEmission: parseLocalDate(agios.dateEmission),
         });
         if (agios.banqueId && !this.banquesOptions.find(b => b.id === agios.banqueId)) {
@@ -169,7 +169,7 @@ export class AgiosFormComponent implements OnInit {
       banqueId:     formValue.banqueId!,
       libelle:      formValue.libelle ?? undefined,
       observation:  formValue.observation ?? undefined,
-      montant:      formValue.montant!,
+      montantFacture: formValue.montantFacture!,
       dateEmission: toLocalDateString(formValue.dateEmission)!,
     };
 

@@ -488,7 +488,7 @@ WHERE co.status = 'PREVU'
 
 UNION ALL
 
--- 14. AGIOS (inchangée, pas de numéro de pièce)
+-- 14. AGIOS (facturé s'il existe, sinon calculé TTC ; pas de numéro de pièce)
 SELECT
     'AGIOS' COLLATE ci_ai AS source_type,
     a.id AS entity_id,
@@ -497,7 +497,7 @@ SELECT
     a.date_emission AS date_reference,
     a.date_emission AS date_emission,
     NULL AS date_echeance_affichage,
-    CAST(a.montant AS DECIMAL(19,2)) AS montant,
+    CAST(COALESCE(a.montant_facture, a.montant_calcule) AS DECIMAL(19,2)) AS montant,
     a.libelle COLLATE ci_ai AS libelle,
     a.observation COLLATE ci_ai AS observation,
     NULL AS numero,
