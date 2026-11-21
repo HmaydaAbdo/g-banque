@@ -44,7 +44,7 @@ class AgiosReprisCalculIntegrationTest extends AbstractIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agios WHERE banque_id=? AND type_agios='FACTORING' AND annee=?", Integer.class, BANQUE, annee))
                 .as("un seul agios par période, aucun doublon après une deuxième nuit").isEqualTo(
                         jdbc.queryForObject("SELECT count(DISTINCT periode_numero) FROM agios WHERE banque_id=? AND type_agios='FACTORING' AND annee=?", Integer.class, BANQUE, annee));
-        jdbc.update("UPDATE agios SET status='PAYE', montant=1000, montant_calcule=1, montant_facture=1000 WHERE id=?", agiosId);
+        jdbc.update("UPDATE agios SET status='PAYE', montant_calcule=1, montant_facture=1000 WHERE id=?", agiosId);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agios_trimestriel WHERE banque_id=? AND type_agios='FACTORING' AND annee=? AND trimestre=1",
                 Integer.class, BANQUE, annee)).as("aucune période calculée : l'agios porte le détail").isZero();
 
