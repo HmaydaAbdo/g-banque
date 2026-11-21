@@ -16,9 +16,9 @@ class Agios112BpVentilationMigrationTest extends AbstractMigrationTest {
         migrer(url, "87");
         try (var c = connexion(url); Statement st = c.createStatement()) {
             assertThat(texte(st, "SELECT type_agios || ':' || periode_numero || ':' || montant || ':' || montant_calcule || ':' || montant_facture FROM agios WHERE id=112"))
-                    .isEqualTo("FACILITE_CAISSE:3:3636.65:3664.1800:3636.6500");
+                    .isEqualTo("FACILITE_CAISSE:3:3636.6500:3664.1800:3636.6500");
             assertThat(texte(st, "SELECT type_agios || ':' || periode_numero || ':' || montant || ':' || montant_calcule || ':' || montant_facture FROM agios WHERE id<>112"))
-                    .isEqualTo("DROIT_CONSTATE:3:68848.81:72073.3500:68848.8100");
+                    .isEqualTo("DROIT_CONSTATE:3:68848.8100:72073.3500:68848.8100");
             assertThat(texte(st, "SELECT montant || ':' || operation || ':' || status FROM commission")).isEqualTo("77468.9400:CAUTION:PAYE");
             assertThat(texte(st, "SELECT sum(debit) || ':' || sum(tva_deductible) || ':' || count(*) FROM transaction WHERE rapprochement_id=70")).isEqualTo("149954.40:0.00:3");
             assertThat(texte(st, "SELECT id FROM transaction WHERE referent=112 AND transaction_source='AGIOS'")).isEqualTo("6143");
