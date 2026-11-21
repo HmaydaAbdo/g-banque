@@ -37,8 +37,8 @@ class CalculQuotidienHorsTransactionIntegrationTest extends AbstractIntegrationT
 
         for (String type : new String[]{"DROIT_CONSTATE", "PREFINANCEMENT", "FACTORING"}) {
             Integer periodes = jdbcTemplate.queryForObject(
-                    "SELECT count(*) FROM agios_trimestriel WHERE banque_id = ? AND type_agios = ?", Integer.class, BANQUE, type);
-            assertThat(periodes).as("périodes créées pour %s", type).isGreaterThan(0);
+                    "SELECT count(*) FROM agios WHERE banque_id = ? AND type_agios = ? AND status = 'PREVU'", Integer.class, BANQUE, type);
+            assertThat(periodes).as("agios prévus créés pour %s", type).isGreaterThan(0);
             Integer lignesJournalieres = jdbcTemplate.queryForObject(
                     "SELECT count(*) FROM agios_journalier WHERE banque_id = ? AND type_agios = ? AND agios_ttc > 0",
                     Integer.class, BANQUE, type);
@@ -47,7 +47,7 @@ class CalculQuotidienHorsTransactionIntegrationTest extends AbstractIntegrationT
     }
 
     @Test
-    @DisplayName("Le calcul quotidien rattrape les périodes passées de l'année en cours, sans conserver de période vide")
+    @DisplayName("Le calcul quotidien rattrape les périodes passées de l'année en cours, sans conserver d'agios vide")
     void periodesManquantesDeLAnneeRattrapees() {
         assurerDonnees();
         orchestrateur.calculQuotidienAutomatique();
@@ -62,10 +62,10 @@ class CalculQuotidienHorsTransactionIntegrationTest extends AbstractIntegrationT
         assertThat(periodes("DROIT_CONSTATE", annee)).hasSize(trimestreCourant);
 
         Integer vides = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM agios_trimestriel WHERE banque_id = ? AND annee = ? AND nb_jours_calcules = 0 AND total_agios_ttc = 0 "
-                        + "AND NOT (type_agios = 'FACTORING' AND trimestre = ?)",
+                "SELECT count(*) FROM agios WHERE banque_id = ? AND annee = ? AND montant_calcule = 0 "
+                        + "AND NOT (type_agios = 'FACTORING' AND periode_numero = ?)",
                 Integer.class, BANQUE, annee, aujourdhui.getMonthValue());
-        assertThat(vides).as("aucune période vide conservée par le rattrapage").isZero();
+        assertThat(vides).as("aucun agios vide conservé par le rattrapage").isZero();
     }
 
     /** Une opération payée au 1er janvier pour chacun des trois types ; préparée une seule fois pour les deux tests. */
@@ -78,7 +78,7 @@ class CalculQuotidienHorsTransactionIntegrationTest extends AbstractIntegrationT
 
     private java.util.List<Integer> periodes(String type, int annee) {
         return jdbcTemplate.queryForList(
-                "SELECT trimestre FROM agios_trimestriel WHERE banque_id = ? AND type_agios = ? AND annee = ? ORDER BY trimestre",
+                "SELECT periode_numero FROM agios WHERE banque_id = ? AND type_agios = ? AND annee = ? ORDER BY periode_numero",
                 Integer.class, BANQUE, type, annee);
     }
 

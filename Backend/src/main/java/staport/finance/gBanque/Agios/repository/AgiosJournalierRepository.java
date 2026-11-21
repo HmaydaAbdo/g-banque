@@ -33,6 +33,8 @@ public interface AgiosJournalierRepository extends JpaRepository<AgiosJournalier
 
     List<AgiosJournalier> findByTrimestreId(Long trimestreId);
 
+    List<AgiosJournalier> findByAgiosId(Long agiosId);
+
     /** Vrai si l'agios porte son propre détail journalier (période reprise et calculée au sein de l'agios). */
     boolean existsByAgiosId(Long agiosId);
 

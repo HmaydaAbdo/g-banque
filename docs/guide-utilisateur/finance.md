@@ -1748,6 +1748,8 @@ Le tableau de bord de calcul affiche les périodes d'agios calculées automatiqu
 - **OUVERT** : calculs provisoires, mis à jour chaque nuit automatiquement.
 - **CLOTURÉ** : montants définitifs, agios créé automatiquement.
 
+> **Agios prévus créés automatiquement.** Pour une période qui a de l'encours, le calcul de nuit crée directement dans la liste des agios une ligne **prévue** (« AGIOS / DROITS CONSTATÉS T4 2026 », « AGIOS / FACTORING 11/2026 »…), sans montant facturé. Son montant calculé est mis à jour chaque nuit, et le montant prévu est ce calculé. Sa date d'émission est sa date de création. Vous n'avez rien à saisir : au rapprochement, indiquez le montant facturé ; l'agios passe en **payé** et n'est plus recalculé. Une période sans aucun encours ne crée pas de ligne.
+
 > Pour le Préfinancement, les Droits Constatés et le Factoring, une banque n'apparaît dans le tableau qu'à partir de sa **première opération payée** de ce type : tant qu'elle n'en a aucune, aucune période n'est créée.
 
 > **Jour d'un remboursement (Préfinancement, Droits Constatés, Factoring).** L'encours sur lequel les agios sont calculés est le total des déblocages payés moins le total des remboursements payés, à leur **date de valeur**. Un **déblocage** compte dès le jour de sa date de valeur. Un **remboursement** ne réduit l'encours que **le lendemain** de sa date de valeur : le jour du remboursement lui-même est encore facturé sur l'ancien encours. La Facilité de Caisse n'est pas concernée. Les périodes **OUVERTES** appliquent cette règle à leur prochain recalcul (bouton **Recalculer**) ; une période **CLOTURÉE** ne change pas.

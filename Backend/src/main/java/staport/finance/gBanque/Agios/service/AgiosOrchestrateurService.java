@@ -299,6 +299,18 @@ public class AgiosOrchestrateurService {
                 Optional<AgiosTrimestriel> periode = agiosTrimestrielRepository
                         .findByTrimestreAndAnneeAndBanqueIdAndTypeAgios(num, annee, banque.getId(), type);
                 if (periode.isEmpty()) {
+                    // Période portée par un agios PREVU (qui porte son détail) : recalculée comme une période ouverte.
+                    boolean agiosPrevuCalcule = agiosRepository
+                            .findFirstByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(banque.getId(), type, num, annee)
+                            .filter(a -> a.getStatus() == Status.PREVU && agiosJournalierRepository.existsByAgiosId(a.getId()))
+                            .isPresent();
+                    if (agiosPrevuCalcule && calculateur.estEligible(banque)) {
+                        if (!cacheVide) {
+                            viderCacheTaux(calculateur);
+                            cacheVide = true;
+                        }
+                        recalculerPeriodeSansInterrompre(banque, calculateur, num, annee);
+                    }
                     continue;
                 }
                 if (!periode.get().isOuvert()) {
@@ -428,6 +440,13 @@ public class AgiosOrchestrateurService {
             log.debug("{} période {}/{} banque {} : agios {} payé, calcul interne arrêté", type, trimNum, annee, banque.getNom(), agiosRepris.getId());
             return;
         }
+        // Période sans agios ni période calculée : le calcul de nuit crée lui-même l'agios PREVU qui la portera
+        // (GBAN-19). Il n'est conservé que si la période a de l'encours (voir persisterTotaux).
+        boolean agiosCree = false;
+        if (agiosRepris == null && !periodeExiste(banque, type, trimNum, annee)) {
+            agiosRepris = creerAgiosPrevu(banque, type, trimNum, annee);
+            agiosCree = true;
+        }
         AgiosTrimestriel trimestre = agiosRepris != null ? null : obtenirOuCreerTrimestre(banque, type, trimNum, annee);
 
         if (trimestre != null && !trimestre.isOuvert()) {
@@ -490,7 +509,7 @@ public class AgiosOrchestrateurService {
             marchesEncoursToujoursNul.removeAll(marchesActifs);
 
             // Persistance
-            persisterTotaux(trimestre, agiosRepris, totalHT, totalTVA, totalTTC, nbJoursCalcules, debutTrim, finTrim);
+            persisterTotaux(trimestre, agiosRepris, agiosCree, totalHT, totalTVA, totalTTC, nbJoursCalcules, debutTrim, finTrim);
 
             log.info("{} — {} T{}/{} : HT={} TVA={} TTC={} | {}/{} jours avec encours" +
                             " | marchés actifs {}/{} [{}]{}",
@@ -576,7 +595,7 @@ public class AgiosOrchestrateurService {
             }
 
             // Persistance
-            persisterTotaux(trimestre, agiosRepris, totalHT, totalTVA, totalTTC, nbJoursCalcules, debutTrim, finTrim);
+            persisterTotaux(trimestre, agiosRepris, agiosCree, totalHT, totalTVA, totalTTC, nbJoursCalcules, debutTrim, finTrim);
 
             BigDecimal decouvertMoyen = nbJoursCalcules > 0
                     ? totalDecouvert.divide(BigDecimal.valueOf(nbJoursCalcules), SCALE, ROUNDING)
@@ -863,10 +882,56 @@ public class AgiosOrchestrateurService {
         agiosJournalierRepository.save(aj);
     }
 
-    /** Enregistre les totaux d'une période : sur l'agios repris s'il existe, sinon sur la période calculée. */
-    private void persisterTotaux(AgiosTrimestriel trimestre, Agios agiosRepris, BigDecimal totalHT, BigDecimal totalTVA,
-                                 BigDecimal totalTTC, int nbJoursCalcules, LocalDate debut, LocalDate fin) {
+    /** Vrai si la période est déjà portée par un agios principal ou par une période calculée. */
+    private boolean periodeExiste(Banque banque, TypeAgios type, int trimNum, int annee) {
+        return agiosRepository
+                .findFirstByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(banque.getId(), type, trimNum, annee)
+                .isPresent()
+                || agiosTrimestrielRepository
+                .findByTrimestreAndAnneeAndBanqueIdAndTypeAgios(trimNum, annee, banque.getId(), type).isPresent();
+    }
+
+    /**
+     * Crée l'agios PREVU qui porte une période sans agios ni période calculée (GBAN-19, décision HMAYDA 21/11/2026) :
+     * « AGIOS / DROITS CONSTATÉS T4 2026 » ou « AGIOS / FACTORING 11/2026 », sans facturé, calculé et prévu à zéro
+     * jusqu'au premier calcul.
+     */
+    private Agios creerAgiosPrevu(Banque banque, TypeAgios type, int trimNum, int annee) {
+        boolean mensuel = type.getPeriodeCalcul() == PeriodeCalculAgios.MENSUEL;
+        String periode = mensuel ? String.format("%02d/%d", trimNum, annee) : "T" + trimNum + " " + annee;
+        String libelle = "AGIOS / " + type.getLibelle().toUpperCase(Locale.FRANCE) + " " + periode;
+        Agios agios = new Agios();
+        agios.setBanque(banque);
+        agios.setStatus(Status.PREVU);
+        agios.setTypeAgios(type);
+        agios.setPeriodicite(mensuel ? "MENSUEL" : "TRIMESTRIEL");
+        agios.setPeriodeNumero(trimNum);
+        agios.setAnnee(annee);
+        agios.setLibelle(libelle);
+        agios.setObservation(libelle);
+        agios.setDateEmission(LocalDate.now(ZONE_MAROC));
+        agios.setMontant(BigDecimal.ZERO);
+        agios.setMontantCalcule(BigDecimal.ZERO);
+        return agiosRepository.save(agios);
+    }
+
+    /**
+     * Enregistre les totaux d'une période : sur l'agios repris s'il existe, sinon sur la période calculée.
+     *
+     * <p>Sur l'agios non payé, le montant (prévu) est le calculé : seul le facturé est saisi, au rapprochement. Un agios créé
+     * par le calcul de nuit dont la période est vide (aucun jour avec encours, 0 DH) n'est pas conservé.</p>
+     */
+    private void persisterTotaux(AgiosTrimestriel trimestre, Agios agiosRepris, boolean agiosCree, BigDecimal totalHT,
+                                 BigDecimal totalTVA, BigDecimal totalTTC, int nbJoursCalcules, LocalDate debut, LocalDate fin) {
         if (agiosRepris != null) {
+            if (agiosCree && nbJoursCalcules == 0 && totalTTC.signum() == 0) {
+                agiosJournalierRepository.deleteAll(agiosJournalierRepository.findByAgiosId(agiosRepris.getId()));
+                agiosRepository.delete(agiosRepris);
+                log.info("{} — banque {} période {}/{} vide : agios non conservé",
+                        agiosRepris.getTypeAgios(), agiosRepris.getBanque().getNom(), agiosRepris.getPeriodeNumero(), agiosRepris.getAnnee());
+                return;
+            }
+            agiosRepris.setMontant(totalTTC);
             agiosRepris.setMontantCalcule(totalTTC);
             agiosRepository.save(agiosRepris);
             return;

@@ -32,34 +32,47 @@ class AgiosReprisCalculIntegrationTest extends AbstractIntegrationTest {
         orchestrateur.calculQuotidienAutomatique();
         int annee = debutAnnee.getYear();
 
-        // Reprise : l'agios porte le mois de janvier, ses lignes journalières lui sont rattachées, la période disparaît.
-        jdbc.update("INSERT INTO agios(id,banque_id,montant,status,libelle,observation,type_agios,periodicite,periode_numero,annee,montant_calcule,montant_facture) "
-                + "VALUES (900201,?,1000,'PAYE','FACTORING','FACTORING','FACTORING','MENSUEL',1,?,1,1000)", BANQUE, annee);
-        jdbc.update("UPDATE agios_journalier SET agios_id=900201, trimestre_id=NULL WHERE banque_id=? AND type_agios='FACTORING' "
-                + "AND trimestre_id IN (SELECT id FROM agios_trimestriel WHERE banque_id=? AND type_agios='FACTORING' AND annee=? AND trimestre=1)",
-                BANQUE, BANQUE, annee);
-        jdbc.update("DELETE FROM agios_trimestriel WHERE banque_id=? AND type_agios='FACTORING' AND annee=? AND trimestre=1", BANQUE, annee);
+        // Le calcul de nuit a créé l'agios PREVU de janvier (porteur du détail, sans période) ; Finance le rapproche :
+        // facturé 1000, payé. Le prévu (1000) est distinct du calculé : il n'est plus suivi.
+        Long agiosId = jdbc.queryForObject("SELECT id FROM agios WHERE banque_id=? AND type_agios='FACTORING' AND annee=? AND periode_numero=1",
+                Long.class, BANQUE, annee);
+        assertThat(jdbc.queryForObject("SELECT status || '|' || libelle FROM agios WHERE id=?", String.class, agiosId))
+                .isEqualTo("PREVU|AGIOS / FACTORING 01/" + annee);
+        BigDecimal sommeCreee = jdbc.queryForObject("SELECT sum(agios_ttc) FROM agios_journalier WHERE agios_id=?", BigDecimal.class, agiosId);
+        assertThat(sommeCreee).as("agios créé avec du détail").isPositive();
+        assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId)).isEqualByComparingTo(sommeCreee);
+        assertThat(jdbc.queryForObject("SELECT montant FROM agios WHERE id=?", BigDecimal.class, agiosId))
+                .as("le montant est le calculé").isEqualByComparingTo(sommeCreee);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agios WHERE banque_id=? AND type_agios='FACTORING' AND annee=?", Integer.class, BANQUE, annee))
+                .as("un seul agios par période, aucun doublon après une deuxième nuit").isEqualTo(
+                        jdbc.queryForObject("SELECT count(DISTINCT periode_numero) FROM agios WHERE banque_id=? AND type_agios='FACTORING' AND annee=?", Integer.class, BANQUE, annee));
+        jdbc.update("UPDATE agios SET status='PAYE', montant=1000, montant_calcule=1, montant_facture=1000 WHERE id=?", agiosId);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agios_trimestriel WHERE banque_id=? AND type_agios='FACTORING' AND annee=? AND trimestre=1",
+                Integer.class, BANQUE, annee)).as("aucune période calculée : l'agios porte le détail").isZero();
 
         // Agios payé : son calcul interne est arrêté, calculé et lignes journalières restent figés.
-        BigDecimal calculeAvant = jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=900201", BigDecimal.class);
-        Integer recalculsAvant = jdbc.queryForObject("SELECT sum(nb_recalculs) FROM agios_journalier WHERE agios_id=900201", Integer.class);
+        BigDecimal calculeAvant = jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId);
+        Integer recalculsAvant = jdbc.queryForObject("SELECT sum(nb_recalculs) FROM agios_journalier WHERE agios_id=?", Integer.class, agiosId);
         orchestrateur.calculQuotidienAutomatique();
-        assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=900201", BigDecimal.class)).isEqualByComparingTo(calculeAvant);
-        assertThat(jdbc.queryForObject("SELECT sum(nb_recalculs) FROM agios_journalier WHERE agios_id=900201", Integer.class)).isEqualTo(recalculsAvant);
+        assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId)).isEqualByComparingTo(calculeAvant);
+        assertThat(jdbc.queryForObject("SELECT sum(nb_recalculs) FROM agios_journalier WHERE agios_id=?", Integer.class, agiosId)).isEqualTo(recalculsAvant);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agios_trimestriel WHERE banque_id=? AND type_agios='FACTORING' AND annee=? AND trimestre=1",
                 Integer.class, BANQUE, annee)).as("aucune période recréée pour l'agios repris").isZero();
 
         // Agios non payé : il est calculé au sein de l'agios, calculé = somme de son détail journalier.
-        jdbc.update("UPDATE agios SET status='PREVU' WHERE id=900201");
+        jdbc.update("UPDATE agios SET status='PREVU' WHERE id=?", agiosId);
         orchestrateur.calculQuotidienAutomatique();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agios_trimestriel WHERE banque_id=? AND type_agios='FACTORING' AND annee=? AND trimestre=1",
                 Integer.class, BANQUE, annee)).as("aucune période recréée pour l'agios repris").isZero();
-        Integer lignes = jdbc.queryForObject("SELECT count(*) FROM agios_journalier WHERE agios_id=900201 AND trimestre_id IS NULL", Integer.class);
+        Integer lignes = jdbc.queryForObject("SELECT count(*) FROM agios_journalier WHERE agios_id=? AND trimestre_id IS NULL", Integer.class, agiosId);
         assertThat(lignes).as("détail journalier porté par l'agios").isGreaterThan(0);
-        BigDecimal somme = jdbc.queryForObject("SELECT sum(agios_ttc) FROM agios_journalier WHERE agios_id=900201", BigDecimal.class);
-        BigDecimal calcule = jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=900201", BigDecimal.class);
+        BigDecimal somme = jdbc.queryForObject("SELECT sum(agios_ttc) FROM agios_journalier WHERE agios_id=?", BigDecimal.class, agiosId);
+        BigDecimal calcule = jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId);
         assertThat(calcule).as("calculé = somme du détail journalier").isEqualByComparingTo(somme);
-        assertThat(jdbc.queryForObject("SELECT montant FROM agios WHERE id=900201", BigDecimal.class)).isEqualByComparingTo("1000");
+        assertThat(jdbc.queryForObject("SELECT montant FROM agios WHERE id=?", BigDecimal.class, agiosId))
+                .as("non payé : le montant est le calculé").isEqualByComparingTo(calcule);
+        assertThat(jdbc.queryForObject("SELECT montant_facture FROM agios WHERE id=?", BigDecimal.class, agiosId))
+                .as("le facturé saisi n'est jamais touché par le calcul").isEqualByComparingTo("1000");
     }
 
     private void preparerDonnees(LocalDate debutAnnee) {
