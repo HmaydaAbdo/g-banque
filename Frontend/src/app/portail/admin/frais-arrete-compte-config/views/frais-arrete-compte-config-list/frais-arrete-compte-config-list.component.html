@@ -28,6 +28,22 @@
     est ignoré ; le factoring et l'escompte LCN ne sont pas concernés.
   </p>
 
+  <!-- ═══ RATTRAPAGE MANUEL ═══════════════════════════════════════════════ -->
+  <div class="pg-filters">
+    <span class="pg-filters__label"><i class="pi pi-replay" aria-hidden="true"></i> Rattrapage</span>
+    <div class="flex flex-wrap align-items-center gap-2">
+      <p-dropdown [(ngModel)]="trimestreRattrapage" [options]="trimestresOptions"
+                  optionLabel="label" optionValue="value"
+                  placeholder="Trimestre" appendTo="body">
+      </p-dropdown>
+      <button pButton pRipple label="Générer les frais du trimestre" icon="pi pi-play" size="small"
+              [disabled]="!trimestreRattrapage || generationEnCours" [loading]="generationEnCours"
+              (click)="confirmRattrapage($event)">
+      </button>
+      <span class="text-400 text-xs">À utiliser si la génération automatique de fin de trimestre n'a pas pu s'exécuter.</span>
+    </div>
+  </div>
+
   <!-- ═══ TABLE ═══════════════════════════════════════════════════════════ -->
   <div class="pg-table" style="flex-shrink:0; overflow:visible;">
     <p-table [value]="configs" [loading]="loading" dataKey="id" styleClass="p-datatable-sm" rowHover>

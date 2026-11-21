@@ -12,6 +12,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import staport.finance.gBanque.fraisBancaires.arreteCompte.dtos.FraisArreteCompteConfigRequestDto;
 import staport.finance.gBanque.fraisBancaires.arreteCompte.dtos.FraisArreteCompteConfigResponseDto;
+import staport.finance.gBanque.fraisBancaires.arreteCompte.dtos.FraisArreteCompteGenerationRequestDto;
+import staport.finance.gBanque.fraisBancaires.arreteCompte.dtos.FraisArreteCompteGenerationResultDto;
+import staport.finance.gBanque.fraisBancaires.arreteCompte.service.GenerationFraisArreteCompteService;
 import staport.finance.gBanque.fraisBancaires.arreteCompte.service.IFraisArreteCompteConfigService;
 
 import java.util.List;
@@ -27,9 +30,12 @@ public class FraisArreteCompteConfigController {
     private static final Logger log = LoggerFactory.getLogger(FraisArreteCompteConfigController.class);
 
     private final IFraisArreteCompteConfigService service;
+    private final GenerationFraisArreteCompteService generationService;
 
-    public FraisArreteCompteConfigController(IFraisArreteCompteConfigService service) {
+    public FraisArreteCompteConfigController(IFraisArreteCompteConfigService service,
+                                             GenerationFraisArreteCompteService generationService) {
         this.service = service;
+        this.generationService = generationService;
     }
 
     @Operation(summary = "Lister les configurations de frais d'arrêté de compte")
@@ -60,5 +66,13 @@ public class FraisArreteCompteConfigController {
         log.info("DELETE /frais-bancaires/arrete-compte-config/{}", id);
         service.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Rattraper la génération des frais d'arrêté de compte d'un trimestre terminé")
+    @PostMapping("/generation")
+    public ResponseEntity<FraisArreteCompteGenerationResultDto> generer(@Valid @RequestBody FraisArreteCompteGenerationRequestDto dto) {
+        log.info("POST /frais-bancaires/arrete-compte-config/generation — T{} {}", dto.trimestre(), dto.annee());
+        GenerationFraisArreteCompteService.Resultat r = generationService.rattraper(dto.annee(), dto.trimestre());
+        return ResponseEntity.ok(new FraisArreteCompteGenerationResultDto(r.generes(), r.dejaPresents()));
     }
 }

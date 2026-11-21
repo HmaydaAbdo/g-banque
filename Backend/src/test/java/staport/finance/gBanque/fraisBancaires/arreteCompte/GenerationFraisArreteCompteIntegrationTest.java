@@ -57,6 +57,23 @@ class GenerationFraisArreteCompteIntegrationTest extends AbstractIntegrationTest
     }
 
     @Test
+    @DisplayName("Rattrapage : refusé tant que le trimestre n'est pas terminé ; ignore un trimestre déjà saisi à la main sans type")
+    void rattrapageManuel() {
+        preparerDonnees();
+
+        assertThatThrownBy(() -> generation.rattraper(java.time.LocalDate.now().getYear() + 1, 1))
+                .isInstanceOf(staport.finance.gBanque.exception.customExceptions.ValidationException.class)
+                .hasMessageContaining("n'est pas terminé");
+
+        // Frais historique saisi à la main (un libellé, sans type) pour T4 2026 : plus rien n'est généré pour la banque.
+        jdbc.update("INSERT INTO frais_bancaire (montant, banque_id, date_emission, libelle, observation, status) "
+                + "VALUES (110, ?, '2026-12-31', 'Frais arrêté de compte BANQUE ARRETE – T4 2026', 'saisie manuelle', 'PAYE')", BANQUE);
+        GenerationFraisArreteCompteService.Resultat r = generation.generer(ANNEE, 4);
+        assertThat(r.generes()).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM frais_bancaire WHERE banque_id=?", Integer.class, BANQUE)).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("Une seule configuration par banque ; montant strictement positif")
     void uneConfigurationParBanque() {
         preparerDonnees();

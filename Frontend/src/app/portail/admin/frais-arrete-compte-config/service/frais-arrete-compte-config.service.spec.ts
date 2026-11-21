@@ -36,4 +36,11 @@ describe('FraisArreteCompteConfigService', () => {
     service.delete(1).subscribe();
     http.expectOne(r => r.method === 'DELETE' && r.url.endsWith('frais-bancaires/arrete-compte-config/1')).flush(null);
   });
+
+  it('rattrape la génération du trimestre demandé', () => {
+    service.generer(2026, 4).subscribe(res => expect(res).toEqual({ generes: 2, dejaPresents: 0 }));
+    const req = http.expectOne(r => r.method === 'POST' && r.url.endsWith('frais-bancaires/arrete-compte-config/generation'));
+    expect(req.request.body).toEqual({ annee: 2026, trimestre: 4 });
+    req.flush({ generes: 2, dejaPresents: 0 });
+  });
 });

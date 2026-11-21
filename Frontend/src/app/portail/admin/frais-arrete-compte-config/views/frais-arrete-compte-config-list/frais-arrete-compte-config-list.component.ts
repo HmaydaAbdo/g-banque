@@ -7,6 +7,7 @@ import { RippleModule } from 'primeng/ripple';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { DropdownModule } from 'primeng/dropdown';
+import { FormsModule } from '@angular/forms';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TooltipModule } from 'primeng/tooltip';
@@ -29,7 +30,7 @@ import { BanqueResponse } from '../../../../comptes-bancaire/dtos/BanqueResponse
   selector: 'app-frais-arrete-compte-config-list',
   standalone: true,
   imports: [
-    CommonModule, ReactiveFormsModule,
+    CommonModule, ReactiveFormsModule, FormsModule,
     TableModule, ButtonModule, RippleModule, DialogModule,
     InputNumberModule, DropdownModule,
     ToastModule, ConfirmDialogModule, TooltipModule, BreadcrumbModule
@@ -59,6 +60,11 @@ export class FraisArreteCompteConfigListComponent implements OnInit {
   editingId: number | null = null;
 
   form!: FormGroup;
+
+  /** Rattrapage manuel : trimestres terminés des trois dernières années, le plus récent en premier. */
+  trimestresOptions = this.construireTrimestres();
+  trimestreRattrapage: string | null = this.trimestresOptions[0]?.value ?? null;
+  generationEnCours = false;
 
   ngOnInit(): void {
     this.form = this.fb.group({
@@ -113,6 +119,47 @@ export class FraisArreteCompteConfigListComponent implements OnInit {
         this.messageService.add({ severity: 'success', summary: 'Enregistré', detail: 'Configuration sauvegardée.' });
         this.dialogVisible = false;
         this.load();
+      }
+    });
+  }
+
+  private construireTrimestres(): { label: string; value: string }[] {
+    const aujourdhui = new Date();
+    const options: { label: string; value: string }[] = [];
+    for (let annee = aujourdhui.getFullYear(); annee >= aujourdhui.getFullYear() - 2; annee--) {
+      for (let t = 4; t >= 1; t--) {
+        const fin = new Date(annee, t * 3, 0);
+        fin.setHours(0, 0, 0, 0);
+        const jour = new Date(aujourdhui.getFullYear(), aujourdhui.getMonth(), aujourdhui.getDate());
+        if (fin <= jour) options.push({ label: `T${t} ${annee}`, value: `${annee}-${t}` });
+      }
+    }
+    return options;
+  }
+
+  confirmRattrapage(event: Event): void {
+    if (!this.trimestreRattrapage) return;
+    const [annee, trimestre] = this.trimestreRattrapage.split('-').map(Number);
+    this.confirmationService.confirm({
+      target: event.target as EventTarget,
+      message: `Générer les frais d'arrêté de compte de <b>T${trimestre} ${annee}</b> ? Les frais déjà présents ne sont pas recréés.`,
+      header: 'Confirmation',
+      icon: 'pi pi-question-circle',
+      acceptLabel: 'Générer',
+      rejectLabel: 'Annuler',
+      accept: () => {
+        this.generationEnCours = true;
+        this.svc.generer(annee, trimestre).subscribe({
+          next: res => {
+            this.generationEnCours = false;
+            this.messageService.add({
+              severity: res.generes > 0 ? 'success' : 'info',
+              summary: `T${trimestre} ${annee}`,
+              detail: `${res.generes} frais créé(s), ${res.dejaPresents} déjà présent(s).`
+            });
+          },
+          error: () => { this.generationEnCours = false; }
+        });
       }
     });
   }

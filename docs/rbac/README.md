@@ -1983,6 +1983,7 @@ Administration du montant du frais d'arrêté de compte par banque (une configur
 | POST | `/frais-bancaires/arrete-compte-config` | `SYSTEM_ADMIN` (classe) | Création réservée à l'admin système. |
 | PUT | `/frais-bancaires/arrete-compte-config/{id}` | `SYSTEM_ADMIN` (classe) | Modification réservée à l'admin système. |
 | DELETE | `/frais-bancaires/arrete-compte-config/{id}` | `SYSTEM_ADMIN` (classe) | Suppression réservée à l'admin système. |
+| POST | `/frais-bancaires/arrete-compte-config/generation` | `SYSTEM_ADMIN` (classe) | Rattrapage manuel de la génération d'un trimestre terminé, réservé à l'admin système. |
 
 La route Angular `/portail/admin/frais-arrete-compte-config` n'a pas de guard propre — elle hérite de `systemAdminGuard` posé au niveau parent (`portail/admin`). Sidebar : item « Frais d'arrêté de compte » sous le groupe « Administration » (`requiredAuthority: SYSTEM_ADMIN` hérité du groupe). Aucune divergence entre restriction backend et frontend.
 

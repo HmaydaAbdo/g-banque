@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import staport.finance.gBanque.Agios.enums.TypeAgios;
 import staport.finance.gBanque.Agios.service.IAgiosService;
 import staport.finance.gBanque.Bank.entities.Banque;
+import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.fraisBancaires.arreteCompte.entities.FraisArreteCompteConfig;
 import staport.finance.gBanque.fraisBancaires.arreteCompte.repositories.FraisArreteCompteConfigRepository;
 import staport.finance.gBanque.fraisBancaires.dtos.FraisBancaireRequestDto;
@@ -44,6 +45,22 @@ public class GenerationFraisArreteCompteService {
     /** Résultat d'une génération : frais créés et frais déjà présents (ignorés). */
     public record Resultat(int generes, int dejaPresents) {}
 
+    /**
+     * Rattrapage manuel d'un trimestre terminé (ou qui se termine aujourd'hui) : mêmes règles que la génération
+     * automatique, qui reste idempotente.
+     */
+    @Transactional
+    public Resultat rattraper(int annee, int trimestre) {
+        if (trimestre < 1 || trimestre > 4) {
+            throw new ValidationException("Le trimestre doit être compris entre 1 et 4.");
+        }
+        if (YearMonth.of(annee, trimestre * 3).atEndOfMonth().isAfter(LocalDate.now())) {
+            throw new ValidationException("Le trimestre T" + trimestre + " " + annee
+                    + " n'est pas terminé : les frais d'arrêté de compte ne peuvent être générés qu'à sa fin.");
+        }
+        return generer(annee, trimestre);
+    }
+
     @Transactional
     public Resultat generer(int annee, int trimestre) {
         LocalDate debut = YearMonth.of(annee, (trimestre - 1) * 3 + 1).atDay(1);
@@ -54,6 +71,13 @@ public class GenerationFraisArreteCompteService {
         for (FraisArreteCompteConfig config : configRepository.findAllAvecBanque()) {
             Banque banque = config.getBanque();
             Map<TypeAgios, BigDecimal> montants = agiosService.montantsAgiosTrimestriels(banque.getId(), annee, trimestre);
+            if (!montants.isEmpty() && fraisBancaireService.existsChargeFixeGeneree(
+                    banque.getId(), libelleHistorique(banque, annee, trimestre), debut, fin)) {
+                log.info("Frais d'arrêté de compte {} T{} {} déjà saisis sans type d'agios : génération ignorée",
+                        banque.getNom(), trimestre, annee);
+                dejaPresents += montants.size();
+                continue;
+            }
             for (TypeAgios type : montants.keySet()) {
                 String libelle = libelle(banque, type, annee, trimestre);
                 if (fraisBancaireService.existsChargeFixeGeneree(banque.getId(), libelle, debut, fin)) {
@@ -71,6 +95,11 @@ public class GenerationFraisArreteCompteService {
 
     static String libelle(Banque banque, TypeAgios type, int annee, int trimestre) {
         return "Frais arrêté de compte " + banque.getNom() + " – " + libelleType(type) + " – T" + trimestre + " " + annee;
+    }
+
+    /** Libellé des frais saisis à la main avant la génération automatique (un seul libellé, sans type d'agios). */
+    private static String libelleHistorique(Banque banque, int annee, int trimestre) {
+        return "Frais arrêté de compte " + banque.getNom() + " – T" + trimestre + " " + annee;
     }
 
     private static String libelleType(TypeAgios type) {

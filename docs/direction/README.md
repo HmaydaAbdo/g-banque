@@ -796,7 +796,7 @@ Les agios d'escompte sont calculés pour chaque LCN rapprochée, puis comparés 
 
 Pour la facilité de caisse, le préfinancement, les droits constatés et le factoring, G-Banque fait apparaître chaque nuit, dans la liste des agios, l'agios prévu de chaque période en cours, avec son montant calculé à jour : la direction voit en continu ce que les banques devraient facturer, sans saisie préalable. Un agios n'a que deux montants, tous deux TTC : le calculé, qui nourrit les prévisions, et le facturé, saisi au rapprochement ; l'écart s'en déduit toujours, sans troisième chiffre à réconcilier. Au rapprochement, le montant facturé fait apparaître l'écart.
 
-Les frais d'arrêté de compte que facturent les banques en fin de trimestre sont créés automatiquement, au dernier jour du trimestre : un frais par type d'agios existant, au montant configuré pour la banque (110 DH pour AWB), sans doublon possible. Ils apparaissent dans les prévisions et les encours dès leur création, sans saisie ni oubli.
+Les frais d'arrêté de compte que facturent les banques en fin de trimestre sont créés automatiquement, au dernier jour du trimestre : un frais par type d'agios existant, au montant configuré pour la banque (110 DH pour AWB), sans doublon possible. Ils apparaissent dans les prévisions et les encours dès leur création, sans saisie ni oubli ; un administrateur peut relancer un trimestre manqué en un clic.
 
 Les agios de préfinancement s'adaptent à la façon dont chaque banque facture : par trimestre, ou par remboursement pour BMCI. Chaque remboursement produit son agios, calculé au jour près et comparé au montant réellement facturé ; l'écart est visible immédiatement, ligne par ligne.
 
