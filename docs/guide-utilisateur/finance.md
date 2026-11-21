@@ -1669,12 +1669,14 @@ de valeur (du/au).
 
 ### Consulter le détail journalier d'un agios
 
-Sur chaque ligne d'agios calculé jour par jour (facilité de caisse, droit constaté, préfinancement trimestriel, factoring mensuel), un bouton en forme de calendrier **Détail journalier** apparaît dans la colonne Actions, avant le crayon. Il n'existe pas pour l'escompte LCN, le préfinancement facturé par remboursement ni les compléments.
+Sur chaque ligne d'agios calculé jour par jour (facilité de caisse, droit constaté, préfinancement trimestriel, factoring mensuel), un bouton en forme de calendrier **Détail journalier** apparaît dans la colonne Actions, avant le crayon. Il n'existe pas pour les compléments. Pour un agios d'escompte LCN ou de préfinancement facturé par remboursement, le même bouton ouvre une **fiche de calcul** (voir plus bas).
 
 1. Cliquer sur le bouton calendrier de la ligne voulue.
 2. La page affiche en haut le type et la période, le statut, la banque, le libellé, le montant calculé (TTC) et le montant facturé.
 3. Le tableau liste un jour par ligne : date, marché (uniquement si l'agios en porte), solde, base de calcul, taux, agios hors taxes, TVA et agios TTC. Le total figure en bas ; au-delà de 31 lignes, le tableau est paginé.
 4. Le bouton **Retour** (ou le fil d'Ariane **Agios**) ramène à la liste.
+
+**Fiche de calcul (agios LCN et remboursement).** Ces agios ne se calculent pas jour par jour : la page affiche à la place la période couverte (du … au …), le nombre de jours, le montant de la LCN ou du remboursement, le taux annuel, les intérêts hors taxes, la TVA et le total TTC, avec la formule utilisée (montant × taux × jours ÷ 36 000). Pour une LCN, la date de valeur et la date d'échéance sont comptées. Pour un remboursement, le jour de la dernière opération payée du marché n'est pas compté, celui du remboursement l'est.
 
 Si l'agios n'a pas de calcul journalier (par exemple un agios saisi à la main), le tableau indique « Aucun détail journalier pour cet agios ». Cet écran est en lecture seule : aucune modification n'y est possible. Droits requis : équipe Finance ou administrateur.
 

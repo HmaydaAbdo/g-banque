@@ -2078,6 +2078,7 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | GET | `/agios/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Agios en attente de paiement (vue Encours) pour une banque. |
 | GET | `/agios/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de la liste des agios ponctuels — mêmes critères que la recherche, sans pagination. |
 | GET | `/agios/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF des agios en attente de paiement d'une banque. |
+| GET | `/agios/{id}/fiche-calcul` | `FINANCE_OR_ADMIN` | Fiche de calcul d'un agios sur LCN ou sur remboursement (période, jours, base, taux, montants) ; 400 si l'agios n'est ni l'un ni l'autre, 404 s'il n'existe pas. Lecture seule (GBAN-24). |
 | PATCH | `/agios/{id}/toggle-status` | `SYSTEM_ADMIN` | Bascule manuelle `PREVU` ↔ `PAYE` sans passer par le rapprochement — action sensible réservée à l'admin système. |
 
 ---
@@ -2125,7 +2126,7 @@ Toutes les routes du module (Agios ponctuel et Calcul automatique) héritent du 
 
 | Action | Condition d'affichage | Composant |
 |---|---|---|
-| Bouton "Détail journalier" (ligne) | Agios principal de périodicité trimestrielle ou mensuelle, hors escompte LCN (`aDetailJournalier`) — aucune condition de rôle : visible à toute l'équipe Finance, comme l'endpoint de lecture | `AgiosListComponent` |
+| Bouton "Détail journalier" (ligne) | Agios principal de périodicité trimestrielle, mensuelle, par LCN ou par remboursement (`aDetailJournalier`) ; l'écran charge le détail journalier ou la fiche de calcul selon la périodicité — aucune condition de rôle : visible à toute l'équipe Finance, comme l'endpoint de lecture | `AgiosListComponent` |
 | Bouton "Supprimer" (agios ponctuel) | `isSystemAdmin()` | `AgiosListComponent` |
 | Bouton bascule de statut (toggle PREVU ↔ PAYE) | `isSystemAdmin()` | `AgiosListComponent` |
 | Bouton "Recalculer" (ligne, période OUVERT) | `trim.statut === OUVERT` — visible à toute l'équipe Finance (route sous `departmentGuard('Finance')`) | `AgiosCalculDashboardComponent` |
