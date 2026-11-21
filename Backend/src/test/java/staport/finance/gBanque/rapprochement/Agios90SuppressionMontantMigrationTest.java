@@ -21,7 +21,7 @@ class Agios90SuppressionMontantMigrationTest extends AbstractMigrationTest {
                     .as("colonne montant supprimée").isEqualTo("0");
             assertThat(texte(st, "SELECT count(*) FROM information_schema.columns WHERE table_name='agios_aud' AND column_name='montant'"))
                     .as("l'historique Envers conserve sa colonne").isEqualTo("1");
-            assertThat(texte(st, "SELECT montant_facture FROM agios WHERE id=1")).as("agios payé : facturé conservé").isEqualTo("1500.0000");
+            assertThat(texte(st, "SELECT montant_facture FROM agios WHERE id=1")).as("saisie manuelle payée : son montant devient son facturé").isEqualTo("1500.0000");
             assertThat(texte(st, "SELECT montant_calcule FROM agios WHERE id=2")).as("agios prévu : calculé conservé").isEqualTo("290768.7400");
             assertThat(texte(st, "SELECT count(*) FROM charge_fixe_config WHERE type='AGIOS'")).as("plus de charge fixe AGIOS").isEqualTo("0");
             assertThat(texte(st, "SELECT count(*) FROM charge_fixe_config WHERE id=16")).as("les autres charges fixes restent").isEqualTo("1");
@@ -63,7 +63,7 @@ class Agios90SuppressionMontantMigrationTest extends AbstractMigrationTest {
     void refuseUnAgiosPayeDontLeMontantDiffereDuFacture() throws Exception {
         String url = preparerSource();
         try (var c = connexion(url); Statement st = c.createStatement()) {
-            st.execute("UPDATE agios SET montant=1600.00 WHERE id=1");
+            st.execute("UPDATE agios SET status='PAYE', montant_facture=95.00 WHERE id=2");
         }
         assertThatThrownBy(() -> migrer(url, "90")).hasStackTraceContaining("V90 : le montant d'un agios payé diffère de son facturé");
     }
@@ -83,12 +83,12 @@ class Agios90SuppressionMontantMigrationTest extends AbstractMigrationTest {
         try (var c = connexion(url); Statement st = c.createStatement()) {
             st.execute("SET session_replication_role=replica");
             st.execute("INSERT INTO banque(id,date_creation,date_modification,numero_compte,agence,nom,address,devise,logo_data) VALUES (1,now(),now(),'TEST','AGENCE','BMCI','ADRESSE','MAD',decode('00','hex'))");
-            st.execute("INSERT INTO agios(id,banque_id,montant,montant_facture,status,libelle,observation,date_emission) VALUES "
-                    + "(1,1,1500.00,1500.00,'PAYE','Agios payé','Agios payé','2026-10-01')");
+            st.execute("INSERT INTO agios(id,banque_id,montant,status,libelle,observation,date_emission) VALUES "
+                    + "(1,1,1500.00,'PAYE','Agios payé','Agios payé','2026-10-01')");
             st.execute("INSERT INTO agios(id,banque_id,montant,montant_calcule,status,libelle,observation,date_emission,type_agios,periodicite,periode_numero,annee) VALUES "
                     + "(2,1,291790.35,290768.74,'PREVU','Agios prévu','Agios prévu','2026-11-01','FACILITE_CAISSE','TRIMESTRIEL',4,2026)");
-            st.execute("INSERT INTO agios(id,banque_id,montant,montant_facture,status,libelle,observation,date_emission) VALUES "
-                    + "(3,1,777.00,777.00,'PREVU','Saisie manuelle','Saisie manuelle','2026-11-05')");
+            st.execute("INSERT INTO agios(id,banque_id,montant,status,libelle,observation,date_emission) VALUES "
+                    + "(3,1,777.00,'PREVU','Saisie manuelle','Saisie manuelle','2026-11-05')");
             st.execute("INSERT INTO charge_fixe_config(id,append_periode,jour_emission,mois_precedent,montant,banque_id,type,libelle) VALUES "
                     + "(15,false,1,false,110.00,1,'AGIOS','AGIOS UTILISATION LIGNE ASMN FACTORING'),"
                     + "(16,false,1,false,50.00,1,'FRAIS_BANCAIRE','FRAIS TEST')");

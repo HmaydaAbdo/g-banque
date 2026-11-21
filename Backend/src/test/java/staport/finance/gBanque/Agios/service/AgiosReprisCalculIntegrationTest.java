@@ -41,8 +41,6 @@ class AgiosReprisCalculIntegrationTest extends AbstractIntegrationTest {
         BigDecimal sommeCreee = jdbc.queryForObject("SELECT sum(agios_ttc) FROM agios_journalier WHERE agios_id=?", BigDecimal.class, agiosId);
         assertThat(sommeCreee).as("agios créé avec du détail").isPositive();
         assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId)).isEqualByComparingTo(sommeCreee);
-        assertThat(jdbc.queryForObject("SELECT montant FROM agios WHERE id=?", BigDecimal.class, agiosId))
-                .as("le montant est le calculé").isEqualByComparingTo(sommeCreee);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agios WHERE banque_id=? AND type_agios='FACTORING' AND annee=?", Integer.class, BANQUE, annee))
                 .as("un seul agios par période, aucun doublon après une deuxième nuit").isEqualTo(
                         jdbc.queryForObject("SELECT count(DISTINCT periode_numero) FROM agios WHERE banque_id=? AND type_agios='FACTORING' AND annee=?", Integer.class, BANQUE, annee));
@@ -69,8 +67,6 @@ class AgiosReprisCalculIntegrationTest extends AbstractIntegrationTest {
         BigDecimal somme = jdbc.queryForObject("SELECT sum(agios_ttc) FROM agios_journalier WHERE agios_id=?", BigDecimal.class, agiosId);
         BigDecimal calcule = jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId);
         assertThat(calcule).as("calculé = somme du détail journalier").isEqualByComparingTo(somme);
-        assertThat(jdbc.queryForObject("SELECT montant FROM agios WHERE id=?", BigDecimal.class, agiosId))
-                .as("non payé : le montant est le calculé").isEqualByComparingTo(calcule);
         assertThat(jdbc.queryForObject("SELECT montant_facture FROM agios WHERE id=?", BigDecimal.class, agiosId))
                 .as("le facturé saisi n'est jamais touché par le calcul").isEqualByComparingTo("1000");
     }

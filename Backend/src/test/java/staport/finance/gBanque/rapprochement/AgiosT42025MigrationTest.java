@@ -65,7 +65,7 @@ class AgiosT42025MigrationTest extends AbstractMigrationTest {
             assertThat(texte(st, "SELECT count(*) FROM pg_constraint WHERE conname='ck_agios_reprise_complete' AND convalidated")).isEqualTo("1");
             // Le schéma transitoire reste compatible avec le module actuel, même sur une base vierge.
             st.execute("SET session_replication_role=replica");
-            st.execute("INSERT INTO agios(id,banque_id,montant,status,libelle,observation) VALUES (4,1,10,'PREVU','AGIOS COURANT','AGIOS COURANT')");
+            st.execute("INSERT INTO agios(id,banque_id,montant_facture,status,libelle,observation) VALUES (4,1,10,'PREVU','AGIOS COURANT','AGIOS COURANT')");
             assertThatThrownBy(() -> st.execute("UPDATE agios SET type_agios='FACILITE_CAISSE' WHERE id=4"))
                     .hasMessageContaining("ck_agios_reprise_complete");
         }

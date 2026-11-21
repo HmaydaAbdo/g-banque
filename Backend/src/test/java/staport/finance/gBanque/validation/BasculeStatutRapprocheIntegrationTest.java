@@ -213,6 +213,9 @@ class BasculeStatutRapprocheIntegrationTest extends AbstractIntegrationTest {
         for (String colonneBanque : List.of("banque_id", "banque_encaissement_id")) {
             v.put(colonneBanque, banque);
         }
+        if ("agios".equals(c.table())) {
+            v.put("montant_facture", 100);   // saisie manuelle : le montant saisi est le facturé
+        }
         if (List.of("prefinancement", "factoring", "droit_constate").contains(c.table())) {
             v.put("marche_id", insererLigne("marches", Map.of("banque_id", banque)));   // les mappeurs lisent le marché
         }

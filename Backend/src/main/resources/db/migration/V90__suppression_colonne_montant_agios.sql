@@ -3,7 +3,8 @@
 -- Décision HMAYDA 21/11/2026. Détails :
 --   - un agios prévu est valorisé par son calculé, un agios payé par son facturé ; la valeur de `montant` d'un agios prévu
 --     (ex. 291 790,35 de l'agios 120) n'est pas conservée : le calculé fait foi ;
---   - une saisie manuelle (agios sans type) porte son montant dans le facturé : la contrainte l'autorise désormais ;
+--   - une saisie manuelle (agios sans type) porte son montant dans le facturé : les saisies existantes sont reprises de
+--     leur montant et la contrainte l'autorise désormais ;
 --   - la charge fixe n°15 (« AGIOS UTILISATION LIGNE ASMN FACTORING », montant fixe) disparaît avec le type AGIOS des charges
 --     fixes : le factoring est calculé chaque nuit ;
 --   - la vue v_recapitulatif_encours est supprimée le temps du changement, puis recréée par sa migration répétable
@@ -11,9 +12,12 @@
 -- Pas de révision Envers SQL (décision V21/V22) ; la colonne montant de agios_aud reste, elle conserve l'historique.
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM agios WHERE montant_facture IS NULL AND montant_calcule IS NULL) THEN
-        RAISE EXCEPTION 'V90 : un agios n''a ni calculé ni facturé, migration annulée';
-    END IF;
+    DROP VIEW IF EXISTS v_recapitulatif_encours;
+    ALTER TABLE agios DROP CONSTRAINT IF EXISTS ck_agios_reprise_complete;
+
+    -- Saisies manuelles existantes (sans type, ni calculé, ni facturé) : leur montant devient leur facturé.
+    UPDATE agios SET montant_facture = montant WHERE montant_facture IS NULL AND montant_calcule IS NULL;
+
     IF EXISTS (SELECT 1 FROM agios WHERE status = 'PAYE' AND montant_facture IS NULL) THEN
         RAISE EXCEPTION 'V90 : un agios payé n''a pas de facturé, migration annulée';
     END IF;
@@ -30,8 +34,6 @@ BEGIN
     ALTER TABLE charge_fixe_config ADD CONSTRAINT charge_fixe_config_type_check
         CHECK (type IN ('FRAIS_BANCAIRE', 'IMPOT_TAXE', 'PRELEVEMENT'));
 
-    DROP VIEW IF EXISTS v_recapitulatif_encours;
-    ALTER TABLE agios DROP CONSTRAINT IF EXISTS ck_agios_reprise_complete;
     ALTER TABLE agios DROP COLUMN montant;
 
     ALTER TABLE agios ADD CONSTRAINT ck_agios_reprise_complete CHECK ((
