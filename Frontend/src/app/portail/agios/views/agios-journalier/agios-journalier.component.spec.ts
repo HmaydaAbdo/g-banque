@@ -61,5 +61,7 @@ describe('AgiosJournalierComponent', () => {
     expect(fixture.componentInstance.jours).toEqual([]);
     expect(fixture.componentInstance.loading).toBeFalse();
     expect(fixture.componentInstance.totalTTC).toBe(0);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Aucun détail journalier pour cet agios.');
   });
 });

@@ -71,7 +71,7 @@ export class AgiosJournalierComponent implements OnInit {
 
   get periodeLabel(): string {
     const a = this.agios;
-    if (!a?.annee) return '';
+    if (!a?.annee || a.periodeNumero == null || (a.periodicite !== 'MENSUEL' && a.periodicite !== 'TRIMESTRIEL')) return '';
     return `${a.periodicite === 'MENSUEL' ? 'M' : 'T'}${a.periodeNumero} ${a.annee}`;
   }
 
