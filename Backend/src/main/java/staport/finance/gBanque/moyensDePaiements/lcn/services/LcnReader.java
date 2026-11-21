@@ -24,6 +24,11 @@ public class LcnReader {
     }
 
     @Transactional(readOnly = true)
+    public java.util.Optional<Lcn> findById(Long id) {
+        return lcnRepository.findById(id);
+    }
+
+    @Transactional(readOnly = true)
     public List<Lcn> findAll(Specification<Lcn> spec) {
         return lcnRepository.findAll(spec);
     }

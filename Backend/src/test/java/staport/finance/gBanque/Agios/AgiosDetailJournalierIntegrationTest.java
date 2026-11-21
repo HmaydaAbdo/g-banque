@@ -5,7 +5,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import staport.finance.gBanque.AbstractIntegrationTest;
+import staport.finance.gBanque.Agios.dtos.AgiosFicheCalculResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosJournalierResponseDto;
+import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.Agios.exceptions.AgiosNotFoundException;
 import staport.finance.gBanque.Agios.service.AgiosService;
 
@@ -23,6 +25,8 @@ class AgiosDetailJournalierIntegrationTest extends AbstractIntegrationTest {
     private static final long AGIOS_AVEC_JOURS = 900401L;
     private static final long AGIOS_AUTRE = 900402L;
     private static final long AGIOS_SANS_JOUR = 900403L;
+    private static final long AGIOS_LCN = 900404L;
+    private static final long LCN = 900404L;
 
     @Autowired private AgiosService agiosService;
     @Autowired private JdbcTemplate jdbc;
@@ -57,9 +61,38 @@ class AgiosDetailJournalierIntegrationTest extends AbstractIntegrationTest {
         assertThatThrownBy(() -> agiosService.getDetailJournalier(999_999_999L)).isInstanceOf(AgiosNotFoundException.class);
     }
 
+    @Test
+    @DisplayName("Fiche de calcul d'une LCN escomptée : période valeur→échéance (bornes incluses), jours, base, taux et montants de l'agios")
+    void ficheDeCalculLcn() {
+        preparerDonnees();
+
+        AgiosFicheCalculResponseDto fiche = agiosService.getFicheCalcul(AGIOS_LCN);
+
+        assertThat(fiche.periodicite()).isEqualTo("PAR_LCN");
+        assertThat(fiche.origine()).isEqualTo("LCN n° LCN-IT-1");
+        assertThat(fiche.debut()).isEqualTo(LocalDate.of(2026, 10, 1));
+        assertThat(fiche.fin()).isEqualTo(LocalDate.of(2026, 10, 31));
+        assertThat(fiche.jours()).as("valeur et échéance comptées").isEqualTo(31);
+        assertThat(fiche.base()).isEqualByComparingTo("100000.00");
+        assertThat(fiche.tauxAnnuel()).isEqualByComparingTo("6.00");
+        assertThat(fiche.interetsHt()).isEqualByComparingTo("516.67");
+        assertThat(fiche.tva()).isEqualByComparingTo("51.67");
+        assertThat(fiche.totalTtc()).isEqualByComparingTo("568.34");
+    }
+
+    @Test
+    @DisplayName("Un agios qui n'est ni sur LCN ni sur remboursement n'a pas de fiche de calcul")
+    void ficheRefuseePourUnAgiosPeriodique() {
+        preparerDonnees();
+
+        assertThatThrownBy(() -> agiosService.getFicheCalcul(AGIOS_AVEC_JOURS)).isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> agiosService.getFicheCalcul(999_999_999L)).isInstanceOf(AgiosNotFoundException.class);
+    }
+
     private void preparerDonnees() {
         jdbc.update("DELETE FROM agios_journalier WHERE banque_id = ?", BANQUE);
         jdbc.update("DELETE FROM agios WHERE banque_id = ?", BANQUE);
+        jdbc.update("DELETE FROM lcns WHERE id = ?", LCN);
         jdbc.update("DELETE FROM banque WHERE id = ?", BANQUE);
         jdbc.execute((java.sql.Connection c) -> {
             try (Statement st = c.createStatement()) {
@@ -69,6 +102,13 @@ class AgiosDetailJournalierIntegrationTest extends AbstractIntegrationTest {
                 agios(st, AGIOS_AVEC_JOURS);
                 agios(st, AGIOS_AUTRE);
                 agios(st, AGIOS_SANS_JOUR);
+                st.execute("INSERT INTO lcns (id, banque_id, numero, montant, date_emission, date_valeur, date_echeance, beneficiaire, libelle, "
+                        + "observation, statut, type, nature_lcn) VALUES (" + LCN + ", " + BANQUE + ", 'LCN-IT-1', 100000.00, '2026-10-01', "
+                        + "'2026-10-01', '2026-10-31', 'B', 'L', 'O', 'REGLE', 'DECAISSEMENT', 'ESCOMPTE')");
+                st.execute("INSERT INTO agios (id, banque_id, status, libelle, observation, date_emission, type_agios, periodicite, annee, "
+                        + "lcn_id, taux_annuel, taux_tva_calcul, montant_calcule_ht, montant_calcule) VALUES (" + AGIOS_LCN + ", " + BANQUE
+                        + ", 'PREVU', 'Agios LCN', 'Agios LCN', '2026-10-01', 'ESCOMPTE_LCN', 'PAR_LCN', 2026, " + LCN
+                        + ", 6.00, 10, 516.67, 568.34)");
                 // Insérés dans le désordre : le tri par date doit les remettre en ordre.
                 jour(st, AGIOS_AVEC_JOURS, "2026-10-03");
                 jour(st, AGIOS_AVEC_JOURS, "2026-10-01");

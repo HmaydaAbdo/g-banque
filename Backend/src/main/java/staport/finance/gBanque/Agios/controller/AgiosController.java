@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import staport.finance.gBanque.Agios.dtos.AgiosFicheCalculResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosJournalierResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosResponseDto;
@@ -89,6 +90,18 @@ public class AgiosController {
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<List<AgiosJournalierResponseDto>> getDetailJournalier(@PathVariable Long id) {
         return ResponseEntity.ok(agiosService.getDetailJournalier(id));
+    }
+
+    @Operation(summary = "Fiche de calcul d'un agios sur LCN ou sur remboursement",
+            description = "Période couverte, nombre de jours et éléments de la formule ; 400 si l'agios n'est ni sur LCN ni sur remboursement")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "Agios sans fiche de calcul"),
+            @ApiResponse(responseCode = "404", description = "Agios introuvable")
+    })
+    @GetMapping("/{id}/fiche-calcul")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<AgiosFicheCalculResponseDto> getFicheCalcul(@PathVariable Long id) {
+        return ResponseEntity.ok(agiosService.getFicheCalcul(id));
     }
 
     // ── Recherche paginée ─────────────────────────────────────────────────────

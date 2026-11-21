@@ -33,6 +33,11 @@ public class PrefinancementReader {
     }
 
     @Transactional(readOnly = true)
+    public java.util.Optional<Prefinancement> findById(Long id) {
+        return prefinancementRepository.findById(id);
+    }
+
+    @Transactional(readOnly = true)
     public List<Prefinancement> findByMarche(Marche marche) {
         return prefinancementRepository.findByMarche(marche);
     }

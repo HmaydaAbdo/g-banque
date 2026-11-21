@@ -55,6 +55,55 @@
     </div>
   }
 
+  @if (fiche) {
+    <div class="surface-card border-round-xl border-1 surface-border" style="box-shadow:0 1px 10px rgba(0,0,0,0.06)">
+      <div class="px-3 py-2 border-bottom-1 surface-border">
+        <span class="font-semibold text-700 text-sm">Fiche de calcul</span>
+        <span class="text-400 text-xs ml-2">{{ fiche.origine }}</span>
+      </div>
+      <div class="px-4 py-3 flex flex-column gap-3">
+        <p class="m-0 text-700 text-sm">
+          Les intérêts sont calculés en une seule fois, sur toute la période couverte, et non jour par jour :
+          montant × taux annuel × nombre de jours ÷ 36 000.
+          {{ fiche.periodicite === 'PAR_LCN'
+            ? "La date de valeur et la date d'échéance de la LCN sont comptées."
+            : "Le jour de la dernière opération payée du marché n'est pas compté ; le jour du remboursement l'est." }}
+        </p>
+        <div class="flex flex-wrap align-items-center gap-5">
+          <div class="flex flex-column gap-0">
+            <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">PÉRIODE COUVERTE</span>
+            <span class="font-bold text-800 text-base">{{ fiche.debut | date:'dd/MM/yyyy' }} → {{ fiche.fin | date:'dd/MM/yyyy' }}</span>
+          </div>
+          <div class="flex flex-column gap-0">
+            <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">NOMBRE DE JOURS</span>
+            <span class="font-bold text-800 text-base">{{ fiche.jours }}</span>
+          </div>
+          <div class="flex flex-column gap-0">
+            <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">{{ fiche.periodicite === 'PAR_LCN' ? 'MONTANT DE LA LCN' : 'MONTANT REMBOURSÉ' }}</span>
+            <span class="font-bold text-800 text-base">{{ fiche.base | number:'1.2-2' }} DH</span>
+          </div>
+          <div class="flex flex-column gap-0">
+            <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">TAUX ANNUEL</span>
+            <span class="font-bold text-800 text-base">{{ fiche.tauxAnnuel | number:'1.2-4' }} %</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap align-items-center gap-5">
+          <div class="flex flex-column gap-0">
+            <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">INTÉRÊTS HT</span>
+            <span class="font-bold text-800 text-base">{{ fiche.interetsHt | number:'1.2-2' }} DH</span>
+          </div>
+          <div class="flex flex-column gap-0">
+            <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">TVA ({{ fiche.tauxTva | number:'1.0-2' }} %)</span>
+            <span class="font-bold text-800 text-base">{{ fiche.tva | number:'1.2-2' }} DH</span>
+          </div>
+          <div class="flex flex-column gap-0">
+            <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">TOTAL TTC</span>
+            <span class="font-bold text-800 text-base">{{ fiche.totalTtc | number:'1.2-2' }} DH</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else {
   <div class="surface-card border-round-xl border-1 surface-border" style="box-shadow:0 1px 10px rgba(0,0,0,0.06)">
     <div class="px-3 py-2 border-bottom-1 surface-border flex align-items-center justify-content-between">
       <span class="font-semibold text-700 text-sm">Détail journalier</span>
@@ -120,4 +169,5 @@
       </ng-template>
     </p-table>
   </div>
+  }
 </div>

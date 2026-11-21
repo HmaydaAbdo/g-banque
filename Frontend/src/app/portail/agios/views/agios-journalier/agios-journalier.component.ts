@@ -10,6 +10,7 @@ import { MenuItem, PrimeTemplate } from 'primeng/api';
 
 import { AgiosService } from '../../service/agios.service';
 import { AgiosResponseDto } from '../../dtos/AgiosResponseDto';
+import { AgiosFicheCalculResponseDto } from '../../dtos/AgiosFicheCalculResponseDto';
 import { AgiosJournalierResponseDto } from '../../../agios-calcul/dtos/AgiosJournalierResponseDto';
 import { TypeAgios, TypeAgiosLabels } from '../../../agios-calcul/enums/TypeAgios';
 
@@ -39,6 +40,8 @@ export class AgiosJournalierComponent implements OnInit {
 
   agios?: AgiosResponseDto;
   jours: AgiosJournalierResponseDto[] = [];
+  /** Renseignée pour un agios sur LCN ou sur remboursement : leurs intérêts se calculent en une fois, sans détail jour par jour. */
+  fiche?: AgiosFicheCalculResponseDto;
   loading = true;
 
   readonly items: MenuItem[] = [
@@ -49,12 +52,32 @@ export class AgiosJournalierComponent implements OnInit {
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.agiosService.getById(id).subscribe({
-      next: agios => (this.agios = agios),
+      next: agios => {
+        this.agios = agios;
+        if (agios.periodicite === 'PAR_LCN' || agios.periodicite === 'PAR_REMBOURSEMENT') {
+          this.chargerFiche(id);
+        } else {
+          this.chargerJours(id);
+        }
+      },
       error: () => (this.loading = false),
     });
+  }
+
+  private chargerJours(id: number): void {
     this.agiosService.getDetailJournalier(id).subscribe({
       next: jours => {
         this.jours = jours;
+        this.loading = false;
+      },
+      error: () => (this.loading = false),
+    });
+  }
+
+  private chargerFiche(id: number): void {
+    this.agiosService.getFicheCalcul(id).subscribe({
+      next: fiche => {
+        this.fiche = fiche;
         this.loading = false;
       },
       error: () => (this.loading = false),
@@ -71,6 +94,7 @@ export class AgiosJournalierComponent implements OnInit {
 
   get periodeLabel(): string {
     const a = this.agios;
+    if (a?.periodicite === 'PAR_LCN') return a.annee ? String(a.annee) : '';
     if (!a?.annee || a.periodeNumero == null || (a.periodicite !== 'MENSUEL' && a.periodicite !== 'TRIMESTRIEL')) return '';
     return `${a.periodicite === 'MENSUEL' ? 'M' : 'T'}${a.periodeNumero} ${a.annee}`;
   }

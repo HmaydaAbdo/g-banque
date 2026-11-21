@@ -64,4 +64,23 @@ describe('AgiosJournalierComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Aucun détail journalier pour cet agios.');
   });
+
+  it("charge la fiche de calcul (et non les jours) pour un agios sur LCN", () => {
+    http.expectOne(r => r.url.endsWith('agios/7')).flush({
+      id: 7, typeAgios: 'ESCOMPTE_LCN', periodicite: 'PAR_LCN', annee: 2026, status: 'PREVU',
+    });
+    http.expectOne(r => r.url.endsWith('agios/7/fiche-calcul')).flush({
+      periodicite: 'PAR_LCN', origine: 'LCN n° 12', debut: '2026-10-01', fin: '2026-10-31', jours: 31, base: 100000,
+      tauxAnnuel: 6, tauxTva: 10, interetsHt: 516.67, tva: 51.67, totalTtc: 568.34,
+    });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.fiche?.jours).toBe(31);
+    expect(fixture.componentInstance.periodeLabel).toBe('2026');
+    const texte = fixture.nativeElement.textContent;
+    expect(texte).toContain('Fiche de calcul');
+    expect(texte).toContain('01/10/2026');
+    expect(texte).toContain('31/10/2026');
+    expect(texte).toContain('36 000');
+  });
 });

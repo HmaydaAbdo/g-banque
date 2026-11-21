@@ -212,7 +212,7 @@
             @if (aDetailJournalier(agios)) {
               <button pButton pRipple icon="pi pi-calendar"
                       class="p-button-rounded p-button-outlined p-button-secondary mr-2"
-                      pTooltip="Détail journalier"
+                      [pTooltip]="agios.periodicite === 'PAR_LCN' || agios.periodicite === 'PAR_REMBOURSEMENT' ? 'Fiche de calcul' : 'Détail journalier'"
                       [routerLink]="['/portail/agios', agios.id, 'journalier']"></button>
             }
             <button pButton pRipple icon="pi pi-pencil"

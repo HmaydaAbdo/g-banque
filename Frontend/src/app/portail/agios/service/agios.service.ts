@@ -6,6 +6,7 @@ import { environment } from '../../../../environments/environment';
 import { AgiosRequestDto } from '../dtos/AgiosRequestDto';
 import { AgiosResponseDto } from '../dtos/AgiosResponseDto';
 import { AgiosSearchDto } from '../dtos/AgiosSearchDto';
+import { AgiosFicheCalculResponseDto } from '../dtos/AgiosFicheCalculResponseDto';
 import { AgiosJournalierResponseDto } from '../../agios-calcul/dtos/AgiosJournalierResponseDto';
 import { PageResponse } from '../../global/types/PageResponse';
 import { toLocalDateString } from '../../global/types/date.utils';
@@ -29,6 +30,11 @@ export class AgiosService {
   /** Détail journalier porté par l'agios (vide pour un agios sans calcul journalier). */
   getDetailJournalier(id: number): Observable<AgiosJournalierResponseDto[]> {
     return this.http.get<AgiosJournalierResponseDto[]>(`${this.apiUrl}/${id}/journalier`);
+  }
+
+  /** Fiche de calcul d'un agios sur LCN ou sur remboursement (période couverte, jours, formule). */
+  getFicheCalcul(id: number): Observable<AgiosFicheCalculResponseDto> {
+    return this.http.get<AgiosFicheCalculResponseDto>(`${this.apiUrl}/${id}/fiche-calcul`);
   }
 
   searchAgios(

@@ -20,6 +20,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import staport.finance.gBanque.Agios.dtos.AgiosFicheCalculResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosJournalierResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosResponseDto;
@@ -33,6 +34,8 @@ import staport.finance.gBanque.Agios.mapper.AgiosCalculatorMapper;
 import staport.finance.gBanque.Agios.mapper.AgiosMapper;
 import staport.finance.gBanque.Agios.repository.AgiosJournalierRepository;
 import staport.finance.gBanque.Agios.repository.AgiosRepository;
+import staport.finance.gBanque.moyensDePaiements.lcn.services.LcnReader;
+import staport.finance.gBanque.prefinancement.services.PrefinancementReader;
 import staport.finance.gBanque.Agios.spec.AgiosSpec;
 import staport.finance.gBanque.Bank.entities.Banque;
 import staport.finance.gBanque.Bank.services.IBanqueService;
@@ -68,6 +71,8 @@ public class AgiosService implements IAgiosService {
     private final AgiosRepository agiosRepository;
     private final AgiosJournalierRepository agiosJournalierRepository;
     private final AgiosCalculatorMapper agiosCalculatorMapper;
+    private final LcnReader lcnReader;
+    private final PrefinancementReader prefinancementReader;
     private final IBanqueService banqueService;
     private final AgiosMapper agiosMapper;
     private final StaportPdfReportService staportPdfReportService;
@@ -76,6 +81,8 @@ public class AgiosService implements IAgiosService {
     public AgiosService(AgiosRepository agiosRepository,
                         AgiosJournalierRepository agiosJournalierRepository,
                         AgiosCalculatorMapper agiosCalculatorMapper,
+                        LcnReader lcnReader,
+                        PrefinancementReader prefinancementReader,
                         IBanqueService banqueService,
                         AgiosMapper agiosMapper,
                         StaportPdfReportService staportPdfReportService,
@@ -84,6 +91,8 @@ public class AgiosService implements IAgiosService {
         this.agiosRepository = agiosRepository;
         this.agiosJournalierRepository = agiosJournalierRepository;
         this.agiosCalculatorMapper = agiosCalculatorMapper;
+        this.lcnReader = lcnReader;
+        this.prefinancementReader = prefinancementReader;
         this.banqueService   = banqueService;
         this.agiosMapper     = agiosMapper;
         this.staportPdfReportService = staportPdfReportService;
@@ -160,6 +169,40 @@ public class AgiosService implements IAgiosService {
         return agiosJournalierRepository.findDetailByAgiosId(id).stream()
                 .map(agiosCalculatorMapper::toJourDto)
                 .toList();
+    }
+
+    /**
+     * Fiche de calcul d'un agios créé par opération (escompte LCN ou remboursement de préfinancement) : période couverte,
+     * nombre de jours et éléments de la formule. Les jours se recalculent comme à la création de l'agios (mêmes bornes) ;
+     * les montants sont ceux enregistrés sur l'agios.
+     */
+    @Transactional(readOnly = true)
+    public AgiosFicheCalculResponseDto getFicheCalcul(Long id) {
+        Agios a = findAgiosOuLeverException(id);
+        if (a.getLcnId() != null) {
+            var lcn = lcnReader.findById(a.getLcnId())
+                    .orElseThrow(() -> new ResourceNotFoundException("LCN introuvable — id: " + a.getLcnId()));
+            return fiche(a, "LCN n° " + lcn.getNumero(), lcn.getMontant(), lcn.getDateValeur(), lcn.getDateEcheance());
+        }
+        if (a.getPrefinancementId() != null) {
+            var remboursement = prefinancementReader.findById(a.getPrefinancementId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Remboursement introuvable — id: " + a.getPrefinancementId()));
+            LocalDate fin = remboursement.getDateValeur();
+            LocalDate depart = prefinancementReader.dernierePaiementAvant(remboursement.getMarche(), fin)
+                    .orElseThrow(() -> new ValidationException("Aucune opération payée n'est antérieure à ce remboursement."));
+            String origine = "Remboursement du " + DATE_FMT.format(fin) + " – marché " + remboursement.getMarche().getNumero();
+            return fiche(a, origine, remboursement.getMontant(), depart.plusDays(1), fin);
+        }
+        throw new ValidationException("Cet agios n'a pas de fiche de calcul : il n'est ni sur LCN ni sur remboursement.");
+    }
+
+    private static AgiosFicheCalculResponseDto fiche(Agios a, String origine, BigDecimal base, LocalDate debut, LocalDate fin) {
+        long jours = java.time.temporal.ChronoUnit.DAYS.between(debut, fin) + 1;
+        BigDecimal ht = a.getMontantCalculeHt();
+        BigDecimal ttc = a.getMontantCalcule();
+        BigDecimal tva = ht != null && ttc != null ? ttc.subtract(ht) : null;
+        return new AgiosFicheCalculResponseDto(a.getPeriodicite(), origine, debut, fin, jours, base,
+                a.getTauxAnnuel(), a.getTauxTvaCalcul(), ht, tva, ttc);
     }
 
     @Transactional(readOnly = true)
