@@ -68,7 +68,8 @@ public class GenerationFraisArreteCompteService {
         int generes = 0;
         int dejaPresents = 0;
 
-        for (FraisArreteCompteConfig config : configRepository.findAllAvecBanque()) {
+        // Verrou sur les configurations : les générations concurrentes sont sérialisées (idempotence sous concurrence).
+        for (FraisArreteCompteConfig config : configRepository.findAllAvecBanquePourGeneration()) {
             Banque banque = config.getBanque();
             Map<TypeAgios, BigDecimal> montants = agiosService.montantsAgiosTrimestriels(banque.getId(), annee, trimestre);
             if (!montants.isEmpty() && fraisBancaireService.existsChargeFixeGeneree(

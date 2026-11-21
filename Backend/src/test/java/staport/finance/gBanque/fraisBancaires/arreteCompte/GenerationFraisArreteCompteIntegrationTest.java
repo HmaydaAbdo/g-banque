@@ -57,6 +57,23 @@ class GenerationFraisArreteCompteIntegrationTest extends AbstractIntegrationTest
     }
 
     @Test
+    @DisplayName("Générations simultanées (planificateur + rattrapage) : aucun doublon")
+    void generationsSimultanees() throws Exception {
+        preparerDonnees();
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(4);
+        try {
+            List<java.util.concurrent.Future<GenerationFraisArreteCompteService.Resultat>> futurs = new java.util.ArrayList<>();
+            for (int i = 0; i < 4; i++) futurs.add(pool.submit(() -> generation.generer(ANNEE, 4)));
+            int generes = 0;
+            for (var f : futurs) generes += f.get().generes();
+            assertThat(generes).as("une seule exécution crée les frais").isEqualTo(2);
+        } finally {
+            pool.shutdown();
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM frais_bancaire WHERE banque_id=?", Integer.class, BANQUE)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Rattrapage : refusé tant que le trimestre n'est pas terminé ; ignore un trimestre déjà saisi à la main sans type")
     void rattrapageManuel() {
         preparerDonnees();
