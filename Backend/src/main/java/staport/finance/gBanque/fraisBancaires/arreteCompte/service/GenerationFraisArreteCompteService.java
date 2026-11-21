@@ -72,7 +72,7 @@ public class GenerationFraisArreteCompteService {
             Banque banque = config.getBanque();
             Map<TypeAgios, BigDecimal> montants = agiosService.montantsAgiosTrimestriels(banque.getId(), annee, trimestre);
             if (!montants.isEmpty() && fraisBancaireService.existsChargeFixeGeneree(
-                    banque.getId(), libelleHistorique(banque, annee, trimestre), debut, fin)) {
+                    banque.getId(), libelleHistorique(banque, annee, trimestre), debut, fin.plusMonths(1))) {
                 log.info("Frais d'arrêté de compte {} T{} {} déjà saisis sans type d'agios : génération ignorée",
                         banque.getNom(), trimestre, annee);
                 dejaPresents += montants.size();
@@ -97,7 +97,10 @@ public class GenerationFraisArreteCompteService {
         return "Frais arrêté de compte " + banque.getNom() + " – " + libelleType(type) + " – T" + trimestre + " " + annee;
     }
 
-    /** Libellé des frais saisis à la main avant la génération automatique (un seul libellé, sans type d'agios). */
+    /**
+     * Libellé des frais saisis à la main avant la génération automatique (un seul libellé, sans type d'agios) ; ils
+     * étaient datés du début du trimestre suivant, d'où la fenêtre de recherche élargie d'un mois.
+     */
     private static String libelleHistorique(Banque banque, int annee, int trimestre) {
         return "Frais arrêté de compte " + banque.getNom() + " – T" + trimestre + " " + annee;
     }
