@@ -35,10 +35,13 @@ public interface AgiosMapper {
         return facture.subtract(entity.getMontantCalcule());
     }
 
+    /** Écart (en DH, valeur absolue) en deçà duquel — borne incluse — l'écart est accepté et considéré comme nul (décision Finance). */
+    BigDecimal SEUIL_ECART_ACCEPTE = BigDecimal.ONE;
+
     default String natureEcart(Agios entity, BigDecimal montantComplements) {
         BigDecimal ecart = ecart(entity, montantComplements);
         if (ecart == null) return null;
-        int signe = ecart.compareTo(BigDecimal.ZERO);
-        return signe > 0 ? "RECLAMATION" : signe < 0 ? "BENEFIQUE" : "AUCUN_ECART";
+        if (ecart.abs().compareTo(SEUIL_ECART_ACCEPTE) <= 0) return "AUCUN_ECART";
+        return ecart.signum() > 0 ? "RECLAMATION" : "BENEFIQUE";
     }
 }

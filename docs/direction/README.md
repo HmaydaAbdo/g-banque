@@ -833,6 +833,7 @@ suivi isolé.
   validé et dans quel rapprochement, et en cas d'annulation, par qui et pour quel motif. La
   direction peut à tout moment consulter les agios en attente par banque, le détail journalier du
   calcul (solde du jour, base de calcul, montant) et l'historique par trimestre (HT, TVA, TTC).
+- **Maîtrise des écarts avec la banque** : chaque agios payé compare le montant calculé par G-Banque au montant facturé ; un écart d'au plus 1 DH est accepté, au-delà il est signalé comme réclamation ou écart bénéfique, pour contester ou vérifier les factures bancaires.
 - **Recherche par période** : chacune des trois dates d'un agios ponctuel (émission, opération,
   valeur) peut être filtrée indépendamment sur une plage précise.
 - **Couverture** : toutes les banques actives dans G-Banque ; quatre types calculés automatiquement

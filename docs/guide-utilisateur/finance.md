@@ -247,7 +247,9 @@ La liste affiche tous les comptes bancaires avec le logo, le nom, la devise (bad
 
 ### Créer un compte bancaire
 
-1. Cliquer sur **Nouveau**.
+La liste des agios n'a plus de bouton d'ajout : la saisie manuelle d'un agios se fait depuis le **Récapitulatif** (bouton **Ajouter**, puis la source Agios), la plupart des agios étant calculés automatiquement.
+
+1. Depuis le Récapitulatif, cliquer sur **Ajouter** puis choisir les agios.
 2. Renseigner les informations :
    - **Nom** de la banque/agence
    - **Numéro de compte** : RIB exact à 24 chiffres
@@ -1638,7 +1640,7 @@ Les frais bancaires « Prévu » dont la date d'émission est antérieure ou ég
 
 Le factoring BMCI de janvier 2026 apparaît avec le calculé et le facturé confirmés par Finance ; son détail journalier reste accessible dans Agios calcul.
 
-La liste présente les colonnes Type, Période, Facturé, Calculé et Écart lorsqu'elles sont renseignées. L'écart signé en DH est le facturé moins le calculé : « Réclamation » s'il est positif, « Bénéfique » s'il est négatif et « Aucun écart » à zéro. Si un montant manque, l'écart n'est pas disponible. Le détail des calculs journaliers reste dans l'écran Agios calcul.
+La liste présente les colonnes Type, Période, Facturé, Calculé et Écart lorsqu'elles sont renseignées. L'écart signé en DH est le facturé moins le calculé : « Réclamation » s'il est positif, « Bénéfique » s'il est négatif. Un écart d'au plus 1 DH (dans un sens comme dans l'autre) est accepté et affiché « Aucun écart ». Si un montant manque, l'écart n'est pas disponible. Le détail des calculs journaliers reste dans l'écran Agios calcul.
 
 **Agios d'escompte LCN.** Rapprochez la LCN d'escompte comme indiqué dans le module LCN : un agios lié apparaît automatiquement dans Agios. Il affiche dès le départ son calcul TTC (TVA de 10 % tant que le taux réel n'est pas saisi) ; les prévisions des encours incluent ce montant TTC. Une ligne ou un taux d'escompte manquant, ou une date de valeur après l'échéance, bloque le rapprochement : corrigez l'information indiquée par le message. Si vous modifiez ensuite la TVA de la transaction de cet agios (écran de modification de la transaction), le calcul théorique TTC est mis à jour ; si vous saisissez la TVA en montant, renseignez aussi le champ « Taux de TVA théorique (%) ».
 
