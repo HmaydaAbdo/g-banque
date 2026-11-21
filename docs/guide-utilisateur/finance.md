@@ -1638,7 +1638,7 @@ Les frais bancaires « Prévu » dont la date d'émission est antérieure ou ég
 
 **Reprise T4 2025.** Dans la liste Agios et le détail du rapprochement, les ventilations font apparaître trois agios pour le débit CDM de 105 370,74 DH, et trois agios ainsi qu'une commission consultable dans Commissions pour le débit BP de 178 458,60 DH. Chaque ligne payée possède sa transaction propre ; additionnez les composantes pour retrouver le débit du relevé. Les dates de paiement restent celles de janvier 2026, tandis que la période des charges est 2025. Aucun détail journalier 2025 n'est ajouté pour ces reprises.
 
-Le factoring BMCI de janvier 2026 apparaît avec le calculé et le facturé confirmés par Finance ; son détail journalier reste accessible dans Agios calcul.
+Le factoring BMCI de janvier 2026 apparaît avec le calculé et le facturé confirmés par Finance ; son détail journalier se consulte depuis la liste des agios, par le bouton calendrier de la ligne.
 
 La liste présente les colonnes Type, Période, Facturé, Calculé et Écart lorsqu'elles sont renseignées. L'écart signé en DH est le facturé moins le calculé : « Réclamation » s'il est positif, « Bénéfique » s'il est négatif. Un écart d'au plus 1 DH (dans un sens comme dans l'autre) est accepté et affiché « Aucun écart ». Si un montant manque, l'écart n'est pas disponible. Le détail des calculs journaliers reste dans l'écran Agios calcul.
 
