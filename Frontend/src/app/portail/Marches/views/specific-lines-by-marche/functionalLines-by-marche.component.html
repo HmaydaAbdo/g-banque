@@ -92,7 +92,7 @@
                 class="p-button-rounded p-button-outlined p-button-primary"
                 pTooltip="Voir les encours"
                 tooltipPosition="top"
-                (click)="redirectToLineDetails(line.id, line.natureLigneFonctionnelleLabel, LineType.SPECIFIC)">
+                (click)="redirectToLineDetails(line.id, line.natureLigneFonctionnelleLabel, LineType.SPECIFIC, line.natureCaution)">
               </button>
             </td>
           </tr>
@@ -185,7 +185,7 @@
                 class="p-button-rounded p-button-outlined p-button-primary"
                 pTooltip="Voir les encours"
                 tooltipPosition="top"
-                (click)="redirectToLineDetails(line.id, line.natureLigneFonctionnelleLabel, LineType.GENERAL)">
+                (click)="redirectToLineDetails(line.id, line.natureLigneFonctionnelleLabel, LineType.GENERAL, line.natureCaution)">
               </button>
             </td>
           </tr>

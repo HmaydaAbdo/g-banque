@@ -43,6 +43,14 @@ public interface ILigneFonctionnelleService {
     LigneFonctionnelleResponse getLigneFonctionnelleById(Long id);
 
     /**
+     * Détail d'une ligne de caution à une date : plafond, encours, disponible et cautions qui composent l'encours.
+     *
+     * @param dateReference date de consultation ; {@code null} = aujourd'hui, une date future est refusée
+     * @throws staport.finance.gBanque.exception.customExceptions.ValidationException si la ligne n'est pas une ligne de caution
+     */
+    staport.finance.gBanque.LigneFonctionnelle.generalLignes.dtos.LigneCautionsResponse getCautionsDeLaLigne(Long id, java.time.LocalDate dateReference);
+
+    /**
      * @param dateReference date D à laquelle l'encours et le disponible des lignes de caution sont calculés ;
      *                      {@code null} = aujourd'hui. Une date postérieure à aujourd'hui est refusée.
      */

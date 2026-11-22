@@ -427,7 +427,9 @@ mensuelle, et suivi du statut de chaque caution sont pris en charge directement 
 - **Disponible réel des lignes de caution** : pour chaque ligne fonctionnelle de caution, G-Banque
   calcule en continu l'encours (cautions en cours) et le disponible (plafond moins encours), sans aucune
   saisie. Le disponible se met à jour dès qu'une caution est prise, corrigée ou levée, et peut être
-  consulté à une date passée. Un dépassement de plafond n'est jamais bloquant mais déclenche un
+  consulté à une date passée, sur les lignes générales comme sur les lignes spécifiques. Chaque ligne de caution
+  ouvre un détail qui liste les cautions comptées dans son encours à la date choisie : on voit d'où vient le
+  chiffre, et la somme de la liste est l'encours. Un dépassement de plafond n'est jamais bloquant mais déclenche un
   avertissement clair et apparaît en rouge, ce qui permet de décider en connaissance de cause.
 - **Cohérence des cautions** : le rattachement d'une caution à sa banque, son marché et sa ligne est
   contrôlé à la saisie (marché de la bonne banque, ligne active existante, pas de marché pour une

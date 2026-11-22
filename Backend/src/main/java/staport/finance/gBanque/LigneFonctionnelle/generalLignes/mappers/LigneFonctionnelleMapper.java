@@ -140,6 +140,7 @@ public abstract class LigneFonctionnelleMapper {
     @Mapping(target = "sousLignes",    expression = "java(computeSousLignesDto(entity))")
     @Mapping(target = "estSousLigne",  expression = "java(entity.getLigneMere() != null)")
     @Mapping(target = "estLigneMere",  expression = "java(entity.getSousLignes() != null && !entity.getSousLignes().isEmpty())")
+    @Mapping(target = "natureCaution", expression = "java(encoursCalculatorService.estNatureCaution(entity.getNatureLigneFonctionnelle().getCode()))")
     protected abstract LigneFonctionnelleResponse buildDto(LigneFonctionnelle entity, BigDecimal encours, BigDecimal solde);
 
     /**

@@ -352,6 +352,7 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 | GET | `/lignes-fonctionnelles/{id}/factoring` | `FINANCE_OR_ADMIN` | Suivi factoring. |
 | GET | `/lignes-fonctionnelles/{id}/lcn` | `FINANCE_OR_ADMIN` | Suivi LCN. |
 | GET | `/lignes-fonctionnelles/history` | `FINANCE_OR_ADMIN` | Historique taux/plafond pour graphique. |
+| GET | `/lignes-fonctionnelles/{id}/cautions` | `FINANCE_OR_ADMIN` | Cautions qui composent l'encours d'une ligne de caution à `dateReference` (aujourd'hui par défaut, date future refusée) ; refusé (400) pour une ligne qui n'est pas de caution. |
 | GET | `/lignes-fonctionnelles/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (mêmes critères que la liste, sans pagination) — réutilisé par les écrans encours (`actif=true`) et archivées (`actif=false`). |
 
 > **Corrigé pendant ce sweep (2026-07-06)** : le controller n'avait initialement **aucun**
@@ -372,7 +373,7 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 |---|---|---|---|
 | POST | `/lignes-fonctionnelles-specifiques` | `FINANCE_OR_ADMIN` | Création — donnée financière Finance. |
 | GET | `/lignes-fonctionnelles-specifiques/{id}` | `FINANCE_OR_ADMIN` | Détail. |
-| GET | `/lignes-fonctionnelles-specifiques` | `FINANCE_OR_ADMIN` | Liste paginée. |
+| GET | `/lignes-fonctionnelles-specifiques` | `FINANCE_OR_ADMIN` | Liste paginée ; `dateReference` optionnel (encours et disponible des lignes de caution à cette date, date future refusée). |
 | PUT | `/lignes-fonctionnelles-specifiques/{id}` | `FINANCE_OR_ADMIN` | Modification. |
 | GET | `/lignes-fonctionnelles-specifiques/banque/{banqueId}` | `FINANCE_OR_ADMIN` | Lignes d'une banque. |
 | PUT | `/lignes-fonctionnelles-specifiques/deactivate/{ligneId}` | `FINANCE_OR_ADMIN` | Désactivation. |
@@ -381,7 +382,8 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 | GET | `/lignes-fonctionnelles-specifiques/{id}/prefinancements` | `FINANCE_OR_ADMIN` | Suivi préfinancements. |
 | GET | `/lignes-fonctionnelles-specifiques/{id}/dc` | `FINANCE_OR_ADMIN` | Suivi droits constatés. |
 | GET | `/lignes-fonctionnelles-specifiques/{id}/factoring` | `FINANCE_OR_ADMIN` | Suivi factoring. |
-| GET | `/lignes-fonctionnelles-specifiques/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (mêmes critères que la liste, sans pagination) — réutilisé par les écrans encours (`actif=true`) et archivées (`actif=false`). |
+| GET | `/lignes-fonctionnelles-specifiques/{id}/cautions` | `FINANCE_OR_ADMIN` | Cautions qui composent l'encours d'une ligne spécifique de caution à `dateReference` (aujourd'hui par défaut) ; refusé (400) pour une ligne qui n'est pas de caution. |
+| GET | `/lignes-fonctionnelles-specifiques/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (mêmes critères que la liste, sans pagination ; `dateReference` optionnel) — réutilisé par les écrans encours (`actif=true`) et archivées (`actif=false`). |
 
 > **Corrigé pendant ce sweep (2026-07-06)** : même constat initial que la générale (aucun
 > `@PreAuthorize`/`@Tag`/Swagger, injection de la classe concrète). Corrigé de manière identique
@@ -457,6 +459,7 @@ singleton (`id = 1`), amorçage `@PostConstruct` (valeurs historiques 1 mois / 3
 |---|---|---|
 | `/portail/lignes-fonctionnelles-specifiques-encours` (liste, `new`, `edit/:id`) | `departmentGuard('Finance')` | `DEPT_Finance:MEMBER` ou `DEPT_Finance:DIRECTOR`. `SYSTEM_ADMIN` passe toujours. |
 | `/portail/lignes-fonctionnelles-specifiques-archived` | `departmentGuard('Finance')` | idem. |
+| `/portail/cautions-ligne/:lineId` (détail des cautions d'une ligne de caution, générale ou spécifique selon `?type=`) | `departmentGuard('Finance')` (`portail.routes.ts`) | `DEPT_Finance:MEMBER` ou `DEPT_Finance:DIRECTOR`. `SYSTEM_ADMIN` passe toujours. Aucune action sensible : lecture seule. |
 
 > **Corrigé pendant ce sweep (2026-07-06)** : aucun guard initialement (même gap que Nature/Générale
 > avant leur sweep) — ajout de `departmentGuard('Finance')`, mirroring `cmt-routing.ts`.

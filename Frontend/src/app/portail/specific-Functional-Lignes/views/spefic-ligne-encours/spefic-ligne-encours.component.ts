@@ -1,5 +1,6 @@
   import { Component, ViewChild, OnInit, OnDestroy, inject } from '@angular/core';
   import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
+  import { toLocalDateString } from '../../../global/types/date.utils';
   import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
   import {RouterLink, RouterLinkActive} from '@angular/router';
   import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
@@ -52,6 +53,7 @@
   export class SpeficLigneEncoursComponent implements OnInit, OnDestroy {
 
     @ViewChild('dt') dt: Table | undefined;
+    readonly today = new Date();
     private readonly destroy$ = new Subject<void>();
 
     // ========== REACTIVE STREAMS ==========
@@ -131,8 +133,18 @@
         natureLigneFonctionnelleId: [null],
         marcheId: [null],
         actif: [true],
-        isExpired: [null]
+        isExpired: [null],
+        dateReference: [null as Date | null]
       });
+    }
+
+    /** Sépare la date de consultation (envoyée à part) des critères de recherche. */
+    private splitCriteria(): { criteria: LigneFonctionnelleSpecifiqueSearchCriteria; dateReference: string | null } {
+      const { dateReference, ...criteria } = this.searchForm.value;
+      return {
+        criteria: criteria as LigneFonctionnelleSpecifiqueSearchCriteria,
+        dateReference: dateReference instanceof Date ? (toLocalDateString(dateReference) ?? null) : null
+      };
     }
 
     private setupReactiveStreams(): void {
@@ -226,9 +238,9 @@
       this.sortOrder = event.sortOrder ?? -1;
 
       const sort = `${this.sortField},${this.sortOrder === 1 ? 'asc' : 'desc'}`;
-      const criteria: LigneFonctionnelleSpecifiqueSearchCriteria = this.searchForm.value;
+      const { criteria, dateReference } = this.splitCriteria();
 
-      this.specificLigneService.getLignesFonctionnellesSpecifiques(criteria, this.first / this.rows, this.rows, sort)
+      this.specificLigneService.getLignesFonctionnellesSpecifiques(criteria, this.first / this.rows, this.rows, sort, dateReference)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: (data) => {
@@ -250,7 +262,7 @@
     }
 
     clearSearch(): void {
-      this.searchForm.reset({ banqueId: null, natureLigneFonctionnelleId: null, marcheId: null, actif: true, isExpired: null });
+      this.searchForm.reset({ banqueId: null, natureLigneFonctionnelleId: null, marcheId: null, actif: true, isExpired: null, dateReference: null });
     }
 
     // ========== UI HELPERS ==========
@@ -294,18 +306,19 @@
       });
     }
 
-    redirectToLineDetails(lineId: number, label: string): void {
-      // Pour les lignes GÉNÉRALES, on utilise LineType.GENERAL
-      this.lineNavigationService.redirectToLineDetails(lineId, label, LineType.SPECIFIC);
+    redirectToLineDetails(lineId: number, label: string, natureCaution: boolean): void {
+      // La date « Encours au » du filtre suit vers le détail des cautions
+      this.lineNavigationService.redirectToLineDetails(lineId, label, LineType.SPECIFIC,
+        { natureCaution, dateReference: this.splitCriteria().dateReference });
     }
 
     // ========== EXPORT PDF ==========
 
     exportPdf(): void {
       this.exporting = true;
-      const criteria: LigneFonctionnelleSpecifiqueSearchCriteria = this.searchForm.value;
+      const { criteria, dateReference } = this.splitCriteria();
 
-      this.specificLigneService.exportPdf(criteria).subscribe({
+      this.specificLigneService.exportPdf(criteria, dateReference).subscribe({
         next: (blob: Blob) => {
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');

@@ -1,0 +1,112 @@
+<div class="flex flex-column gap-3 p-3 pb-6" style="height:100vh;overflow-y:auto">
+
+  <div class="flex align-items-start justify-content-between gap-2">
+    <div class="flex flex-column gap-1">
+      <h2 class="text-900 font-bold m-0" style="font-size:1.15rem;letter-spacing:-0.01em">
+        Cautions de la ligne
+        @if (detail) {
+          <span class="ml-2 font-normal text-500 text-base">{{ detail.natureLabel }}</span>
+        }
+      </h2>
+      <p-breadcrumb [model]="items" styleClass="border-none p-0"
+                    [style]="{'background':'transparent','padding':'0','font-size':'0.78rem'}">
+        <ng-template pTemplate="item" let-item>
+          @if (item.route) {
+            <a [routerLink]="item.route" class="p-menuitem-link">
+              <span [class]="(item.icon ? item.icon : '') + ' text-400 text-xs'"></span>
+              <span class="text-400 text-xs ml-1">{{ item.label }}</span>
+            </a>
+          } @else {
+            <span class="text-500 text-xs font-semibold">{{ item.label }}</span>
+          }
+        </ng-template>
+      </p-breadcrumb>
+    </div>
+    <button pButton pRipple icon="pi pi-arrow-left" label="Retour" class="p-button-text p-button-secondary" size="small"
+            (click)="retour()"></button>
+  </div>
+
+  <div class="surface-card border-round-xl border-1 surface-border px-4 py-3 flex flex-wrap align-items-end gap-5"
+       style="box-shadow:0 1px 10px rgba(0,0,0,0.06)">
+    <div class="flex flex-column gap-1" style="min-width: 190px;">
+      <label for="dateReference" class="text-400 text-xs font-medium" style="letter-spacing:0.04em">ENCOURS AU</label>
+      <p-calendar inputId="dateReference" [(ngModel)]="dateReference" (onSelect)="onDateChange()" (onClear)="onDateChange()"
+                  dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" [maxDate]="today" appendTo="body"
+                  placeholder="Aujourd'hui" styleClass="w-full"></p-calendar>
+    </div>
+    @if (detail) {
+      <div class="flex flex-column gap-0">
+        <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">BANQUE</span>
+        <span class="font-bold text-800 text-base">{{ detail.banqueNom }}</span>
+      </div>
+      @if (detail.marcheNumero) {
+        <div class="flex flex-column gap-0">
+          <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">MARCHÉ</span>
+          <span class="font-bold text-800 text-base">{{ detail.marcheNumero }}</span>
+        </div>
+      }
+      <div class="flex flex-column gap-0">
+        <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">PLAFOND</span>
+        <span class="font-bold text-800 text-base">{{ detail.plafond | number:'1.2-2' }} DH</span>
+      </div>
+      <div class="flex flex-column gap-0">
+        <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">ENCOURS</span>
+        <span class="font-bold text-800 text-base">{{ detail.encours | number:'1.2-2' }} DH</span>
+      </div>
+      <div class="flex flex-column gap-0">
+        <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">DISPONIBLE</span>
+        <span class="font-bold text-800 text-base">{{ detail.solde | number:'1.2-2' }} DH</span>
+      </div>
+    }
+  </div>
+
+  <div class="surface-card border-round-xl border-1 surface-border" style="box-shadow:0 1px 10px rgba(0,0,0,0.06)">
+    <div class="px-3 py-2 border-bottom-1 surface-border flex align-items-center justify-content-between">
+      <span class="font-semibold text-700 text-sm">
+        Cautions comptées
+        @if (detail) {
+          <span class="text-400 text-xs ml-2">au {{ detail.dateReference | date:'dd/MM/yyyy' }}</span>
+        }
+      </span>
+      <span class="text-400 text-xs">{{ detail?.cautions?.length ?? 0 }} cautions</span>
+    </div>
+
+    <p-table [value]="detail?.cautions ?? []" [loading]="loading" responsiveLayout="scroll"
+             styleClass="p-datatable-sm" rowHover>
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="min-width:140px">N° caution</th>
+          <th style="min-width:140px">Marché</th>
+          <th style="min-width:200px">Désignation</th>
+          <th class="text-right" style="min-width:130px">Montant</th>
+          <th style="min-width:120px">Date de prise</th>
+          <th style="min-width:120px">Main levée</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-c>
+        <tr>
+          <td class="font-semibold text-800">{{ c.numeroCaution }}</td>
+          <td class="text-700">{{ c.marcheNumero || '—' }}</td>
+          <td class="text-700">{{ c.designation || '—' }}</td>
+          <td class="text-right font-semibold">{{ c.montant | number:'1.2-2' }}</td>
+          <td>{{ c.dateDePrise | date:'dd/MM/yyyy' }}</td>
+          <td>{{ c.dateDeMainLevee ? (c.dateDeMainLevee | date:'dd/MM/yyyy') : '—' }}</td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="footer">
+        @if (detail) {
+          <tr>
+            <td colspan="3" class="font-semibold text-700">Total = encours</td>
+            <td class="text-right font-bold">{{ detail.encours | number:'1.2-2' }}</td>
+            <td colspan="2"></td>
+          </tr>
+        }
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="6">Aucune caution ne consomme cette ligne{{ aUneDatePassee ? ' à cette date' : '' }}.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

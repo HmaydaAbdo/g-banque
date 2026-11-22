@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { LigneCautionsResponse } from '../../lignes-fonctionnelles/dtos/LigneCautionsResponse';
 import { environment } from "../../../../environments/environment";
 import { LigneFonctionnelleSpecifiqueRequest } from "../dtos/LigneFonctionnelleSpecifiqueRequest";
 import { LigneFonctionnelleSpecifiqueResponse } from "../dtos/LigneFonctionnelleSpecifiqueResponse";
@@ -48,13 +49,29 @@ export class SpecificFunctionalLigneService {
     return this.http.get<LigneFonctionnelleSpecifiqueResponse>(`${this.apiUrl}/${id}`);
   }
 
+  /**
+   * Cautions qui composent l'encours d'une ligne spécifique de caution à une date (aujourd'hui par défaut)
+   * GET /lignes-fonctionnelles-specifiques/{id}/cautions
+   */
+  getCautionsDeLaLigne(id: number, dateReference?: string | null): Observable<LigneCautionsResponse> {
+    let params = new HttpParams();
+    if (dateReference) {
+      params = params.set('dateReference', dateReference);
+    }
+    return this.http.get<LigneCautionsResponse>(`${this.apiUrl}/${id}/cautions`, { params });
+  }
+
   getLignesFonctionnellesSpecifiques(
     criteria: LigneFonctionnelleSpecifiqueSearchCriteria,
     page: number = 0,
     size: number = 10,
-    sort: string = 'id,asc'
+    sort: string = 'id,asc',
+    dateReference?: string | null
   ): Observable<PageResponse<LigneFonctionnelleSpecifiqueResponse>> {
-    const params = this.buildParams(criteria, page, size, sort);
+    let params = this.buildParams(criteria, page, size, sort);
+    if (dateReference) {
+      params = params.set('dateReference', dateReference);
+    }
     return this.http.get<PageResponse<LigneFonctionnelleSpecifiqueResponse>>(this.apiUrl, { params });
   }
 
@@ -124,8 +141,11 @@ export class SpecificFunctionalLigneService {
    * écrans encours (criteria.actif = true) et archivées (criteria.actif = false).
    * GET /lignes-fonctionnelles-specifiques/export/pdf
    */
-  exportPdf(criteria: LigneFonctionnelleSpecifiqueSearchCriteria): Observable<Blob> {
+  exportPdf(criteria: LigneFonctionnelleSpecifiqueSearchCriteria, dateReference?: string | null): Observable<Blob> {
     let params = new HttpParams();
+    if (dateReference) {
+      params = params.set('dateReference', dateReference);
+    }
     if (criteria) {
       Object.keys(criteria).forEach(key => {
         const value = (criteria as any)[key];

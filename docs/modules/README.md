@@ -1735,10 +1735,22 @@ calcul ou n'en ont pas : leur encours reste vide, comme avant.
 - **Consultation à une date D** : par défaut, l'encours et le disponible affichés sont ceux d'aujourd'hui.
   Sur l'écran des lignes fonctionnelles en cours, le filtre **Encours au** permet de les consulter à une date
   passée (la règle ci-dessus s'applique à cette date) ; la date du jour est la limite, une date future est
-  refusée. La date choisie s'applique aussi à l'export PDF, dont le sous-titre rappelle alors la date de
-  consultation. Seuls l'encours et le disponible des **lignes de caution** dépendent de la date ; pour les
+  refusée. Le même filtre **Encours au** existe sur l'écran des lignes **spécifiques** en cours ; les écrans
+  des lignes archivées n'ont pas de filtre de date. La date choisie s'applique aussi à l'export PDF, dont le
+  sous-titre rappelle alors la date de consultation. Seuls l'encours et le disponible des **lignes de caution** dépendent de la date ; pour les
   autres natures, les valeurs restent celles d'aujourd'hui. Le plafond, le taux et les dates de la ligne
   sont toujours ceux d'aujourd'hui (la consultation ne reconstitue pas l'historique de la ligne elle-même).
+- **Détail d'une ligne de caution** : chaque ligne de caution (générale ou spécifique, en cours ou archivée)
+  dispose d'un écran de détail, ouvert par le bouton « les encours » de la liste (celui que les autres natures
+  utilisent déjà pour leur suivi). Il affiche la banque, le marché pour une ligne spécifique, le plafond,
+  l'encours et le disponible, puis la liste des cautions **comptées dans l'encours** à la date choisie : numéro,
+  marché, désignation, montant, date de prise et date de main levée, triées par date de prise. Le total de la
+  liste est l'encours de la ligne. Pour une ligne mère, les cautions de ses sous-lignes sont incluses (comme dans
+  son encours). Le détail propose son propre filtre **Encours au** (aujourd'hui par défaut, jamais dans le futur) ;
+  si l'on y arrive depuis une liste dont la date était renseignée, cette date est reprise. Une caution non encore
+  prise ou déjà levée à cette date n'apparaît pas : la liste explique ainsi l'encours affiché, pas l'ensemble des
+  cautions de la banque. Une ligne qui n'est pas une ligne de caution n'a pas ce détail (elle garde son écran de
+  suivi propre).
 - **Quelle ligne une caution consomme** : une seule, jamais deux. Pour une caution rattachée à un marché
   et à une nature : la ligne **spécifique** de ce marché pour cette nature si elle existe ; sinon la ligne
   **générale** de la banque pour cette nature qui liste ce marché ; sinon la ligne générale de la banque

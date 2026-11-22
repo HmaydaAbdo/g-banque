@@ -28,8 +28,22 @@ public interface ILigneFonctionnelleSpecifiqueService {
 
     LigneFonctionnelleSpecifiqueResponse getLigneFonctionnelleSpecifiqueById(Long id);
 
+    /**
+     * @param dateReference date D à laquelle l'encours et le disponible des lignes de caution sont calculés ;
+     *                      {@code null} = aujourd'hui. Une date postérieure à aujourd'hui est refusée.
+     */
     Page<LigneFonctionnelleSpecifiqueResponse> getLignesFonctionnellesSpecifiques(
-            LigneFonctionnelleSpecifiqueSearchCriteria criteria, Pageable pageable);
+            LigneFonctionnelleSpecifiqueSearchCriteria criteria, Pageable pageable, java.time.LocalDate dateReference);
+
+    /**
+     * Détail d'une ligne spécifique de caution à une date : plafond, encours, disponible et cautions qui
+     * composent l'encours.
+     *
+     * @param dateReference date de consultation ; {@code null} = aujourd'hui, une date future est refusée
+     * @throws staport.finance.gBanque.exception.customExceptions.ValidationException si la ligne n'est pas une ligne de caution
+     */
+    staport.finance.gBanque.LigneFonctionnelle.generalLignes.dtos.LigneCautionsResponse getCautionsDeLaLigne(
+            Long id, java.time.LocalDate dateReference);
 
     Page<LigneFonctionnelleSpecifiqueResponse> getLignesFonctionnellesSpecifiquesByBanqueId(
             Long banqueId, LigneFonctionnelleSpecifiqueSearchCriteria criteria, Pageable pageable);
@@ -66,5 +80,5 @@ public interface ILigneFonctionnelleSpecifiqueService {
      * Réutilisé par les écrans encours ({@code criteria.actif() == true}) et archivées
      * ({@code criteria.actif() == false}).
      */
-    byte[] exportPdf(LigneFonctionnelleSpecifiqueSearchCriteria criteria);
+    byte[] exportPdf(LigneFonctionnelleSpecifiqueSearchCriteria criteria, java.time.LocalDate dateReference);
 }

@@ -81,6 +81,7 @@ export const PORTAIL_ROUTES: Routes = [
   { path: "factoring-encours/:lineId", canActivate: [departmentGuard('Finance')], loadComponent: () => import('../../factoring/LignesFactoring/SuivieDesLignes/views/validated-factoring.component').then(m => m.ValidatedFactoringComponent) },
   { path: "prefi-encours/:lineId", canActivate: [departmentGuard('Finance')], loadComponent: () => import('../../prefinancements/lignesPrefi/suivieDesLignes/views/validated-prefi/validated-prefi.component').then(m => m.ValidatedPrefiComponent) },
   { path: "dc-encours/:lineId", canActivate: [departmentGuard('Finance')], loadComponent: () => import('../../droitsConstate/LignesDroitsConstate/SuivieDesLignes/views/validated-dc/validated-dc.component').then(m => m.ValidatedDcComponent) },
+  { path: "cautions-ligne/:lineId", canActivate: [departmentGuard('Finance')], loadComponent: () => import('../../lignes-fonctionnelles/views/ligne-cautions/ligne-cautions.component').then(m => m.LigneCautionsComponent) },
   { path: "lcn-encours/:lineId", canActivate: [departmentGuard('Finance')], loadComponent: () => import('../../LCN/views/lcn-escompte-by-line/lcn-escompte-by-line.component').then(m => m.LcnEscompteByLineComponent) },
   { path: 'leasing',
     canActivate: [departmentGuard('Finance')],

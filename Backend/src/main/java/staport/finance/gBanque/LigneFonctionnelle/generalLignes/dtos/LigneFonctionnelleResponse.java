@@ -11,6 +11,7 @@ import java.util.List;
  *
  * @param expired       vrai si {@code dateFin} est strictement antérieure à aujourd'hui.
  * @param ligneMereId   renseigné uniquement si {@code estSousLigne} est vrai.
+ * @param natureCaution vrai pour une ligne de caution : son détail liste les cautions qui composent l'encours.
  * @param sousLignes    renseigné uniquement si {@code estLigneMere} est vrai (sinon liste vide).
  */
 public record LigneFonctionnelleResponse(
@@ -34,6 +35,7 @@ public record LigneFonctionnelleResponse(
         Long ligneMereId,
         List<SousLigneResponseDto> sousLignes,
         boolean estSousLigne,
-        boolean estLigneMere
+        boolean estLigneMere,
+        boolean natureCaution
 ) {
 }

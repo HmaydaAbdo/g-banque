@@ -42,6 +42,7 @@ class EncoursCautionsIntegrationTest extends AbstractIntegrationTest {
     @Autowired private EncoursCautionService encoursCautionService;
     @Autowired private LigneFonctionnelleRepository ligneRepository;
     @Autowired private LigneFonctionnelleSpecifiqueRepository specifiqueRepository;
+    @Autowired private staport.finance.gBanque.LigneFonctionnelle.specifiqueLignes.services.ILigneFonctionnelleSpecifiqueService ligneSpecifiqueService;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private PlatformTransactionManager transactionManager;
 
@@ -323,5 +324,90 @@ class EncoursCautionsIntegrationTest extends AbstractIntegrationTest {
         assertThatThrownBy(() -> cautionService.modifier(creee.id(), modification))
                 .isInstanceOf(CautionBusinessException.class)
                 .hasMessageContaining("ne peut pas être postérieure à aujourd'hui");
+    }
+
+    // ── Détail d'une ligne de caution (GBAN-5) ───────────────────────────────
+
+    @Test
+    @DisplayName("Détail d'une ligne générale : les cautions comptées à la date D, dont la somme est l'encours ; date future refusée")
+    void detailLigneGenerale() {
+        long a = banque("EncBanqueA");
+        long definitive = nature("CAUT_DEF", "Cautions Définitives");
+        long m1 = marche(a, "M1");
+        long idLigne = ligne(a, definitive, "10000", null);
+        LocalDate aujourdhui = LocalDate.now();
+        cautionSql(a, definitive, m1, "100", aujourdhui.minusDays(60), null);
+        cautionSql(a, definitive, m1, "200", aujourdhui.minusDays(50), aujourdhui.minusDays(5));
+        cautionSql(a, definitive, m1, "400", aujourdhui.plusDays(10), null);
+
+        var aujourdhuiDetail = ligneService.getCautionsDeLaLigne(idLigne, null);
+        assertThat(aujourdhuiDetail.dateReference()).isEqualTo(aujourdhui);
+        assertThat(aujourdhuiDetail.cautions()).extracting(c -> c.montant().intValue()).containsExactly(100);
+        assertThat(aujourdhuiDetail.encours()).isEqualByComparingTo("100");
+        assertThat(aujourdhuiDetail.solde()).isEqualByComparingTo("9900");
+        assertThat(aujourdhuiDetail.plafond()).isEqualByComparingTo("10000");
+        assertThat(aujourdhuiDetail.banqueNom()).isEqualTo("EncBanqueA");
+        assertThat(aujourdhuiDetail.marcheNumero()).as("ligne générale : pas de marché unique").isNull();
+
+        var passe = ligneService.getCautionsDeLaLigne(idLigne, aujourdhui.minusDays(10));
+        assertThat(passe.cautions()).extracting(c -> c.montant().intValue()).as("tri par date de prise").containsExactly(100, 200);
+        assertThat(passe.cautions().stream().map(staport.finance.gBanque.LigneFonctionnelle.generalLignes.dtos.CautionDeLigneDto::montant)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo(passe.encours());
+        assertThat(passe.encours()).isEqualByComparingTo("300");
+        assertThat(passe.cautions().get(0).marcheNumero()).startsWith("M1-");
+
+        assertThatThrownBy(() -> ligneService.getCautionsDeLaLigne(idLigne, aujourdhui.plusDays(1)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("postérieure à aujourd'hui");
+    }
+
+    @Test
+    @DisplayName("Détail d'une ligne spécifique : seules les cautions de son marché, à la date D ; la liste des spécifiques suit la date")
+    void detailLigneSpecifique() {
+        long a = banque("EncBanqueA");
+        long definitive = nature("CAUT_DEF", "Cautions Définitives");
+        long m1 = marche(a, "M1");
+        long m2 = marche(a, "M2");
+        ligne(a, definitive, "10000", null);
+        ligneSpecifique(m1, definitive, "5000");
+        LocalDate aujourdhui = LocalDate.now();
+        cautionSql(a, definitive, m1, "250", aujourdhui.minusDays(40), null);
+        cautionSql(a, definitive, m1, "150", aujourdhui.minusDays(40), aujourdhui.minusDays(3));
+        cautionSql(a, definitive, m2, "999", aujourdhui.minusDays(40), null);   // autre marché : consomme la ligne générale
+        long idSpecifique = jdbc.queryForObject("SELECT id FROM ligne_fonctionnelle_specifique WHERE marche_id = ?", Long.class, m1);
+
+        var detail = ligneSpecifiqueService.getCautionsDeLaLigne(idSpecifique, null);
+        assertThat(detail.cautions()).extracting(c -> c.montant().intValue()).containsExactly(250);
+        assertThat(detail.encours()).isEqualByComparingTo("250");
+        assertThat(detail.solde()).isEqualByComparingTo("4750");
+        assertThat(detail.marcheNumero()).startsWith("M1-");
+
+        var passe = ligneSpecifiqueService.getCautionsDeLaLigne(idSpecifique, aujourdhui.minusDays(10));
+        assertThat(passe.cautions()).extracting(c -> c.montant().intValue()).containsExactly(250, 150);
+        assertThat(passe.encours()).isEqualByComparingTo("400");
+
+        var criteres = new staport.finance.gBanque.LigneFonctionnelle.specifiqueLignes.dtos.LigneFonctionnelleSpecifiqueSearchCriteria(
+                a, definitive, null, true, null, m1);
+        var page = org.springframework.data.domain.PageRequest.of(0, 10);
+        assertThat(ligneSpecifiqueService.getLignesFonctionnellesSpecifiques(criteres, page, null).getContent().get(0).encours())
+                .isEqualByComparingTo("250");
+        assertThat(ligneSpecifiqueService.getLignesFonctionnellesSpecifiques(criteres, page, aujourdhui.minusDays(10)).getContent().get(0).encours())
+                .isEqualByComparingTo("400");
+        assertThatThrownBy(() -> ligneSpecifiqueService.getLignesFonctionnellesSpecifiques(criteres, page, aujourdhui.plusDays(1)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(ligneSpecifiqueService.exportPdf(criteres, aujourdhui.minusDays(10))).isNotEmpty();
+    }
+
+    @Test
+    @DisplayName("Une ligne qui n'est pas une ligne de caution n'a pas de détail de cautions")
+    void detailRefuseePourUneNatureQuiNEstPasUneCaution() {
+        long a = banque("EncBanqueA");
+        long autre = nature("ESSAI_NON_CAUTION", "Essai non caution");
+        long idLigne = ligne(a, autre, "1000", null);
+
+        assertThatThrownBy(() -> ligneService.getCautionsDeLaLigne(idLigne, null))
+                .isInstanceOf(staport.finance.gBanque.exception.customExceptions.ValidationException.class);
+        assertThatThrownBy(() -> ligneService.getCautionsDeLaLigne(999_999_999L, null))
+                .isInstanceOf(staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException.class);
     }
 }

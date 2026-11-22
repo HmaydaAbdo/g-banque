@@ -247,6 +247,20 @@ public class LigneFonctionnelleController {
         return ResponseEntity.ok(ligneFonctionnelleService.getPaginatedLignesFonctionnellesByBanqueId(banqueId, searchCriteria, pageable));
     }
 
+    @Operation(summary = "Cautions qui composent l'encours d'une ligne de caution",
+            description = "Plafond, encours, disponible et cautions comptées à la date de consultation (aujourd'hui par défaut, jamais dans le futur)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "Ligne qui n'est pas une ligne de caution, ou date dans le futur"),
+            @ApiResponse(responseCode = "404", description = "Ligne introuvable")
+    })
+    @GetMapping("/{id}/cautions")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<LigneCautionsResponse> getCautionsByLineId(
+            @PathVariable Long id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference) {
+        return ResponseEntity.ok(ligneFonctionnelleService.getCautionsDeLaLigne(id, dateReference));
+    }
+
     @Operation(summary = "Suivi des préfinancements d'une ligne")
     @GetMapping("/{id}/prefinancements")
     @PreAuthorize(FINANCE_OR_ADMIN)

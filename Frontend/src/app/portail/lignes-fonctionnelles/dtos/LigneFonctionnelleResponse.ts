@@ -48,4 +48,6 @@ export interface LigneFonctionnelleResponse {
   sousLignes: SousLigneResponseDto[];
   estLigneMere: boolean;
   estSousLigne: boolean;
+  /** Vrai pour une ligne de caution : son détail liste les cautions qui composent l'encours. */
+  natureCaution: boolean;
 }

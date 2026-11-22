@@ -30,7 +30,9 @@ import staport.finance.gBanque.droitConstate.service.DroitConstateReader;
 import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.exception.customExceptions.DuplicateEntryException;
+import staport.finance.gBanque.cautions.entities.Caution;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
+import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -93,11 +95,14 @@ public class LigneFonctionnelleService implements ILigneFonctionnelleService{
     private final FactoringMapper factoringMapper;
     private final DroitConstateMapper droitConstateMapper;
     private final StaportPdfReportService staportPdfReportService;
+    private final EncoursCalculatorService encoursCalculatorService;
+    private final EncoursCautionService encoursCautionService;
 
     @Autowired
     public LigneFonctionnelleService(LigneFonctionnelleRepository ligneFonctionnelleRepository,
                                      LigneFonctionnelleMapper ligneFonctionnelleMapper,
-                                     IMarcheService marcheService, LigneFonctionnelleSpecifiqueReader ligneFonctionnelleSpecifiqueReader, PrefinancementReader prefinancementReader, FactoringReader factoringReader, DroitConstateReader droitConstateReader, PrefinancementMapper prefinancementMapper, LcnReader lcnReader, LcnMapper lcnMapper, FactoringMapper factoringMapper, DroitConstateMapper droitConstateMapper, StaportPdfReportService staportPdfReportService) {
+                                     IMarcheService marcheService, LigneFonctionnelleSpecifiqueReader ligneFonctionnelleSpecifiqueReader, PrefinancementReader prefinancementReader, FactoringReader factoringReader, DroitConstateReader droitConstateReader, PrefinancementMapper prefinancementMapper, LcnReader lcnReader, LcnMapper lcnMapper, FactoringMapper factoringMapper, DroitConstateMapper droitConstateMapper, StaportPdfReportService staportPdfReportService,
+                                     EncoursCalculatorService encoursCalculatorService, EncoursCautionService encoursCautionService) {
         this.ligneFonctionnelleRepository = ligneFonctionnelleRepository;
         this.ligneFonctionnelleMapper = ligneFonctionnelleMapper;
         this.marcheService = marcheService;
@@ -111,6 +116,8 @@ public class LigneFonctionnelleService implements ILigneFonctionnelleService{
         this.factoringMapper = factoringMapper;
         this.droitConstateMapper = droitConstateMapper;
         this.staportPdfReportService = staportPdfReportService;
+        this.encoursCalculatorService = encoursCalculatorService;
+        this.encoursCautionService = encoursCautionService;
     }
 
 
@@ -225,7 +232,7 @@ public class LigneFonctionnelleService implements ILigneFonctionnelleService{
     @Transactional(readOnly = true)
     public Page<LigneFonctionnelleResponse> getPaginatedLigneFonctionnelles(LigneFonctionnelleSearchCriteria criteria, Pageable pageable,
                                                                            LocalDate dateReference) {
-        LocalDate dateD = resoudreDateReference(dateReference);
+        LocalDate dateD = encoursCautionService.resoudreDateConsultation(dateReference);
         log.info("Fetching paginated lignes fonctionnelles (Mère/Indépendante only) - Page: {}, Size: {}", pageable.getPageNumber(), pageable.getPageSize());
         log.debug("Search criteria: {}", criteria);
 
@@ -244,17 +251,24 @@ public class LigneFonctionnelleService implements ILigneFonctionnelleService{
         return ligneFonctionnellesPage.map(l -> ligneFonctionnelleMapper.toDto(l, dateD));
     }
 
-    /** Date D de consultation de l'encours des lignes de caution : aujourd'hui par défaut, jamais dans le futur. */
-    private LocalDate resoudreDateReference(LocalDate dateReference) {
-        LocalDate aujourdhui = LocalDate.now();
-        if (dateReference == null) {
-            return aujourdhui;
+    @Override
+    @Transactional(readOnly = true)
+    public LigneCautionsResponse getCautionsDeLaLigne(Long id, LocalDate dateReference) {
+        LocalDate dateD = encoursCautionService.resoudreDateConsultation(dateReference);
+        LigneFonctionnelle ligne = ligneFonctionnelleRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Ligne Fonctionnelle non trouvée avec l'ID: " + id));
+        if (!encoursCalculatorService.estNatureCaution(ligne.getNatureLigneFonctionnelle().getCode())) {
+            throw new ValidationException("La ligne n'est pas une ligne de caution : elle n'a pas de cautions à afficher.");
         }
-        if (dateReference.isAfter(aujourdhui)) {
-            throw new IllegalArgumentException("La date de consultation (" + dateReference
-                    + ") ne peut pas être postérieure à aujourd'hui. Choisissez la date du jour ou une date passée.");
-        }
-        return dateReference;
+        LigneFonctionnelleResponse dto = ligneFonctionnelleMapper.toDto(ligne, dateD);
+        List<CautionDeLigneDto> cautions = encoursCautionService.cautionsGenerale(ligne, dateD).stream()
+                .sorted(Comparator.comparing(Caution::getDateDePrise).thenComparing(Caution::getId))
+                .map(c -> new CautionDeLigneDto(c.getId(), c.getNumeroCaution(),
+                        c.getMarche() != null ? c.getMarche().getNumero() : null, c.getDesignation(),
+                        c.getMontant(), c.getDateDePrise(), c.getDateDeMainLevee()))
+                .toList();
+        return new LigneCautionsResponse(dateD, dto.banqueNom(), dto.natureLigneFonctionnelleLabel(), null,
+                dto.plafond(), dto.encours(), dto.solde(), cautions);
     }
     // =========================================================================================
     // 4. READ (PAGINATION FILTRÉE PAR BANQUE - MÈRES/INDÉPENDANTES UNIQUEMENT)
@@ -1132,7 +1146,8 @@ public class LigneFonctionnelleService implements ILigneFonctionnelleService{
                 nature.getId(), nature.getLabel(), nature.getDescription(),
                 mere.marches(), mere.plafond(), mere.encours(), mere.solde(), mere.taux(), mere.dateDepart(), mere.dateFin(),
                 mere.dateCreation(), mere.dateModification(), mere.actif(), mere.expired(),
-                null, mere.sousLignes(), false, mere.estLigneMere());
+                null, mere.sousLignes(), false, mere.estLigneMere(),
+                encoursCalculatorService.estNatureCaution(nature.getCode()));
     }
 
     @Override
@@ -1179,7 +1194,7 @@ public class LigneFonctionnelleService implements ILigneFonctionnelleService{
     @Override
     @Transactional(readOnly = true)
     public byte[] exportPdf(LigneFonctionnelleSearchCriteria criteria, LocalDate dateReference) {
-        LocalDate dateD = resoudreDateReference(dateReference);
+        LocalDate dateD = encoursCautionService.resoudreDateConsultation(dateReference);
         log.info("Export PDF des lignes fonctionnelles générales — critères: {}, date de consultation: {}", criteria, dateD);
 
         Specification<LigneFonctionnelle> spec = LigneFonctionnelleSpecification.searchByCriteria(criteria)

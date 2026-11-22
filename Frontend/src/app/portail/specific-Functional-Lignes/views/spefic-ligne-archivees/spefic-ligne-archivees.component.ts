@@ -242,9 +242,9 @@ export class SpeficLigneArchiveesComponent implements OnInit, OnDestroy {
     this.searchForm.reset({ banqueId: null, natureLigneFonctionnelleId: null, marcheId: null, actif: false });
   }
 
-  redirectToLineDetails(lineId: number, label: string): void {
+  redirectToLineDetails(lineId: number, label: string, natureCaution: boolean): void {
     // Pour les lignes GÉNÉRALES, on utilise LineType.GENERAL
-    this.lineNavigationService.redirectToLineDetails(lineId, label, LineType.SPECIFIC);
+    this.lineNavigationService.redirectToLineDetails(lineId, label, LineType.SPECIFIC, { natureCaution });
   }
 
   // ========== EXPORT PDF ==========

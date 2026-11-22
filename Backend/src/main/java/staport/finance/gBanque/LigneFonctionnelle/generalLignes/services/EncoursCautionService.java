@@ -70,8 +70,35 @@ public class EncoursCautionService {
         return new Contexte().resoudre(banqueId, nature, marche);
     }
 
+    /**
+     * Date de consultation de l'encours : aujourd'hui par défaut, jamais dans le futur.
+     *
+     * @throws IllegalArgumentException si la date est postérieure à aujourd'hui
+     */
+    public LocalDate resoudreDateConsultation(LocalDate dateReference) {
+        LocalDate aujourdhui = LocalDate.now();
+        if (dateReference == null) {
+            return aujourdhui;
+        }
+        if (dateReference.isAfter(aujourdhui)) {
+            throw new IllegalArgumentException("La date de consultation (" + dateReference
+                    + ") ne peut pas être postérieure à aujourd'hui. Choisissez la date du jour ou une date passée.");
+        }
+        return dateReference;
+    }
+
     /** Encours d'une ligne générale (ou d'une ligne mère, qui inclut ses sous-lignes) à la date donnée. */
     public BigDecimal encoursGenerale(LigneFonctionnelle ligne, LocalDate date) {
+        return total(cautionsGenerale(ligne, date));
+    }
+
+    /** Encours d'une ligne spécifique (un marché, une nature) à la date donnée. */
+    public BigDecimal encoursSpecifique(LigneFonctionnelleSpecifique ligne, LocalDate date) {
+        return total(cautionsSpecifique(ligne, date));
+    }
+
+    /** Cautions qui composent l'encours d'une ligne générale (sous-lignes incluses pour une ligne mère) à la date donnée. */
+    public List<Caution> cautionsGenerale(LigneFonctionnelle ligne, LocalDate date) {
         Contexte contexte = new Contexte();
         Long ligneId = ligne.getId();
         return cautionReader.findMobilisantesALaDate(ligne.getBanque().getId(), date).stream()
@@ -80,12 +107,11 @@ public class EncoursCautionService {
                     return consommee != null && (ligneId.equals(consommee.getId())
                             || (consommee.getLigneMere() != null && ligneId.equals(consommee.getLigneMere().getId())));
                 })
-                .map(Caution::getMontant)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .toList();
     }
 
-    /** Encours d'une ligne spécifique (un marché, une nature) à la date donnée. */
-    public BigDecimal encoursSpecifique(LigneFonctionnelleSpecifique ligne, LocalDate date) {
+    /** Cautions qui composent l'encours d'une ligne spécifique à la date donnée. */
+    public List<Caution> cautionsSpecifique(LigneFonctionnelleSpecifique ligne, LocalDate date) {
         Contexte contexte = new Contexte();
         Long ligneId = ligne.getId();
         return cautionReader.findMobilisantesALaDate(ligne.getMarche().getBanque().getId(), date).stream()
@@ -93,8 +119,11 @@ public class EncoursCautionService {
                     LigneFonctionnelleSpecifique consommee = contexte.resoudre(c).specifique();
                     return consommee != null && ligneId.equals(consommee.getId());
                 })
-                .map(Caution::getMontant)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .toList();
+    }
+
+    private static BigDecimal total(List<Caution> cautions) {
+        return cautions.stream().map(Caution::getMontant).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /** Résolution avec mémoire : une seule lecture par couple banque + nature ou marché + nature pour un même calcul. */

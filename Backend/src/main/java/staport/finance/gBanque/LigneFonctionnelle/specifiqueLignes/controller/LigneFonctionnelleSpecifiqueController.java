@@ -15,7 +15,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
+import staport.finance.gBanque.LigneFonctionnelle.generalLignes.dtos.LigneCautionsResponse;
 import staport.finance.gBanque.Bank.services.IBanqueService;
 import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.entities.NatureLigneFonctionnelle;
 import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services.INatureLigneFonctionnelleService;
@@ -94,13 +96,14 @@ public class LigneFonctionnelleSpecifiqueController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "id,asc") String[] sort,
-            @ModelAttribute LigneFonctionnelleSpecifiqueSearchCriteria searchCriteria) {
+            @ModelAttribute LigneFonctionnelleSpecifiqueSearchCriteria searchCriteria,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference) {
 
         Sort.Direction direction = Sort.Direction.fromString(sort[1]);
         Sort sortOrder = Sort.by(direction, sort[0]);
         Pageable pageable = PageRequest.of(page, PageableUtils.clampSize(size), sortOrder);
 
-        return ResponseEntity.ok(ligneFonctionnelleSpecifiqueService.getLignesFonctionnellesSpecifiques(searchCriteria, pageable));
+        return ResponseEntity.ok(ligneFonctionnelleSpecifiqueService.getLignesFonctionnellesSpecifiques(searchCriteria, pageable, dateReference));
     }
 
     @Operation(summary = "Mettre à jour une ligne fonctionnelle spécifique")
@@ -124,14 +127,30 @@ public class LigneFonctionnelleSpecifiqueController {
             description = "Mêmes critères que GET /lignes-fonctionnelles-specifiques — sans pagination, réutilisé par les écrans encours (actif=true) et archivées (actif=false)")
     @PreAuthorize(FINANCE_OR_ADMIN)
     @GetMapping("/export/pdf")
-    public ResponseEntity<byte[]> exportPdf(@ModelAttribute LigneFonctionnelleSpecifiqueSearchCriteria searchCriteria) {
-        byte[] pdf = ligneFonctionnelleSpecifiqueService.exportPdf(searchCriteria);
+    public ResponseEntity<byte[]> exportPdf(
+            @ModelAttribute LigneFonctionnelleSpecifiqueSearchCriteria searchCriteria,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference) {
+        byte[] pdf = ligneFonctionnelleSpecifiqueService.exportPdf(searchCriteria, dateReference);
         String suffix = Boolean.FALSE.equals(searchCriteria.actif()) ? "_archivees" : "_encours";
         String filename = "lignes_fonctionnelles_specifiques" + suffix + "_" + LocalDate.now() + ".pdf";
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PDF);
         headers.setContentDispositionFormData("attachment", filename);
         return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
+    }
+
+    @Operation(summary = "Cautions qui composent l'encours d'une ligne spécifique de caution",
+            description = "Plafond, encours, disponible et cautions comptées à la date de consultation (aujourd'hui par défaut, jamais dans le futur)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "Ligne qui n'est pas une ligne de caution, ou date dans le futur"),
+            @ApiResponse(responseCode = "404", description = "Ligne introuvable")
+    })
+    @GetMapping("/{id}/cautions")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<LigneCautionsResponse> getCautionsByLineId(
+            @PathVariable Long id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference) {
+        return ResponseEntity.ok(ligneFonctionnelleSpecifiqueService.getCautionsDeLaLigne(id, dateReference));
     }
 
     @Operation(summary = "Lignes fonctionnelles spécifiques d'une banque")

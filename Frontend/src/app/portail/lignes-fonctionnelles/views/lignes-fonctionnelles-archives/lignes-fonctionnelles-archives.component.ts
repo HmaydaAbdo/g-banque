@@ -367,9 +367,9 @@ export class LignesFonctionnellesArchivesComponent implements OnInit, OnDestroy 
     });
   }
 
-  redirectToLineDetails(lineId: number, label: string): void {
+  redirectToLineDetails(lineId: number, label: string, natureCaution: boolean): void {
     // Pour les lignes GÉNÉRALES, on utilise LineType.GENERAL
-    this.lineNavigationService.redirectToLineDetails(lineId, label, LineType.GENERAL);
+    this.lineNavigationService.redirectToLineDetails(lineId, label, LineType.GENERAL, { natureCaution });
   }
 
   // ========== EXPORT PDF ==========

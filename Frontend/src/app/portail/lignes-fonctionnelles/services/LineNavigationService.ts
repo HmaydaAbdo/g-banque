@@ -40,11 +40,20 @@ export class LineNavigationService {
    * // Pour une ligne spécifique
    * this.lineNavigationService.redirectToLineDetails(456, 'Préfinancement', LineType.SPECIFIC);
    */
-  redirectToLineDetails(lineId: number, natureLabel: string, lineType: LineType = LineType.SPECIFIC): void {
+  redirectToLineDetails(lineId: number, natureLabel: string, lineType: LineType = LineType.SPECIFIC,
+                        options: { natureCaution?: boolean; dateReference?: string | null } = {}): void {
     const nature = natureLabel?.trim();
 
     // Déterminer le paramètre type pour les queryParams
     const typeParam = lineType === LineType.GENERAL ? 'general' : 'specific';
+
+    // Ligne de caution : le détail liste les cautions qui composent l'encours, à la date choisie sur la liste
+    if (options.natureCaution) {
+      this.router.navigate(['/portail', 'cautions-ligne', lineId], {
+        queryParams: { type: typeParam, dateReference: options.dateReference ?? null }
+      });
+      return;
+    }
 
     switch (nature) {
       case 'Factoring':
@@ -111,7 +120,7 @@ export class LineNavigationService {
     // Détection automatique : si des marchés sont associés, c'est une ligne spécifique
     const lineType = ligne.marches && ligne.marches.length > 0 ? LineType.SPECIFIC : LineType.GENERAL;
 
-    this.redirectToLineDetails(ligne.id, ligne.natureLigneFonctionnelleLabel, lineType);
+    this.redirectToLineDetails(ligne.id, ligne.natureLigneFonctionnelleLabel, lineType, { natureCaution: ligne.natureCaution });
   }
 
   /**

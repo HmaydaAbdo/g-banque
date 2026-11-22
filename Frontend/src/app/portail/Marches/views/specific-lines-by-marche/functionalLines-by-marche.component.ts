@@ -147,8 +147,8 @@ export class FunctionalLinesByMarcheComponent implements OnInit {
    * @param natureLabel - Label de la nature (ex: "Factoring", "Préfinancement")
    * @param lineType - Type de ligne (SPECIFIC ou GENERAL)
    */
-  redirectToLineDetails(lineId: number, natureLabel: string, lineType: LineType): void {
-    this.lineNavigationService.redirectToLineDetails(lineId, natureLabel, lineType);
+  redirectToLineDetails(lineId: number, natureLabel: string, lineType: LineType, natureCaution: boolean): void {
+    this.lineNavigationService.redirectToLineDetails(lineId, natureLabel, lineType, { natureCaution });
   }
 
   /**

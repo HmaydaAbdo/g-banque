@@ -55,13 +55,21 @@ public abstract class LigneFonctionnelleSpecifiqueMapper {
     // ── toDto ────────────────────────────────────────────────────────────────
 
     /**
-     * Calcule automatiquement encours et solde.
+     * Calcule automatiquement encours et solde à la date d'aujourd'hui.
      */
     public LigneFonctionnelleSpecifiqueResponse toDto(LigneFonctionnelleSpecifique entity) {
+        return toDto(entity, java.time.LocalDate.now());
+    }
+
+    /**
+     * Comme {@link #toDto(LigneFonctionnelleSpecifique)}, mais l'encours et le disponible d'une ligne de caution
+     * sont calculés à la date de consultation ; les autres natures restent à aujourd'hui.
+     */
+    public LigneFonctionnelleSpecifiqueResponse toDto(LigneFonctionnelleSpecifique entity, java.time.LocalDate dateReference) {
         if (entity == null) {
             return null;
         }
-        BigDecimal[] encoursSolde = computeEncoursAndSolde(entity);
+        BigDecimal[] encoursSolde = computeEncoursAndSolde(entity, dateReference);
         return buildDto(entity, encoursSolde[0], encoursSolde[1]);
     }
 
@@ -76,6 +84,7 @@ public abstract class LigneFonctionnelleSpecifiqueMapper {
     @Mapping(source = "encours", target = "encours")
     @Mapping(source = "solde",   target = "solde")
     @Mapping(target = "expired", expression = "java(isExpired(entity.getDateFin()))")
+    @Mapping(target = "natureCaution", expression = "java(encoursCalculatorService.estNatureCaution(entity.getNatureLigneFonctionnelle().getCode()))")
     protected abstract LigneFonctionnelleSpecifiqueResponse buildDto(
             LigneFonctionnelleSpecifique entity, BigDecimal encours, BigDecimal solde);
 
@@ -91,7 +100,7 @@ public abstract class LigneFonctionnelleSpecifiqueMapper {
      *
      * @return un tableau à deux éléments {@code [encours, solde]} (peuvent être {@code null}).
      */
-    private BigDecimal[] computeEncoursAndSolde(LigneFonctionnelleSpecifique entity) {
+    private BigDecimal[] computeEncoursAndSolde(LigneFonctionnelleSpecifique entity, java.time.LocalDate dateReference) {
         if (entity.getNatureLigneFonctionnelle() == null) {
             return new BigDecimal[] { null, null };
         }
@@ -103,7 +112,7 @@ public abstract class LigneFonctionnelleSpecifiqueMapper {
                 : Collections.emptyList();
 
         BigDecimal encours = encoursCalculatorService.estNatureCaution(natureCode) && entity.getMarche() != null
-                ? encoursCalculatorService.calculateEncoursCautions(entity, java.time.LocalDate.now())
+                ? encoursCalculatorService.calculateEncoursCautions(entity, dateReference)
                 : encoursCalculatorService.calculateEncours(
                         entity.getId(),
                         natureCode,

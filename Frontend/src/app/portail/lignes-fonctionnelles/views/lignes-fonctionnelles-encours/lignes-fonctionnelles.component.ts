@@ -504,8 +504,9 @@ export class LignesFonctionnellesComponent implements OnInit, OnDestroy {
     }
   }
 
-  redirectToLineDetails(lineId: number, label: string): void {
-    // Pour les lignes GÉNÉRALES, on utilise LineType.GENERAL
-    this.lineNavigationService.redirectToLineDetails(lineId, label, LineType.GENERAL);
+  redirectToLineDetails(lineId: number, label: string, natureCaution: boolean): void {
+    // Pour les lignes GÉNÉRALES, on utilise LineType.GENERAL ; la date « Encours au » du filtre suit vers le détail des cautions
+    this.lineNavigationService.redirectToLineDetails(lineId, label, LineType.GENERAL,
+      { natureCaution, dateReference: this.splitCriteria().dateReference });
   }
 }

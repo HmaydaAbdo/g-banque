@@ -2,6 +2,7 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { LigneCautionsResponse } from '../dtos/LigneCautionsResponse';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { LigneFonctionnelleResponse } from "../dtos/LigneFonctionnelleResponse";
@@ -64,6 +65,18 @@ export class LigneFonctionnelleService {
    * Get LigneFonctionnelle by ID
    * GET /lignes-fonctionnelles/{id}
    */
+  /**
+   * Cautions qui composent l'encours d'une ligne de caution à une date (aujourd'hui par défaut)
+   * GET /lignes-fonctionnelles/{id}/cautions
+   */
+  getCautionsDeLaLigne(id: number, dateReference?: string | null): Observable<LigneCautionsResponse> {
+    let params = new HttpParams();
+    if (dateReference) {
+      params = params.set('dateReference', dateReference);
+    }
+    return this.http.get<LigneCautionsResponse>(`${this.apiUrl}/${id}/cautions`, { params });
+  }
+
   getLigneFonctionnelleById(id: number): Observable<LigneFonctionnelleResponse> {
     return this.http.get<LigneFonctionnelleResponse>(`${this.apiUrl}/${id}`);
   }

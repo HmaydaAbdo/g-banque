@@ -426,7 +426,8 @@ affichée. Le fichier est téléchargé directement dans le navigateur.
 
 *Accès : sidebar → Les Lignes Fonctionnelles → Les Lignes spécifiques*
 
-- **Les lignes encours** : lignes spécifiques actives, rattachées à un marché.
+- **Les lignes encours** : lignes spécifiques actives, rattachées à un marché. Le filtre **Encours au**
+  affiche l'encours et le disponible des lignes de caution à une date passée (voir « Module Caution »).
 - **Les lignes archivées** : lignes désactivées.
 - Depuis une ligne, la vue de **suivi** affiche les opérations imputées sur le marché (droits
   constatés, factoring, préfinancement) avec les totaux débit / crédit / reste disponible.
@@ -837,10 +838,20 @@ montants des cautions qui la consomment ; le disponible est le plafond moins l'e
 - **Voir l'encours à une date passée** : sur l'écran **Lignes fonctionnelles** (en cours), le filtre
   **Encours au** propose un calendrier. Laissez-le vide pour voir la situation d'aujourd'hui ; choisissez une
   date passée pour voir l'encours et le disponible des lignes de caution tels qu'ils étaient ce jour-là
+  (ce même filtre **Encours au** existe sur l'écran **Les Lignes spécifiques** ; il n'existe pas sur les écrans
+  des lignes archivées)
   (la croix du champ revient à aujourd'hui, ainsi que le bouton de remise à zéro des filtres). Le calendrier ne propose
   pas de date future. Le PDF exporté suit cette date et la rappelle sous le titre. Cette date ne change que
   les lignes de caution : les autres natures s'affichent toujours à aujourd'hui, et le plafond, le taux et
   les dates de la ligne restent ceux d'aujourd'hui.
+- **Voir les cautions d'une ligne** : sur une ligne de caution (écrans **Lignes fonctionnelles** et **Lignes
+  spécifiques**, en cours comme archivées), cliquez sur le bouton **les encours** (œil) de la ligne. L'écran
+  affiche la banque, le marché (ligne spécifique), le plafond, l'encours et le disponible, puis le tableau des
+  cautions comptées dans l'encours : N° caution, marché, désignation, montant, date de prise, main levée. La ligne
+  « Total = encours » en bas confirme le chiffre. Le champ **Encours au** en haut permet de choisir une date passée
+  (vide = aujourd'hui) ; si vous veniez d'une liste dont la date était choisie, elle est reprise. Les cautions pas
+  encore prises ou déjà levées à cette date n'apparaissent pas. Le bouton **Retour** ramène à la liste. Droits
+  requis : équipe Finance ou administrateur.
 - **Ligne mère** : si la banque a une ligne mère « Caution Administrative », c'est elle qui porte le
   disponible affiché ; les sous-lignes ne servent qu'à répartir son plafond.
 - **Plafond dépassé** : vous pouvez quand même enregistrer la caution. Un message orange vous indique

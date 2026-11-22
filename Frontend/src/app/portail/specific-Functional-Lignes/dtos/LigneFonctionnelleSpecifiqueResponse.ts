@@ -18,4 +18,6 @@ export interface LigneFonctionnelleSpecifiqueResponse {
   marcheId: number;
   marcheNom: string;
   marcheNumero: string;
+  /** Vrai pour une ligne de caution : son détail liste les cautions qui composent l'encours. */
+  natureCaution: boolean;
 }

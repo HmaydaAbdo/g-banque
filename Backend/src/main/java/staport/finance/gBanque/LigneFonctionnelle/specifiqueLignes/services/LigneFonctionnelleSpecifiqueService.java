@@ -38,7 +38,13 @@ import staport.finance.gBanque.droitConstate.mapper.DroitConstateMapper;
 import staport.finance.gBanque.droitConstate.service.DroitConstateReader;
 import staport.finance.gBanque.droitConstate.spec.DroitConstateSpec;
 import staport.finance.gBanque.exception.customExceptions.DuplicateEntryException;
+import staport.finance.gBanque.LigneFonctionnelle.generalLignes.dtos.CautionDeLigneDto;
+import staport.finance.gBanque.LigneFonctionnelle.generalLignes.dtos.LigneCautionsResponse;
+import staport.finance.gBanque.LigneFonctionnelle.generalLignes.services.EncoursCalculatorService;
+import staport.finance.gBanque.LigneFonctionnelle.generalLignes.services.EncoursCautionService;
+import staport.finance.gBanque.cautions.entities.Caution;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
+import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.factoring.dtos.response.AgregatedSuivieFactoringLigneResponseDto;
 import staport.finance.gBanque.factoring.dtos.response.SuivieFactoringLineResponseDto;
 import staport.finance.gBanque.factoring.entities.Factoring;
@@ -61,6 +67,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -85,12 +92,15 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
     private final FactoringReader factoringReader;
     private final FactoringMapper factoringMapper;
     private final StaportPdfReportService staportPdfReportService;
+    private final EncoursCalculatorService encoursCalculatorService;
+    private final EncoursCautionService encoursCautionService;
 
 
     public LigneFonctionnelleSpecifiqueService(
             LigneFonctionnelleSpecifiqueRepository ligneFonctionnelleSpecifiqueRepository, LigneFonctionnelleReader ligneFonctionnelleReader,
             LigneFonctionnelleSpecifiqueMapper ligneFonctionnelleSpecifiqueMapper,
-            IMarcheService marcheService, PrefinancementReader prefinancementReader, PrefinancementMapper prefinancementMapper, DroitConstateReader droitConstateReader, DroitConstateMapper droitConstateMapper, FactoringReader factoringReader, FactoringMapper factoringMapper, StaportPdfReportService staportPdfReportService) {
+            IMarcheService marcheService, PrefinancementReader prefinancementReader, PrefinancementMapper prefinancementMapper, DroitConstateReader droitConstateReader, DroitConstateMapper droitConstateMapper, FactoringReader factoringReader, FactoringMapper factoringMapper, StaportPdfReportService staportPdfReportService,
+            EncoursCalculatorService encoursCalculatorService, EncoursCautionService encoursCautionService) {
         this.ligneFonctionnelleSpecifiqueRepository = ligneFonctionnelleSpecifiqueRepository;
         this.ligneFonctionnelleReader = ligneFonctionnelleReader;
         this.ligneFonctionnelleSpecifiqueMapper = ligneFonctionnelleSpecifiqueMapper;
@@ -102,6 +112,8 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
         this.factoringReader = factoringReader;
         this.factoringMapper = factoringMapper;
         this.staportPdfReportService = staportPdfReportService;
+        this.encoursCalculatorService = encoursCalculatorService;
+        this.encoursCautionService = encoursCautionService;
     }
     @Override
     @Transactional
@@ -176,8 +188,9 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
     @Override
     @Transactional(readOnly = true)
     public Page<LigneFonctionnelleSpecifiqueResponse> getLignesFonctionnellesSpecifiques(
-            LigneFonctionnelleSpecifiqueSearchCriteria criteria, Pageable pageable) {
+            LigneFonctionnelleSpecifiqueSearchCriteria criteria, Pageable pageable, LocalDate dateReference) {
 
+        LocalDate dateD = encoursCautionService.resoudreDateConsultation(dateReference);
         log.info("Récupération des lignes fonctionnelles spécifiques - Page: {}, Size: {}", pageable.getPageNumber(), pageable.getPageSize());
 
         log.debug("Critères de recherche: {}", criteria);
@@ -187,7 +200,27 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
 
         log.info("{} lignes fonctionnelles spécifiques trouvées sur {} au total", page.getNumberOfElements(), page.getTotalElements());
 
-        return page.map(ligneFonctionnelleSpecifiqueMapper::toDto);
+        return page.map(entity -> ligneFonctionnelleSpecifiqueMapper.toDto(entity, dateD));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public LigneCautionsResponse getCautionsDeLaLigne(Long id, LocalDate dateReference) {
+        LocalDate dateD = encoursCautionService.resoudreDateConsultation(dateReference);
+        LigneFonctionnelleSpecifique ligne = ligneFonctionnelleSpecifiqueRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Ligne Fonctionnelle Spécifique non trouvée avec l'ID: " + id));
+        if (!encoursCalculatorService.estNatureCaution(ligne.getNatureLigneFonctionnelle().getCode())) {
+            throw new ValidationException("La ligne n'est pas une ligne de caution : elle n'a pas de cautions à afficher.");
+        }
+        LigneFonctionnelleSpecifiqueResponse dto = ligneFonctionnelleSpecifiqueMapper.toDto(ligne, dateD);
+        List<CautionDeLigneDto> cautions = encoursCautionService.cautionsSpecifique(ligne, dateD).stream()
+                .sorted(Comparator.comparing(Caution::getDateDePrise).thenComparing(Caution::getId))
+                .map(c -> new CautionDeLigneDto(c.getId(), c.getNumeroCaution(),
+                        c.getMarche() != null ? c.getMarche().getNumero() : null, c.getDesignation(),
+                        c.getMontant(), c.getDateDePrise(), c.getDateDeMainLevee()))
+                .toList();
+        return new LigneCautionsResponse(dateD, dto.banqueNom(), dto.natureLigneFonctionnelleLabel(), dto.marcheNumero(),
+                dto.plafond(), dto.encours(), dto.solde(), cautions);
     }
 
     @Override
@@ -594,13 +627,14 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
      */
     @Override
     @Transactional(readOnly = true)
-    public byte[] exportPdf(LigneFonctionnelleSpecifiqueSearchCriteria criteria) {
-        log.info("Export PDF des lignes fonctionnelles spécifiques — critères: {}", criteria);
+    public byte[] exportPdf(LigneFonctionnelleSpecifiqueSearchCriteria criteria, LocalDate dateReference) {
+        LocalDate dateD = encoursCautionService.resoudreDateConsultation(dateReference);
+        log.info("Export PDF des lignes fonctionnelles spécifiques — critères: {}, date de consultation: {}", criteria, dateD);
 
         Specification<LigneFonctionnelleSpecifique> spec = LigneFonctionnelleSpecifiqueSpecification.searchByCriteria(criteria);
         List<LigneFonctionnelleSpecifique> entities = ligneFonctionnelleSpecifiqueRepository.findAll(spec, Sort.by(Sort.Direction.ASC, "id"));
         List<LigneFonctionnelleSpecifiqueResponse> lignes = entities.stream()
-                .map(ligneFonctionnelleSpecifiqueMapper::toDto)
+                .map(entity -> ligneFonctionnelleSpecifiqueMapper.toDto(entity, dateD))
                 .collect(Collectors.toList());
 
         String title = "Lignes Fonctionnelles Spécifiques" + statusSuffix(criteria);
@@ -635,7 +669,10 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
                     doc.add(titleParagraph);
 
                     Paragraph sub = new Paragraph(
-                            "Exporté le " + LocalDate.now().format(dateFmt) + "  •  " + lignes.size() + " ligne(s)",
+                            "Exporté le " + LocalDate.now().format(dateFmt)
+                                    + (dateD.isBefore(LocalDate.now())
+                                            ? "  •  Encours des cautions au " + dateD.format(dateFmt) : "")
+                                    + "  •  " + lignes.size() + " ligne(s)",
                             subFont);
                     sub.setAlignment(Element.ALIGN_CENTER);
                     sub.setSpacingAfter(8f);
