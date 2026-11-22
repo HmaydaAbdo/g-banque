@@ -911,7 +911,7 @@ Les deux seuils sont administrables (voir section 6).
       il suit aussi l'export PDF, dont le sous-titre indique « Opérations payées uniquement » lorsqu'il est actif.
       La remise à zéro des filtres le remet sur Prévisionnel.
     - **Date D** : le filtre **Encours au** s'applique à ces trois natures comme aux lignes de caution. Les autres
-      natures (escompte commercial, facilité de caisse, leasing, crédit moyen terme…) restent à aujourd'hui ; leur
+      natures (escompte commercial, facilité de caisse, avance sur marchés nantis, CREDOC, AVAL, refinancement, confirming) restent à aujourd'hui ; leur
       traitement à une date est suivi à part.
 
 ---
@@ -1742,8 +1742,8 @@ retenue. L'export Excel reste inchangé (tableau unique, toutes les cautions fil
 Pour les six natures de caution (codes `CAUT_ADMIN`, `CAUT_REST_ACOMP`, `CAUT_PROV`, `CAUT_DEF`,
 `CAUT_RET_GAR`, `CAUT_DIV`), l'**encours** d'une ligne fonctionnelle est calculé à
 chaque affichage à partir des cautions ; il n'est jamais saisi ni stocké. Le **disponible** est le
-**plafond moins l'encours**. Les autres natures (leasing, crédit moyen terme, etc.) gardent leur propre
-calcul ou n'en ont pas : leur encours reste vide, comme avant.
+**plafond moins l'encours**. Les autres natures gardent leur propre calcul
+ou n'en ont pas (Avance sur Marchés Nantis, CREDOC, AVAL, Refinancement, CONFIRMING : encours vide).
 
 - **Ce qui consomme le plafond** : le **montant** des cautions. À une date D, une caution consomme la ligne
   si sa date de prise est **antérieure ou égale à D** et si elle n'a **pas de main levée, ou une main levée
