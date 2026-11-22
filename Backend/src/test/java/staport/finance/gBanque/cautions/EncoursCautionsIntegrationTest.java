@@ -167,9 +167,9 @@ class EncoursCautionsIntegrationTest extends AbstractIntegrationTest {
         assertThatThrownBy(() -> ligneService.getPaginatedLigneFonctionnelles(criteres, page, aujourdhui.plusDays(1)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("postérieure à aujourd'hui");
-        String libelle = "Encours des cautions au " + aujourdhui.minusDays(10).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        String libelle = "Encours des lignes au " + aujourdhui.minusDays(10).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         assertThat(texte(ligneService.exportPdf(criteres, aujourdhui.minusDays(10)))).as("PDF à une date passée : sous-titre daté").contains(libelle);
-        assertThat(texte(ligneService.exportPdf(criteres, null))).as("PDF sans date : pas de sous-titre daté").doesNotContain("Encours des cautions au");
+        assertThat(texte(ligneService.exportPdf(criteres, null))).as("PDF sans date : pas de sous-titre daté").doesNotContain("Encours des lignes au");
     }
 
     @Test
@@ -409,9 +409,9 @@ class EncoursCautionsIntegrationTest extends AbstractIntegrationTest {
                 .isEqualByComparingTo("400");
         assertThatThrownBy(() -> ligneSpecifiqueService.getLignesFonctionnellesSpecifiques(criteres, page, aujourdhui.plusDays(1)))
                 .isInstanceOf(IllegalArgumentException.class);
-        String libelle = "Encours des cautions au " + aujourdhui.minusDays(10).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        String libelle = "Encours des lignes au " + aujourdhui.minusDays(10).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         assertThat(texte(ligneSpecifiqueService.exportPdf(criteres, aujourdhui.minusDays(10)))).as("PDF à une date passée : sous-titre daté").contains(libelle);
-        assertThat(texte(ligneSpecifiqueService.exportPdf(criteres, null))).as("PDF sans date : pas de sous-titre daté").doesNotContain("Encours des cautions au");
+        assertThat(texte(ligneSpecifiqueService.exportPdf(criteres, null))).as("PDF sans date : pas de sous-titre daté").doesNotContain("Encours des lignes au");
     }
 
     @Test

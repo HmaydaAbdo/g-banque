@@ -1236,7 +1236,7 @@ public class LigneFonctionnelleService implements ILigneFonctionnelleService{
                     Paragraph sub = new Paragraph(
                             "Exporté le " + LocalDate.now().format(dateFmt)
                                     + (dateD.isBefore(LocalDate.now())
-                                            ? "  •  Encours des cautions au " + dateD.format(dateFmt) : "")
+                                            ? "  •  Encours des lignes au " + dateD.format(dateFmt) : "")
                                     + "  •  " + lignes.size() + " ligne(s)",
                             subFont);
                     sub.setAlignment(Element.ALIGN_CENTER);
