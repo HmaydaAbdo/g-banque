@@ -23,9 +23,13 @@
 
     <div class="flex gap-2">
       <button pButton pRipple icon="pi pi-file-pdf" class="hidden md:block h-fit mt-2" size="small"
-              severity="secondary" [loading]="exporting" (click)="exportPdf()" label="Exporter PDF"></button>
+              severity="secondary" [loading]="exporting" (click)="exporter('pdf')" label="Exporter PDF"></button>
+      <button pButton pRipple icon="pi pi-file-excel" class="hidden md:block h-fit mt-2" size="small"
+              severity="secondary" [loading]="exporting" (click)="exporter('excel')" label="Exporter Excel"></button>
       <button pButton pRipple pTooltip="Exporter PDF" class="md:hidden h-fit mt-2" size="small"
-              icon="pi pi-file-pdf" severity="secondary" [loading]="exporting" (click)="exportPdf()"></button>
+              icon="pi pi-file-pdf" severity="secondary" [loading]="exporting" (click)="exporter('pdf')"></button>
+      <button pButton pRipple pTooltip="Exporter Excel" class="md:hidden h-fit mt-2" size="small"
+              icon="pi pi-file-excel" severity="secondary" [loading]="exporting" (click)="exporter('excel')"></button>
     </div>
   </div>
 

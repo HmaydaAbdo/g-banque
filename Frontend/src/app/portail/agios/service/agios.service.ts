@@ -80,6 +80,14 @@ export class AgiosService {
   }
 
   exportAgiosPdf(dto?: AgiosSearchDto): Observable<Blob> {
+    return this.exportAgios('pdf', dto);
+  }
+
+  exportAgiosExcel(dto?: AgiosSearchDto): Observable<Blob> {
+    return this.exportAgios('excel', dto);
+  }
+
+  private exportAgios(format: 'pdf' | 'excel', dto?: AgiosSearchDto): Observable<Blob> {
     let params = new HttpParams();
     if (dto) {
       if (dto.banqueId != null) params = params.set('banqueId', dto.banqueId.toString());
@@ -87,7 +95,7 @@ export class AgiosService {
       if (dto.status) params = params.set('status', dto.status);
       params = this.appendDateRangeParams(params, dto);
     }
-    return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params, responseType: 'blob' });
   }
 
   /** Ajoute les 3 plages de dates (émission, opération, valeur) si renseignées. */

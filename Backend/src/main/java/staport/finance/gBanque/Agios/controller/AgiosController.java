@@ -130,6 +130,21 @@ public class AgiosController {
         return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
     }
 
+    // ── Export Excel ──────────────────────────────────────────────────────────
+
+    @Operation(summary = "Exporter en Excel la liste des agios",
+            description = "Mêmes critères et mêmes colonnes que /export/pdf — sans pagination")
+    @GetMapping("/export/excel")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exportAgiosExcel(AgiosSearchDto dto) {
+        byte[] excel = agiosService.exportAgiosExcel(dto);
+        String filename = "agios_" + LocalDate.now() + ".xlsx";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(excel);
+    }
+
     // ── Modification ──────────────────────────────────────────────────────────
 
     @Operation(summary = "Modifier un agios")

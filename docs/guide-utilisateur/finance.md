@@ -1669,6 +1669,14 @@ Le bouton **Période** ouvre un panneau de recherche par plage de dates, avec un
 pour chacune des trois dates de l'agios : date d'émission (du/au), date d'opération (du/au) et date
 de valeur (du/au).
 
+**Exporter la liste.** Les boutons **Exporter PDF** et **Exporter Excel**, en haut à droite de l'écran, téléchargent
+tous les agios correspondant aux filtres appliqués (pas seulement la page affichée). Chaque ligne reprend le libellé,
+la banque, le type, la période, le facturé, le calculé TTC, l'écart, la nature de l'écart (Réclamation, Bénéfique ou
+Aucun écart) et le statut ; une ligne de totaux clôt le document (facturé, calculé, écart). Le PDF est en format paysage ;
+le fichier Excel contient des montants numériques que vous pouvez trier ou additionner. Quand un montant n'existe pas
+(par exemple pas encore de facturé), la case reste vide ou affiche « — » et l'écart n'est pas calculé. Droits requis :
+équipe Finance ou administrateur.
+
 ### Consulter le détail journalier d'un agios
 
 Sur chaque ligne d'agios calculé jour par jour (facilité de caisse, droit constaté, préfinancement trimestriel, factoring mensuel), un bouton en forme de calendrier **Détail journalier** apparaît dans la colonne Actions, avant le crayon. Il n'existe pas pour les compléments. Pour un agios d'escompte LCN ou de préfinancement facturé par remboursement, le même bouton ouvre une **fiche de calcul** (voir plus bas).

@@ -841,7 +841,8 @@ suivi isolé.
   manuelle ; calcul chaque nuit, 7j/7 ; horizon de suivi = période courante (trimestre pour
   FC/PREFI/DC, mois pour Factoring) avec détail jour par jour ; tous les marchés avec une ligne de
   préfinancement active sont suivis.
-- **Export PDF à chaque niveau de consultation** : la liste des agios ponctuels, la vue des
+- **Export PDF à chaque niveau de consultation** (et Excel pour la liste des agios, avec facturé, calculé, écart et
+  nature de l'écart, prêt pour un traitement dans un tableur) : la liste des agios ponctuels, la vue des
   encours par banque, le tableau de bord des périodes calculées et le détail journalier d'une
   période peuvent chacun être exportés en PDF, reprenant exactement les filtres appliqués à
   l'écran — un document prêt à partager ou archiver sans ressaisie.

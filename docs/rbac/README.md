@@ -2076,7 +2076,8 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | PUT | `/agios/{id}` | `FINANCE_OR_ADMIN` | Modification — bloquée en service si l'agios est déjà `PAYE`. |
 | DELETE | `/agios/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`) : suppression toujours `SYSTEM_ADMIN`. Refusée en plus si l'agios n'est plus au statut PREVU (règle métier générale "PAYE non supprimable", `conventions/architecture.md`). |
 | GET | `/agios/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Agios en attente de paiement (vue Encours) pour une banque. |
-| GET | `/agios/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de la liste des agios ponctuels — mêmes critères que la recherche, sans pagination. |
+| GET | `/agios/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de la liste des agios (paysage, avec type, période, facturé, calculé, écart, nature, totaux) — mêmes critères que la recherche, sans pagination. |
+| GET | `/agios/export/excel` | `FINANCE_OR_ADMIN` | Export Excel (.xlsx) de la même liste — mêmes critères, colonnes et totaux que le PDF, sans pagination. |
 | GET | `/agios/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF des agios en attente de paiement d'une banque. |
 | GET | `/agios/{id}/fiche-calcul` | `FINANCE_OR_ADMIN` | Fiche de calcul d'un agios sur LCN ou sur remboursement (période, jours, base, taux, montants) ; 400 si l'agios n'est ni l'un ni l'autre, 404 s'il n'existe pas. Lecture seule (GBAN-24). |
 | PATCH | `/agios/{id}/toggle-status` | `SYSTEM_ADMIN` | Bascule manuelle `PREVU` ↔ `PAYE` sans passer par le rapprochement — action sensible réservée à l'admin système. |
@@ -2166,7 +2167,7 @@ Les définitions de charges lues par ce scheduler sont administrables via
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter les agios (ponctuel et calcul automatique) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Exporter en PDF (agios ponctuel, encours, périodes, détail journalier) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Exporter en PDF (agios ponctuel, encours, périodes, détail journalier) ou en Excel (liste des agios) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Créer / modifier un agios ponctuel | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Valider un agios (rapprochement) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Déclencher un recalcul global ("Recalculer tout") | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |

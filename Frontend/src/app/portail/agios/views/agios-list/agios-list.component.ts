@@ -171,7 +171,7 @@ export class AgiosListComponent implements OnInit {
     this.applyFilters();
   }
 
-  exportPdf(): void {
+  exporter(format: 'pdf' | 'excel'): void {
     this.exporting = true;
     const { banque, status, libelle, dateEmissionDebut, dateEmissionFin, dateOperationDebut, dateOperationFin, dateValeurDebut, dateValeurFin } = this.filterForm.getRawValue();
     const searchCriteria: AgiosSearchDto = {
@@ -186,18 +186,21 @@ export class AgiosListComponent implements OnInit {
       dateValeurFin: dateValeurFin ?? undefined,
     };
 
-    this.agiosService.exportAgiosPdf(searchCriteria).subscribe({
+    const export$ = format === 'pdf'
+      ? this.agiosService.exportAgiosPdf(searchCriteria)
+      : this.agiosService.exportAgiosExcel(searchCriteria);
+    export$.subscribe({
       next: (blob: Blob) => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `agios_${new Date().toISOString().slice(0, 10)}.pdf`;
+        a.download = `agios_${new Date().toISOString().slice(0, 10)}.${format === 'pdf' ? 'pdf' : 'xlsx'}`;
         a.click();
         URL.revokeObjectURL(url);
         this.exporting = false;
       },
       error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
+        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: `Échec de l'export ${format === 'pdf' ? 'PDF' : 'Excel'}.` });
         this.exporting = false;
       }
     });

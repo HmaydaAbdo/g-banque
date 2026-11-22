@@ -4199,14 +4199,20 @@ Si le total TTC est nul (aucun jour de découvert ou d'encours sur toute la pér
 
 ---
 
-### 9 bis. Export PDF
+### 9 bis. Export PDF et Excel
 
 Chacun des écrans du module dispose d'un bouton **Exporter PDF**. Le document généré reprend
 l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas
 seulement la page affichée, ainsi que le ou les totaux pertinents :
 
-- **Liste des agios ponctuels** : libellé, banque, montant (le facturé s'il existe, sinon le calculé), date d'émission et statut de chaque
-  agios correspondant aux filtres (banque, statut, libellé), avec le montant total exporté.
+- **Liste des agios** : libellé, banque, type, période, facturé, calculé TTC, écart, nature de l'écart
+  (Réclamation, Bénéfique ou Aucun écart, selon le seuil accepté de 1 DH) et statut
+  de chaque agios correspondant aux filtres (banque, statut, libellé, plages de dates), avec les totaux facturé,
+  calculé et écart. Le document est en A4 paysage. Un montant absent s'affiche « — » : un facturé manquant n'est
+  jamais lu comme un zéro, et l'écart n'est alors pas calculé.
+- **Liste des agios en Excel** (bouton **Exporter Excel**, même écran) : mêmes lignes, mêmes filtres, mêmes colonnes
+  et mêmes totaux que le PDF, avec des montants numériques exploitables dans un tableur (une cellule reste vide
+  quand le montant est absent).
 - **Carte « Agios » du Récapitulatif** (par banque) : l'export du Récapitulatif reprend exactement les lignes filtrées (voir chapitre 31).
 - **Tableau de bord du calcul automatique** (trimestres/périodes) : banque, type d'agios, période,
   totaux HT/TVA/TTC, jours calculés et statut de chaque période correspondant aux filtres (banque,
