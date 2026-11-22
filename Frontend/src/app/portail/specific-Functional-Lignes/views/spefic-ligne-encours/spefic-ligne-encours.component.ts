@@ -81,6 +81,11 @@
       { label: 'En cours', value: false },
       { label: 'Expirées', value: true }
     ];
+    /** Vue des mouvements (Préfinancement, Droit Constaté, Factoring) : prévisionnelle = payés + prévus. */
+    vueOptions = [
+      { label: 'Prévisionnel (Payé + Prévu)', value: false },
+      { label: 'Payé uniquement', value: true }
+    ];
 
     // ========== MARCHÉ DROPDOWN ==========
     marchesOptions: any[] = [];
@@ -134,7 +139,8 @@
         marcheId: [null],
         actif: [true],
         isExpired: [null],
-        dateReference: [null as Date | null]
+        dateReference: [null as Date | null],
+        payeSeulement: [false]
       });
     }
 
@@ -262,7 +268,7 @@
     }
 
     clearSearch(): void {
-      this.searchForm.reset({ banqueId: null, natureLigneFonctionnelleId: null, marcheId: null, actif: true, isExpired: null, dateReference: null });
+      this.searchForm.reset({ banqueId: null, natureLigneFonctionnelleId: null, marcheId: null, actif: true, isExpired: null, dateReference: null, payeSeulement: false });
     }
 
     // ========== UI HELPERS ==========

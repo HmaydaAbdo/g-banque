@@ -341,7 +341,7 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 | POST | `/lignes-fonctionnelles` | `FINANCE_OR_ADMIN` | Création — donnée financière propre au département Finance. |
 | PUT | `/lignes-fonctionnelles/{id}` | `FINANCE_OR_ADMIN` | Modification. |
 | GET | `/lignes-fonctionnelles/{id}` | `FINANCE_OR_ADMIN` | Détail — donnée financière, pas un référentiel dropdown (contrairement à Nature). |
-| GET | `/lignes-fonctionnelles` | `FINANCE_OR_ADMIN` | Liste paginée. Paramètre facultatif `dateReference` (date D de consultation de l'encours des lignes de caution) : aucune autorisation supplémentaire, même règle que la liste. |
+| GET | `/lignes-fonctionnelles` | `FINANCE_OR_ADMIN` | Liste paginée. Paramètres facultatifs `dateReference` (date D de consultation de l'encours et du disponible : cautions, préfinancement, droit constaté, factoring) et `payeSeulement` (vue Payé uniquement, faux par défaut) : aucune autorisation supplémentaire, même règle que la liste. |
 | GET | `/lignes-fonctionnelles/marche/{marcheId}` | `FINANCE_OR_ADMIN` | Lignes d'un marché. |
 | PUT | `/lignes-fonctionnelles/deactivate/{ligneId}` | `FINANCE_OR_ADMIN` | Désactivation. |
 | DELETE | `/lignes-fonctionnelles/{id}` | `SYSTEM_ADMIN` | Règle transverse (`security.md`) : suppression toujours `SYSTEM_ADMIN`. Interdit directement sur une sous-ligne. |
@@ -353,7 +353,7 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 | GET | `/lignes-fonctionnelles/{id}/lcn` | `FINANCE_OR_ADMIN` | Suivi LCN. |
 | GET | `/lignes-fonctionnelles/history` | `FINANCE_OR_ADMIN` | Historique taux/plafond pour graphique. |
 | GET | `/lignes-fonctionnelles/{id}/cautions` | `FINANCE_OR_ADMIN` | Cautions qui composent l'encours d'une ligne de caution à `dateReference` (aujourd'hui par défaut, date future refusée) ; refusé (400) pour une ligne qui n'est pas de caution. |
-| GET | `/lignes-fonctionnelles/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (mêmes critères que la liste, sans pagination) — réutilisé par les écrans encours (`actif=true`) et archivées (`actif=false`). |
+| GET | `/lignes-fonctionnelles/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (mêmes critères que la liste, sans pagination ; `dateReference` et `payeSeulement` optionnels) — réutilisé par les écrans encours (`actif=true`) et archivées (`actif=false`). |
 
 > **Corrigé pendant ce sweep (2026-07-06)** : le controller n'avait initialement **aucun**
 > `@PreAuthorize`, `@Tag`, `@Operation` ni `@SecurityRequirement` — tous les endpoints (14) étaient
@@ -373,7 +373,7 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 |---|---|---|---|
 | POST | `/lignes-fonctionnelles-specifiques` | `FINANCE_OR_ADMIN` | Création — donnée financière Finance. |
 | GET | `/lignes-fonctionnelles-specifiques/{id}` | `FINANCE_OR_ADMIN` | Détail. |
-| GET | `/lignes-fonctionnelles-specifiques` | `FINANCE_OR_ADMIN` | Liste paginée ; `dateReference` optionnel (encours et disponible des lignes de caution à cette date, date future refusée). |
+| GET | `/lignes-fonctionnelles-specifiques` | `FINANCE_OR_ADMIN` | Liste paginée ; `dateReference` optionnel (encours et disponible des lignes de caution, de préfinancement, de droit constaté et de factoring à cette date, date future refusée) et `payeSeulement` optionnel (vue Payé uniquement). |
 | PUT | `/lignes-fonctionnelles-specifiques/{id}` | `FINANCE_OR_ADMIN` | Modification. |
 | GET | `/lignes-fonctionnelles-specifiques/banque/{banqueId}` | `FINANCE_OR_ADMIN` | Lignes d'une banque. |
 | PUT | `/lignes-fonctionnelles-specifiques/deactivate/{ligneId}` | `FINANCE_OR_ADMIN` | Désactivation. |
@@ -383,7 +383,7 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 | GET | `/lignes-fonctionnelles-specifiques/{id}/dc` | `FINANCE_OR_ADMIN` | Suivi droits constatés. |
 | GET | `/lignes-fonctionnelles-specifiques/{id}/factoring` | `FINANCE_OR_ADMIN` | Suivi factoring. |
 | GET | `/lignes-fonctionnelles-specifiques/{id}/cautions` | `FINANCE_OR_ADMIN` | Cautions qui composent l'encours d'une ligne spécifique de caution à `dateReference` (aujourd'hui par défaut) ; refusé (400) pour une ligne qui n'est pas de caution. |
-| GET | `/lignes-fonctionnelles-specifiques/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (mêmes critères que la liste, sans pagination ; `dateReference` optionnel) — réutilisé par les écrans encours (`actif=true`) et archivées (`actif=false`). |
+| GET | `/lignes-fonctionnelles-specifiques/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (mêmes critères que la liste, sans pagination ; `dateReference` et `payeSeulement` optionnels) — réutilisé par les écrans encours (`actif=true`) et archivées (`actif=false`). |
 
 > **Corrigé pendant ce sweep (2026-07-06)** : même constat initial que la générale (aucun
 > `@PreAuthorize`/`@Tag`/Swagger, injection de la classe concrète). Corrigé de manière identique

@@ -106,18 +106,23 @@ public abstract class LigneFonctionnelleMapper {
      * à {@link #buildDto}.
      */
     public LigneFonctionnelleResponse toDto(LigneFonctionnelle ligneFonctionnelle) {
-        return toDto(ligneFonctionnelle, LocalDate.now());
+        return toDto(ligneFonctionnelle, LocalDate.now(), false);
     }
 
     /**
-     * Comme {@link #toDto(LigneFonctionnelle)}, mais l'encours et le disponible des lignes de caution sont
-     * calculés à la date de référence D fournie. Les autres natures ne dépendent pas d'une date.
+     * Comme {@link #toDto(LigneFonctionnelle)}, mais l'encours et le disponible sont calculés à la date de
+     * référence D fournie (lignes de caution, Préfinancement, Droit Constaté, Factoring) ; les autres natures
+     * restent à aujourd'hui.
+     *
+     * @param payeSeulement vrai pour ne compter que les mouvements payés (Préfinancement, Droit Constaté, Factoring) ;
+     *                      faux pour la vue prévisionnelle (payés + prévus)
      */
-    public LigneFonctionnelleResponse toDto(LigneFonctionnelle ligneFonctionnelle, LocalDate dateReference) {
+    public LigneFonctionnelleResponse toDto(LigneFonctionnelle ligneFonctionnelle, LocalDate dateReference,
+                                            boolean payeSeulement) {
         if (ligneFonctionnelle == null) {
             return null;
         }
-        BigDecimal[] encoursSolde = computeEncoursAndSolde(ligneFonctionnelle, dateReference);
+        BigDecimal[] encoursSolde = computeEncoursAndSolde(ligneFonctionnelle, dateReference, payeSeulement);
         return buildDto(ligneFonctionnelle, encoursSolde[0], encoursSolde[1]);
     }
 
@@ -223,7 +228,8 @@ public abstract class LigneFonctionnelleMapper {
      *
      * @return un tableau à deux éléments {@code [encours, solde]} (peuvent être {@code null}).
      */
-    private BigDecimal[] computeEncoursAndSolde(LigneFonctionnelle ligneFonctionnelle, LocalDate dateReference) {
+    private BigDecimal[] computeEncoursAndSolde(LigneFonctionnelle ligneFonctionnelle, LocalDate dateReference,
+                                                boolean payeSeulement) {
         if (ligneFonctionnelle.getNatureLigneFonctionnelle() == null) {
             return new BigDecimal[] { null, null };
         }
@@ -243,16 +249,11 @@ public abstract class LigneFonctionnelleMapper {
                         natureCode,
                         marches,
                         ligneFonctionnelle.getBanque(),
-                        plafond
+                        dateReference,
+                        payeSeulement
                 );
 
-        BigDecimal solde = encoursCalculatorService.calculateSolde(
-                ligneId,
-                natureCode,
-                marches,
-                plafond,
-                encours
-        );
+        BigDecimal solde = encoursCalculatorService.calculateSolde(natureCode, plafond, encours);
 
         return new BigDecimal[] { encours, solde };
     }

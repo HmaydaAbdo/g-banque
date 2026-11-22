@@ -139,14 +139,16 @@ public class LigneFonctionnelleController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "id,asc") String[] sort,
             @ModelAttribute LigneFonctionnelleSearchCriteria searchCriteria,
-            @Parameter(description = "Date D de consultation de l'encours et du disponible des lignes de caution (aujourd'hui par défaut, pas de date future)")
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference) {
+            @Parameter(description = "Date D de consultation de l'encours et du disponible (lignes de caution, Préfinancement, Droit Constaté, Factoring) — aujourd'hui par défaut, pas de date future")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference,
+            @Parameter(description = "Vrai : seuls les mouvements payés comptent (Préfinancement, Droit Constaté, Factoring) ; faux (défaut) : vue prévisionnelle, payés + prévus")
+            @RequestParam(defaultValue = "false") boolean payeSeulement) {
 
         Sort.Direction direction = Sort.Direction.fromString(sort[1]);
         Sort sortOrder = Sort.by(direction, sort[0]);
         Pageable pageable = PageRequest.of(page, PageableUtils.clampSize(size), sortOrder);
 
-        return ResponseEntity.ok(ligneFonctionnelleService.getPaginatedLigneFonctionnelles(searchCriteria, pageable, dateReference));
+        return ResponseEntity.ok(ligneFonctionnelleService.getPaginatedLigneFonctionnelles(searchCriteria, pageable, dateReference, payeSeulement));
     }
 
     @Operation(summary = "Exporter en PDF les lignes fonctionnelles générales filtrées",
@@ -155,9 +157,11 @@ public class LigneFonctionnelleController {
     @GetMapping("/export/pdf")
     public ResponseEntity<byte[]> exportPdf(
             @ModelAttribute LigneFonctionnelleSearchCriteria searchCriteria,
-            @Parameter(description = "Date D de consultation de l'encours et du disponible des lignes de caution (aujourd'hui par défaut, pas de date future)")
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference) {
-        byte[] pdf = ligneFonctionnelleService.exportPdf(searchCriteria, dateReference);
+            @Parameter(description = "Date D de consultation de l'encours et du disponible (lignes de caution, Préfinancement, Droit Constaté, Factoring) — aujourd'hui par défaut, pas de date future")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference,
+            @Parameter(description = "Vrai : seuls les mouvements payés comptent ; faux (défaut) : vue prévisionnelle, payés + prévus")
+            @RequestParam(defaultValue = "false") boolean payeSeulement) {
+        byte[] pdf = ligneFonctionnelleService.exportPdf(searchCriteria, dateReference, payeSeulement);
         String suffix = Boolean.FALSE.equals(searchCriteria.actif()) ? "_archivees" : "_encours";
         String filename = "lignes_fonctionnelles" + suffix + "_" + LocalDate.now() + ".pdf";
         HttpHeaders headers = new HttpHeaders();

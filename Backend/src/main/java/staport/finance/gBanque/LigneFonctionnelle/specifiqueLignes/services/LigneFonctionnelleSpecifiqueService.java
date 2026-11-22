@@ -188,7 +188,8 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
     @Override
     @Transactional(readOnly = true)
     public Page<LigneFonctionnelleSpecifiqueResponse> getLignesFonctionnellesSpecifiques(
-            LigneFonctionnelleSpecifiqueSearchCriteria criteria, Pageable pageable, LocalDate dateReference) {
+            LigneFonctionnelleSpecifiqueSearchCriteria criteria, Pageable pageable, LocalDate dateReference,
+            boolean payeSeulement) {
 
         LocalDate dateD = encoursCautionService.resoudreDateConsultation(dateReference);
         log.info("Récupération des lignes fonctionnelles spécifiques - Page: {}, Size: {}", pageable.getPageNumber(), pageable.getPageSize());
@@ -200,7 +201,7 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
 
         log.info("{} lignes fonctionnelles spécifiques trouvées sur {} au total", page.getNumberOfElements(), page.getTotalElements());
 
-        return page.map(entity -> ligneFonctionnelleSpecifiqueMapper.toDto(entity, dateD));
+        return page.map(entity -> ligneFonctionnelleSpecifiqueMapper.toDto(entity, dateD, payeSeulement));
     }
 
     @Override
@@ -212,7 +213,7 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
         if (!encoursCalculatorService.estNatureCaution(ligne.getNatureLigneFonctionnelle().getCode())) {
             throw new ValidationException("La ligne n'est pas une ligne de caution : elle n'a pas de cautions à afficher.");
         }
-        LigneFonctionnelleSpecifiqueResponse dto = ligneFonctionnelleSpecifiqueMapper.toDto(ligne, dateD);
+        LigneFonctionnelleSpecifiqueResponse dto = ligneFonctionnelleSpecifiqueMapper.toDto(ligne, dateD, false);
         List<CautionDeLigneDto> cautions = encoursCautionService.cautionsSpecifique(ligne, dateD).stream()
                 .sorted(Comparator.comparing(Caution::getDateDePrise).thenComparing(Caution::getId))
                 .map(c -> new CautionDeLigneDto(c.getId(), c.getNumeroCaution(),
@@ -627,14 +628,14 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
      */
     @Override
     @Transactional(readOnly = true)
-    public byte[] exportPdf(LigneFonctionnelleSpecifiqueSearchCriteria criteria, LocalDate dateReference) {
+    public byte[] exportPdf(LigneFonctionnelleSpecifiqueSearchCriteria criteria, LocalDate dateReference, boolean payeSeulement) {
         LocalDate dateD = encoursCautionService.resoudreDateConsultation(dateReference);
         log.info("Export PDF des lignes fonctionnelles spécifiques — critères: {}, date de consultation: {}", criteria, dateD);
 
         Specification<LigneFonctionnelleSpecifique> spec = LigneFonctionnelleSpecifiqueSpecification.searchByCriteria(criteria);
         List<LigneFonctionnelleSpecifique> entities = ligneFonctionnelleSpecifiqueRepository.findAll(spec, Sort.by(Sort.Direction.ASC, "id"));
         List<LigneFonctionnelleSpecifiqueResponse> lignes = entities.stream()
-                .map(entity -> ligneFonctionnelleSpecifiqueMapper.toDto(entity, dateD))
+                .map(entity -> ligneFonctionnelleSpecifiqueMapper.toDto(entity, dateD, payeSeulement))
                 .collect(Collectors.toList());
 
         String title = "Lignes Fonctionnelles Spécifiques" + statusSuffix(criteria);
@@ -672,6 +673,7 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
                             "Exporté le " + LocalDate.now().format(dateFmt)
                                     + (dateD.isBefore(LocalDate.now())
                                             ? "  •  Encours des lignes au " + dateD.format(dateFmt) : "")
+                                    + (payeSeulement ? "  •  Opérations payées uniquement" : "")
                                     + "  •  " + lignes.size() + " ligne(s)",
                             subFont);
                     sub.setAlignment(Element.ALIGN_CENTER);
@@ -686,7 +688,7 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
 
                     for (String h : new String[]{
                             "Banque", "Nature", "Marché", "Plafond (MAD)", "Encours (MAD)",
-                            "Solde (MAD)", "Taux (%)", "Date Départ", "Date Fin", "Statut"}) {
+                            "Disponible (MAD)", "Taux (%)", "Date Départ", "Date Fin", "Statut"}) {
                         PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
                         c.setBackgroundColor(medBlue);
                         c.setPadding(5f);

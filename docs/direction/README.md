@@ -431,6 +431,11 @@ mensuelle, et suivi du statut de chaque caution sont pris en charge directement 
   ouvre un détail qui liste les cautions comptées dans son encours à la date choisie : on voit d'où vient le
   chiffre, et la somme de la liste est l'encours. Un dépassement de plafond n'est jamais bloquant mais déclenche un
   avertissement clair et apparaît en rouge, ce qui permet de décider en connaissance de cause.
+- **Même lecture pour les financements adossés aux marchés** : le préfinancement, le droit constaté et le
+  factoring suivent la même logique que les cautions — encours (déblocages moins remboursements) et disponible
+  (plafond moins encours), consultables à une date passée. Un filtre propose la vue **Prévisionnel** (opérations
+  payées et prévues) ou **Payé uniquement** (ce qui est déjà passé en banque), ce qui permet à la direction de
+  distinguer la situation réelle de la situation attendue. Les infobulles des colonnes expliquent chaque chiffre.
 - **Cohérence des cautions** : le rattachement d'une caution à sa banque, son marché et sa ligne est
   contrôlé à la saisie (marché de la bonne banque, ligne active existante, pas de marché pour une
   caution provisoire, pas de main levée à une date future), avec des messages explicites pour

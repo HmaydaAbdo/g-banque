@@ -93,11 +93,11 @@
           <th pSortableColumn="plafond" class="text-right">
             Plafond <p-sortIcon field="plafond"></p-sortIcon>
           </th>
-          <th pSortableColumn="encours" class="text-right">
+          <th pSortableColumn="encours" class="text-right" pTooltip="Montant utilisé de la ligne à la date choisie, selon la nature : cautions en cours, ou déblocages − remboursements (préfinancement, droit constaté, factoring)." tooltipPosition="top">
             Encours <p-sortIcon field="encours"></p-sortIcon>
           </th>
-          <th pSortableColumn="solde" class="text-right">
-            Solde <p-sortIcon field="solde"></p-sortIcon>
+          <th pSortableColumn="solde" class="text-right" pTooltip="Disponible = plafond − encours. Une valeur négative signale un dépassement du plafond." tooltipPosition="top">
+            Disponible <p-sortIcon field="solde"></p-sortIcon>
           </th>
           <th pSortableColumn="taux" class="text-right">
             Taux <p-sortIcon field="taux"></p-sortIcon>

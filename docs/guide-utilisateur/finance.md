@@ -837,13 +837,22 @@ montants des cautions qui la consomment ; le disponible est le plafond moins l'e
   encore.
 - **Voir l'encours à une date passée** : sur l'écran **Lignes fonctionnelles** (en cours), le filtre
   **Encours au** propose un calendrier. Laissez-le vide pour voir la situation d'aujourd'hui ; choisissez une
-  date passée pour voir l'encours et le disponible des lignes de caution tels qu'ils étaient ce jour-là
+  date passée pour voir l'encours et le disponible des lignes de caution, de préfinancement, de droit constaté
+  et de factoring tels qu'ils étaient ce jour-là
   (ce même filtre **Encours au** existe sur l'écran **Les Lignes spécifiques** ; il n'existe pas sur les écrans
   des lignes archivées)
   (la croix du champ revient à aujourd'hui, ainsi que le bouton de remise à zéro des filtres, qui remet aussi le statut sur « Tous »). Le calendrier ne propose
   pas de date future. Le PDF exporté suit cette date et la rappelle sous le titre. Cette date ne change que
-  les lignes de caution : les autres natures s'affichent toujours à aujourd'hui, et le plafond, le taux et
+  ces quatre familles de lignes : les autres natures s'affichent toujours à aujourd'hui, et le plafond, le taux et
   les dates de la ligne restent ceux d'aujourd'hui.
+- **Choisir la vue des opérations** : le filtre **Opérations** (écrans **Lignes fonctionnelles** et **Lignes
+  spécifiques** en cours) concerne le préfinancement, le droit constaté et le factoring. **Prévisionnel (Payé +
+  Prévu)**, choisi par défaut, compte les opérations payées et prévues datées au plus tard de la date choisie ;
+  **Payé uniquement** ne compte que les opérations déjà passées en banque. Une opération payée compte à sa date de
+  valeur, une opération prévue à sa date d'émission. L'**encours** est la somme des déblocages moins la somme des
+  remboursements ; le **Disponible** est le plafond moins l'encours (en rouge s'il est négatif). Le bouton de
+  remise à zéro des filtres revient à la vue Prévisionnel. Le PDF exporté suit ce choix et le rappelle sous le
+  titre. Les en-têtes de colonnes **Encours** et **Disponible** affichent une infobulle d'explication au survol.
 - **Voir les cautions d'une ligne** : sur une ligne de caution (écrans **Lignes fonctionnelles** et **Lignes
   spécifiques**, en cours comme archivées), cliquez sur le bouton **les encours** (œil) de la ligne. L'écran
   affiche la banque, le marché (ligne spécifique), le plafond, l'encours et le disponible, puis le tableau des

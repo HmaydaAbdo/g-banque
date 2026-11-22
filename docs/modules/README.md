@@ -805,9 +805,13 @@ l'ensemble d'une banque), avec son propre plafond, taux et période de validité
 **Ligne active / inactive** : une ligne (générale ou spécifique) peut être désactivée sans être
 supprimée ; elle reste alors consultable mais ne compte plus pour les contrôles de doublon.
 
-**Encours d'une ligne** : suivi cumulé des opérations rattachées à un marché (droits constatés,
-factoring, préfinancement) sur la ligne fonctionnelle spécifique correspondante — débit, crédit,
-reste disponible.
+**Encours d'une ligne** : montant utilisé de la ligne. Pour les lignes de **préfinancement**, de **droit
+constaté** et de **factoring**, c'est le cumul des **déblocages moins les remboursements** des marchés
+rattachés (voir « Encours et disponible du préfinancement, du droit constaté et du factoring » ci-dessous) ;
+pour les lignes de caution, la somme des cautions qui consomment la ligne (chapitre Cautions).
+
+**Disponible d'une ligne** : plafond moins encours. Une valeur négative signale un dépassement du plafond.
+Le disponible est présenté dans les tableaux sous l'intitulé **Disponible** (et non plus « Solde »).
 
 **Plafond FC (Facilité de Caisse)** : cas particulier de ligne générale de nature "Facilité de
 Caisse" (code système `FC`), consulté par le tableau de bord des comptes bancaires pour afficher
@@ -892,8 +896,23 @@ Les deux seuils sont administrables (voir section 6).
     l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas
     seulement la page affichée. Pour les lignes générales et spécifiques, le même export sert les
     écrans encours et archivées — seul le statut demandé (actif/inactif) change le contenu et le
-    titre du document ; les montants d'encours et de solde affichés dans le PDF sont calculés de la
+    titre du document ; les montants d'encours et de disponible affichés dans le PDF sont calculés de la
     même façon qu'à l'écran (aucun recalcul distinct).
+11. **Encours et disponible du préfinancement, du droit constaté et du factoring** *(nouveau, 22/11/2026)* :
+    - **Formule** : encours = déblocages − remboursements des marchés rattachés à la ligne (pour une ligne
+      spécifique, son marché) ; disponible = plafond − encours. Sans aucune opération, l'encours est nul et le
+      disponible égal au plafond. Sans marché rattaché, l'encours et le disponible restent vides.
+    - **Quelles opérations comptent à la date D** : un mouvement **payé** compte à partir de sa **date de valeur**
+      (inclusive) ; un mouvement **prévu** compte à partir de sa **date d'émission** (même règle que les États des
+      encours). Un mouvement prévu daté après D ne compte donc pas.
+    - **Vue « Opérations »** : le filtre **Opérations** des écrans en cours (lignes générales et lignes
+      spécifiques) propose **Prévisionnel (Payé + Prévu)**, vue par défaut, qui compte les mouvements payés et
+      prévus, et **Payé uniquement**, qui ignore les mouvements prévus. Ce filtre ne concerne que ces trois natures ;
+      il suit aussi l'export PDF, dont le sous-titre indique « Opérations payées uniquement » lorsqu'il est actif.
+      La remise à zéro des filtres le remet sur Prévisionnel.
+    - **Date D** : le filtre **Encours au** s'applique à ces trois natures comme aux lignes de caution. Les autres
+      natures (escompte commercial, facilité de caisse, leasing, crédit moyen terme…) restent à aujourd'hui ; leur
+      traitement à une date est suivi à part.
 
 ---
 
@@ -1737,8 +1756,8 @@ calcul ou n'en ont pas : leur encours reste vide, comme avant.
   passée (la règle ci-dessus s'applique à cette date) ; la date du jour est la limite, une date future est
   refusée. Le même filtre **Encours au** existe sur l'écran des lignes **spécifiques** en cours ; les écrans
   des lignes archivées n'ont pas de filtre de date. La date choisie s'applique aussi à l'export PDF, dont le
-  sous-titre rappelle alors la date de consultation. Seuls l'encours et le disponible des **lignes de caution** dépendent de la date ; pour les
-  autres natures, les valeurs restent celles d'aujourd'hui. Le plafond, le taux et les dates de la ligne
+  sous-titre rappelle alors la date de consultation. L'encours et le disponible des **lignes de caution**, du **préfinancement**, du **droit constaté** et du
+  **factoring** dépendent de la date ; pour les autres natures, les valeurs restent celles d'aujourd'hui. Le plafond, le taux et les dates de la ligne
   sont toujours ceux d'aujourd'hui (la consultation ne reconstitue pas l'historique de la ligne elle-même).
 - **Détail d'une ligne de caution** : chaque ligne de caution (générale ou spécifique, en cours ou archivée)
   dispose d'un écran de détail, ouvert par le bouton « les encours » de la liste (celui que les autres natures

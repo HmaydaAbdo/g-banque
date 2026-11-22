@@ -97,13 +97,15 @@ public class LigneFonctionnelleSpecifiqueController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "id,asc") String[] sort,
             @ModelAttribute LigneFonctionnelleSpecifiqueSearchCriteria searchCriteria,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference,
+            @io.swagger.v3.oas.annotations.Parameter(description = "Vrai : seuls les mouvements payés comptent (Préfinancement, Droit Constaté, Factoring) ; faux (défaut) : vue prévisionnelle, payés + prévus")
+            @RequestParam(defaultValue = "false") boolean payeSeulement) {
 
         Sort.Direction direction = Sort.Direction.fromString(sort[1]);
         Sort sortOrder = Sort.by(direction, sort[0]);
         Pageable pageable = PageRequest.of(page, PageableUtils.clampSize(size), sortOrder);
 
-        return ResponseEntity.ok(ligneFonctionnelleSpecifiqueService.getLignesFonctionnellesSpecifiques(searchCriteria, pageable, dateReference));
+        return ResponseEntity.ok(ligneFonctionnelleSpecifiqueService.getLignesFonctionnellesSpecifiques(searchCriteria, pageable, dateReference, payeSeulement));
     }
 
     @Operation(summary = "Mettre à jour une ligne fonctionnelle spécifique")
@@ -129,8 +131,10 @@ public class LigneFonctionnelleSpecifiqueController {
     @GetMapping("/export/pdf")
     public ResponseEntity<byte[]> exportPdf(
             @ModelAttribute LigneFonctionnelleSpecifiqueSearchCriteria searchCriteria,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference) {
-        byte[] pdf = ligneFonctionnelleSpecifiqueService.exportPdf(searchCriteria, dateReference);
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference,
+            @io.swagger.v3.oas.annotations.Parameter(description = "Vrai : seuls les mouvements payés comptent ; faux (défaut) : vue prévisionnelle, payés + prévus")
+            @RequestParam(defaultValue = "false") boolean payeSeulement) {
+        byte[] pdf = ligneFonctionnelleSpecifiqueService.exportPdf(searchCriteria, dateReference, payeSeulement);
         String suffix = Boolean.FALSE.equals(searchCriteria.actif()) ? "_archivees" : "_encours";
         String filename = "lignes_fonctionnelles_specifiques" + suffix + "_" + LocalDate.now() + ".pdf";
         HttpHeaders headers = new HttpHeaders();

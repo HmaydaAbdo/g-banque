@@ -51,11 +51,15 @@ public interface ILigneFonctionnelleService {
     staport.finance.gBanque.LigneFonctionnelle.generalLignes.dtos.LigneCautionsResponse getCautionsDeLaLigne(Long id, java.time.LocalDate dateReference);
 
     /**
-     * @param dateReference date D à laquelle l'encours et le disponible des lignes de caution sont calculés ;
-     *                      {@code null} = aujourd'hui. Une date postérieure à aujourd'hui est refusée.
+     * @param dateReference date D à laquelle l'encours et le disponible sont calculés (lignes de caution,
+     *                      Préfinancement, Droit Constaté, Factoring) ; {@code null} = aujourd'hui. Une date
+     *                      postérieure à aujourd'hui est refusée.
+     * @param payeSeulement vrai pour ne compter que les mouvements payés (Préfinancement, Droit Constaté, Factoring) ;
+     *                      faux pour la vue prévisionnelle (payés + prévus)
      */
     Page<LigneFonctionnelleResponse> getPaginatedLigneFonctionnelles(
-            LigneFonctionnelleSearchCriteria criteria, Pageable pageable, java.time.LocalDate dateReference);
+            LigneFonctionnelleSearchCriteria criteria, Pageable pageable, java.time.LocalDate dateReference,
+            boolean payeSeulement);
 
     Page<LigneFonctionnelleResponse> getPaginatedLignesFonctionnellesByBanqueId(
             Long banqueId, LigneFonctionnelleSearchCriteria criteria, Pageable pageable);
@@ -123,5 +127,5 @@ public interface ILigneFonctionnelleService {
      * — sans pagination. Réutilisé par les écrans encours ({@code criteria.actif() == true}) et
      * archivées ({@code criteria.actif() == false}).
      */
-    byte[] exportPdf(LigneFonctionnelleSearchCriteria criteria, java.time.LocalDate dateReference);
+    byte[] exportPdf(LigneFonctionnelleSearchCriteria criteria, java.time.LocalDate dateReference, boolean payeSeulement);
 }

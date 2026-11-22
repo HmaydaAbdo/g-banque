@@ -6,13 +6,11 @@ import org.springframework.stereotype.Service;
 import staport.finance.gBanque.Bank.entities.Banque;
 import staport.finance.gBanque.LigneFonctionnelle.generalLignes.entities.LigneFonctionnelle;
 import staport.finance.gBanque.LigneFonctionnelle.specifiqueLignes.entities.LigneFonctionnelleSpecifique;
-import staport.finance.gBanque.droitConstate.entities.DroitConstate;
-import staport.finance.gBanque.factoring.entities.Factoring;
 import staport.finance.gBanque.marches.entities.Marche;
 import staport.finance.gBanque.moyensDePaiements.lcn.entities.Lcn;
 import staport.finance.gBanque.moyensDePaiements.lcn.specs.LcnSpecification;
 import staport.finance.gBanque.moyensDePaiements.lcn.services.LcnReader;
-import staport.finance.gBanque.prefinancement.entities.Prefinancement;
+import staport.finance.gBanque.prefinancement.enums.Status;
 import staport.finance.gBanque.prefinancement.enums.Type;
 import staport.finance.gBanque.transactions.service.ITransactionService;
 
@@ -20,6 +18,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Function;
 
 import static staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services.NatureLigneFonctionnelleService.CAUTION_CODES;
 import static staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services.NatureLigneFonctionnelleService.DROIT_CONSTATE_CODE;
@@ -79,11 +78,12 @@ public class EncoursCalculatorService {
      *                   {@link staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services.NatureLigneFonctionnelleService})
      * @param marches    Marchés associés (vide pour une ligne générale sans marché)
      * @param banque     Banque associée (pour Facilité de Caisse)
-     * @param plafond    Plafond de la ligne
+     * @param date       Date de consultation D (Préfinancement, Droit Constaté, Factoring) ; les autres natures restent à aujourd'hui
+     * @param payeSeulement vrai pour ne compter que les mouvements payés, faux pour la vue prévisionnelle (payés + prévus)
      * @return L'encours calculé, ou null si la nature ne nécessite pas de calcul ou si les données requises sont absentes
      */
     public BigDecimal calculateEncours(Long ligneId, String natureCode, List<Marche> marches, Banque banque,
-                                       BigDecimal plafond) {
+                                       LocalDate date, boolean payeSeulement) {
         if (natureCode == null) {
             log.warn("Nature code is null, cannot calculate encours");
             return null;
@@ -94,9 +94,9 @@ public class EncoursCalculatorService {
         return switch (natureCode) {
             case FC_CODE -> calculateEncoursFaciliteCaisse(ligneId, banque);
             case ESC_COM_CODE -> calculateEncoursEscompteCommercial(ligneId);
-            case PREFINANCEMENT_CODE -> calculateEncoursPrefinancement(ligneId, safeMarches);
-            case DROIT_CONSTATE_CODE -> calculateEncoursDroitConstate(ligneId, safeMarches, plafond);
-            case FACTORING_CODE -> calculateEncoursFactoring(ligneId, safeMarches, plafond);
+            case PREFINANCEMENT_CODE -> calculateEncoursParMouvements(ligneId, "Préfinancement", safeMarches, prefinancementsDuMarche(), date, payeSeulement);
+            case DROIT_CONSTATE_CODE -> calculateEncoursParMouvements(ligneId, "Droit Constaté", safeMarches, droitsConstatesDuMarche(), date, payeSeulement);
+            case FACTORING_CODE -> calculateEncoursParMouvements(ligneId, "Factoring", safeMarches, factoringsDuMarche(), date, payeSeulement);
             default -> {
                 log.debug("Nature code {} does not require encours calculation", natureCode);
                 yield null;
@@ -107,15 +107,12 @@ public class EncoursCalculatorService {
     /**
      * Calcule le solde selon la nature de la ligne.
      *
-     * @param ligneId    ID de la ligne fonctionnelle
      * @param natureCode Code système de la nature de ligne fonctionnelle (immuable)
-     * @param marches    Marchés associés (vide pour une ligne générale sans marché)
      * @param plafond    Plafond de la ligne
      * @param encours    Encours calculé
      * @return Le solde calculé, ou null si la nature ne nécessite pas de calcul ou si les données requises sont absentes
      */
-    public BigDecimal calculateSolde(Long ligneId, String natureCode, List<Marche> marches,
-                                     BigDecimal plafond, BigDecimal encours) {
+    public BigDecimal calculateSolde(String natureCode, BigDecimal plafond, BigDecimal encours) {
         if (natureCode == null || encours == null) {
             return null;
         }
@@ -125,14 +122,10 @@ public class EncoursCalculatorService {
             return plafond.subtract(encours);
         }
 
-        List<Marche> safeMarches = marches != null ? marches : Collections.emptyList();
-
         return switch (natureCode) {
             case FC_CODE -> calculateSoldeFaciliteCaisse(plafond, encours);
-            case ESC_COM_CODE -> calculateSoldeEscompteCommercial(plafond, encours);
-            case PREFINANCEMENT_CODE -> calculateSoldePrefinancement(plafond, encours);
-            case DROIT_CONSTATE_CODE -> calculateSoldeDroitConstate(ligneId, safeMarches);
-            case FACTORING_CODE -> calculateSoldeFactoring(ligneId, safeMarches);
+            // Disponible = plafond − encours (négatif en cas de dépassement).
+            case ESC_COM_CODE, PREFINANCEMENT_CODE, DROIT_CONSTATE_CODE, FACTORING_CODE -> plafond.subtract(encours);
             default -> {
                 log.debug("Nature code {} does not require solde calculation", natureCode);
                 yield null;
@@ -199,196 +192,65 @@ public class EncoursCalculatorService {
         return encours;
     }
 
+    // ========== PRÉFINANCEMENT, DROIT CONSTATÉ, FACTORING ==========
+
     /**
-     * Escompte Commercial : solde = plafond - encours
+     * Mouvement (déblocage ou remboursement) d'un marché pour l'une des trois natures qui suivent la même règle.
+     *
+     * <p>Un mouvement payé compte à partir de sa date de valeur ; un mouvement prévu, à partir de sa date d'émission
+     * (même règle que les États des encours). En vue « payé uniquement », les mouvements prévus ne comptent pas.
      */
-    private BigDecimal calculateSoldeEscompteCommercial(BigDecimal plafond, BigDecimal encours) {
-        BigDecimal solde = plafond.subtract(encours);
-        log.debug("Solde Escompte Commercial: {} (Plafond: {} - Encours: {})", solde, plafond, encours);
-        return solde;
+    private record Mouvement(Type type, BigDecimal montant, Status status, LocalDate dateValeur, LocalDate dateEmission) {
+
+        boolean compteAu(LocalDate date, boolean payeSeulement) {
+            if (status == Status.PAYE) {
+                return nePasseDate(dateValeur != null ? dateValeur : dateEmission, date);
+            }
+            return !payeSeulement && nePasseDate(dateEmission, date);
+        }
+
+        private static boolean nePasseDate(LocalDate dateMouvement, LocalDate date) {
+            return dateMouvement == null || !dateMouvement.isAfter(date);
+        }
     }
 
-    // ========== PRÉFINANCEMENT (code: PREFINANCEMENT) ==========
-
     /**
-     * Préfinancement : encours = Σ REMBOURSEMENT.montant agrégé sur tous les marchés liés.
-     * Si aucun marché n'est associé, retourne null.
+     * Encours = Σ déblocages − Σ remboursements des mouvements comptés à la date D, agrégés sur tous les marchés liés.
+     * Retourne null si aucun marché n'est associé. Le disponible se déduit du plafond (voir {@link #calculateSolde}).
      */
-    private BigDecimal calculateEncoursPrefinancement(Long ligneId, List<Marche> marches) {
+    private BigDecimal calculateEncoursParMouvements(Long ligneId, String libelleNature, List<Marche> marches,
+                                                     Function<Marche, List<Mouvement>> mouvementsDuMarche,
+                                                     LocalDate date, boolean payeSeulement) {
         if (marches.isEmpty()) {
-            log.warn("Marchés absents pour la nature 'Préfinancement' (ligne ID: {}) - Encours set to null", ligneId);
+            log.warn("Marchés absents pour la nature '{}' (ligne ID: {}) - Encours set to null", libelleNature, ligneId);
             return null;
         }
 
         BigDecimal encours = marches.stream()
-                .flatMap(m -> {
-                    List<Prefinancement> prefs = m.getPrefinancements();
-                    return prefs != null ? prefs.stream() : java.util.stream.Stream.empty();
-                })
-                .filter(p -> p.getType() == Type.REMBOURSEMENT)
-                .map(Prefinancement::getMontant)
+                .flatMap(m -> mouvementsDuMarche.apply(m).stream())
+                .filter(mv -> mv.compteAu(date, payeSeulement))
+                .map(mv -> mv.type() == Type.DEBLOCAGE ? mv.montant() : mv.montant().negate())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        log.debug("Encours Préfinancement calculé (ligne ID {}): {}", ligneId, encours);
+        log.debug("Encours {} au {} (ligne ID {}, payé seulement: {}): {}", libelleNature, date, ligneId, payeSeulement, encours);
         return encours;
     }
 
-    /**
-     * Préfinancement : solde = plafond - encours
-     */
-    private BigDecimal calculateSoldePrefinancement(BigDecimal plafond, BigDecimal encours) {
-        BigDecimal solde = plafond.subtract(encours);
-        log.debug("Solde Préfinancement: {} (Plafond: {} - Encours: {})", solde, plafond, encours);
-        return solde;
+    private static Function<Marche, List<Mouvement>> prefinancementsDuMarche() {
+        return m -> m.getPrefinancements() == null ? List.of() : m.getPrefinancements().stream()
+                .map(p -> new Mouvement(p.getType(), p.getMontant(), p.getStatus(), p.getDateValeur(), p.getDateEmission()))
+                .toList();
     }
 
-    // ========== DROIT CONSTATÉ (code: DROIT_CONSTATE) ==========
-
-    /**
-     * Droit Constaté : encours = plafond - Σ DEBLOCAGE + Σ REMBOURSEMENT agrégé sur tous les marchés.
-     */
-    private BigDecimal calculateEncoursDroitConstate(Long ligneId, List<Marche> marches, BigDecimal plafond) {
-        if (marches.isEmpty()) {
-            log.warn("Marchés absents pour la nature 'Droit Constaté' (ligne ID: {}) - Encours set to null", ligneId);
-            return null;
-        }
-
-        List<DroitConstate> allDc = marches.stream()
-                .flatMap(m -> {
-                    List<DroitConstate> dcs = m.getDroitConstates();
-                    return dcs != null ? dcs.stream() : java.util.stream.Stream.empty();
-                })
+    private static Function<Marche, List<Mouvement>> droitsConstatesDuMarche() {
+        return m -> m.getDroitConstates() == null ? List.of() : m.getDroitConstates().stream()
+                .map(d -> new Mouvement(d.getType(), d.getMontant(), d.getStatus(), d.getDateValeur(), d.getDateEmission()))
                 .toList();
-
-        if (allDc.isEmpty()) {
-            log.debug("No droits constatés found, encours = plafond ({})", plafond);
-            return plafond;
-        }
-
-        BigDecimal totalDeblocages = allDc.stream()
-                .filter(dc -> dc.getType() == Type.DEBLOCAGE)
-                .map(DroitConstate::getMontant)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal totalRemboursements = allDc.stream()
-                .filter(dc -> dc.getType() == Type.REMBOURSEMENT)
-                .map(DroitConstate::getMontant)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal encours = plafond.subtract(totalDeblocages).add(totalRemboursements);
-        log.debug("Encours Droit Constaté: {} (Plafond: {} - Déblocages: {} + Remboursements: {})",
-                encours, plafond, totalDeblocages, totalRemboursements);
-        return encours;
     }
 
-    /**
-     * Droit Constaté : solde = Σ DEBLOCAGE - Σ REMBOURSEMENT agrégé sur tous les marchés.
-     */
-    private BigDecimal calculateSoldeDroitConstate(Long ligneId, List<Marche> marches) {
-        if (marches.isEmpty()) {
-            log.warn("Marchés absents pour la nature 'Droit Constaté' (ligne ID: {}) - Solde set to null", ligneId);
-            return null;
-        }
-
-        List<DroitConstate> allDc = marches.stream()
-                .flatMap(m -> {
-                    List<DroitConstate> dcs = m.getDroitConstates();
-                    return dcs != null ? dcs.stream() : java.util.stream.Stream.empty();
-                })
+    private static Function<Marche, List<Mouvement>> factoringsDuMarche() {
+        return m -> m.getFactorings() == null ? List.of() : m.getFactorings().stream()
+                .map(f -> new Mouvement(f.getType(), f.getMontant(), f.getStatus(), f.getDateValeur(), f.getDateEmission()))
                 .toList();
-
-        if (allDc.isEmpty()) {
-            return BigDecimal.ZERO;
-        }
-
-        BigDecimal totalDeblocages = allDc.stream()
-                .filter(dc -> dc.getType() == Type.DEBLOCAGE)
-                .map(DroitConstate::getMontant)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal totalRemboursements = allDc.stream()
-                .filter(dc -> dc.getType() == Type.REMBOURSEMENT)
-                .map(DroitConstate::getMontant)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal solde = totalDeblocages.subtract(totalRemboursements);
-        log.debug("Solde Droit Constaté: {} (Déblocages: {} - Remboursements: {})",
-                solde, totalDeblocages, totalRemboursements);
-        return solde;
-    }
-
-    // ========== FACTORING (code: FACTORING) ==========
-
-    /**
-     * Factoring : encours = plafond - Σ DEBLOCAGE + Σ REMBOURSEMENT agrégé sur tous les marchés.
-     */
-    private BigDecimal calculateEncoursFactoring(Long ligneId, List<Marche> marches, BigDecimal plafond) {
-        if (marches.isEmpty()) {
-            log.warn("Marchés absents pour la nature 'Factoring' (ligne ID: {}) - Encours set to null", ligneId);
-            return null;
-        }
-
-        List<Factoring> allFactoring = marches.stream()
-                .flatMap(m -> {
-                    List<Factoring> fs = m.getFactorings();
-                    return fs != null ? fs.stream() : java.util.stream.Stream.empty();
-                })
-                .toList();
-
-        if (allFactoring.isEmpty()) {
-            log.debug("No factorings found, encours = plafond ({})", plafond);
-            return plafond;
-        }
-
-        BigDecimal totalDeblocages = allFactoring.stream()
-                .filter(f -> f.getType() == Type.DEBLOCAGE)
-                .map(Factoring::getMontant)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal totalRemboursements = allFactoring.stream()
-                .filter(f -> f.getType() == Type.REMBOURSEMENT)
-                .map(Factoring::getMontant)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal encours = plafond.subtract(totalDeblocages).add(totalRemboursements);
-        log.debug("Encours Factoring: {} (Plafond: {} - Déblocages: {} + Remboursements: {})",
-                encours, plafond, totalDeblocages, totalRemboursements);
-        return encours;
-    }
-
-    /**
-     * Factoring : solde = Σ DEBLOCAGE - Σ REMBOURSEMENT agrégé sur tous les marchés.
-     */
-    private BigDecimal calculateSoldeFactoring(Long ligneId, List<Marche> marches) {
-        if (marches.isEmpty()) {
-            log.warn("Marchés absents pour la nature 'Factoring' (ligne ID: {}) - Solde set to null", ligneId);
-            return null;
-        }
-
-        List<Factoring> allFactoring = marches.stream()
-                .flatMap(m -> {
-                    List<Factoring> fs = m.getFactorings();
-                    return fs != null ? fs.stream() : java.util.stream.Stream.empty();
-                })
-                .toList();
-
-        if (allFactoring.isEmpty()) {
-            return BigDecimal.ZERO;
-        }
-
-        BigDecimal totalDeblocages = allFactoring.stream()
-                .filter(f -> f.getType() == Type.DEBLOCAGE)
-                .map(Factoring::getMontant)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal totalRemboursements = allFactoring.stream()
-                .filter(f -> f.getType() == Type.REMBOURSEMENT)
-                .map(Factoring::getMontant)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal solde = totalDeblocages.subtract(totalRemboursements);
-        log.debug("Solde Factoring: {} (Déblocages: {} - Remboursements: {})",
-                solde, totalDeblocages, totalRemboursements);
-        return solde;
     }
 }

@@ -154,22 +154,22 @@ class EncoursCautionsIntegrationTest extends AbstractIntegrationTest {
                 a, definitive, null, null, true, null);
         var page = org.springframework.data.domain.PageRequest.of(0, 10);
 
-        LigneFonctionnelleResponse aujourdhuiDto = ligneService.getPaginatedLigneFonctionnelles(criteres, page, null).getContent().get(0);
+        LigneFonctionnelleResponse aujourdhuiDto = ligneService.getPaginatedLigneFonctionnelles(criteres, page, null, false).getContent().get(0);
         assertThat(aujourdhuiDto.encours()).as("sans date : aujourd'hui").isEqualByComparingTo("100");
         assertThat(aujourdhuiDto.solde()).isEqualByComparingTo("9900");
 
         LigneFonctionnelleResponse passe = ligneService
-                .getPaginatedLigneFonctionnelles(criteres, page, aujourdhui.minusDays(10)).getContent().get(0);
+                .getPaginatedLigneFonctionnelles(criteres, page, aujourdhui.minusDays(10), false).getContent().get(0);
         assertThat(passe.encours()).as("avant la main levée de la caution de 200").isEqualByComparingTo("300");
         assertThat(passe.solde()).isEqualByComparingTo("9700");
         assertThat(passe.plafond()).isEqualByComparingTo("10000");
 
-        assertThatThrownBy(() -> ligneService.getPaginatedLigneFonctionnelles(criteres, page, aujourdhui.plusDays(1)))
+        assertThatThrownBy(() -> ligneService.getPaginatedLigneFonctionnelles(criteres, page, aujourdhui.plusDays(1), false))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("postérieure à aujourd'hui");
         String libelle = "Encours des lignes au " + aujourdhui.minusDays(10).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-        assertThat(texte(ligneService.exportPdf(criteres, aujourdhui.minusDays(10)))).as("PDF à une date passée : sous-titre daté").contains(libelle);
-        assertThat(texte(ligneService.exportPdf(criteres, null))).as("PDF sans date : pas de sous-titre daté").doesNotContain("Encours des lignes au");
+        assertThat(texte(ligneService.exportPdf(criteres, aujourdhui.minusDays(10), false))).as("PDF à une date passée : sous-titre daté").contains(libelle);
+        assertThat(texte(ligneService.exportPdf(criteres, null, false))).as("PDF sans date : pas de sous-titre daté").doesNotContain("Encours des lignes au");
     }
 
     @Test
@@ -403,15 +403,15 @@ class EncoursCautionsIntegrationTest extends AbstractIntegrationTest {
         var criteres = new staport.finance.gBanque.LigneFonctionnelle.specifiqueLignes.dtos.LigneFonctionnelleSpecifiqueSearchCriteria(
                 a, definitive, null, true, null, m1);
         var page = org.springframework.data.domain.PageRequest.of(0, 10);
-        assertThat(ligneSpecifiqueService.getLignesFonctionnellesSpecifiques(criteres, page, null).getContent().get(0).encours())
+        assertThat(ligneSpecifiqueService.getLignesFonctionnellesSpecifiques(criteres, page, null, false).getContent().get(0).encours())
                 .isEqualByComparingTo("250");
-        assertThat(ligneSpecifiqueService.getLignesFonctionnellesSpecifiques(criteres, page, aujourdhui.minusDays(10)).getContent().get(0).encours())
+        assertThat(ligneSpecifiqueService.getLignesFonctionnellesSpecifiques(criteres, page, aujourdhui.minusDays(10), false).getContent().get(0).encours())
                 .isEqualByComparingTo("400");
-        assertThatThrownBy(() -> ligneSpecifiqueService.getLignesFonctionnellesSpecifiques(criteres, page, aujourdhui.plusDays(1)))
+        assertThatThrownBy(() -> ligneSpecifiqueService.getLignesFonctionnellesSpecifiques(criteres, page, aujourdhui.plusDays(1), false))
                 .isInstanceOf(IllegalArgumentException.class);
         String libelle = "Encours des lignes au " + aujourdhui.minusDays(10).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-        assertThat(texte(ligneSpecifiqueService.exportPdf(criteres, aujourdhui.minusDays(10)))).as("PDF à une date passée : sous-titre daté").contains(libelle);
-        assertThat(texte(ligneSpecifiqueService.exportPdf(criteres, null))).as("PDF sans date : pas de sous-titre daté").doesNotContain("Encours des lignes au");
+        assertThat(texte(ligneSpecifiqueService.exportPdf(criteres, aujourdhui.minusDays(10), false))).as("PDF à une date passée : sous-titre daté").contains(libelle);
+        assertThat(texte(ligneSpecifiqueService.exportPdf(criteres, null, false))).as("PDF sans date : pas de sous-titre daté").doesNotContain("Encours des lignes au");
     }
 
     @Test

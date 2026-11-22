@@ -83,6 +83,11 @@ export class LignesFonctionnellesComponent implements OnInit, OnDestroy {
     { label: 'En cours', value: false },
     { label: 'Expirées', value: true }
   ];
+  /** Vue des mouvements (Préfinancement, Droit Constaté, Factoring) : prévisionnelle = payés + prévus. */
+  vueOptions = [
+    { label: 'Prévisionnel (Payé + Prévu)', value: false },
+    { label: 'Payé uniquement', value: true }
+  ];
 
   // ========== MARCHÉ LAZY LOADING ==========
   loadingMarches = false;
@@ -147,7 +152,8 @@ export class LignesFonctionnellesComponent implements OnInit, OnDestroy {
       actif: [true],
       isExpired: [null],
       // Date D de consultation de l'encours des cautions (hors critères de recherche : envoyée à part).
-      dateReference: [null as Date | null]
+      dateReference: [null as Date | null],
+      payeSeulement: [false]
     });
   }
 
@@ -394,7 +400,8 @@ export class LignesFonctionnellesComponent implements OnInit, OnDestroy {
       marcheId: null,
       actif: true,
       isExpired: null,
-      dateReference: null
+      dateReference: null,
+      payeSeulement: false
     });
   }
 
