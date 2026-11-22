@@ -1,5 +1,10 @@
 package staport.finance.gBanque.Agios.spec;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 import staport.finance.gBanque.Agios.dtos.AgiosSearchDto;
 import staport.finance.gBanque.Agios.entities.Agios;
@@ -26,6 +31,31 @@ public class AgiosSpec {
                 .and(byDateEmissionRange(dto.dateEmissionDebut(), dto.dateEmissionFin()))
                 .and(byDateOperationRange(dto.dateOperationDebut(), dto.dateOperationFin()))
                 .and(byDateValeurRange(dto.dateValeurDebut(), dto.dateValeurFin()));
+    }
+
+    /**
+     * Recherche de l'écran « Liste des agios » : uniquement les agios principaux, un principal étant retenu quand
+     * il répond lui-même aux critères ou quand l'un de ses compléments y répond (le complément est alors affiché
+     * sous son principal).
+     */
+    public static Specification<Agios> principauxSelonCriteres(AgiosSearchDto dto) {
+        Specification<Agios> criteres = searchByCriteria(dto);
+        return (root, query, cb) -> {
+            Subquery<Long> complementRetenu = query.subquery(Long.class);
+            Root<Agios> complement = complementRetenu.from(Agios.class);
+            complementRetenu.select(complement.get("id")).where(
+                    cb.equal(complement.get("agiosPrincipalId"), root.get("id")),
+                    predicat(criteres, complement, query, cb));
+            return cb.and(
+                    cb.isNull(root.get("agiosPrincipalId")),
+                    cb.or(predicat(criteres, root, query, cb), cb.exists(complementRetenu)));
+        };
+    }
+
+    /** Prédicat des critères, ou « toujours vrai » quand aucun critère n'est renseigné. */
+    private static Predicate predicat(Specification<Agios> spec, Root<Agios> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
+        Predicate p = spec.toPredicate(root, query, cb);
+        return p != null ? p : cb.conjunction();
     }
 
     // ── Filtres unitaires ─────────────────────────────────────────────────────

@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 
 import { AgiosRequestDto } from '../dtos/AgiosRequestDto';
+import { AgiosComplementRequestDto } from '../dtos/AgiosComplementRequestDto';
 import { AgiosResponseDto } from '../dtos/AgiosResponseDto';
 import { AgiosSearchDto } from '../dtos/AgiosSearchDto';
 import { AgiosFicheCalculResponseDto } from '../dtos/AgiosFicheCalculResponseDto';
@@ -19,8 +20,14 @@ export class AgiosService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}agios`;
 
-  createAgios(dto: AgiosRequestDto): Observable<AgiosResponseDto> {
-    return this.http.post<AgiosResponseDto>(this.apiUrl, dto);
+  /** Ajoute un complément (débit supplémentaire de la banque) à un agios déjà facturé. */
+  creerComplement(principalId: number, dto: AgiosComplementRequestDto): Observable<AgiosResponseDto> {
+    return this.http.post<AgiosResponseDto>(`${this.apiUrl}/${principalId}/complements`, dto);
+  }
+
+  /** Compléments d'un agios principal, du plus ancien au plus récent. */
+  getComplements(principalId: number): Observable<AgiosResponseDto[]> {
+    return this.http.get<AgiosResponseDto[]>(`${this.apiUrl}/${principalId}/complements`);
   }
 
   getById(id: number): Observable<AgiosResponseDto> {

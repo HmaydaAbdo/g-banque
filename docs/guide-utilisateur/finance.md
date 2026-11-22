@@ -247,9 +247,7 @@ La liste affiche tous les comptes bancaires avec le logo, le nom, la devise (bad
 
 ### Créer un compte bancaire
 
-La liste des agios n'a plus de bouton d'ajout : la saisie manuelle d'un agios se fait depuis le **Récapitulatif** (bouton **Ajouter**, puis la source Agios), la plupart des agios étant calculés automatiquement.
-
-1. Depuis le Récapitulatif, cliquer sur **Ajouter** puis choisir les agios.
+1. Cliquer sur **Nouveau**.
 2. Renseigner les informations :
    - **Nom** de la banque/agence
    - **Numéro de compte** : RIB exact à 24 chiffres
@@ -1719,16 +1717,31 @@ agios, ainsi que le montant total de l'ensemble exporté. Le fichier est téléc
 
 ### Créer un agios
 
-1. Cliquer sur **Nouveau**.
-2. Renseigner les informations :
-   - **Banque** : banque à laquelle l'agios est rattaché (obligatoire)
-   - **Montant facturé TTC** : montant en MAD facturé par la banque (strictement positif, obligatoire)
-   - **Date d'émission** : date de facturation (obligatoire)
-   - **Libellé** : intitulé de l'agios (obligatoire)
-   - **Observation** : commentaire ou contexte (obligatoire)
-3. Confirmer la création.
+Il n'y a plus de saisie manuelle d'un agios principal : les agios sont calculés automatiquement par G-Banque et le montant facturé par la banque se précise au moment du rapprochement. Ce que l'on saisit à la main, c'est un **complément** (voir ci-dessous).
 
-> L'agios est créé avec le statut **À payer (PREVU)**. Les dates de valeur et d'opération ne sont renseignées qu'au moment du rapprochement.
+### Ajouter un complément
+
+*Droits requis : équipe Finance ou administrateur.*
+
+Quand la banque débite un montant supplémentaire pour un agios qu'elle a déjà facturé, saisissez ce montant comme **complément** de l'agios concerné. Trois entrées mènent au même écran :
+
+- le bouton **Ajouter un complément** en haut de la liste des agios ;
+- le bouton **Ajouter** du Récapitulatif (États des encours → Récapitulatif), source **Agios** ;
+- le bouton **Ajouter un complément** de la ligne de l'agios concerné (icône « plus » dans un cercle, colonne Actions, avant le crayon) : l'agios est alors déjà choisi.
+
+1. Si l'agios n'est pas déjà choisi : sélectionner éventuellement la **banque** (elle sert seulement à filtrer), puis choisir l'**agios principal** dans la liste (seuls les agios calculés déjà payés sont proposés ; la zone de recherche filtre par libellé).
+2. Renseigner :
+   - **Montant facturé TTC** : montant en MAD débité par la banque (strictement positif, deux décimales au plus, obligatoire)
+   - **Date d'émission** : préremplie à la date du jour, modifiable (obligatoire)
+   - **Libellé** : prérempli « Complément – » suivi du libellé de l'agios, 150 caractères au plus (obligatoire)
+   - **Observation** : commentaire ou contexte, 500 caractères au plus (obligatoire)
+3. Cliquer sur **Ajouter le complément**, puis confirmer.
+
+> Le bouton n'apparaît que sur un agios **calculé** (quel que soit son type) déjà **Payé**. Il n'existe pas sur un agios à payer, sur un complément, ni sur un agios saisi à la main sans type.
+
+Le complément apparaît dans la liste, sous son agios, avec le statut **À payer** et le même type et la même période que lui : sur la ligne de l'agios, un chevron permet de **déplier ou replier** ses compléments. Un filtre (statut, libellé, dates) qui ne trouve qu'un complément fait apparaître son agios, qu'il suffit de déplier. Rapprochez-le ensuite comme n'importe quel agios (**États des encours → Récapitulatif**, carte **Agios** : le montant facturé est déjà renseigné). Dans la liste, l'écart de l'agios d'origine tient compte de ses compléments : (facturé + compléments) − calculé.
+
+> Tant qu'un agios a des compléments, il ne peut ni être supprimé, ni voir son rapprochement annulé, ni repasser « À payer », et sa banque, son type et sa période ne se modifient plus : supprimez ou annulez d'abord ses compléments. Un complément déjà payé ne se supprime pas : annulez d'abord sa transaction. Pour annuler la transaction d'une LCN ou d'un remboursement de préfinancement dont l'agios a des compléments, supprimez d'abord ces compléments, puis annulez l'opération.
 
 ### Modifier un agios
 

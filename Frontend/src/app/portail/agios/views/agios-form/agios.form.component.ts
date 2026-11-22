@@ -20,6 +20,7 @@ import { BanqueService } from '../../../comptes-bancaire/services/BanqueService'
 import { BanqueResponse } from '../../../comptes-bancaire/dtos/BanqueResponse';
 import { AgiosResponseDto } from '../../dtos/AgiosResponseDto';
 import { AgiosRequestDto } from '../../dtos/AgiosRequestDto';
+import { Status } from '../../../prefinancements/enums/Status';
 import { PageResponse } from '../../../global/types/PageResponse';
 import { toLocalDateString, parseLocalDate } from '../../../global/types/date.utils';
 
@@ -56,6 +57,8 @@ export class AgiosFormComponent implements OnInit {
 
   agiosForm = this.fb.group({
     banqueId:     [null as number | null, Validators.required],
+    /** Création : agios principal (payé) auquel s'ajoute le complément. */
+    principalId:  [null as number | null],
     montantFacture: [null as number | null, [Validators.required, Validators.min(0.01)]],
     dateEmission: [null as Date | null,   Validators.required],
     observation:  [null as string | null, Validators.required],
@@ -67,6 +70,8 @@ export class AgiosFormComponent implements OnInit {
   loading = false;
 
   banquesOptions: BanqueResponse[] = [];
+  /** Agios principaux payés proposés à la création d'un complément. */
+  principauxOptions: AgiosResponseDto[] = [];
   items: MenuItem[] | undefined;
 
   ngOnInit(): void {
@@ -79,15 +84,66 @@ export class AgiosFormComponent implements OnInit {
         this.agiosId    = Number(id);
         this.loadAgios(this.agiosId);
       } else {
-        const banqueIdParam = this.route.snapshot.queryParamMap.get('banqueId');
-        if (banqueIdParam) {
-          this.banqueService.getBanqueById(+banqueIdParam).subscribe(banque => {
-            this.banquesOptions = [banque];
-            this.agiosForm.patchValue({ banqueId: banque.id });
-          });
-        }
+        this.initialiserComplement();
       }
     });
+  }
+
+  /**
+   * Création : la seule création manuelle possible est celle d'un complément. La banque sert de filtre pour retrouver
+   * l'agios principal (payé) ; le complément reprend ensuite sa banque, son type et sa période.
+   */
+  private initialiserComplement(): void {
+    this.f['banqueId'].clearValidators();
+    this.f['banqueId'].updateValueAndValidity();
+    this.f['principalId'].setValidators(Validators.required);
+    this.f['principalId'].updateValueAndValidity();
+
+    const principalIdParam = this.route.snapshot.queryParamMap.get('principalId');
+    if (principalIdParam) {
+      this.agiosService.getById(+principalIdParam).subscribe(principal => {
+        if (!this.estPrincipalEligible(principal)) return;
+        this.banquesOptions = [{ id: principal.banqueId, nom: principal.banqueNom } as BanqueResponse];
+        this.agiosForm.patchValue({ banqueId: principal.banqueId });
+        this.principauxOptions = [principal];
+        this.choisirPrincipal(principal.id);
+      });
+    } else {
+      this.chargerPrincipaux();
+    }
+  }
+
+  /** Un complément s'ajoute à un agios calculé déjà facturé qui n'est pas lui-même un complément. */
+  estPrincipalEligible(agios: AgiosResponseDto): boolean {
+    return agios.status === Status.PAYE && !agios.agiosPrincipalId && !!agios.typeAgios && agios.montantCalcule != null;
+  }
+
+  chargerPrincipaux(libelle?: string): void {
+    const banqueId = this.f['banqueId'].value ?? undefined;
+    this.agiosService.searchAgios({ banqueId, libelle: libelle || undefined, status: Status.PAYE }, 0, 50, 'dateEmission,desc').subscribe(res => {
+      const choisi = this.principauxOptions.find(a => a.id === this.f['principalId'].value);
+      const trouves = res.content.filter(a => this.estPrincipalEligible(a));
+      this.principauxOptions = choisi && !trouves.some(a => a.id === choisi.id) ? [choisi, ...trouves] : trouves;
+    });
+  }
+
+  onBanqueChange(): void {
+    this.f['principalId'].reset();
+    this.chargerPrincipaux();
+  }
+
+  choisirPrincipal(principalId: number | null): void {
+    const principal = this.principauxOptions.find(a => a.id === principalId);
+    this.agiosForm.patchValue({
+      principalId,
+      libelle: principal ? `Complément – ${principal.libelle}`.slice(0, 150) : null,
+      dateEmission: this.f['dateEmission'].value ?? new Date(),
+    });
+  }
+
+  libellePrincipal(agios: AgiosResponseDto): string {
+    const periode = agios.annee ? ` — ${agios.periodicite === 'MENSUEL' ? 'M' : 'T'}${agios.periodeNumero ?? ''} ${agios.annee}` : '';
+    return `n° ${agios.id} — ${agios.libelle} (${agios.banqueNom})${periode}`;
   }
 
   loadBanques(event: any): void {
@@ -155,7 +211,7 @@ export class AgiosFormComponent implements OnInit {
     this.confirmationService.confirm({
       message: this.isEditMode
         ? 'Êtes-vous sûr de vouloir modifier cet agios ?'
-        : 'Êtes-vous sûr de vouloir créer cet agios ?',
+        : 'Êtes-vous sûr de vouloir ajouter ce complément ?',
       header: 'Confirmation',
       icon: 'pi pi-exclamation-triangle',
       accept: () => this.executeSave(),
@@ -165,15 +221,14 @@ export class AgiosFormComponent implements OnInit {
   executeSave(): void {
     this.loading = true;
     const formValue = this.agiosForm.value;
-    const request: AgiosRequestDto = {
-      banqueId:     formValue.banqueId!,
-      libelle:      formValue.libelle ?? undefined,
-      observation:  formValue.observation ?? undefined,
-      montantFacture: formValue.montantFacture!,
-      dateEmission: toLocalDateString(formValue.dateEmission)!,
-    };
-
     if (this.isEditMode && this.agiosId) {
+      const request: AgiosRequestDto = {
+        banqueId:     formValue.banqueId!,
+        libelle:      formValue.libelle ?? undefined,
+        observation:  formValue.observation ?? undefined,
+        montantFacture: formValue.montantFacture!,
+        dateEmission: toLocalDateString(formValue.dateEmission)!,
+      };
       this.agiosService.updateAgios(this.agiosId, request).subscribe({
         next: () => {
           this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Agios mis à jour.', life: 3000 });
@@ -183,9 +238,14 @@ export class AgiosFormComponent implements OnInit {
         error: () => { this.loading = false; }
       });
     } else {
-      this.agiosService.createAgios(request).subscribe({
+      this.agiosService.creerComplement(formValue.principalId!, {
+        libelle:      formValue.libelle!,
+        observation:  formValue.observation!,
+        montantFacture: formValue.montantFacture!,
+        dateEmission: toLocalDateString(formValue.dateEmission)!,
+      }).subscribe({
         next: () => {
-          this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Agios créé.', life: 3000 });
+          this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Complément ajouté : il apparaît « à payer » dans la liste et au rapprochement.', life: 3000 });
           this.loading = false;
           this.location.back();
         },

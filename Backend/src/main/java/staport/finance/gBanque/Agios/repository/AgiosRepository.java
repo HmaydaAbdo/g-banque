@@ -33,6 +33,12 @@ public interface AgiosRepository extends JpaRepository<Agios, Long>, JpaSpecific
             + "where a.agiosPrincipalId in :principalIds and a.montantFacture is not null group by a.agiosPrincipalId")
     List<Object[]> sumFactureComplementsParPrincipal(@Param("principalIds") Collection<Long> principalIds);
 
+    /** Vrai si au moins un complément est rattaché à cet agios principal. */
+    boolean existsByAgiosPrincipalId(Long agiosPrincipalId);
+
+    /** Compléments d'un agios principal, du plus ancien au plus récent. */
+    List<Agios> findByAgiosPrincipalIdOrderByDateEmissionAscIdAsc(Long agiosPrincipalId);
+
     Optional<Agios> findByLcnId(Long lcnId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

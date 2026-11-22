@@ -2,7 +2,7 @@ import { Component, inject, OnInit, ViewChild } from '@angular/core';
 import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ConfirmationService, MenuItem, MessageService, PrimeTemplate } from 'primeng/api';
-import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
+import { DatePipe, DecimalPipe, NgClass, NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DropdownModule } from 'primeng/dropdown';
 import { ButtonModule } from 'primeng/button';
@@ -11,7 +11,7 @@ import { BreadcrumbModule } from 'primeng/breadcrumb';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TagModule } from 'primeng/tag';
 import { ToolbarModule } from 'primeng/toolbar';
 import { InputTextModule } from 'primeng/inputtext';
@@ -44,6 +44,7 @@ import { AuthService } from '../../../../auth/services/auth.service';
     DatePipe,
     DecimalPipe,
     NgClass,
+    NgTemplateOutlet,
     InputTextModule,
     TagModule,
     ToolbarModule,
@@ -60,6 +61,7 @@ export class AgiosListComponent implements OnInit {
   private readonly messageService     = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly authService        = inject(AuthService);
+  private readonly router             = inject(Router);
 
   private readonly fb = inject(FormBuilder);
 
@@ -79,6 +81,9 @@ export class AgiosListComponent implements OnInit {
     dateValeurDebut: [null as Date | null],
     dateValeurFin: [null as Date | null],
   });
+
+  /** Compléments dépliés sous leur agios principal, par id du principal. */
+  complementsOuverts = new Map<number, AgiosResponseDto[]>();
 
   /** Affiche/masque le panneau de recherche par période (fermé par défaut). */
   showDatePanel = false;
@@ -137,6 +142,7 @@ export class AgiosListComponent implements OnInit {
           this.agios        = res.content;
           this.totalRecords = res.page.totalElements;
           this.loading      = false;
+          this.actualiserComplementsOuverts();
         },
         error: () => { this.loading = false; }
       });
@@ -257,6 +263,46 @@ export class AgiosListComponent implements OnInit {
     return !agios.agiosPrincipalId
       && agios.periodicite != null
       && ['TRIMESTRIEL', 'MENSUEL', 'PAR_LCN', 'PAR_REMBOURSEMENT'].includes(agios.periodicite);
+  }
+
+  /** Un complément s'ajoute à un agios calculé déjà facturé qui n'est pas lui-même un complément. */
+  peutAjouterComplement(agios: AgiosResponseDto): boolean {
+    return agios.status === Status.PAYE && !agios.agiosPrincipalId && !!agios.typeAgios && agios.montantCalcule != null;
+  }
+
+  /** Ouvre la saisie d'un complément, avec l'agios principal déjà choisi. */
+  ajouterComplement(agios?: AgiosResponseDto): void {
+    this.router.navigate(['/portail/agios/new'], agios ? { queryParams: { principalId: agios.id } } : {});
+  }
+
+  /** Vrai si l'agios porte des compléments (la somme de leurs facturés est renseignée). */
+  aDesComplements(agios: AgiosResponseDto): boolean {
+    return agios.montantComplements != null;
+  }
+
+  complementsDe(principalId: number): AgiosResponseDto[] {
+    return this.complementsOuverts.get(principalId) ?? [];
+  }
+
+  /** Déplie ou replie les compléments d'un agios principal sous sa ligne. */
+  basculerComplements(agios: AgiosResponseDto): void {
+    if (this.complementsOuverts.has(agios.id)) {
+      this.complementsOuverts.delete(agios.id);
+      return;
+    }
+    this.agiosService.getComplements(agios.id).subscribe(complements => this.complementsOuverts.set(agios.id, complements));
+  }
+
+  /** Après un rechargement de la liste : on oublie les principaux qui n'y sont plus et on relit les autres. */
+  private actualiserComplementsOuverts(): void {
+    const presents = new Set(this.agios.map(a => a.id));
+    [...this.complementsOuverts.keys()].forEach(id => {
+      if (!presents.has(id)) {
+        this.complementsOuverts.delete(id);
+        return;
+      }
+      this.agiosService.getComplements(id).subscribe(complements => this.complementsOuverts.set(id, complements));
+    });
   }
 
   isSystemAdmin(): boolean {

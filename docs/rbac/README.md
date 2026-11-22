@@ -2072,11 +2072,12 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
 | Méthode | URL | `@PreAuthorize` | Justification |
 |---|---|---|---|
-| POST | `/agios` | `FINANCE_OR_ADMIN` | Création d'un agios manuel. |
+| POST | `/agios/{id}/complements` | `FINANCE_OR_ADMIN` | Ajout d'un complément (agios à part entière, « à payer », lié à l'agios principal `{id}`) : le principal doit être un agios calculé, `PAYE`, qui n'est pas lui-même un complément ; 400 sinon, 404 si l'agios n'existe pas (GBAN-25). |
+| GET | `/agios/{id}/complements` | `FINANCE_OR_ADMIN` | Compléments d'un agios principal, du plus ancien au plus récent ; 404 si l'agios n'existe pas (dépliage du chevron, GBAN-25). |
 | GET | `/agios/{id}` | `FINANCE_OR_ADMIN` | Lecture par ID. |
-| POST | `/agios/search` | `FINANCE_OR_ADMIN` | Recherche paginée. |
+| POST | `/agios/search` | `FINANCE_OR_ADMIN` | Recherche paginée des agios principaux : un principal est retenu s'il répond aux critères ou si l'un de ses compléments y répond (GBAN-25). Les exports PDF et Excel restent à plat, compléments inclus. |
 | GET | `/agios/{id}/journalier` | `FINANCE_OR_ADMIN` | Détail journalier porté par l'agios (`agios_journalier.agios_id`), trié par date puis marché ; liste vide si l'agios n'a pas de calcul journalier ; 404 si l'agios n'existe pas. Lecture seule (GBAN-24). |
-| PUT | `/agios/{id}` | `FINANCE_OR_ADMIN` | Modification — bloquée en service si l'agios est déjà `PAYE`. |
+| PUT | `/agios/{id}` | `FINANCE_OR_ADMIN` | Modification — bloquée en service si l'agios est déjà `PAYE`. Banque, type, période et calculé sont refusés (422) pour un complément et pour un principal qui porte des compléments (GBAN-25). |
 | DELETE | `/agios/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`) : suppression toujours `SYSTEM_ADMIN`. Refusée en plus si l'agios n'est plus au statut PREVU (règle métier générale "PAYE non supprimable", `conventions/architecture.md`). |
 | GET | `/agios/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Agios en attente de paiement (vue Encours) pour une banque. |
 | GET | `/agios/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de la liste des agios (paysage, avec type, période, facturé, calculé, écart, nature, totaux) — mêmes critères que la recherche, sans pagination. |
@@ -2131,6 +2132,9 @@ Toutes les routes du module (Agios ponctuel et Calcul automatique) héritent du 
 | Action | Condition d'affichage | Composant |
 |---|---|---|
 | Bouton "Détail journalier" (ligne) | Agios principal de périodicité trimestrielle, mensuelle, par LCN ou par remboursement (`aDetailJournalier`) ; l'écran charge le détail journalier ou la fiche de calcul selon la périodicité — aucune condition de rôle : visible à toute l'équipe Finance, comme l'endpoint de lecture | `AgiosListComponent` |
+| Bouton "Ajouter un complément" (en-tête de la liste) et bouton "Ajouter" du Récapitulatif (source Agios) | Aucune condition de rôle en plus de la route (`departmentGuard('Finance')`) ; ouvrent `/portail/agios/new`, qui ne crée qu'un complément (`POST /agios/{id}/complements`) : la création d'un agios principal par l'API n'existe plus | `AgiosListComponent`, `RecapitulatifComponent`, `AgiosFormComponent` |
+| Chevron de dépliage des compléments (ligne) | Agios principal qui porte des compléments (`montantComplements` renseigné) ; aucune condition de rôle, comme la lecture | `AgiosListComponent` |
+| Bouton "Ajouter un complément" (ligne) | Agios calculé (type renseigné, calculé présent), statut `PAYE`, qui n'est pas lui-même un complément (`peutAjouterComplement`) ; aucune restriction de rôle en plus de la route (`departmentGuard('Finance')`), alignée sur l'endpoint `FINANCE_OR_ADMIN` | `AgiosListComponent` |
 | Bouton "Supprimer" (agios ponctuel) | `isSystemAdmin()` | `AgiosListComponent` |
 | Bouton bascule de statut (toggle PREVU ↔ PAYE) | `isSystemAdmin()` | `AgiosListComponent` |
 | Bouton "Recalculer" (ligne, période OUVERT) | `trim.statut === OUVERT` — visible à toute l'équipe Finance (route sous `departmentGuard('Finance')`) | `AgiosCalculDashboardComponent` |
@@ -2171,7 +2175,7 @@ Les définitions de charges lues par ce scheduler sont administrables via
 |--------|----------------|
 | Consulter les agios (ponctuel et calcul automatique) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Exporter en PDF (agios ponctuel, encours, périodes, détail journalier) ou en Excel (liste des agios) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Créer / modifier un agios ponctuel | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Créer / modifier un agios ponctuel, ajouter un complément | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Valider un agios (rapprochement) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Déclencher un recalcul global ("Recalculer tout") | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer un agios ponctuel | `SYSTEM_ADMIN` uniquement |

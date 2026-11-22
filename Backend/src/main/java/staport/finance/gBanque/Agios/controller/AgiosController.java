@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import staport.finance.gBanque.Agios.dtos.AgiosComplementRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosFicheCalculResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosJournalierResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosRequestDto;
@@ -33,7 +34,7 @@ import java.util.List;
  *
  * <h2>RBAC</h2>
  * <ul>
- *   <li>Lecture, création, modification — {@code DEPT_Finance:MEMBER}, {@code DEPT_Finance:DIRECTOR} ou {@code SYSTEM_ADMIN}</li>
+ *   <li>Lecture, ajout de compléments, modification — {@code DEPT_Finance:MEMBER}, {@code DEPT_Finance:DIRECTOR} ou {@code SYSTEM_ADMIN}</li>
  *   <li>Suppression et toggle statut — {@code SYSTEM_ADMIN} uniquement</li>
  * </ul>
  */
@@ -55,16 +56,27 @@ public class AgiosController {
 
     // ── Création ──────────────────────────────────────────────────────────────
 
-    @Operation(summary = "Créer un agios")
+    @Operation(summary = "Ajouter un complément à un agios déjà facturé")
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Agios créé"),
-            @ApiResponse(responseCode = "400", description = "Données invalides"),
-            @ApiResponse(responseCode = "404", description = "Banque introuvable")
+            @ApiResponse(responseCode = "201", description = "Complément créé"),
+            @ApiResponse(responseCode = "400", description = "Données invalides ou agios non éligible"),
+            @ApiResponse(responseCode = "404", description = "Agios introuvable")
     })
-    @PostMapping
+    @PostMapping("/{id}/complements")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<AgiosResponseDto> createAgios(@Valid @RequestBody AgiosRequestDto dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(agiosService.createAgios(dto));
+    public ResponseEntity<AgiosResponseDto> creerComplement(@PathVariable Long id,
+                                                            @Valid @RequestBody AgiosComplementRequestDto dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(agiosService.creerComplement(id, dto));
+    }
+
+    @Operation(summary = "Compléments d'un agios principal")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "Agios introuvable")
+    })
+    @GetMapping("/{id}/complements")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<List<AgiosResponseDto>> getComplements(@PathVariable Long id) {
+        return ResponseEntity.ok(agiosService.getComplements(id));
     }
 
     // ── Lecture par ID ────────────────────────────────────────────────────────

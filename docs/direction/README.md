@@ -805,6 +805,8 @@ Pour la facilité de caisse, le préfinancement, les droits constatés et le fac
 
 Les frais d'arrêté de compte que facturent les banques en fin de trimestre sont créés automatiquement, au dernier jour du trimestre : un frais par type d'agios existant, au montant configuré pour la banque (110 DH pour AWB), sans doublon possible. Ils apparaissent dans les prévisions et les encours dès leur création, sans saisie ni oubli ; un administrateur peut relancer un trimestre manqué en un clic.
 
+Quand une banque débite un montant supplémentaire pour un agios déjà facturé, Finance l'enregistre en quelques secondes comme complément, directement depuis la ligne de cet agios, quel que soit son type : le complément suit le rapprochement comme tout agios et son montant s'ajoute au facturé de l'agios d'origine, de sorte que l'écart avec le calcul de G-Banque reste exact et que rien n'échappe au suivi. Le complément est la seule saisie manuelle du module : les agios principaux restent calculés par G-Banque, ce qui garantit une base de comparaison unique avec les factures. Dans la liste, les compléments se déplient d'un clic sous leur agios, et le principal est protégé : tant qu'il porte des compléments, on ne peut ni l'annuler ni le supprimer par erreur.
+
 Les agios de préfinancement s'adaptent à la façon dont chaque banque facture : par trimestre, ou par remboursement pour BMCI. Chaque remboursement produit son agios, calculé au jour près et comparé au montant réellement facturé ; l'écart est visible immédiatement, ligne par ligne.
 
 ### Ce que ce module résout

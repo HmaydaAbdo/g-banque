@@ -87,6 +87,9 @@ public class AgiosEscompteLcnService {
                     || transactionReader.existe(TransactionSource.AGIOS, a.getId())) {
                 throw new ValidationException("Cette LCN possède un agios déjà rapproché. Annulez d'abord la transaction de l'agios " + a.getId() + ", puis annulez la transaction de la LCN.");
             }
+            if (repository.existsByAgiosPrincipalId(a.getId())) {
+                throw new ValidationException("L'agios " + a.getId() + " de cette LCN a des compléments : supprimez-les d'abord, puis annulez la transaction de la LCN.");
+            }
             repository.delete(a);
         return a.getId();
     }

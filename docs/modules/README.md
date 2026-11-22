@@ -3851,7 +3851,7 @@ génération automatique mensuelle produit également un événement journalisé
 
 Pour le factoring BMCI de janvier 2026, Finance a confirmé un calculé de 157 127,70 DH et un facturé de 150 330,11 DH ; l'écart est de −6 797,59 DH. La transaction de paiement et les détails du calcul restent conservés.
 
-**Complément d'agios.** Lorsque la banque débite un montant supplémentaire pour un agios déjà facturé (par exemple après avoir revérifié son calcul), ce débit est enregistré comme un agios à part entière, avec sa propre transaction et sa propre validation, rattaché à l'agios principal de même type et de même période. Seul l'agios principal porte le montant calculé. Dans la liste, le complément indique l'agios dont il dépend et le principal indique la somme de ses compléments ; l'écart de l'agios principal est calculé sur le facturé du groupe (principal plus compléments) moins le calculé. Un complément n'a pas d'écart propre. Premier cas : le complément de 718,98 DH débité par AWB le 08/04/2026 pour la facilité de caisse du 1er trimestre 2026 (agios 28, rattaché à l'agios 27) : facturé du groupe 118 926,15 DH, calculé 122 647,28 DH, écart −3 721,13 DH (Bénéfique).
+**Complément d'agios.** Lorsque la banque débite un montant supplémentaire pour un agios déjà facturé (par exemple après avoir revérifié son calcul), ce débit est enregistré comme un agios à part entière, avec sa propre transaction et sa propre validation, rattaché à l'agios principal de même type et de même période. Seul l'agios principal porte le montant calculé. Dans la liste, le complément indique l'agios dont il dépend et le principal indique la somme de ses compléments ; l'écart de l'agios principal est calculé sur le facturé du groupe (principal plus compléments) moins le calculé. Un complément n'a pas d'écart propre. Dans la liste, les compléments sont regroupés sous leur agios principal : un chevron sur la ligne du principal les déplie et les replie, la pagination portant sur les agios principaux (les exports PDF et Excel restent à plat, compléments inclus). Premier cas : le complément de 718,98 DH débité par AWB le 08/04/2026 pour la facilité de caisse du 1er trimestre 2026 (agios 28, rattaché à l'agios 27) : facturé du groupe 118 926,15 DH, calculé 122 647,28 DH, écart −3 721,13 DH (Bénéfique).
 
 La liste affiche, lorsqu'ils sont renseignés, le type, la période, le calculé, le facturé et l'écart signé en DH. L'écart est obtenu par facturé moins calculé (compléments inclus dans le facturé). **Seuil accepté : 1 DH (décision de la direction, GBAN-25).** Un écart d'au plus 1 DH en valeur absolue (borne incluse) est considéré comme nul et affiché « Aucun écart » ; au-delà, un écart positif est une « Réclamation » et un écart négatif « Bénéfique ». Si l'un des deux montants est absent, l'écart n'est pas disponible. Le détail journalier de chaque agios est consultable depuis la liste, par le bouton Détail journalier de la ligne (voir « Agios repris et détail journalier »).
 
@@ -4140,6 +4140,22 @@ Modifier la date du remboursement (via sa transaction) recalcule l'agios ; le fa
 
 Reprise de BMCI (Guercif-Nador, 1er trimestre 2026, confirmée par Finance) : les agios 10 (remboursement du 29/01, calculé 37 633,43 DH pour 39 469,20 DH facturés, écart +1 835,77 DH, calculé depuis le remboursement précédent du 19/12/2025), 109 (remboursement du 18/02, calculé 13 376,43 DH, facturé 13 376,45 DH, écart +0,02 DH) et 22 (remboursement du 16/03, calculé 8 950,87 DH, facturé 8 950,86 DH, écart −0,01 DH) sont du premier trimestre 2026 par date de remboursement. Les remboursements antérieurs à cette reprise n'ont pas d'agios dans G-Banque.
 
+### Compléments d'agios
+
+Une banque peut débiter un montant supplémentaire pour un agios qu'elle a déjà facturé (revérification de son calcul). Ce débit supplémentaire s'appelle un **complément**. C'est un agios à part entière : il a son propre libellé, son propre montant facturé TTC, son propre statut **À payer** puis **Payé**, et il passe par le rapprochement comme n'importe quel agios, avec sa propre transaction bancaire. Il est rattaché à l'agios dont il complète la facturation (l'agios principal) ; il n'a jamais de calculé, seul l'agios principal porte le calculé.
+
+**Saisie (GBAN-25, décisions du 22/11/2026).** Le complément est la seule chose qui se crée à la main dans le module Agios : les agios principaux sont calculés par G-Banque et leur facturé se précise au rapprochement, il n'existe donc plus de saisie manuelle d'un agios principal. Le bouton **Ajouter** du Récapitulatif (source Agios) et le bouton **Ajouter un complément** de la liste des agios ouvrent le même écran : on y choisit l'agios principal à compléter (la banque sert à filtrer la liste), puis on saisit le complément. L'action **Ajouter un complément** de la ligne d'un agios ouvre le même écran avec cet agios déjà choisi. L'agios principal doit réunir quatre conditions : être un agios calculé (quel que soit son type : facilité de caisse, préfinancement trimestriel ou par remboursement, droit constaté, factoring, escompte de LCN), être déjà **Payé** (c'est-à-dire déjà facturé et rapproché, un complément étant un débit en plus d'un agios déjà facturé), ne pas être lui-même un complément, et ne pas être une saisie manuelle sans type. Un agios prévu, un complément ou une saisie manuelle n'est donc pas proposé.
+
+Le complément reprend de l'agios principal sa banque, son type, sa périodicité, sa période et son année. Finance renseigne le montant facturé TTC (strictement positif, deux décimales au plus), la date d'émission, le libellé (150 caractères au plus, prérempli « Complément – » suivi du libellé de l'agios principal) et l'observation (500 caractères au plus). À la création, le complément est **À payer** ; ses dates de valeur et d'opération restent vides jusqu'au rapprochement.
+
+**Effet sur les montants.** Le facturé de l'agios principal comprend ses compléments, qu'ils soient encore à payer ou déjà payés, dès leur saisie : l'écart affiché pour l'agios principal est (facturé + compléments) − calculé. Un complément à payer compte dans les encours et les prévisions à hauteur de son facturé, comme tout agios saisi à la main.
+
+**Suppression et annulation.** Un complément encore **À payer** peut être supprimé, comme tout agios saisi à la main. Un agios qui a des compléments ne peut pas être supprimé : il faut d'abord supprimer ses compléments. De même, l'annulation de la transaction d'une LCN ou d'un remboursement de préfinancement est refusée tant que l'agios de cette opération a des compléments : supprimez-les d'abord, puis annulez l'opération.
+
+**Verrouillage du principal.** Tant qu'un agios payé a des compléments, on ne peut ni annuler son rapprochement (annulation de sa transaction) ni le repasser « À payer » : il faut d'abord supprimer ou annuler ses compléments, faute de quoi des compléments resteraient attachés à un agios sans facturé. Sa banque, son type, sa période et son calculé ne se modifient plus non plus ; ils sont aussi figés pour un complément, qui suit son agios principal (son libellé, son observation, son facturé et sa date restent modifiables).
+
+**Vie du complément.** Un complément se rapproche comme tout agios, vers un rapprochement en cours ou clôturé provisoirement, avec sa propre transaction (débit égal à son facturé, que Finance peut préciser à ce moment) ; la transaction du principal n'est ni dupliquée ni modifiée. Annuler la transaction d'un complément le remet « À payer » avec son facturé conservé, puisqu'il n'a pas de calculé. Un complément à payer figure dans le récapitulatif prévisionnel pour son facturé, à sa date d'émission, et en sort une fois rapproché. Un complément payé ne se supprime pas : il faut d'abord annuler sa transaction.
+
 ### 7. Cycle de vie d'un agios
 
 #### Agios ponctuel (saisie manuelle)
@@ -4286,13 +4302,14 @@ administrables via l'écran Administration → Charges fixes bancaires (voir
 
 #### Création d'un agios
 
-0. **Accès (GBAN-25).** La liste des agios ne propose plus de bouton « Ajouter agios » : la création manuelle ne se fait plus qu'à partir du Récapitulatif (bouton **Ajouter**, source Agios), qui conserve son action « Éditer ». Les agios courants sont calculés automatiquement.
+0. **Accès (GBAN-25).** Les boutons **Ajouter** (liste des agios et Récapitulatif) ne créent que des compléments, sur un agios principal payé choisi dans l'écran. La création manuelle d'un agios principal n'existe plus : les agios sont calculés automatiquement et leur facturé se précise au rapprochement. Le Récapitulatif conserve son action « Éditer ».
 1. La banque doit exister dans le système.
 2. Le montant doit être strictement positif.
 3. Le libellé est obligatoire.
 4. À la création, le statut est toujours **À payer**.
 5. Les dates de valeur et d'opération sont vides à la création — elles sont renseignées uniquement lors de la validation.
 6. Un agios ponctuel ne peut être supprimé que s'il est encore au statut **À payer**. Toute tentative de suppression d'un agios déjà Payé est rejetée.
+- **Création manuelle limitée aux compléments.** Seul un complément se saisit à la main (équipe Finance ou administrateur) : voir « Compléments d'agios ». Les agios manuels déjà enregistrés restent tels quels, sans modification.
 
 #### Validation
 

@@ -22,6 +22,9 @@
     </div>
 
     <div class="flex gap-2">
+      <button pButton pRipple icon="pi pi-plus" class="h-fit mt-2" size="small"
+              pTooltip="Un complément s'ajoute à un agios déjà facturé" (click)="ajouterComplement()"
+              label="Ajouter un complément"></button>
       <button pButton pRipple icon="pi pi-file-pdf" class="hidden md:block h-fit mt-2" size="small"
               severity="secondary" [loading]="exporting" (click)="exporter('pdf')" label="Exporter PDF"></button>
       <button pButton pRipple icon="pi pi-file-excel" class="hidden md:block h-fit mt-2" size="small"
@@ -163,6 +166,7 @@
 
       <ng-template pTemplate="header" let-columns>
         <tr class="white-space-nowrap">
+          <th style="width: 3rem;"></th>
           @for (col of columns; track col.field) {
             <th [pSortableColumn]="col.sortable ? col.field : null">
               {{ col.header }}
@@ -177,6 +181,26 @@
 
       <ng-template pTemplate="body" let-agios>
         <tr>
+          <td>
+            @if (aDesComplements(agios)) {
+              <button pButton pRipple type="button" class="p-button-rounded p-button-text p-button-secondary p-button-sm"
+                      [icon]="complementsOuverts.has(agios.id) ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                      [pTooltip]="complementsOuverts.has(agios.id) ? 'Masquer les compléments' : 'Afficher les compléments'"
+                      [attr.aria-expanded]="complementsOuverts.has(agios.id)"
+                      (click)="basculerComplements(agios)"></button>
+            }
+          </td>
+          <ng-container *ngTemplateOutlet="cellules; context: { $implicit: agios }"></ng-container>
+        </tr>
+        @for (complement of complementsDe(agios.id); track complement.id) {
+          <tr class="surface-50">
+            <td class="text-center"><i class="pi pi-arrow-right text-color-secondary"></i></td>
+            <ng-container *ngTemplateOutlet="cellules; context: { $implicit: complement }"></ng-container>
+          </tr>
+        }
+      </ng-template>
+
+      <ng-template #cellules let-agios>
           <td>{{ agios.id }}</td>
           <td>{{ agios.libelle }}</td>
           <td>{{ agios.banqueNom }}</td>
@@ -215,6 +239,12 @@
                       [pTooltip]="agios.periodicite === 'PAR_LCN' || agios.periodicite === 'PAR_REMBOURSEMENT' ? 'Fiche de calcul' : 'Détail journalier'"
                       [routerLink]="['/portail/agios', agios.id, 'journalier']"></button>
             }
+            @if (peutAjouterComplement(agios)) {
+              <button pButton pRipple icon="pi pi-plus-circle"
+                      class="p-button-rounded p-button-outlined p-button-secondary mr-2"
+                      pTooltip="Ajouter un complément"
+                      (click)="ajouterComplement(agios)"></button>
+            }
             <button pButton pRipple icon="pi pi-pencil"
                     class="p-button-rounded p-button-outlined p-button-secondary mr-2"
                     [disabled]="agios.individuel"
@@ -236,7 +266,6 @@
                       (click)="deleteAgios(agios)"></button>
             }
           </td>
-        </tr>
       </ng-template>
 
       <ng-template pTemplate="emptyMessage">

@@ -15,14 +15,21 @@
 
   <div class="card p-4 shadow-sm w-full lg:w-9 md:w-10 mx-auto">
     <div class="card-header text-center">
-      <h2 class="text-2xl font-bold">{{ isEditMode ? 'Modifier l\'Agios' : 'Ajouter un Nouvel Agios' }}</h2>
+      <h2 class="text-2xl font-bold">{{ isEditMode ? 'Modifier l\'Agios' : 'Ajouter un complément d\'agios' }}</h2>
     </div>
 
     <form [formGroup]="agiosForm" (ngSubmit)="onSubmit()">
       <div class="p-fluid grid formgrid">
 
+        @if (!isEditMode) {
+          <p class="col-12 mt-0 text-color-secondary">
+            Un complément s'ajoute à un agios déjà facturé (payé). Il reprend sa banque, son type et sa période, et suit
+            le rapprochement comme un agios à part entière.
+          </p>
+        }
+
         <div class="field col-12 md:col-4">
-          <label>Banque</label>
+          <label>{{ isEditMode ? 'Banque' : 'Banque (pour filtrer les agios)' }}</label>
           <p-dropdown
             formControlName="banqueId"
             [options]="banquesOptions"
@@ -34,9 +41,31 @@
             [lazy]="true"
             [virtualScrollItemSize]="38"
             (onLazyLoad)="loadBanques($event)"
+            (onChange)="!isEditMode && onBanqueChange()"
             [ngClass]="{'ng-invalid ng-dirty': f['banqueId'].invalid && f['banqueId'].touched}"
           ></p-dropdown>
         </div>
+
+        @if (!isEditMode) {
+          <div class="field col-12 md:col-8">
+            <label>Agios principal</label>
+            <p-dropdown
+              formControlName="principalId"
+              [options]="principauxOptions"
+              optionValue="id"
+              placeholder="Choisir l'agios payé à compléter"
+              [filter]="true"
+              filterBy="libelle"
+              emptyFilterMessage="Aucun agios payé trouvé"
+              emptyMessage="Aucun agios payé trouvé"
+              (onFilter)="chargerPrincipaux($event.filter)"
+              (onChange)="choisirPrincipal($event.value)"
+              [ngClass]="{'ng-invalid ng-dirty': f['principalId'].invalid && f['principalId'].touched}">
+              <ng-template pTemplate="selectedItem" let-agios>{{ libellePrincipal(agios) }}</ng-template>
+              <ng-template pTemplate="item" let-agios>{{ libellePrincipal(agios) }}</ng-template>
+            </p-dropdown>
+          </div>
+        }
 
         <div class="field col-12 md:col-4">
           <label>Montant facturé TTC (MAD)</label>
@@ -87,7 +116,7 @@
           <button pButton pRipple label="Annuler" icon="pi pi-times" type="button"
                   class="p-button-secondary" (click)="onCancel()"></button>
           <button pButton pRipple
-                  [label]="isEditMode ? 'Modifier' : 'Créer'"
+                  [label]="isEditMode ? 'Modifier' : 'Ajouter le complément'"
                   [icon]="isEditMode ? 'pi pi-check' : 'pi pi-plus'"
                   type="submit"
                   class="p-button-success"

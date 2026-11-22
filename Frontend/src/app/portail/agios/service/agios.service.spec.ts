@@ -36,3 +36,30 @@ describe('AgiosService — exports de la liste', () => {
     req.flush(new Blob());
   });
 });
+
+describe('AgiosService — compléments', () => {
+  it("l'ajout d'un complément envoie la saisie à /agios/{id}/complements", () => {
+    TestBed.configureTestingModule({ providers: [...testProviders] });
+    const service = TestBed.inject(AgiosService);
+    const http = TestBed.inject(HttpTestingController);
+
+    const saisie = { libelle: 'Complément', observation: 'Revérification', montantFacture: 10, dateEmission: '2026-11-20' };
+    service.creerComplement(5, saisie).subscribe();
+
+    const req = http.expectOne(r => r.method === 'POST' && r.url.endsWith('/agios/5/complements'));
+    expect(req.request.body).toEqual(saisie);
+    req.flush({});
+    http.verify();
+  });
+
+  it("la lecture des compléments appelle GET /agios/{id}/complements", () => {
+    TestBed.configureTestingModule({ providers: [...testProviders] });
+    const service = TestBed.inject(AgiosService);
+    const http = TestBed.inject(HttpTestingController);
+
+    service.getComplements(5).subscribe(r => expect(r.length).toBe(1));
+
+    http.expectOne(r => r.method === 'GET' && r.url.endsWith('/agios/5/complements')).flush([{ id: 9 }]);
+    http.verify();
+  });
+});

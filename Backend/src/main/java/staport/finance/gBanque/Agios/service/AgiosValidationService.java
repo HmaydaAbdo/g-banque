@@ -195,6 +195,10 @@ public class AgiosValidationService implements IAgiosValidationService {
                     return new AgiosNotFoundException(agiosId);
                 });
 
+        if (agios.getStatus() == Status.PAYE && agiosRepository.existsByAgiosPrincipalId(agiosId)) {
+            throw new AgiosBusinessException("L'agios " + agiosId + " a des compléments : annulez ou supprimez-les d'abord pour annuler son rapprochement.");
+        }
+
         agios.setStatus(Status.PREVU);
         agios.setDateOperation(null);
         agios.setDateValeur(null);

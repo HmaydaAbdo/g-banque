@@ -28,6 +28,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import staport.finance.gBanque.Agios.dtos.AgiosComplementRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosFicheCalculResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosJournalierResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosRequestDto;
@@ -159,6 +160,46 @@ public class AgiosService implements IAgiosService {
         return versDto(saved);
     }
 
+    /**
+     * Crée un complément de l'agios principal donné : un agios à part entière (« à payer », son propre facturé, sa propre
+     * transaction au rapprochement) qui reprend le type, la périodicité, la période et l'année du principal.
+     * Le principal doit être un agios calculé déjà facturé (payé) et ne pas être lui-même un complément.
+     */
+    @AuditableAction(operation = AuditOperation.CREATE, entity = Agios.class)
+    @Transactional
+    public AgiosResponseDto creerComplement(Long principalId, AgiosComplementRequestDto dto) {
+        log.info("Création d'un complément — agios principal: {}, facturé: {}", principalId, dto.montantFacture());
+
+        Agios principal = agiosRepository.findByIdForUpdate(principalId)
+                .orElseThrow(() -> new AgiosNotFoundException(principalId));
+        if (principal.estComplement()) {
+            throw new AgiosBusinessException("L'agios " + principalId + " est déjà un complément : ajoutez le complément à son agios principal ("
+                    + principal.getAgiosPrincipalId() + ").");
+        }
+        if (principal.getTypeAgios() == null || principal.getMontantCalcule() == null) {
+            throw new AgiosBusinessException("Un complément se rattache à un agios calculé : l'agios " + principalId + " est une saisie manuelle.");
+        }
+        if (principal.getStatus() != Status.PAYE) {
+            throw new AgiosBusinessException("Un complément s'ajoute à un agios déjà facturé : rapprochez d'abord l'agios " + principalId + ".");
+        }
+
+        Agios complement = new Agios();
+        complement.setAgiosPrincipalId(principal.getId());
+        complement.setBanque(principal.getBanque());
+        complement.setTypeAgios(principal.getTypeAgios());
+        complement.setPeriodicite(principal.getPeriodicite());
+        complement.setPeriodeNumero(principal.getPeriodeNumero());
+        complement.setAnnee(principal.getAnnee());
+        complement.setLibelle(dto.libelle());
+        complement.setObservation(dto.observation());
+        complement.setMontantFacture(dto.montantFacture());
+        complement.setDateEmission(dto.dateEmission());
+
+        Agios saved = agiosRepository.save(complement);
+        log.info("Complément créé — id: {}, agios principal: {}", saved.getId(), principalId);
+        return versDto(saved);
+    }
+
     /** Un agios porte au moins un montant : le facturé (saisie manuelle) ou le calculé (période issue du calcul). */
     private static void exigerUnMontant(AgiosRequestDto dto) {
         if (dto.montantFacture() == null && dto.montantCalcule() == null) {
@@ -221,9 +262,18 @@ public class AgiosService implements IAgiosService {
     @Transactional(readOnly = true)
     public Page<AgiosResponseDto> searchAgios(AgiosSearchDto dto, Pageable pageable) {
         log.info("Recherche d'agios — page: {}, taille: {}", pageable.getPageNumber(), pageable.getPageSize());
-        Page<Agios> page = agiosRepository.findAll(AgiosSpec.searchByCriteria(dto), pageable);
+        Page<Agios> page = agiosRepository.findAll(AgiosSpec.principauxSelonCriteres(dto), pageable);
         Map<Long, BigDecimal> complements = complementsParPrincipal(page.getContent());
         return page.map(a -> agiosMapper.toResponseDto(a, complements.get(a.getId())));
+    }
+
+    /** Compléments d'un agios principal, du plus ancien au plus récent. */
+    @Transactional(readOnly = true)
+    public List<AgiosResponseDto> getComplements(Long principalId) {
+        findAgiosOuLeverException(principalId);
+        return agiosRepository.findByAgiosPrincipalIdOrderByDateEmissionAscIdAsc(principalId).stream()
+                .map(agiosMapper::toResponseDto)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -254,6 +304,20 @@ public class AgiosService implements IAgiosService {
         Banque banque = findBanqueOuLeverException(dto.banqueId());
 
         exigerUnMontant(dto);
+
+        boolean identiteModifiee = !agios.getBanque().getId().equals(banque.getId())
+                || (dto.typeAgios() != null && dto.typeAgios() != agios.getTypeAgios())
+                || (dto.periodicite() != null && !dto.periodicite().equals(agios.getPeriodicite()))
+                || (dto.periodeNumero() != null && !dto.periodeNumero().equals(agios.getPeriodeNumero()))
+                || (dto.annee() != null && !dto.annee().equals(agios.getAnnee()))
+                || (dto.montantCalcule() != null && agios.getMontantCalcule() != null
+                        && dto.montantCalcule().compareTo(agios.getMontantCalcule()) != 0);
+        if (identiteModifiee && agios.estComplement()) {
+            throw new AgiosBusinessException("Un complément suit son agios principal : sa banque, son type, sa période et son calculé ne se modifient pas.");
+        }
+        if (identiteModifiee && agiosRepository.existsByAgiosPrincipalId(id)) {
+            throw new AgiosBusinessException("Cet agios a des compléments : sa banque, son type, sa période et son calculé ne se modifient plus.");
+        }
 
         agios.setLibelle(dto.libelle());
         agios.setMontantFacture(dto.montantFacture());
@@ -290,6 +354,10 @@ public class AgiosService implements IAgiosService {
             throw new AgiosBusinessException("L'agios id: " + id + " est déjà réglé et ne peut plus être supprimé.");
         }
 
+        if (agiosRepository.existsByAgiosPrincipalId(id)) {
+            throw new AgiosBusinessException("L'agios id: " + id + " a des compléments : supprimez-les d'abord.");
+        }
+
         agiosRepository.deleteById(id);
         log.info("Agios supprimé — id: {}", id);
     }
@@ -305,6 +373,7 @@ public class AgiosService implements IAgiosService {
         if (agios.estIndividuel() && agios.getStatus() != Status.PAYE) {
             throw new AgiosBusinessException("Rapprochez cet agios pour saisir le montant facturé et créer sa transaction.");
         }
+        exigerSansComplements(agios, "repasser à payer");
         // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
         // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
         if (agios.getStatus() == Status.PAYE
@@ -323,6 +392,14 @@ public class AgiosService implements IAgiosService {
     }
 
     // ── Méthodes privées ──────────────────────────────────────────────────────
+
+    /** Un agios payé qui porte des compléments ne revient pas « à payer » : on annule d'abord ses compléments. */
+    private void exigerSansComplements(Agios agios, String action) {
+        if (agios.getStatus() == Status.PAYE && agiosRepository.existsByAgiosPrincipalId(agios.getId())) {
+            throw new AgiosBusinessException("L'agios " + agios.getId() + " a des compléments : annulez ou supprimez-les d'abord pour "
+                    + action + ".");
+        }
+    }
 
     private AgiosResponseDto versDto(Agios agios) {
         return agiosMapper.toResponseDto(agios, complementsParPrincipal(List.of(agios)).get(agios.getId()));

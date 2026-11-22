@@ -127,6 +127,9 @@ public class PrefinancementParRemboursementStrategie implements PrefinancementAg
                 || transactionReader.existe(TransactionSource.AGIOS, a.getId())) {
             throw new ValidationException("Ce remboursement possède un agios déjà rapproché. Annulez d'abord la transaction de l'agios " + a.getId() + ", puis annulez la transaction du remboursement.");
         }
+        if (repository.existsByAgiosPrincipalId(a.getId())) {
+            throw new ValidationException("L'agios " + a.getId() + " de ce remboursement a des compléments : supprimez-les d'abord, puis annulez la transaction du remboursement.");
+        }
         repository.delete(a);
         return a.getId();
     }
