@@ -840,7 +840,7 @@ montants des cautions qui la consomment ; le disponible est le plafond moins l'e
   date passée pour voir l'encours et le disponible des lignes de caution tels qu'ils étaient ce jour-là
   (ce même filtre **Encours au** existe sur l'écran **Les Lignes spécifiques** ; il n'existe pas sur les écrans
   des lignes archivées)
-  (la croix du champ revient à aujourd'hui, ainsi que le bouton de remise à zéro des filtres). Le calendrier ne propose
+  (la croix du champ revient à aujourd'hui, ainsi que le bouton de remise à zéro des filtres, qui remet aussi le statut sur « Tous »). Le calendrier ne propose
   pas de date future. Le PDF exporté suit cette date et la rappelle sous le titre. Cette date ne change que
   les lignes de caution : les autres natures s'affichent toujours à aujourd'hui, et le plafond, le taux et
   les dates de la ligne restent ceux d'aujourd'hui.

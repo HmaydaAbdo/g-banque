@@ -1,5 +1,7 @@
 package staport.finance.gBanque.cautions;
 
+import com.lowagie.text.pdf.PdfReader;
+import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -112,6 +114,16 @@ class EncoursCautionsIntegrationTest extends AbstractIntegrationTest {
 
     // ── Calcul ────────────────────────────────────────────────────────────────
 
+    private static String texte(byte[] pdf) throws Exception {
+        PdfReader reader = new PdfReader(pdf);
+        PdfTextExtractor extracteur = new PdfTextExtractor(reader);
+        StringBuilder sb = new StringBuilder();
+        for (int page = 1; page <= reader.getNumberOfPages(); page++) {
+            sb.append(extracteur.getTextFromPage(page)).append('\n');
+        }
+        return sb.toString();
+    }
+
     @Test
     @DisplayName("Encours = somme des cautions actives de la ligne ; disponible = plafond - encours")
     void encoursEtDisponible() {
@@ -130,7 +142,7 @@ class EncoursCautionsIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("Date D : la liste des lignes affiche l'encours et le disponible à la date choisie ; date future refusée")
-    void consultationALaDateD() {
+    void consultationALaDateD() throws Exception {
         long a = banque("EncBanqueA");
         long definitive = nature("CAUT_DEF", "Cautions Définitives");
         long m1 = marche(a, "M1");
@@ -155,7 +167,9 @@ class EncoursCautionsIntegrationTest extends AbstractIntegrationTest {
         assertThatThrownBy(() -> ligneService.getPaginatedLigneFonctionnelles(criteres, page, aujourdhui.plusDays(1)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("postérieure à aujourd'hui");
-        assertThat(ligneService.exportPdf(criteres, aujourdhui.minusDays(10))).isNotEmpty();
+        String libelle = "Encours des cautions au " + aujourdhui.minusDays(10).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        assertThat(texte(ligneService.exportPdf(criteres, aujourdhui.minusDays(10)))).as("PDF à une date passée : sous-titre daté").contains(libelle);
+        assertThat(texte(ligneService.exportPdf(criteres, null))).as("PDF sans date : pas de sous-titre daté").doesNotContain("Encours des cautions au");
     }
 
     @Test
@@ -363,7 +377,7 @@ class EncoursCautionsIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("Détail d'une ligne spécifique : seules les cautions de son marché, à la date D ; la liste des spécifiques suit la date")
-    void detailLigneSpecifique() {
+    void detailLigneSpecifique() throws Exception {
         long a = banque("EncBanqueA");
         long definitive = nature("CAUT_DEF", "Cautions Définitives");
         long m1 = marche(a, "M1");
@@ -395,7 +409,9 @@ class EncoursCautionsIntegrationTest extends AbstractIntegrationTest {
                 .isEqualByComparingTo("400");
         assertThatThrownBy(() -> ligneSpecifiqueService.getLignesFonctionnellesSpecifiques(criteres, page, aujourdhui.plusDays(1)))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThat(ligneSpecifiqueService.exportPdf(criteres, aujourdhui.minusDays(10))).isNotEmpty();
+        String libelle = "Encours des cautions au " + aujourdhui.minusDays(10).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        assertThat(texte(ligneSpecifiqueService.exportPdf(criteres, aujourdhui.minusDays(10)))).as("PDF à une date passée : sous-titre daté").contains(libelle);
+        assertThat(texte(ligneSpecifiqueService.exportPdf(criteres, null))).as("PDF sans date : pas de sous-titre daté").doesNotContain("Encours des cautions au");
     }
 
     @Test

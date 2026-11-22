@@ -393,7 +393,7 @@ export class LignesFonctionnellesComponent implements OnInit, OnDestroy {
       natureLigneFonctionnelleId: null,
       marcheId: null,
       actif: true,
-      isExpired: false,
+      isExpired: null,
       dateReference: null
     });
   }
