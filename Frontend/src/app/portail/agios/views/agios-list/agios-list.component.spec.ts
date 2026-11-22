@@ -67,6 +67,14 @@ describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-2
     expect(fixture.nativeElement.textContent).toContain('Ajouter un complément');
   });
 
+  it('le crayon est désactivé sur un agios payé et actif sur un agios à payer', () => {
+    chargerLaListe([agios(1), agios(2, { status: 'PREVU' } as never)]);
+
+    const crayons = [...fixture.nativeElement.querySelectorAll('tbody span.pi-pencil')]
+      .map((icone: Element) => (icone.closest('button') as HTMLButtonElement).disabled);
+    expect(crayons).toEqual([true, false]);
+  });
+
   it('le bouton d\'en-tête ouvre la saisie sans principal, celui de la ligne avec le principal choisi', () => {
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
 

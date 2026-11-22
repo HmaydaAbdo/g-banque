@@ -301,6 +301,9 @@ public class AgiosService implements IAgiosService {
                     ? "Cet agios est lié à une LCN : modifiez la transaction de la LCN pour recalculer son montant, ou rapprochez l'agios pour saisir le montant facturé."
                     : "Cet agios est lié à un remboursement de préfinancement : modifiez la transaction du remboursement pour recalculer son montant, ou rapprochez l'agios pour saisir le montant facturé.");
         }
+        if (agios.getStatus() == Status.PAYE) {
+            throw new AgiosBusinessException("L'agios " + id + " est déjà payé : annulez d'abord son rapprochement pour le modifier.");
+        }
         Banque banque = findBanqueOuLeverException(dto.banqueId());
 
         exigerUnMontant(dto);

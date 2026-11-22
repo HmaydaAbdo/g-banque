@@ -1749,7 +1749,7 @@ Le complément apparaît dans la liste, sous son agios, avec le statut **À paye
 2. Modifier les informations souhaitées.
 3. Confirmer la modification.
 
-> La modification n'est possible que si l'agios est encore **À payer (PREVU)**. Si l'agios est **Payé**, la modification est bloquée au niveau du rapprochement.
+> La modification n'est possible que si l'agios est encore **À payer (PREVU)**. Sur un agios **Payé**, le bouton **Modifier** est grisé et le serveur refuse la modification : annulez d'abord son rapprochement (il revient alors « À payer »), puis modifiez-le.
 
 ### Basculer le statut d'un agios (toggle)
 

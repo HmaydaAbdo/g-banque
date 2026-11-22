@@ -138,6 +138,8 @@ class AgiosComplementCycleDeVieIntegrationTest extends AbstractIntegrationTest {
 
         assertThatThrownBy(() -> agiosService.updateAgios(complementId, requete(960002L, "250.00", "Autre")))
                 .isInstanceOf(AgiosBusinessException.class).hasMessageContaining("complément suit son agios principal");
+        jdbc.update("UPDATE agios SET status = 'PREVU' WHERE id = ?", PRINCIPAL);
+        em.clear();
         assertThatThrownBy(() -> agiosService.updateAgios(PRINCIPAL, requete(960002L, "1000.00", "Autre")))
                 .isInstanceOf(AgiosBusinessException.class).hasMessageContaining("a des compléments");
 
@@ -146,6 +148,20 @@ class AgiosComplementCycleDeVieIntegrationTest extends AbstractIntegrationTest {
         assertThat(modifie.libelle()).isEqualTo("Libellé corrigé");
         assertThat(modifie.agiosPrincipalId()).isEqualTo(PRINCIPAL);
         assertThat(modifie.typeAgios()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Un agios payé ne se modifie pas : il faut d'abord annuler son rapprochement")
+    void agiosPayeNonModifiable() {
+        long complementId = principalPayeAvecComplement("250.00");
+        validation.processAgiosToTransaction(rapprochement(complementId, null));
+        em.flush();
+
+        assertThatThrownBy(() -> agiosService.updateAgios(PRINCIPAL, requete(BANQUE, "1200.00", "Autre")))
+                .isInstanceOf(AgiosBusinessException.class).hasMessageContaining("déjà payé");
+        assertThatThrownBy(() -> agiosService.updateAgios(complementId, requete(BANQUE, "300.00", "Autre")))
+                .isInstanceOf(AgiosBusinessException.class).hasMessageContaining("déjà payé");
+        assertThat(jdbc.queryForObject("SELECT montant_facture FROM agios WHERE id=?", BigDecimal.class, PRINCIPAL)).isEqualByComparingTo("1000.00");
     }
 
     @Test

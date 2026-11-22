@@ -4154,6 +4154,8 @@ Le complément reprend de l'agios principal sa banque, son type, sa périodicit�
 
 **Verrouillage du principal.** Tant qu'un agios payé a des compléments, on ne peut ni annuler son rapprochement (annulation de sa transaction) ni le repasser « À payer » : il faut d'abord supprimer ou annuler ses compléments, faute de quoi des compléments resteraient attachés à un agios sans facturé. Sa banque, son type, sa période et son calculé ne se modifient plus non plus ; ils sont aussi figés pour un complément, qui suit son agios principal (son libellé, son observation, son facturé et sa date restent modifiables).
 
+**Agios payé non modifiable.** Un agios déjà payé (principal ou complément) ne se modifie pas : il faut d'abord annuler son rapprochement, qui le remet « À payer ». Cela évite qu'un montant modifié diverge de la transaction déjà enregistrée au rapprochement.
+
 **Vie du complément.** Un complément se rapproche comme tout agios, vers un rapprochement en cours ou clôturé provisoirement, avec sa propre transaction (débit égal à son facturé, que Finance peut préciser à ce moment) ; la transaction du principal n'est ni dupliquée ni modifiée. Annuler la transaction d'un complément le remet « À payer » avec son facturé conservé, puisqu'il n'a pas de calculé. Un complément à payer figure dans le récapitulatif prévisionnel pour son facturé, à sa date d'émission, et en sort une fois rapproché. Un complément payé ne se supprime pas : il faut d'abord annuler sa transaction.
 
 ### 7. Cycle de vie d'un agios
