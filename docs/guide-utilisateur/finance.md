@@ -1589,11 +1589,10 @@ Depuis l'écran de détail d'un rapprochement (module Rapprochement) ou l'écran
 > **Rapprochement clôturé définitivement** : la correction reste possible (dates, libellé, observation,
 > TVA), le montant ne change jamais, les soldes restent identiques. Seule l'annulation est impossible.
 >
-> **Correction d'une date de valeur** : les agios des périodes encore ouvertes sont recalculés
-> immédiatement. Si la date (ancienne ou nouvelle) se trouve dans une période d'agios déjà clôturée,
-> la modification est enregistrée mais cette période n'est pas recalculée : un message orange
-> **« Agios à vérifier »** reste affiché jusqu'à ce que vous le fermiez — l'agios définitif de cette
-> période est alors à contrôler avec la comptabilité.
+> **Correction d'une date de valeur** : les agios concernés (celui qui portait l'ancienne date et celui
+> qui porte la nouvelle) sont recalculés immédiatement. Si l'un d'eux est déjà payé, la modification est
+> enregistrée mais cet agios n'est pas recalculé : un message orange **« Agios à vérifier »** reste
+> affiché jusqu'à ce que vous le fermiez — cet agios est alors à contrôler avec la comptabilité.
 >
 > **TVA** : modifier la TVA d'une transaction d'un mois clos change la TVA nette de ce mois ; prévenez
 > la comptabilité si elle a déjà été déclarée.
@@ -1801,58 +1800,26 @@ Le dernier jour de chaque trimestre (20h00), un frais bancaire **À payer** est 
 
 ### Calcul automatique des agios (Facilité de Caisse, Préfinancement, Droits Constatés, Factoring)
 
-*Accès : sidebar → Agios → Calcul des Agios*
+*Accès : sidebar → Les Agios → Liste des Agios*
 
-Le tableau de bord de calcul affiche les périodes d'agios calculées automatiquement pour chaque banque, pour quatre types de charges : **Facilité de Caisse**, **Préfinancement**, **Droits Constatés** et **Factoring**. Pour chaque période :
-
-- **OUVERT** : calculs provisoires, mis à jour chaque nuit automatiquement.
-- **CLOTURÉ** : montants définitifs, agios créé automatiquement.
+Il n'y a plus d'écran « Calcul des Agios » : la **liste des agios** est l'unique endroit du module. Chaque période des quatre types de charges — **Facilité de Caisse**, **Préfinancement**, **Droits Constatés** et **Factoring** — y apparaît comme un agios, avec son montant **calculé**, son **facturé** (une fois saisi au rapprochement) et l'**écart**.
 
 > **Agios prévus créés automatiquement.** Pour une période qui a de l'encours, le calcul de nuit crée directement dans la liste des agios une ligne **prévue** (« AGIOS / DROITS CONSTATÉS T4 2026 », « AGIOS / FACTORING 11/2026 »…), sans montant facturé. Son montant calculé est mis à jour chaque nuit, et seul ce calculé évolue tant que l'agios n'est pas payé. Sa date d'émission est sa date de création. Vous n'avez rien à saisir : au rapprochement, indiquez le montant facturé ; l'agios passe en **payé** et n'est plus recalculé. Une période sans aucun encours ne crée pas de ligne.
 
-> Pour le Préfinancement, les Droits Constatés et le Factoring, une banque n'apparaît dans le tableau qu'à partir de sa **première opération payée** de ce type : tant qu'elle n'en a aucune, aucune période n'est créée.
+> Pour le Préfinancement, les Droits Constatés et le Factoring, une banque n'apparaît dans la liste qu'à partir de sa **première opération payée** de ce type : tant qu'elle n'en a aucune, aucun agios n'est créé.
 
-> **Jour d'un remboursement (Préfinancement, Droits Constatés, Factoring).** L'encours sur lequel les agios sont calculés est le total des déblocages payés moins le total des remboursements payés, à leur **date de valeur**. Un **déblocage** compte dès le jour de sa date de valeur. Un **remboursement** ne réduit l'encours que **le lendemain** de sa date de valeur : le jour du remboursement lui-même est encore facturé sur l'ancien encours. La Facilité de Caisse n'est pas concernée. Les périodes **OUVERTES** appliquent cette règle à leur prochain recalcul (bouton **Recalculer**) ; une période **CLOTURÉE** ne change pas.
+> **Jour d'un remboursement (Préfinancement, Droits Constatés, Factoring).** L'encours sur lequel les agios sont calculés est le total des déblocages payés moins le total des remboursements payés, à leur **date de valeur**. Un **déblocage** compte dès le jour de sa date de valeur. Un **remboursement** ne réduit l'encours que **le lendemain** de sa date de valeur : le jour du remboursement lui-même est encore facturé sur l'ancien encours. La Facilité de Caisse n'est pas concernée. Les agios **non payés** appliquent cette règle à leur prochain recalcul (bouton **Recalculer**) ; un agios **payé** ne change pas.
 
-> Pour la Facilité de Caisse, le Préfinancement et les Droits Constatés, la période est un **trimestre** (T1 à T4). Pour le Factoring, la période est un **mois** — le tableau affiche alors "M1" à "M12" dans la colonne correspondante.
+> Pour la Facilité de Caisse, le Préfinancement et les Droits Constatés, la période est un **trimestre** (T1 à T4). Pour le Factoring, la période est un **mois** — elle s'écrit alors « M1 » à « M12 ».
 
-**Filtrer le tableau :**
-- **Banque** : menu déroulant, chargé progressivement au défilement.
-- **Type d'agios** : Facilité de Caisse, Préfinancement, Droits Constatés ou Factoring.
-- **Année**, **Trimestre** (ou mois pour le Factoring), **Statut** (En cours / Clôturé).
+**Consulter le détail d'un agios calculé :**
+Depuis la liste des agios, l'action **Détail** d'une ligne ouvre le détail jour par jour (solde ou encours selon le type, base de calcul, taux appliqué, agios HT/TVA/TTC, avec les totaux en pied de tableau). Pour le Préfinancement, les Droits Constatés et le Factoring, une colonne **Marché** identifie l'origine de chaque ligne. Les filtres de la liste (banque, statut, libellé, dates) et les exports PDF et Excel de la liste restent ceux de la liste des agios.
 
-**Consulter le détail d'une période :**
-Cliquer sur l'icône **Voir le détail** sur une ligne du tableau → accès au détail journalier (solde ou encours selon le type, base de calcul, agios HT/TVA/TTC, taux appliqué). Pour le Préfinancement, les Droits Constatés et le Factoring, une colonne **Marché** identifie l'origine de chaque ligne. Un filtre **date limite** permet de consulter la situation à une date antérieure à la fin de la période. Pour ces mêmes trois types (Préfinancement, Droits Constatés, Factoring), un filtre **Marché** (menu déroulant "Marché : Tous") permet de n'afficher que les lignes journalières d'un marché précis — le menu ne propose que les marchés effectivement présents dans le détail de la période consultée. Ce filtre n'est pas disponible pour la Facilité de Caisse, qui n'est jamais rattachée à un marché.
+**Recalculer :**
 
-**Exporter le tableau de bord en PDF :**
-
-Bouton **Exporter PDF** en haut du tableau de bord. Génère un document PDF reprenant toutes les
-périodes correspondant aux filtres actuellement appliqués (banque, type, année, trimestre/mois,
-statut) : banque, type, période, totaux HT/TVA/TTC, jours calculés et statut de chaque ligne, ainsi
-que les totaux HT/TVA/TTC cumulés. Le fichier est téléchargé automatiquement.
-
-**Exporter le détail journalier en PDF :**
-
-Depuis la vue détail d'une période, bouton **Exporter PDF** en haut de l'écran. Génère un document
-PDF reprenant toutes les lignes journalières correspondant aux filtres actuellement appliqués (date
-limite, marché) : date, marché le cas échéant, solde ou encours, base de calcul, taux appliqué et
-montants HT/TVA/TTC de chaque jour, ainsi que les totaux HT/TVA/TTC et le nombre de jours avec
-découvert ou encours sur la période. Le fichier est téléchargé automatiquement.
-
-**Recalculer manuellement :**
-
-> **Clôturer une période est une action réservée à l'administrateur système.** Le bouton correspondant n'est visible que pour le profil SYSTEM_ADMIN. Le recalcul (global ou d'une période précise) est ouvert à toute l'équipe Finance.
-
-- **Recalculer tout** (bouton en haut du tableau de bord) : relance le calcul pour toutes les banques, tous les types et toutes les périodes encore ouvertes (période en cours et périodes passées non clôturées) et crée les périodes de l'année en cours qui manquent (par exemple M4 à M8 du Factoring), sauf celles qui seraient vides — accessible à toute l'équipe Finance. Si une période ne peut pas être calculée (par exemple, rapprochement du mois en cours pas encore créé), les autres périodes sont tout de même recalculées.
-- **Recalculer** (icône sur une ligne, période OUVERT uniquement) : relance le calcul pour cette banque, ce type et cette période précise — accessible à toute l'équipe Finance.
+Le bouton **Recalculer**, en haut de la liste des agios, relance le calcul pour toutes les banques et tous les types : période en cours, puis périodes passées de l'année en cours. Les agios **payés** ne sont pas modifiés ; une période qui n'a pas encore d'agios en reçoit un si elle a de l'encours. Si une période ne peut pas être calculée (par exemple parce que le rapprochement d'un mois n'existe pas), les autres sont tout de même recalculées. Le bouton est accessible à toute l'équipe Finance ; un message **« Calcul des agios relancé »** confirme la fin du calcul et la liste se recharge.
 
 > Le calcul automatique s'exécute chaque nuit à 02h00 heure de Casablanca. Il n'est généralement pas nécessaire de le déclencher manuellement.
-
-**Clôturer une période :**
-
-> **Action réservée à l'administrateur système.**
-
-La clôture est définitive et peut se faire depuis le tableau de bord (icône sur une ligne OUVERT) ou depuis la vue détail. Une fois clôturée, la période n'est plus recalculée et un agios définitif est créé automatiquement (si le montant est supérieur à 0). Cet agios entre ensuite dans le circuit normal de validation via la vue Encours.
 
 ---
 
@@ -2479,7 +2446,7 @@ Dans l'écran **Rapprochement**, deux boutons existent à la fin de chaque trans
   date de l'opération, libellé, observation. Le montant et la banque ne peuvent pas être modifiés.
   Cliquer sur **Enregistrer** : la correction est répercutée automatiquement sur l'opération d'origine.
   Si la date de valeur change, les agios concernés sont recalculés ; un message **« Agios à vérifier »**
-  signale une période d'agios déjà clôturée (voir « Modifier une transaction »).
+  signale un agios déjà payé, non recalculé (voir « Modifier une transaction »).
 - **Supprimer** (corbeille) : annule la transaction. Le message **« Transaction supprimé avec
   success »** s'affiche ; l'opération d'origine redevient « à valider » (ses dates de valeur et
   d'opération sont effacées) et réapparaît dans l'écran **Récapitulatifs** ; les soldes du

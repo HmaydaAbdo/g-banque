@@ -69,6 +69,7 @@ export class AgiosListComponent implements OnInit {
   totalRecords = 0;
   loading = true;
   exporting = false;
+  recalculating = false;
 
   filterForm = this.fb.group({
     banque:  [null as BanqueResponse | null],
@@ -209,6 +210,18 @@ export class AgiosListComponent implements OnInit {
         this.messageService.add({ severity: 'error', summary: 'Erreur', detail: `Échec de l'export ${format === 'pdf' ? 'PDF' : 'Excel'}.` });
         this.exporting = false;
       }
+    });
+  }
+
+  recalculer(): void {
+    this.recalculating = true;
+    this.agiosService.recalculer().subscribe({
+      next: () => {
+        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Calcul des agios relancé.' });
+        this.recalculating = false;
+        this.loadAgios(this.table.createLazyLoadMetadata());
+      },
+      error: () => { this.recalculating = false; }
     });
   }
 

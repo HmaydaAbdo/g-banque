@@ -31,8 +31,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Calculateur d'agios pour le type {@link TypeAgios#FACTORING}.
  *
- * <p>Périodicité : <b>mensuelle</b> (un {@code AgiosTrimestriel} par mois, le champ
- * {@code trimestre} contient le numéro de mois 1–12).</p>
+ * <p>Périodicité : <b>mensuelle</b> (un agios par mois, dont le numéro de
+ * période {@code periodeNumero} est le numéro de mois 1–12).</p>
  *
  * <p>Principe de calcul (identique au Préfinancement et aux Droits Constatés) :</p>
  * <ol>

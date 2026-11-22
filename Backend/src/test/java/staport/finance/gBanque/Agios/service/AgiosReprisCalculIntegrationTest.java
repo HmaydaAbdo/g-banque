@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Un agios repris qui porte son détail journalier est calculé au sein de l'agios : le calcul nocturne met à jour
- * son montant calculé et ses lignes journalières, sans recréer de période calculée.
+ * son montant calculé et ses lignes journalières.
  */
 class AgiosReprisCalculIntegrationTest extends AbstractIntegrationTest {
 
@@ -25,8 +25,8 @@ class AgiosReprisCalculIntegrationTest extends AbstractIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
 
     @Test
-    @DisplayName("Un agios repris payé n'est plus recalculé ; non payé, il est calculé au sein de l'agios sans période")
-    void agiosReprisCalculeSansPeriode() {
+    @DisplayName("Un agios repris payé n'est plus recalculé ; non payé, il est calculé au sein de l'agios")
+    void agiosReprisCalcule() {
         LocalDate debutAnnee = LocalDate.now().withDayOfYear(1);
         preparerDonnees(debutAnnee);
         orchestrateur.calculQuotidienAutomatique();
@@ -45,8 +45,6 @@ class AgiosReprisCalculIntegrationTest extends AbstractIntegrationTest {
                 .as("un seul agios par période, aucun doublon après une deuxième nuit").isEqualTo(
                         jdbc.queryForObject("SELECT count(DISTINCT periode_numero) FROM agios WHERE banque_id=? AND type_agios='FACTORING' AND annee=?", Integer.class, BANQUE, annee));
         jdbc.update("UPDATE agios SET status='PAYE', montant_calcule=1, montant_facture=1000 WHERE id=?", agiosId);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM agios_trimestriel WHERE banque_id=? AND type_agios='FACTORING' AND annee=? AND trimestre=1",
-                Integer.class, BANQUE, annee)).as("aucune période calculée : l'agios porte le détail").isZero();
 
         // Agios payé : son calcul interne est arrêté, calculé et lignes journalières restent figés.
         BigDecimal calculeAvant = jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId);
@@ -54,15 +52,11 @@ class AgiosReprisCalculIntegrationTest extends AbstractIntegrationTest {
         orchestrateur.calculQuotidienAutomatique();
         assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId)).isEqualByComparingTo(calculeAvant);
         assertThat(jdbc.queryForObject("SELECT sum(nb_recalculs) FROM agios_journalier WHERE agios_id=?", Integer.class, agiosId)).isEqualTo(recalculsAvant);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM agios_trimestriel WHERE banque_id=? AND type_agios='FACTORING' AND annee=? AND trimestre=1",
-                Integer.class, BANQUE, annee)).as("aucune période recréée pour l'agios repris").isZero();
 
         // Agios non payé : il est calculé au sein de l'agios, calculé = somme de son détail journalier.
         jdbc.update("UPDATE agios SET status='PREVU' WHERE id=?", agiosId);
         orchestrateur.calculQuotidienAutomatique();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM agios_trimestriel WHERE banque_id=? AND type_agios='FACTORING' AND annee=? AND trimestre=1",
-                Integer.class, BANQUE, annee)).as("aucune période recréée pour l'agios repris").isZero();
-        Integer lignes = jdbc.queryForObject("SELECT count(*) FROM agios_journalier WHERE agios_id=? AND trimestre_id IS NULL", Integer.class, agiosId);
+        Integer lignes = jdbc.queryForObject("SELECT count(*) FROM agios_journalier WHERE agios_id=?", Integer.class, agiosId);
         assertThat(lignes).as("détail journalier porté par l'agios").isGreaterThan(0);
         BigDecimal somme = jdbc.queryForObject("SELECT sum(agios_ttc) FROM agios_journalier WHERE agios_id=?", BigDecimal.class, agiosId);
         BigDecimal calcule = jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId);

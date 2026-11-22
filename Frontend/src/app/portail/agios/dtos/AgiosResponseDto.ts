@@ -1,5 +1,5 @@
 import {Status} from "../../prefinancements/enums/Status";
-import { TypeAgios } from '../../agios-calcul/enums/TypeAgios';
+import { TypeAgios } from '../enums/TypeAgios';
 
 export type NatureEcartAgios = 'RECLAMATION' | 'BENEFIQUE' | 'AUCUN_ECART';
 

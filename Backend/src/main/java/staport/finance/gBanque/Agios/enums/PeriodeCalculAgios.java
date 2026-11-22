@@ -10,7 +10,7 @@ package staport.finance.gBanque.Agios.enums;
  *       S'applique au Factoring.</li>
  * </ul>
  *
- * <p>Dans {@code AgiosTrimestriel}, le champ {@code trimestre} contient :</p>
+ * <p>Le numéro de période d'un agios ({@code periodeNumero}) vaut :</p>
  * <ul>
  *   <li>1–4  pour les types {@link #TRIMESTRIEL}</li>
  *   <li>1–12 pour les types {@link #MENSUEL}</li>

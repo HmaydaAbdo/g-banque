@@ -8,7 +8,7 @@ import { AgiosComplementRequestDto } from '../dtos/AgiosComplementRequestDto';
 import { AgiosResponseDto } from '../dtos/AgiosResponseDto';
 import { AgiosSearchDto } from '../dtos/AgiosSearchDto';
 import { AgiosFicheCalculResponseDto } from '../dtos/AgiosFicheCalculResponseDto';
-import { AgiosJournalierResponseDto } from '../../agios-calcul/dtos/AgiosJournalierResponseDto';
+import { AgiosJournalierResponseDto } from '../dtos/AgiosJournalierResponseDto';
 import { PageResponse } from '../../global/types/PageResponse';
 import { toLocalDateString } from '../../global/types/date.utils';
 
@@ -19,6 +19,11 @@ export class AgiosService {
 
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}agios`;
+
+  /** Relance le calcul des agios (même calcul que celui de nuit) : période courante et périodes passées de l'année. */
+  recalculer(): Observable<string> {
+    return this.http.post(`${this.apiUrl}/calcul/recalculer`, null, { responseType: 'text' });
+  }
 
   /** Ajoute un complément (débit supplémentaire de la banque) à un agios déjà facturé. */
   creerComplement(principalId: number, dto: AgiosComplementRequestDto): Observable<AgiosResponseDto> {

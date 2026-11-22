@@ -11,6 +11,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import staport.finance.gBanque.AbstractIntegrationTest;
 import staport.finance.gBanque.Agios.service.AgiosOrchestrateurService;
+import staport.finance.gBanque.Agios.service.calculateurs.DroitConstateAgiosCalculateur;
+import staport.finance.gBanque.Bank.repositories.BanqueRepository;
+import staport.finance.gBanque.SqlFixtures;
 import staport.finance.gBanque.auth.services.AuthCookieService;
 import staport.finance.gBanque.user.entities.User;
 import staport.finance.gBanque.user.repositories.UserRepository;
@@ -18,6 +21,7 @@ import staport.finance.gBanque.user.repositories.UserRepository;
 import java.math.BigDecimal;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -32,8 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Modification d'une transaction dont le rapprochement est définitivement clôturé (décision HMAYDA, 17/10/2026) :
  * dates, libellé, observation et TVA sont corrigeables ; le montant ne change jamais. Une correction de date de valeur
- * recalcule tout de suite les agios des périodes ouvertes concernées ; une période clôturée n'est pas touchée et
- * l'écart est signalé.
+ * recalcule tout de suite les agios concernés ; un agios déjà payé n'est pas touché et l'écart est signalé.
  */
 class ModificationTransactionRapprochementCloIntegrationTest extends AbstractIntegrationTest {
 
@@ -46,6 +49,8 @@ class ModificationTransactionRapprochementCloIntegrationTest extends AbstractInt
     @Autowired private UserRepository userRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private AgiosOrchestrateurService orchestrateur;
+    @Autowired private DroitConstateAgiosCalculateur calculateurDroitConstate;
+    @Autowired private BanqueRepository banqueRepository;
 
     private Cookie admin;
 
@@ -68,12 +73,12 @@ class ModificationTransactionRapprochementCloIntegrationTest extends AbstractInt
     }
 
     @Test
-    @DisplayName("Date de valeur corrigée : les agios de la période ouverte sont recalculés immédiatement")
+    @DisplayName("Date de valeur corrigée : les agios non payés de la période sont recalculés immédiatement")
     void dateDeValeur_recalculeLaPeriodeOuverte() throws Exception {
         long banque = nouvelleBanque();
         long marche = preparerDroitConstate(banque);
         long droitConstate = ligneDroitConstate(marche, banque, ANNEE + "-01-01");
-        orchestrateur.recalculerTrimestreManuel(banque, 1, ANNEE);
+        orchestrateur.recalculerPeriode(banqueRepository.findById(banque).orElseThrow(), calculateurDroitConstate, 1, ANNEE);
         BigDecimal avant = totalAgios(banque);
         assertThat(avant).as("agios calculés depuis le 1er janvier").isPositive();
 
@@ -88,21 +93,19 @@ class ModificationTransactionRapprochementCloIntegrationTest extends AbstractInt
     }
 
     @Test
-    @DisplayName("Date de valeur dans une période d'agios clôturée : modification acceptée, période non recalculée, avertissement")
-    void periodeCloturee_avertissement() throws Exception {
+    @DisplayName("Date de valeur dans la période d'un agios payé : modification acceptée, agios non recalculé, avertissement")
+    void agiosPaye_avertissement() throws Exception {
         long banque = nouvelleBanque();
-        jdbc.update("INSERT INTO agios_trimestriel (annee, date_debut, date_fin, nb_jours_calcules, nb_jours_total, total_agios_ht, "
-                        + "total_agios_ttc, total_tva, trimestre, banque_id, statut, type_agios) "
-                        + "VALUES (?, ?, ?, 90, 90, 100, 110, 10, 1, ?, 'CLOTURE', 'FACILITE_CAISSE')",
-                ANNEE, java.sql.Date.valueOf(ANNEE + "-01-01"), java.sql.Date.valueOf(ANNEE + "-03-31"), banque);
+        SqlFixtures.insererLigne(jdbc, "agios", Map.of("banque_id", banque, "status", "PAYE", "type_agios", "FACILITE_CAISSE",
+                "periodicite", "TRIMESTRIEL", "periode_numero", 1, "annee", ANNEE, "montant_calcule", 110));
         long transaction = transaction(banque, "CLOTURE_DEFINITIVE", null, null);
 
         modifier(transaction, ANNEE + "-02-10", "LIBELLE", 0.0)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.avertissements", hasSize(1)))
-                .andExpect(jsonPath("$.avertissements[0]", containsString("clôturée")));
+                .andExpect(jsonPath("$.avertissements[0]", containsString("agios payé")));
 
-        assertThat(jdbc.queryForObject("SELECT total_agios_ttc FROM agios_trimestriel WHERE banque_id = ?", BigDecimal.class, banque))
+        assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE banque_id = ?", BigDecimal.class, banque))
                 .isEqualByComparingTo("110");
     }
 
@@ -132,10 +135,9 @@ class ModificationTransactionRapprochementCloIntegrationTest extends AbstractInt
     // ── Données ────────────────────────────────────────────────────────────────
 
     private BigDecimal totalAgios(long banque) {
-        // Calculé porté par les agios prévus (créés par le calcul de nuit) ou, pour une période clôturée, par la période.
-        return jdbc.queryForObject("SELECT (SELECT COALESCE(SUM(total_agios_ttc), 0) FROM agios_trimestriel "
-                + "WHERE banque_id = ? AND type_agios = 'DROIT_CONSTATE') + (SELECT COALESCE(SUM(montant_calcule), 0) FROM agios "
-                + "WHERE banque_id = ? AND type_agios = 'DROIT_CONSTATE')", BigDecimal.class, banque, banque);
+        // Calculé porté par les agios prévus, créés par le calcul.
+        return jdbc.queryForObject("SELECT COALESCE(SUM(montant_calcule), 0) FROM agios "
+                + "WHERE banque_id = ? AND type_agios = 'DROIT_CONSTATE'", BigDecimal.class, banque);
     }
 
     private long nouvelleBanque() {

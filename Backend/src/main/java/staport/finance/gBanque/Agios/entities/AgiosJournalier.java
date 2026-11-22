@@ -15,8 +15,7 @@ import java.util.Objects;
         indexes = {
                 @Index(name = "idx_agios_jour_banque_id",   columnList = "banque_id"),
                 @Index(name = "idx_agios_jour_type_agios",  columnList = "type_agios"),
-                @Index(name = "idx_agios_jour_marche_id",   columnList = "marche_id"),
-                @Index(name = "idx_agios_jour_trimestre_id",columnList = "trimestre_id")
+                @Index(name = "idx_agios_jour_marche_id",   columnList = "marche_id")
         })
 // Contrainte d'unicité gérée via deux index partiels MySQL (migration SQL manuelle) :
 //   uk_agios_jour_banque_type_nomarche : (date_valeur, banque_id, type_agios) WHERE marche_id IS NULL
@@ -59,11 +58,7 @@ public class AgiosJournalier {
     @Column(name = "agios_ttc", nullable = false, precision = 19, scale = 2)
     private BigDecimal agiosTTC;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "trimestre_id")
-    private AgiosTrimestriel trimestre;
-
-    /** Agios repris qui porte directement ce détail (exclusif de {@code trimestre}). */
+    /** Agios qui porte ce détail journalier. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "agios_id")
     private Agios agios;
@@ -121,8 +116,6 @@ public class AgiosJournalier {
     public BigDecimal getAgiosTTC() { return agiosTTC; }
     public void setAgiosTTC(BigDecimal agiosTTC) { this.agiosTTC = agiosTTC; }
 
-    public AgiosTrimestriel getTrimestre() { return trimestre; }
-    public void setTrimestre(AgiosTrimestriel trimestre) { this.trimestre = trimestre; }
 
     public Agios getAgios() { return agios; }
     public void setAgios(Agios agios) { this.agios = agios; }

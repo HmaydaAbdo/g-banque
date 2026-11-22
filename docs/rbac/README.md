@@ -2088,22 +2088,13 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
 ---
 
-### Endpoints — `AgiosCalculController` (base `/agios/calcul`) — Calcul automatique
+### Endpoints — `AgiosCalculController` (base `/agios/calcul`) — Recalcul des agios
 
 | Méthode | URL | `@PreAuthorize` | Justification |
 |---|---|---|---|
-| GET | `/agios/calcul/types` | `FINANCE_OR_ADMIN` | Référentiel des types d'agios actifs. |
-| GET | `/agios/calcul/trimestres` | `FINANCE_OR_ADMIN` | Recherche paginée des périodes (trimestres ou mois selon le type). |
-| GET | `/agios/calcul/detail` | `FINANCE_OR_ADMIN` | Détail journalier paginé d'une période. |
-| GET | `/agios/calcul/detail/aggregates` | `FINANCE_OR_ADMIN` | Agrégats journaliers d'une période. |
-| GET | `/agios/calcul/detail/marches` | `FINANCE_OR_ADMIN` | Marchés disponibles pour le filtre marché du détail — uniquement ceux effectivement présents dans le détail journalier de la banque/type/période consultés, jamais le référentiel marché complet. |
-| GET | `/agios/calcul/trimestres/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF des périodes (trimestres/mois) — mêmes critères que la recherche paginée, sans pagination. |
-| GET | `/agios/calcul/detail/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF du détail journalier d'une période — mêmes critères que la recherche paginée, sans pagination. |
-| POST | `/agios/calcul/recalculer` | `FINANCE_OR_ADMIN` | Recalcul manuel du trimestre/mois courant, toutes banques. |
-| POST | `/agios/calcul/banque/{banqueId}/recalculer/{trim}/{annee}` | `FINANCE_OR_ADMIN` | Recalcul manuel d'une période précise pour une banque. |
-| POST | `/agios/calcul/banque/{banqueId}/type/{type}/cloturer/{trim}/{annee}` | `FINANCE_OR_ADMIN` | Clôture définitive d'une période — génère l'agios définitif si le total TTC > 0. |
+| POST | `/agios/calcul/recalculer` | `FINANCE_OR_ADMIN` | Relance le calcul de nuit (toutes banques, tous types : période courante et périodes passées de l'année, agios payés exclus). Seul endpoint restant du contrôleur depuis GBAN-47 : les consultations, exports PDF, recalcul ciblé et clôture de l'ancien écran « Calcul des agios » sont supprimés. |
 
-**Note** : les dix endpoints du calcul automatique sont ouverts à `FINANCE_OR_ADMIN` au niveau backend, y compris le recalcul ciblé et la clôture. Le frontend restreint volontairement ces deux dernières actions au profil `SYSTEM_ADMIN` — voir "Divergence assumée" ci-dessous.
+**Note** : le recalcul est idempotent et sans effet financier direct (il ne fait que rejouer le calcul de nuit) ; backend et frontend sont alignés sur l'équipe Finance et l'administrateur système, sans divergence.
 
 ---
 
@@ -2111,9 +2102,9 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
 | Route | Guard | Rôle vérifié |
 |---|---|---|
-| `/portail/agios` (parent — liste, `new`, `edit/:id`, `:id/journalier`, `calcul`, `calcul/detail/:banqueId/:type/:trim/:annee`) | `departmentGuard('Finance')` (posé une seule fois au niveau du parent dans `portail.routes.ts`) | `DEPT_Finance:MEMBER` ou `DEPT_Finance:DIRECTOR`. `SYSTEM_ADMIN` passe toujours. |
+| `/portail/agios` (parent — liste, `new`, `edit/:id`, `:id/journalier`) | `departmentGuard('Finance')` (posé une seule fois au niveau du parent dans `portail.routes.ts`) | `DEPT_Finance:MEMBER` ou `DEPT_Finance:DIRECTOR`. `SYSTEM_ADMIN` passe toujours. |
 
-Toutes les routes du module (Agios ponctuel et Calcul automatique) héritent du même guard — aucun guard supplémentaire n'est posé sur la sous-arborescence `calcul`.
+Toutes les routes du module héritent du même guard — aucun guard supplémentaire n'est posé. Les routes `calcul` et `calcul/detail/...` de l'ancien écran « Calcul des agios » sont supprimées (GBAN-47).
 
 ---
 
@@ -2123,7 +2114,6 @@ Toutes les routes du module (Agios ponctuel et Calcul automatique) héritent du 
 |---|---|
 | "Les Agios" (section) | `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR']` (`SYSTEM_ADMIN` voit toujours tout) |
 | "Liste des Agios" | idem |
-| "Calcul des Agios" | idem |
 
 ---
 
@@ -2137,21 +2127,7 @@ Toutes les routes du module (Agios ponctuel et Calcul automatique) héritent du 
 | Bouton "Ajouter un complément" (ligne) | Agios calculé (type renseigné, calculé présent), statut `PAYE`, qui n'est pas lui-même un complément (`peutAjouterComplement`) ; aucune restriction de rôle en plus de la route (`departmentGuard('Finance')`), alignée sur l'endpoint `FINANCE_OR_ADMIN` | `AgiosListComponent` |
 | Bouton "Supprimer" (agios ponctuel) | `isSystemAdmin()` | `AgiosListComponent` |
 | Bouton bascule de statut (toggle PREVU ↔ PAYE) | `isSystemAdmin()` | `AgiosListComponent` |
-| Bouton "Recalculer" (ligne, période OUVERT) | `trim.statut === OUVERT` — visible à toute l'équipe Finance (route sous `departmentGuard('Finance')`) | `AgiosCalculDashboardComponent` |
-| Bouton "Clôturer" (ligne, période OUVERT) | `isAdmin()` | `AgiosCalculDashboardComponent` |
-| Bouton "Clôturer" (vue détail) | `isAdmin() && trimestreInfo.statut === OUVERT` | `AgiosCalculDetailComponent` |
-| Bouton "Recalculer tout" (global) | Aucune condition — visible à toute l'équipe Finance | `AgiosCalculDashboardComponent` |
-
----
-
-### Divergence assumée — clôture restreinte à l'admin en UI
-
-Le backend autorise `FINANCE_OR_ADMIN` sur les trois actions d'écriture du calcul automatique (`recalculer`, `recalculer/{trim}/{annee}`, `cloturer/{trim}/{annee}`). Le frontend, lui, distingue :
-
-- **"Recalculer tout"** et **"Recalculer"** une période précise (actions idempotentes, sans effet financier direct — elles ne font que rejouer le calcul) : visibles à toute l'équipe Finance (décision du 12/10/2026 pour le recalcul ciblé), cohérent avec le backend.
-- **"Clôturer"** (action irréversible, qui génère un agios définitif à payer) : bouton masqué sauf pour `SYSTEM_ADMIN`, restriction plus stricte que le backend.
-
-Cette divergence est intentionnelle : elle restreint en interface une action financière sensible et irréversible à l'administrateur système, tout en laissant le backend ouvert à `FINANCE_OR_ADMIN` par cohérence avec le reste du module. Une restriction UI plus stricte que le backend est acceptable ; l'inverse ne le serait pas.
+| Bouton "Recalculer" (en-tête de la liste) | Aucune condition de rôle en plus de la route (`departmentGuard('Finance')`), alignée sur l'endpoint `FINANCE_OR_ADMIN` ; appelle `POST /agios/calcul/recalculer` | `AgiosListComponent` |
 
 ---
 
@@ -2173,15 +2149,13 @@ Les définitions de charges lues par ce scheduler sont administrables via
 
 | Action | Qui peut faire |
 |--------|----------------|
-| Consulter les agios (ponctuel et calcul automatique) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Exporter en PDF (agios ponctuel, encours, périodes, détail journalier) ou en Excel (liste des agios) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Consulter les agios | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Exporter en PDF (agios ponctuel, encours) ou en Excel (liste des agios) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Créer / modifier un agios ponctuel, ajouter un complément | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Valider un agios (rapprochement) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Déclencher un recalcul global ("Recalculer tout") | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Déclencher un recalcul ("Recalculer", liste des agios) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer un agios ponctuel | `SYSTEM_ADMIN` uniquement |
 | Basculer manuellement le statut d'un agios ponctuel | `SYSTEM_ADMIN` uniquement |
-| Recalculer une période précise (UI) | `SYSTEM_ADMIN` uniquement (backend autorise aussi Finance, non exposé en UI) |
-| Clôturer une période (UI) | `SYSTEM_ADMIN` uniquement (backend autorise aussi Finance, non exposé en UI) |
 
 <a id="chap21"></a>
 ## Chapitre 21 — Impôts et Taxes

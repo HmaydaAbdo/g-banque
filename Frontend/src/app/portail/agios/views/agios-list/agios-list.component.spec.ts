@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 
 import { AgiosListComponent } from './agios-list.component';
 import { AgiosResponseDto } from '../../dtos/AgiosResponseDto';
+import { Status } from '../../../prefinancements/enums/Status';
 import { testProviders } from '../../../../../testing/test-providers';
 
 describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-25)', () => {
@@ -115,5 +116,20 @@ describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-2
     component.loadAgios({ first: 0, rows: 10 });
     chargerLaListe([agios(5)]);
     expect(component.complementsOuverts.has(1)).toBeFalse();
+  });
+
+  it('le bouton Recalculer relance le calcul puis recharge la liste (GBAN-47)', () => {
+    chargerLaListe([agios(1, { status: Status.PREVU })]);
+
+    const bouton = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+      .find(b => b.textContent?.includes('Recalculer'));
+    expect(bouton).withContext('bouton Recalculer présent').toBeTruthy();
+
+    bouton!.click();
+    expect(component.recalculating).toBeTrue();
+    http.expectOne(r => r.method === 'POST' && r.url.endsWith('agios/calcul/recalculer')).flush('Recalcul des agios terminé');
+
+    expect(component.recalculating).toBeFalse();
+    http.match(r => r.method === 'POST' && r.url.endsWith('agios/search')).forEach(req => req.flush(page([agios(1)])));
   });
 });

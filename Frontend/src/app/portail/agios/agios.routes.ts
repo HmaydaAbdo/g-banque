@@ -16,13 +16,5 @@ export const AGIOS_ROUTES: Routes = [
   {
     path: ':id/journalier',
     loadComponent: () => import('./views/agios-journalier/agios-journalier.component').then(m => m.AgiosJournalierComponent)
-  },
-  {
-    path: 'calcul',
-    loadComponent: () => import('../agios-calcul/views/agios-calcul-dashboard/agios-calcul-dashboard.component').then(m => m.AgiosCalculDashboardComponent)
-  },
-  {
-    path: 'calcul/detail/:banqueId/:type/:trim/:annee',
-    loadComponent: () => import('../agios-calcul/views/agios-calcul-detail/agios-calcul-detail.component').then(m => m.AgiosCalculDetailComponent)
   }
 ];

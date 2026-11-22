@@ -11,8 +11,8 @@ import { MenuItem, PrimeTemplate } from 'primeng/api';
 import { AgiosService } from '../../service/agios.service';
 import { AgiosResponseDto } from '../../dtos/AgiosResponseDto';
 import { AgiosFicheCalculResponseDto } from '../../dtos/AgiosFicheCalculResponseDto';
-import { AgiosJournalierResponseDto } from '../../../agios-calcul/dtos/AgiosJournalierResponseDto';
-import { TypeAgios, TypeAgiosLabels } from '../../../agios-calcul/enums/TypeAgios';
+import { AgiosJournalierResponseDto } from '../../dtos/AgiosJournalierResponseDto';
+import { TypeAgios, TypeAgiosLabels } from '../../enums/TypeAgios';
 
 /** Détail journalier porté par un agios (GBAN-24) : un jour par ligne, lu depuis l'agios de la liste. */
 @Component({

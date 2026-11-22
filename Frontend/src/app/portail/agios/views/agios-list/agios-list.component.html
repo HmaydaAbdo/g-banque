@@ -25,6 +25,9 @@
       <button pButton pRipple icon="pi pi-plus" class="h-fit mt-2" size="small"
               pTooltip="Un complément s'ajoute à un agios déjà facturé" (click)="ajouterComplement()"
               label="Ajouter un complément"></button>
+      <button pButton pRipple icon="pi pi-refresh" class="h-fit mt-2" size="small" severity="secondary"
+              pTooltip="Relance le calcul des agios : période en cours et périodes passées de l'année. Un agios payé ne change pas."
+              [loading]="recalculating" (click)="recalculer()" label="Recalculer"></button>
       <button pButton pRipple icon="pi pi-file-pdf" class="hidden md:block h-fit mt-2" size="small"
               severity="secondary" [loading]="exporting" (click)="exporter('pdf')" label="Exporter PDF"></button>
       <button pButton pRipple icon="pi pi-file-excel" class="hidden md:block h-fit mt-2" size="small"

@@ -177,7 +177,6 @@ export class SidebarComponent implements OnInit {
       requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'],
       items: [
         { label: 'Liste des Agios', icon: 'pi pi-list', routerLink: '/portail/agios', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
-        { label: 'Calcul des Agios', icon: 'pi pi-calculator', routerLink: '/portail/agios/calcul', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
       ]
     },
     {

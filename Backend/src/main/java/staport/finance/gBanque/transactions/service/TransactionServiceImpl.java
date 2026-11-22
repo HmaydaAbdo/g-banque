@@ -384,8 +384,8 @@ public class TransactionServiceImpl implements ITransactionService {
             }
         }
 
-        // La date de valeur alimente le calcul des agios : les périodes ouvertes qui contenaient l'ancienne
-        // ou contiennent la nouvelle date sont recalculées tout de suite ; une période clôturée est signalée.
+        // La date de valeur alimente le calcul des agios : les agios qui portaient l'ancienne ou portent la nouvelle
+        // date sont recalculés tout de suite ; un agios déjà payé n'est pas recalculé et est signalé.
         List<String> avertissements = List.of();
         if (!Objects.equals(ancienneDateValeur, saved.getDateValeur())) {
             avertissements = agiosOrchestrateurService.recalculerPeriodesDesDates(

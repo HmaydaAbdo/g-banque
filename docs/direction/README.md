@@ -811,9 +811,9 @@ Les agios de préfinancement s'adaptent à la façon dont chaque banque facture 
 
 ### Ce que ce module résout
 
-G-Banque automatise l'intégralité du suivi des agios bancaires de Staport : calcul quotidien,
-clôture trimestrielle ou mensuelle selon le type, et intégration au rapprochement bancaire, sans calcul manuel ni fichier de
-suivi isolé.
+G-Banque automatise l'intégralité du suivi des agios bancaires de Staport : calcul quotidien
+de chaque période (trimestre ou mois selon le type), regroupé dans une seule liste des agios, et intégration au
+rapprochement bancaire, sans calcul manuel ni fichier de suivi isolé.
 
 ### Ce que le système apporte
 
@@ -823,7 +823,7 @@ suivi isolé.
     la banque.
   - **Préfinancement** : encours reconstitué par marché (déblocages reçus moins remboursements
     effectués), intérêts journaliers calculés marché par marché, banque par banque, avec une vue
-    détaillée par marché dans le tableau de bord trimestriel.
+    détaillée par marché dans le détail de chaque agios.
   - **Droits Constatés** : même logique de reconstitution que le Préfinancement, taux Droits
     Constatés configuré ; un marché sans ligne active est automatiquement exclu, sans erreur ni
     agios fantôme.
@@ -832,9 +832,10 @@ suivi isolé.
   - Pour les trois charges liées aux marchés (Préfinancement, Droits Constatés, Factoring), le taux
     appliqué est résolu selon une règle de priorité : ligne spécifique au marché en premier, sinon
     ligne générale de la banque.
-- **Clôture trimestrielle automatisée** : une action de clôture consolide les montants des 3 mois,
-  génère automatiquement la charge d'agios définitive, et l'intègre au circuit de validation et de
-  rapprochement existant.
+- **Une seule source de vérité pour les agios** : chaque période calculée est un agios de la liste, avec
+  son calculé, son facturé, son écart et son détail jour par jour. Le calcul de nuit crée et tient à jour
+  ces agios, un bouton **Recalculer** le relance à la demande, et un agios payé est figé : plus aucun
+  écran parallèle à rapprocher de la liste.
 - **Intégration au rapprochement** : les agios validés créent automatiquement la transaction dans
   le rapprochement mensuel, sans double saisie ; une annulation reste possible et remet le système
   dans un état cohérent.
@@ -1108,7 +1109,7 @@ opérations en attente d'une banque donnée, quel que soit leur type d'origine.
 - **Corrections maîtrisées après validation** : une transaction validée peut être corrigée (dates,
   libellé, TVA) même après la clôture définitive du mois, et annulée tant que le mois n'est pas
   définitivement clôturé ; une date de valeur corrigée relance aussitôt le calcul des agios concernés
-  et un avertissement signale toute période d'agios déjà clôturée à revoir. L'opération d'origine reste
+  et un avertissement signale tout agios déjà payé à revoir. L'opération d'origine reste
   toujours cohérente avec la transaction, sans ressaisie. Le retour « en cours » manuel d'une opération rapprochée (réservé à l'administrateur système)
   supprime proprement sa transaction : plus aucune opération « en cours » ne reste liée à une écriture bancaire.
 - **Prévisionnel et réalisé jamais confondus** : chaque écran indique explicitement s'il présente

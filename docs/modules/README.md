@@ -3863,7 +3863,7 @@ Le module Agios couvre deux périmètres distincts :
 
 **Agios ponctuels** : charges d'agios facturées par la banque et saisies dans le système (pénalités, commissions, etc.). Elles sont suivies jusqu'à leur paiement lors du rapprochement bancaire mensuel.
 
-**Calcul automatique** : moteur qui tourne chaque nuit et calcule les agios pour les types configurés (Facilité de Caisse, Préfinancement, Droits Constatés, Factoring). Les résultats sont agrégés par période — trimestre pour les trois premiers types, mois pour le Factoring (voir §2). À la clôture, un agios définitif est créé et entre dans le circuit normal de validation.
+**Calcul automatique** : moteur qui tourne chaque nuit et calcule les agios pour les types configurés (Facilité de Caisse, Préfinancement, Droits Constatés, Factoring). Chaque période — trimestre pour les trois premiers types, mois pour le Factoring (voir §2) — est portée par un agios de la liste des agios, qui garde son détail jour par jour et dont le montant calculé est la somme de ce détail. La liste des agios est l'unique source de vérité du module : il n'existe plus d'écran « Calcul des agios » ni de période calculée à part. Le même calcul se relance à la demande par le bouton **Recalculer** de la liste des agios.
 
 ---
 
@@ -3897,10 +3897,10 @@ Encours au jour J = total des déblocages payés jusqu'au jour J (date de valeur
 
 Seules les opérations effectivement payées (statut PAYE) sont prises en compte.
 
-**Période de calcul** : unité de gestion du calcul automatique. Sa nature dépend du type d'agios :
+**Période de calcul** : unité de gestion du calcul automatique, portée par un agios de la liste des agios. Sa nature dépend du type d'agios :
 
 - **Trimestrielle** — Facilité de Caisse, Préfinancement, Droits Constatés : identifiée par un numéro de trimestre (1 à 4), une année, et la banque concernée.
-- **Mensuelle** — Factoring : identifiée par un numéro de mois (1 à 12), une année, et la banque concernée. Elle s'écrit partout **« M1 » à « M12 »** (ex. « M9/2026 » pour septembre 2026), comme « T3/2026 » pour un trimestre : tableau de bord, détail, filtre de période, rapports PDF et libellé de l'agios définitif. Le Factoring est le seul type dont l'agrégat est mensuel plutôt que trimestriel.
+- **Mensuelle** — Factoring : identifiée par un numéro de mois (1 à 12), une année, et la banque concernée. Elle s'écrit partout **« M1 » à « M12 »** (ex. « M9/2026 » pour septembre 2026), comme « T3/2026 » pour un trimestre : liste des agios, détail journalier, filtre de période et libellé de l'agios. Le Factoring est le seul type dont la période est mensuelle plutôt que trimestrielle.
 
 | Trimestre | Période |
 |-----------|---------|
@@ -3911,7 +3911,7 @@ Seules les opérations effectivement payées (statut PAYE) sont prises en compte
 
 **Date valeur** : date à laquelle une opération financière prend effet comptablement. C'est cette date (et non la date de saisie) qui est utilisée pour reconstituer les soldes et encours.
 
-**Jour de remboursement** (Préfinancement, Droits Constatés, Factoring ; règle du 13/10/2026) : un remboursement n'agit sur l'encours que **le lendemain** de sa date de valeur, donc le jour du remboursement est encore facturé sur l'ancien encours (comme dans l'échelle d'intérêts d'une banque qui compte le jour de remboursement). Un déblocage, lui, agit dès son jour de valeur. La Facilité de Caisse n'est pas concernée : elle part du solde comptable. Une période déjà clôturée n'est pas recalculée ; une période ouverte prend la règle au prochain recalcul.
+**Jour de remboursement** (Préfinancement, Droits Constatés, Factoring ; règle du 13/10/2026) : un remboursement n'agit sur l'encours que **le lendemain** de sa date de valeur, donc le jour du remboursement est encore facturé sur l'ancien encours (comme dans l'échelle d'intérêts d'une banque qui compte le jour de remboursement). Un déblocage, lui, agit dès son jour de valeur. La Facilité de Caisse n'est pas concernée : elle part du solde comptable. Un agios payé n'est pas recalculé ; un agios non payé prend la règle au prochain recalcul.
 
 **Ligne fonctionnelle** : paramétrage négocié avec la banque qui définit le type de financement, le plafond autorisé, le taux, et les dates de validité. Une ligne peut être générale (applicable à la banque entière) ou spécifique (applicable à un marché précis).
 
@@ -3955,7 +3955,7 @@ Seules les opérations effectivement payées (statut PAYE) sont prises en compte
 - L'encours est reconstitué depuis les opérations de déblocage et remboursement de factoring au statut Payé.
 - Chaque marché avec une ligne factoring active (spécifique ou générale) donne lieu à un résultat distinct par jour.
 - Un marché sans ligne factoring active est ignoré silencieusement.
-- Contrairement aux trois autres types, l'agrégat de résultat est **mensuel** et non trimestriel (voir §2).
+- Contrairement aux trois autres types, la période est **mensuelle** et non trimestrielle (voir §2).
 
 ---
 
@@ -4100,9 +4100,9 @@ Un marché n'est calculé pour un de ces trois types que s'il remplit **deux con
 
 ### Agios repris et détail journalier
 
-Lorsqu'un agios facturé est repris (type, période, calculé et facturé renseignés) et qu'il possède un détail journalier, ce détail est rattaché à l'agios lui-même : il n'existe plus de période calculée distincte pour cet agios. Chaque nuit, le calcul recalcule ses lignes journalières selon les règles habituelles, et son montant calculé est la somme de ce détail ; le facturé reste celui du rapprochement et l'écart est facturé moins calculé. Un agios déjà payé n'est plus recalculé : son calculé reste celui retenu au rapprochement, et ses lignes journalières ne sont plus modifiées. Les agios qui n'ont pas encore été repris continuent d'être calculés par période.
+Lorsqu'un agios facturé est repris (type, période, calculé et facturé renseignés) et qu'il possède un détail journalier, ce détail est rattaché à l'agios lui-même : l'agios est le seul porteur de sa période. Chaque nuit, le calcul recalcule ses lignes journalières selon les règles habituelles, et son montant calculé est la somme de ce détail ; le facturé reste celui du rapprochement et l'écart est facturé moins calculé. Un agios déjà payé n'est plus recalculé : son calculé reste celui retenu au rapprochement, et ses lignes journalières ne sont plus modifiées.
 
-**Création automatique de l'agios prévu (facilité de caisse, préfinancement, droits constatés, factoring).** Lorsqu'une période (trimestre ou mois) a de l'encours et qu'elle n'est portée ni par un agios ni par une période calculée, le calcul de nuit crée lui-même l'agios correspondant : statut prévu, sans facturé, libellé « AGIOS / DROITS CONSTATÉS T4 2026 » ou « AGIOS / FACTORING 11/2026 » (l'observation reprend le libellé). Il porte son détail journalier et son calculé, recalculés chaque nuit jusqu'au rapprochement. Tant que l'agios n'est pas payé, seul son calculé évolue ; le facturé est saisi au rapprochement. La date d'émission est la date de création de l'agios, renseignée automatiquement. Une période sans aucun jour d'encours (0 DH) ne crée pas d'agios. Au rapprochement, le facturé est saisi, l'agios devient payé et son calcul s'arrête. Les périodes ouvertes qui existaient déjà ont été converties de la même façon en agios prévus ; les périodes clôturées ne changent pas. Un agios saisi sans détail journalier reste, comme avant, calculé par période.
+**Création automatique de l'agios prévu (facilité de caisse, préfinancement, droits constatés, factoring).** Lorsqu'une période (trimestre ou mois) a de l'encours et qu'elle n'est portée par aucun agios, le calcul de nuit crée lui-même l'agios correspondant : statut prévu, sans facturé, libellé « AGIOS / DROITS CONSTATÉS T4 2026 » ou « AGIOS / FACTORING 11/2026 » (l'observation reprend le libellé). Il porte son détail journalier et son calculé, recalculés chaque nuit jusqu'au rapprochement. Tant que l'agios n'est pas payé, seul son calculé évolue ; le facturé est saisi au rapprochement. La date d'émission est la date de création de l'agios, renseignée automatiquement. Une période sans aucun jour d'encours (0 DH) ne crée pas d'agios. Au rapprochement, le facturé est saisi, l'agios devient payé et son calcul s'arrête. La table des périodes calculées a été supprimée (GBAN-47) : elle était vide, chaque période étant déjà portée par un agios. Un agios non payé de la période, même saisi sans détail journalier, reçoit son détail et son calculé au prochain calcul.
 
 **Consulter le détail journalier depuis la liste des agios.** Chaque agios calculé jour par jour (facilité de caisse, droit constaté, préfinancement trimestriel, factoring mensuel) offre, dans la liste des agios, un accès à son détail journalier : une page propre à cet agios, avec un rappel de la banque, du libellé, du montant calculé (TTC) et du montant facturé, puis un jour par ligne (date, marché le cas échéant, solde, base de calcul, taux, agios hors taxes, TVA, agios TTC) triés par date, avec le total en pied de tableau. Ce détail est celui porté par l'agios lui-même : il se met à jour chaque nuit tant que l'agios n'est pas payé, puis reste figé. Les compléments n'ont ni détail journalier ni fiche de calcul et n'offrent pas cet accès ; les agios sur LCN à l'escompte et ceux du préfinancement facturé par remboursement n'ont pas de détail jour par jour mais une fiche de calcul (voir ci-dessous) ; un agios saisi à la main qui n'a pas de calcul journalier affiche « Aucun détail journalier pour cet agios ». La consultation est ouverte à l'équipe Finance et aux administrateurs ; elle ne modifie rien.
 
@@ -4178,19 +4178,13 @@ Création (manuelle ou automatique)
 #### Agios calculé automatiquement (FC, PREFI, DC et Factoring)
 
 ```
-Calcul quotidien (chaque nuit)
+Calcul quotidien (chaque nuit) ou bouton « Recalculer »
         │
         ▼
-  Résultat provisoire par période — trimestre ou mois selon le type (statut : OUVERT)
-        │ (recalcul chaque nuit, jusqu'à la clôture)
-        ▼ (action manuelle : clôture de la période)
-  Résultat définitif (statut : CLÔTURÉ)
-        │
-        ▼ (création automatique)
-  Agios définitif → Statut : À PAYER
-        │
-        ▼ (validation lors du rapprochement)
-  Statut : PAYÉ
+  Agios créé pour la période (statut : À PAYER), détail journalier et calculé
+        │ (recalcul chaque nuit, tant que l'agios n'est pas payé)
+        ▼ (validation lors du rapprochement : facturé saisi)
+  Statut : PAYÉ — calcul arrêté, détail figé
 ```
 
 #### Workflow de validation
@@ -4207,17 +4201,19 @@ Si la transaction est annulée (quel qu'en soit le motif), l'agios associé repa
 
 ---
 
-### 8. Calcul automatique trimestriel
+### 8. Calcul automatique
 
 #### Fréquence
 
-Le calcul tourne automatiquement chaque nuit à 02h00 (heure de Casablanca). Il couvre, pour toutes les banques éligibles, la période en cours (trimestre pour FC/PREFI/DC, mois pour le Factoring) ainsi que toutes les périodes passées encore ouvertes (non clôturées) — ce qui permet de répercuter toute modification de transaction sur les agios correspondants.
+Le calcul tourne automatiquement chaque nuit à 02h00 (heure de Casablanca). Il couvre, pour toutes les banques éligibles et tous les types, la période en cours (trimestre pour FC/PREFI/DC, mois pour le Factoring) puis les périodes passées de l'**année en cours**, de la première (janvier, ou 1er trimestre) à la veille de la période courante. Une période qui n'a pas encore d'agios en reçoit un, conservé seulement si elle a de l'encours ; une période vide (aucun jour avec encours, 0 MAD) n'en crée pas. Le calcul ne remonte pas avant le 1er janvier de l'année en cours.
 
-**Rattrapage des périodes manquantes de l'année.** Le même traitement crée aussi, pour tous les types, les périodes de l'**année en cours** qui n'existent pas encore, de la première (janvier, ou 1er trimestre) à la veille de la période courante : un mois (Factoring) ou un trimestre passé qui n'a jamais été calculé apparaît donc de lui-même, sans action manuelle. Une période manquante qui se révèle vide (aucun jour avec encours, 0 MAD) n'est pas conservée ; les périodes déjà existantes, ouvertes ou clôturées, ne sont jamais modifiées par ce rattrapage. Il ne remonte pas avant le 1er janvier de l'année en cours.
+Chaque période est traitée indépendamment : si le calcul d'une période échoue (par exemple parce que le rapprochement d'un mois n'existe pas), les autres périodes de la même banque sont tout de même recalculées.
 
-Chaque période est traitée indépendamment : si le calcul d'une période échoue (par exemple parce que le rapprochement du mois courant n'existe pas encore), les autres périodes ouvertes de la même banque sont tout de même recalculées.
+#### Recalcul à la demande
 
-Un recalcul manuel est possible à tout moment : soit pour une banque et une période précise, soit globalement via l'action « Recalculer tout », qui rejoue exactement le même traitement que le calcul nocturne (toutes banques, tous types, toutes périodes ouvertes, et rattrapage des périodes manquantes de l'année).
+Le bouton **Recalculer** de la liste des agios (équipe Finance et administrateurs) rejoue exactement le même traitement que le calcul de nuit, pour toutes les banques et tous les types. Il n'existe pas de recalcul propre à une banque ou à une période.
+
+Une correction de la **date de valeur** d'une transaction recalcule aussitôt les agios qui portaient l'ancienne ou portent la nouvelle date. Si un de ces agios est déjà payé, il n'est pas recalculé : la modification est acceptée et un avertissement « agios payé, non recalculé — à vérifier » est affiché.
 
 #### Périmètre du calcul à une date donnée
 
@@ -4229,26 +4225,13 @@ Exemple : si le calcul tourne le 30 juin à 02h00, il calcule du 1er avril au 29
 
 Chaque résultat journalier est identifié de façon unique par la combinaison (date, banque, type, marché). Un recalcul remplace toujours le résultat précédent pour cette combinaison — il ne crée pas de doublon.
 
-#### Périodes clôturées
+#### Agios payés
 
-Une période clôturée (trimestre ou mois selon le type) n'est plus jamais recalculée. Ses montants sont définitifs.
-
----
-
-### 9. Clôture de trimestre
-
-La clôture est une action manuelle, irréversible, effectuée en fin de période (fin de trimestre pour FC/PREFI/DC, fin de mois pour le Factoring).
-
-**Effets de la clôture :**
-1. La période passe au statut **Clôturé** — plus aucun recalcul possible.
-2. Si le total TTC de la période est supérieur à zéro, un agios définitif est créé automatiquement avec le montant total TTC de la période.
-3. Cet agios définitif entre dans le circuit normal (statut À payer → validation → Payé).
-
-Si le total TTC est nul (aucun jour de découvert ou d'encours sur toute la période), aucun agios définitif n'est créé.
+Un agios payé n'est plus jamais recalculé : son calculé et son détail journalier sont figés au rapprochement.
 
 ---
 
-### 9 bis. Export PDF et Excel
+### 9. Export PDF et Excel
 
 Chacun des écrans du module dispose d'un bouton **Exporter PDF**. Le document généré reprend
 l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas
@@ -4263,13 +4246,6 @@ seulement la page affichée, ainsi que le ou les totaux pertinents :
   et mêmes totaux que le PDF, avec des montants numériques exploitables dans un tableur (une cellule reste vide
   quand le montant est absent).
 - **Carte « Agios » du Récapitulatif** (par banque) : l'export du Récapitulatif reprend exactement les lignes filtrées (voir chapitre 31).
-- **Tableau de bord du calcul automatique** (trimestres/périodes) : banque, type d'agios, période,
-  totaux HT/TVA/TTC, jours calculés et statut de chaque période correspondant aux filtres (banque,
-  type, année, période, statut), avec les totaux HT/TVA/TTC cumulés.
-- **Détail journalier d'une période** : pour chaque jour, le solde ou l'encours, la base de calcul,
-  le taux appliqué, les montants HT/TVA/TTC — et, pour les types multi-marchés (Préfinancement,
-  Droits Constatés, Factoring), le marché concerné — avec les totaux HT/TVA/TTC et le nombre de
-  jours avec découvert ou encours sur la période.
 
 ---
 
@@ -4321,7 +4297,7 @@ administrables via l'écran Administration → Charges fixes bancaires (voir
 
 #### Calcul automatique
 
-9. Une période clôturée (trimestre ou mois selon le type) n'est jamais recalculée.
+9. Un agios payé n'est jamais recalculé.
 10. Le calcul ne peut pas dépasser la veille de la date courante.
 11. Un marché sans ligne préfinancement active est ignoré — aucune erreur n'est générée.
 12. Seules les opérations de préfinancement au statut **Payé** contribuent à l'encours PREFI. Les opérations prévues n'ont aucun effet.
@@ -4330,8 +4306,8 @@ administrables via l'écran Administration → Charges fixes bancaires (voir
 15. Un marché sans ligne factoring active est ignoré — aucune erreur n'est générée.
 16. Seules les opérations de factoring au statut **Payé** contribuent à l'encours Factoring. Les opérations prévues n'ont aucun effet.
 17. Si l'encours d'un marché (PREFI, DC ou Factoring) est nul ou négatif un jour donné, ce jour n'est pas compté dans les jours avec encours et ne contribue pas aux totaux.
-18. À la clôture, l'agios définitif n'est créé que si le total TTC est strictement supérieur à zéro.
-19. Le Factoring est le seul type dont l'agrégat est mensuel (1–12) plutôt que trimestriel (1–4) — le champ technique "trimestre" contient alors le numéro de mois.
+18. Une période sans aucun jour d'encours (total TTC nul) ne crée pas d'agios.
+19. Le Factoring est le seul type dont la période est mensuelle (1–12) plutôt que trimestrielle (1–4) — le numéro de période de l'agios est alors le numéro de mois.
 
 #### Encours à payer
 
@@ -4347,9 +4323,7 @@ administrables via l'écran Administration → Charges fixes bancaires (voir
 | Créer / modifier un agios | Équipe Finance (membres et directeur), Administrateur système |
 | Supprimer un agios | Administrateur système uniquement |
 | Valider un agios (rapprochement) | Équipe Finance (membres et directeur), Administrateur système |
-| Consulter le calcul automatique | Équipe Finance (membres et directeur), Administrateur système |
-| Déclencher un recalcul manuel | Équipe Finance (membres et directeur), Administrateur système |
-| Clôturer un trimestre | Équipe Finance (membres et directeur), Administrateur système |
+| Déclencher un recalcul (bouton « Recalculer » de la liste des agios) | Équipe Finance (membres et directeur), Administrateur système |
 | Basculer manuellement le statut | Administrateur système uniquement (correction exceptionnelle) |
 
 > **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
@@ -5576,8 +5550,8 @@ d'opération, libellé, observation, TVA (taux ou montant). Le montant, la banqu
 d'émission ne sont jamais modifiables. Chaque correction est répercutée automatiquement sur
 l'opération d'origine, pour que les deux restent cohérentes (voir chapitre 21). La correction reste
 possible après la clôture définitive du rapprochement ; une date de valeur corrigée déclenche aussitôt
-le recalcul des agios des périodes ouvertes concernées, et un avertissement signale toute période
-d'agios déjà clôturée qui n'a pas pu être recalculée.
+le recalcul des agios concernés, et un avertissement signale tout agios déjà payé qui n'a pas pu
+être recalculé.
 
 **Retour « en cours » d'une opération rapprochée** : dans le module de chaque type d'opération, l'administrateur système peut basculer à la main le statut d'une opération (en cours ↔ réglée, prévu ↔ payé). Remettre « en cours » ou « prévu » une opération dont la transaction figure dans un rapprochement **supprime cette transaction** : c'est exactement l'annulation décrite ci-dessus — l'opération redevient à valider, ses dates de valeur et d'opération sont effacées, les soldes sont recalculés. C'est refusé si le rapprochement est clôturé définitivement, ou si plusieurs transactions pointent sur la même opération (cas ambigu, à traiter depuis le rapprochement). Une opération réglée à la main, sans transaction, garde la bascule libre (correction exceptionnelle). Le passage « en cours » → « réglée » n'est pas modifié : il ne crée pas de transaction.
 
@@ -5986,8 +5960,7 @@ besoin et le nombre de jours à solde négatif.
 8. Corriger une transaction validée met à jour l'opération d'origine (dates, libellé, observation) ;
    la TVA est recalculée sur le montant de la transaction, qui ne change pas. C'est possible même si
    le rapprochement est clôturé définitivement ; une date de valeur corrigée recalcule aussitôt les
-   agios des périodes ouvertes concernées, une période d'agios clôturée étant signalée sans être
-   recalculée.
+   agios concernés, un agios déjà payé étant signalé sans être recalculé.
 9. Retour « en cours » : la bascule manuelle d'une opération validée (administrateur système) supprime la transaction liée, avec les mêmes effets et les mêmes refus que l'annulation (règle 7) ; sans transaction liée, elle reste libre. La bascule inverse (vers « réglée ») ne crée jamais de transaction.
 10. Édition depuis le Récapitulatif : possible pour tous les types sauf les mises à disposition et
    les LCN en décaissement, avec deux nuances — pour les virements et les chèques, uniquement pour les
