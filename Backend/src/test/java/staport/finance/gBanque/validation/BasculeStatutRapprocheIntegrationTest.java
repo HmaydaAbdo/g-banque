@@ -10,22 +10,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import staport.finance.gBanque.AbstractIntegrationTest;
+import staport.finance.gBanque.SqlFixtures;
 import staport.finance.gBanque.auth.services.AuthCookieService;
 import staport.finance.gBanque.user.entities.User;
 import staport.finance.gBanque.user.repositories.UserRepository;
 
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.Statement;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,8 +45,6 @@ class BasculeStatutRapprocheIntegrationTest extends AbstractIntegrationTest {
 
     private static final String PASSWORD = "MotDePasse-Test-1";
     private static final AtomicLong IDS_BANQUE = new AtomicLong(910_000);
-    /** Suffixe unique des valeurs texte générées (colonnes à contrainte d'unicité : numéro de compte, identifiant de paiement…). */
-    private static final AtomicLong UNICITE = new AtomicLong();
 
     /** Un type d'opération : table, colonne de statut, valeurs, source de transaction et route de bascule. */
     record Cas(String nom, String table, String colonneStatut, String valide, String initial, String source, String route) {
@@ -207,6 +199,10 @@ class BasculeStatutRapprocheIntegrationTest extends AbstractIntegrationTest {
         return id;
     }
 
+    private long insererLigne(String table, Map<String, Object> valeurs) {
+        return SqlFixtures.insererLigne(jdbc, table, valeurs);
+    }
+
     private long ligne(Cas c, String statut, long banque) {
         Map<String, Object> v = new HashMap<>();
         v.put(c.colonneStatut(), statut);
@@ -242,99 +238,5 @@ class BasculeStatutRapprocheIntegrationTest extends AbstractIntegrationTest {
 
     private long compter(String table, String condition) {
         return jdbc.queryForObject("SELECT count(*) FROM " + table + " WHERE " + condition, Long.class);
-    }
-
-    /**
-     * Insère une ligne minimale : les colonnes obligatoires sans valeur par défaut sont remplies d'une valeur plausible
-     * (première valeur autorisée par un éventuel CHECK d'énumération), les valeurs données priment. Clés étrangères
-     * suspendues pour l'insertion — seule la banque est réelle (les mappeurs la lisent).
-     */
-    private long insererLigne(String table, Map<String, Object> valeurs) {
-        return jdbc.execute((Connection con) -> {
-            try (Statement st = con.createStatement()) {
-                st.execute("SET session_replication_role = replica");
-                try {
-                    Map<String, List<String>> enums = enumerations(st, table);
-                    Map<String, String> colonnes = new LinkedHashMap<>();
-                    try (ResultSet rs = st.executeQuery("SELECT column_name, data_type FROM information_schema.columns "
-                            + "WHERE table_schema = 'public' AND table_name = '" + table + "' AND is_nullable = 'NO' "
-                            + "AND column_default IS NULL AND is_identity = 'NO' ORDER BY ordinal_position")) {
-                        while (rs.next()) {
-                            colonnes.put(rs.getString(1), rs.getString(2));
-                        }
-                    }
-                    Map<String, String> litteraux = new LinkedHashMap<>();
-                    for (Map.Entry<String, Object> e : valeurs.entrySet()) {
-                        litteraux.put(e.getKey(), litteral(e.getValue()));
-                    }
-                    for (Map.Entry<String, String> col : colonnes.entrySet()) {
-                        litteraux.computeIfAbsent(col.getKey(), n -> valeurParDefaut(n, col.getValue(), enums));
-                    }
-                    // colonnes données mais absentes de la table (ex. banque_encaissement_id sur une table sans cette colonne)
-                    litteraux.keySet().removeIf(n -> !existe(st, table, n));
-                    String sql = "INSERT INTO " + table + " (" + String.join(", ", litteraux.keySet()) + ") VALUES ("
-                            + String.join(", ", litteraux.values()) + ") RETURNING id";
-                    try (ResultSet rs = st.executeQuery(sql)) {
-                        rs.next();
-                        return rs.getLong(1);
-                    }
-                } finally {
-                    st.execute("SET session_replication_role = DEFAULT");
-                }
-            }
-        });
-    }
-
-    private static boolean existe(Statement st, String table, String colonne) {
-        try (ResultSet rs = st.executeQuery("SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' "
-                + "AND table_name = '" + table + "' AND column_name = '" + colonne + "'")) {
-            return rs.next();
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static String litteral(Object valeur) {
-        return valeur instanceof Number ? valeur.toString() : "'" + valeur.toString().replace("'", "''") + "'";
-    }
-
-    private static String valeurParDefaut(String colonne, String type, Map<String, List<String>> enums) {
-        if (enums.containsKey(colonne)) {
-            return litteral(enums.get(colonne).get(0));
-        }
-        return switch (type) {
-            case "bigint", "integer", "smallint" -> colonne.startsWith("banque") ? "0" : "1";
-            case "numeric" -> "100.00";
-            case "date" -> "CURRENT_DATE";
-            case "boolean" -> "false";
-            case "bytea" -> "decode('00', 'hex')";
-            default -> type.startsWith("timestamp") ? "now()" : "'X" + UNICITE.incrementAndGet() + "'";
-        };
-    }
-
-    /** Colonne → valeurs autorisées, lues dans les contraintes CHECK de type « colonne IN (…) ». */
-    private static Map<String, List<String>> enumerations(Statement st, String table) throws java.sql.SQLException {
-        Map<String, List<String>> enums = new HashMap<>();
-        Pattern colonne = Pattern.compile("\\((\\w+)\\)::text = ANY");
-        Pattern valeur = Pattern.compile("'([^']*)'::character varying");
-        try (ResultSet rs = st.executeQuery("SELECT pg_get_constraintdef(oid) FROM pg_constraint "
-                + "WHERE conrelid = 'public." + table + "'::regclass AND contype = 'c'")) {
-            while (rs.next()) {
-                String def = rs.getString(1);
-                Matcher mc = colonne.matcher(def);
-                if (!mc.find()) {
-                    continue;
-                }
-                List<String> valeurs = new ArrayList<>();
-                Matcher mv = valeur.matcher(def);
-                while (mv.find()) {
-                    valeurs.add(mv.group(1));
-                }
-                if (!valeurs.isEmpty()) {
-                    enums.putIfAbsent(mc.group(1), valeurs);
-                }
-            }
-        }
-        return enums;
     }
 }
