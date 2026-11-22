@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Migration V8 : les liens {@code agios_definitif_id} vers des agios supprimés passent à NULL ; un lien vers un agios
- * existant est conservé. Rejouée sur une base jetable amenée en V7, puis sur une base vierge (sans effet).
+ * existant est conservé. Rejouée sur une base jetable amenée en V7 puis migrée jusqu'en V8 (la table des périodes disparaît en V93), puis sur une base vierge (sans effet).
  */
 class AgiosDefinitifOrphelinMigrationTest extends AbstractMigrationTest {
 
@@ -35,7 +35,7 @@ class AgiosDefinitifOrphelinMigrationTest extends AbstractMigrationTest {
             st.execute(periode(3, 3, "NULL"));
         }
 
-        migrer(url, null);
+        migrer(url, "8");
 
         try (var c = connexion(url); Statement st = c.createStatement()) {
             assertThat(texte(st, "SELECT count(*) FROM agios_trimestriel WHERE id = 1 AND agios_definitif_id IS NULL")).isEqualTo("1");
@@ -50,7 +50,7 @@ class AgiosDefinitifOrphelinMigrationTest extends AbstractMigrationTest {
         String url = baseJetable();
         migrer(url, null);
         try (var c = connexion(url); Statement st = c.createStatement()) {
-            assertThat(texte(st, "SELECT count(*) FROM agios_trimestriel")).isEqualTo("0");
+            assertThat(texte(st, "SELECT count(*) FROM agios")).isEqualTo("0");
         }
     }
 }
