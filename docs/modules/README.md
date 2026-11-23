@@ -1770,6 +1770,7 @@ ou n'en ont pas (Avance sur Marchés Nantis, CREDOC, AVAL, Refinancement, CONFIR
   prise ou déjà levée à cette date n'apparaît pas : la liste explique ainsi l'encours affiché, pas l'ensemble des
   cautions de la banque. Une ligne qui n'est pas une ligne de caution n'a pas ce détail (elle garde son écran de
   suivi propre).
+- **Pas dans le Récapitulatif** (décision du 23/11/2026, GBAN-7) : l'encours et le disponible des cautions ne sont pas repris dans le Récapitulatif des États des encours, qui suit les opérations à valider et la trésorerie. Ils se consultent uniquement dans les écrans des lignes fonctionnelles et leur détail.
 - **Quelle ligne une caution consomme** : une seule, jamais deux. Pour une caution rattachée à un marché
   et à une nature : la ligne **spécifique** de ce marché pour cette nature si elle existe ; sinon la ligne
   **générale** de la banque pour cette nature qui liste ce marché ; sinon la ligne générale de la banque
