@@ -13,6 +13,7 @@ import staport.finance.gBanque.LigneFonctionnelle.generalLignes.services.Encours
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,6 +26,9 @@ class EncoursFaciliteCaisseIntegrationTest extends AbstractIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private BanqueRepository banqueRepository;
     @Autowired private EncoursCalculatorService calculateur;
+
+    /** Une opération n'a qu'une transaction (index unique source/référent, GBAN-42) : un référent distinct par transaction. */
+    private static final AtomicLong prochainReferent = new AtomicLong(7_000_000);
 
     private long banqueId;
 
@@ -45,7 +49,7 @@ class EncoursFaciliteCaisseIntegrationTest extends AbstractIntegrationTest {
 
     private void transaction(long rapprochement, String debit, String credit, String dateValeur) {
         jdbc.update("INSERT INTO transaction (rapprochement_id, transaction_source, referent, banque_id, debit, credit, date_valeur, "
-                + "date_operations, date_emission, libelle, observation, created_at, updated_at) VALUES (" + rapprochement + ", 'CHEQUE', 1, "
+                + "date_operations, date_emission, libelle, observation, created_at, updated_at) VALUES (" + rapprochement + ", 'CHEQUE', " + prochainReferent.incrementAndGet() + ", "
                 + banqueId + ", " + debit + ", " + credit + ", DATE '" + dateValeur + "', DATE '" + dateValeur + "', DATE '" + dateValeur
                 + "', 'op', 'op', now(), now())");
     }
