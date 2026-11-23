@@ -850,7 +850,7 @@ Même niveau d'accès que le dépôt individuel (`POST /demandes-caution`) : auc
 
 | Route | Guard | Autorité |
 |---|---|---|
-| `/portail/demandes-caution` (liste), `/nouvelle`, `/import` (assistant d'import Excel, nouveau), `/modifier/:id`, `/imprimer/:id`, `/modeles-standards` (liste), `/modeles-standards/nouveau`, `/modeles-standards/modifier/:id` | `departmentGuard(['Finance', 'MARCHES'])` sur la route parente (`portail.routes.ts`) | Membre ou directeur de Finance ou de Marchés ; `SYSTEM_ADMIN` passe toujours. |
+| `/portail/demandes-caution` (liste), `/nouvelle`, `/import` (assistant d'import Excel, nouveau), `/modifier/:id`, `/imprimer/:id`, `/imprimer-lot?ids=…` (document groupé, même guard que le reste du module ; aucun endpoint nouveau : le formulaire de chaque demande est lu par `GET /demandes-caution/{id}`), `/modeles-standards` (liste), `/modeles-standards/nouveau`, `/modeles-standards/modifier/:id` | `departmentGuard(['Finance', 'MARCHES'])` sur la route parente (`portail.routes.ts`) | Membre ou directeur de Finance ou de Marchés ; `SYSTEM_ADMIN` passe toujours. |
 
 `departmentGuard` accepte depuis le 20/11/2026 un département ou une liste de départements (accès
 si l'utilisateur appartient à l'un d'eux) ; les appels à un seul département sont inchangés.
@@ -975,7 +975,7 @@ conditions d'affichage reflètent exactement les `@PreAuthorize` backend.
 
 | Action | Qui peut faire |
 |---|---|
-| Consulter, créer, modifier, imprimer une demande de caution | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
+| Consulter, créer, modifier, imprimer (individuellement ou en lot) une demande de caution | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer définitivement une demande de caution | `SYSTEM_ADMIN` uniquement |
 | Consulter, ajouter, modifier, télécharger un modèle standard | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer définitivement un modèle standard | `SYSTEM_ADMIN` uniquement |

@@ -31,6 +31,11 @@ export const DEMANDES_CAUTION_ROUTES: Routes = [
       .then(m => m.DemandeCautionPrintComponent),
   },
   {
+    path: 'imprimer-lot',
+    loadComponent: () => import('./views/demandes-caution-print-lot/demandes-caution-print-lot.component')
+      .then(m => m.DemandesCautionPrintLotComponent),
+  },
+  {
     path: 'modeles-standards',
     loadComponent: () => import('./views/modeles-standards-list/modeles-standards-list.component')
       .then(m => m.ModelesStandardsListComponent),

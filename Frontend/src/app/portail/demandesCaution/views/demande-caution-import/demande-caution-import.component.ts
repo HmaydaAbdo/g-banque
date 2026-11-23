@@ -85,6 +85,8 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
   creees: DemandeCautionResponseDto[] | null = null;
   brouillonRepris = false;
 
+  get idsCreees(): string { return (this.creees ?? []).map(d => d.id).join(','); }
+
   ngOnInit(): void {
     this.reprendreBrouillon();
   }

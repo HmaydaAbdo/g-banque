@@ -107,6 +107,16 @@ au moment de l'enregistrement. L'état de la demande, son auteur et sa date de d
 
 Cliquez sur **Imprimer** sur la ligne de la demande pour rouvrir le formulaire imprimable.
 
+### Imprimer plusieurs demandes dans un seul document
+
+1. Dans le **Tableau** ou dans le **Kanban**, cochez les demandes à inclure (la case en tête de colonne coche toute la page ou toute la colonne ; votre sélection est conservée quand vous changez de page).
+2. Une barre apparaît en bas : elle indique le nombre de demandes sélectionnées. **Tout désélectionner** vide la sélection.
+3. Cliquez sur **Imprimer le document groupé** : l'aperçu montre un seul document avec le tableau des demandes, le total, une colonne **Banque** que la DAF remplit pour chaque caution, et un seul bloc de signature DT et DAF. Cliquez sur **Imprimer le document**.
+
+Vous pouvez inclure 50 demandes au maximum. Après un import Excel, l'écran de fin propose **Imprimer le document groupé** pour toutes les demandes créées. L'impression d'une seule demande reste possible avec **Imprimer** sur la ligne du tableau ou sur la carte du Kanban.
+
+Dans le Kanban, les cartes ne se déplacent pas à la main : le statut change tout seul selon l'avancement dans l'application.
+
 ### Supprimer une demande
 
 Seul l'administrateur système voit le bouton **Supprimer**. Une confirmation est demandée ; la
