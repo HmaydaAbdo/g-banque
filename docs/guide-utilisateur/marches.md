@@ -41,8 +41,10 @@ Trois indicateurs en haut de l'écran comptent les demandes de chaque état ; cl
    - **Caution provisoire** (appel d'offres) : saisissez manuellement le numéro de l'appel
      d'offres, sa **date d'ouverture** (date limite d'acceptation des candidatures), son objet,
      son budget, la ville d'exécution et le maître d'ouvrage ;
-   - **Autre nature** (marché déjà acquis) : sélectionnez un marché actif, dont les données sont
-     reprises automatiquement ; indiquez la ville d'exécution.
+   - **Autre nature** (marché déjà acquis) : sélectionnez un marché actif. Son numéro, son nom,
+     son montant et son maître d'ouvrage sont repris dans les champs affichés en dessous : gardez-les
+     ou modifiez-les, la modification ne s'applique qu'à la demande et le marché n'est pas changé ;
+     indiquez la ville d'exécution.
    Si vous changez de nature en cours de saisie, la saisie du marché est effacée.
 3. Cliquez sur **Continuer**.
 4. Dans **Caution & modèle**, saisissez le montant de la caution et la date à laquelle vous

@@ -1,0 +1,65 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { MarcheResponseDTO } from '../../../Marches/dtos/marche-response.dto';
+import { DemandeCautionService } from '../../services/demande-caution.service';
+import { DemandeCautionFormComponent } from './demande-caution-form.component';
+
+const marche = { id: 12, numero: 'M-2026-01', nom: 'Marché du marché', montant: 5000000, maitreDouvrage: 'DPETL Marché', actif: true } as MarcheResponseDTO;
+
+describe('DemandeCautionFormComponent — champs repris du marché (GBAN-59)', () => {
+  const creer = (service: Partial<DemandeCautionService> = {}) => {
+    TestBed.configureTestingModule({
+      imports: [DemandeCautionFormComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: DemandeCautionService, useValue: service },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DemandeCautionFormComponent);
+    fixture.componentInstance.form.controls.typeCaution.setValue('DEFINITIVE');
+    fixture.componentInstance.typeCautionChange();
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  it('le marché choisi préremplit numéro, nom, montant et maître d’ouvrage, qui restent affichés et modifiables', () => {
+    const fixture = creer();
+    fixture.componentInstance.marcheChange(marche);
+    fixture.detectChanges();
+
+    const c = fixture.componentInstance.form.controls;
+    expect(c.referenceContexte.value).toBe('M-2026-01');
+    expect(c.nomMarche.value).toBe('Marché du marché');
+    expect(c.montantMarche.value).toBe(5000000);
+    expect(c.maitreOuvrage.value).toBe('DPETL Marché');
+    [c.referenceContexte, c.nomMarche, c.montantMarche, c.maitreOuvrage].forEach(controle => expect(controle.enabled).toBeTrue());
+
+    const hote = fixture.nativeElement as HTMLElement;
+    ['referenceContexte', 'nomMarche', 'montantMarche', 'maitreOuvrage'].forEach(nom => {
+      const champ = hote.querySelector(`[formControlName="${nom}"]`) as HTMLInputElement;
+      expect(champ).withContext(nom).not.toBeNull();
+      expect(champ.readOnly).withContext(nom).toBeFalse();
+      expect(champ.type).withContext(nom).not.toBe('hidden');
+    });
+  });
+
+  it('une valeur modifiée est celle de la demande, avec le lien vers le marché', () => {
+    const creerDemande = jasmine.createSpy('creer').and.returnValue(of({ id: 1 }));
+    const fixture = creer({ creer: creerDemande } as Partial<DemandeCautionService>);
+    const f = fixture.componentInstance;
+    f.marcheChange(marche);
+    f.form.patchValue({ nomMarche: 'Nom corrigé pour la demande', villeExecution: 'Meknès', montantCaution: 1000,
+      dateSouhaitee: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10), modeleCaution: 'STANDARD' });
+    f.deposer();
+
+    expect(creerDemande).toHaveBeenCalledTimes(1);
+    const dto = creerDemande.calls.mostRecent().args[0];
+    expect(dto.nomMarche).toBe('Nom corrigé pour la demande');
+    expect(dto.referenceContexte).toBe('M-2026-01');
+    expect(dto.marcheId).toBe(12);
+  });
+});
