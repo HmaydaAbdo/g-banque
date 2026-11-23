@@ -1706,6 +1706,7 @@ déclenche son recalcul automatique.
     nécessaire.
 - **Clôturer** (main levée) une caution active : demande la date de main levée, génère
   automatiquement la commission de clôture.
+- **Rouvrir** une caution clôturée par erreur (annuler la main levée) — réservé à l'administrateur système, motif obligatoire.
 - **Supprimer** définitivement une caution active — réservée à l'administrateur système.
 - **Exporter** les cautions selon les filtres appliqués, en choisissant au préalable le format
   (PDF ou Excel) et les colonnes à inclure dans le document (numéro de caution, banque, nature,
@@ -1827,6 +1828,7 @@ main levée, voir règles métier) : voir la section 5.
 5. La suppression définitive est interdite si la caution est clôturée — elle doit avoir été créée
    par erreur pour être supprimable.
 6. La clôture (main levée) est interdite si la caution est déjà clôturée.
+6 bis. **Réouverture.** Seul l'administrateur système peut rouvrir une caution clôturée par erreur, en indiquant un motif obligatoire ; une caution encore active ne peut pas être rouverte. La caution redevient active et sa date de main levée est effacée. La commission de clôture (et sa TVA) est **supprimée** si elle n'est pas encore réglée. Si elle est **déjà réglée**, la réouverture reste autorisée : la commission est **conservée telle quelle**, un avertissement le signale et la régularisation est à traiter à part avec Finance. Si la clôture avait supprimé le prorata d'entrée (caution prise et clôturée le même mois), la réouverture ne le recrée pas. Le motif est consigné dans le journal applicatif ; l'historique d'audit conserve le changement de statut et de date.
 7. La clôture exige qu'une stratégie de commission soit enregistrée pour la banque de la caution ;
    à défaut, l'opération est bloquée.
 8. Si la caution est créée et clôturée dans la même période, aucun prorata d'entrée n'est généré

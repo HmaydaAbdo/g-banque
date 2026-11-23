@@ -798,6 +798,8 @@ pour la date de prise (du/au) et la date de main levée (du/au).
 > clôturée dans le même mois, le jour de prise n'est pas facturé et le jour de main levée l'est
 > (exemple : prise le 10/05, main levée le 20/05 → 10 jours facturés). La caution passe alors au statut
 > **clôturée** et n'est plus modifiable.
+
+> Une caution clôturée **par erreur** ne peut être rouverte que par un administrateur système (motif obligatoire) : contacter l'administrateur.
 >
 > La clôture est bloquée si la caution est déjà clôturée, ou si aucune règle de calcul de
 > commission n'est enregistrée pour sa banque — contacter un administrateur système dans ce cas.

@@ -24,6 +24,8 @@ import staport.finance.gBanque.cautions.dtos.request.CautionSearchCriteria;
 import staport.finance.gBanque.cautions.dtos.request.CautionUpdateDto;
 import staport.finance.gBanque.cautions.dtos.request.CloturerCautionRequest;
 import staport.finance.gBanque.cautions.dtos.response.CloturerCautionResponse;
+import staport.finance.gBanque.cautions.dtos.request.RouvrirCautionRequest;
+import staport.finance.gBanque.cautions.dtos.response.RouvrirCautionResponse;
 import staport.finance.gBanque.cautions.entities.Caution;
 import staport.finance.gBanque.cautions.exceptions.CautionBusinessException;
 import staport.finance.gBanque.cautions.mappers.CautionMapper;
@@ -1032,6 +1034,45 @@ public class CautionServiceImpl implements ICautionService {
                 cautionMapper.toDto(caution),
                 commissionPersistee
         );
+    }
+
+    // ── Réouverture (annulation de la main levée) ─────────────────────────────
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    @AuditableAction(operation = AuditOperation.UPDATE, entity = Caution.class)
+    public RouvrirCautionResponse rouvrir(Long id, RouvrirCautionRequest request) {
+        Caution caution = trouverOuLeverException(id);
+        log.info("Réouverture caution — id: {}, motif: {}", id, request.motif());
+
+        if (!Boolean.FALSE.equals(caution.getActif())) {
+            throw new CautionBusinessException("La caution id: " + id + " n'est pas clôturée : réouverture impossible.");
+        }
+
+        List<CommissionResponseDto> clotures = commissionService.findByCautionAndType(id, TypeCommission.CLOTURE);
+        if (clotures.size() > 1) {
+            throw new CautionBusinessException("Anomalie : " + clotures.size()
+                + " commissions de clôture trouvées pour la caution id: " + id + " — correction manuelle requise.");
+        }
+
+        String avertissement = null;
+        if (!clotures.isEmpty()) {
+            CommissionResponseDto cloture = clotures.get(0);
+            if (cloture.status() == Status.PREVU) {
+                // deleteCommission supprime aussi, en cascade, la TVA liée si elle existe.
+                commissionService.deleteCommission(cloture.id());
+            } else {
+                avertissement = "La commission de clôture de " + cloture.montant()
+                    + " est déjà réglée : elle est conservée. Une régularisation reste à traiter avec Finance.";
+            }
+        }
+
+        caution.setDateDeMainLevee(null);
+        caution.setActif(true);
+        cautionRepository.save(caution);
+        log.info("Caution id: {} rouverte", id);
+
+        return new RouvrirCautionResponse(cautionMapper.toDto(caution), avertissement);
     }
 
     /**

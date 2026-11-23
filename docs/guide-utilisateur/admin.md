@@ -203,6 +203,18 @@ Cliquer sur l'icône **corbeille** et confirmer. La suppression est immédiate e
 
 ---
 
+## Rouvrir une caution clôturée par erreur
+
+*Accès : Cautions → liste des cautions (réservé à l'administrateur système)*
+
+1. Repérer la caution **inactive** et cliquer sur l'icône **Rouvrir (annuler la main levée)**.
+2. Indiquer le **motif** de la réouverture (obligatoire, 500 caractères au plus).
+3. Cliquer sur **Confirmer la réouverture**.
+
+La caution redevient active et sa date de main levée est effacée. La commission de clôture est supprimée si elle n'est pas encore réglée. Si elle est **déjà payée**, elle est conservée et un message d'avertissement l'indique : la régularisation est à traiter avec Finance. Si la caution a été prise et clôturée le même mois, le prorata d'entrée supprimé lors de la clôture n'est pas recréé.
+
+---
+
 ## Courrier des demandes de caution
 
 *Accès : sidebar → Administration → Courrier des demandes de caution*

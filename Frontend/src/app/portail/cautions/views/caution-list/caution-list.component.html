@@ -77,6 +77,40 @@
   </ng-template>
 </p-dialog>
 
+<!-- ── Dialog Réouverture (SYSTEM_ADMIN) ─────────────────────────────── -->
+<p-dialog
+  header="Rouvrir la caution"
+  [(visible)]="showRouvrirDialog"
+  [modal]="true"
+  [style]="{ width: '460px' }"
+  [draggable]="false"
+  [resizable]="false">
+  @if (rouvrirTarget) {
+    <p class="text-sm mt-0">
+      Caution <strong>{{ rouvrirTarget.numeroCaution }}</strong> · {{ rouvrirTarget.banqueNom }}
+    </p>
+  }
+  <form [formGroup]="rouvrirForm" class="flex flex-column gap-3">
+    <div class="flex flex-column gap-1">
+      <label class="font-medium text-sm">Motif de la réouverture <span class="text-red-500">*</span></label>
+      <textarea pInputText formControlName="motif" rows="3" maxlength="500" class="w-full"
+                placeholder="Ex. clôture saisie sur la mauvaise caution"></textarea>
+      @if (rouvrirForm.get('motif')?.invalid && rouvrirForm.get('motif')?.touched) {
+        <small class="text-red-500">Le motif est obligatoire.</small>
+      }
+    </div>
+    <div class="flex align-items-center gap-2 p-3 border-round surface-100 text-sm text-color-secondary">
+      <i class="pi pi-info-circle text-primary"></i>
+      <span>La caution redevient active et la date de main levée est effacée. La commission de clôture est supprimée si elle n'est pas réglée ; si elle est déjà payée, elle est conservée et une régularisation reste à traiter avec Finance.</span>
+    </div>
+  </form>
+  <ng-template pTemplate="footer">
+    <p-button label="Annuler" icon="pi pi-times" severity="secondary" [outlined]="true" (onClick)="showRouvrirDialog = false" />
+    <p-button label="Confirmer la réouverture" icon="pi pi-lock-open" severity="warning"
+              [loading]="rouvrirLoading" [disabled]="rouvrirForm.invalid" (onClick)="confirmerReouverture()" />
+  </ng-template>
+</p-dialog>
+
 <div class="flex flex-column w-full h-full overflow-y-scroll gap-3 p-3 pb-6"
     >
 
@@ -404,6 +438,12 @@
                           pTooltip="Supprimer" tooltipPosition="top">
                   </button>
                 }
+              } @else if (isSystemAdmin) {
+                <button pButton pRipple icon="pi pi-lock-open"
+                        class="p-button-rounded p-button-text p-button-warning p-button-sm"
+                        (click)="ouvrirRouvrirDialog(caution)"
+                        pTooltip="Rouvrir (annuler la main levée)" tooltipPosition="top">
+                </button>
               }
             </div>
           </td>

@@ -26,6 +26,8 @@ import staport.finance.gBanque.cautions.dtos.request.CautionSearchCriteria;
 import staport.finance.gBanque.cautions.dtos.request.CautionUpdateDto;
 import staport.finance.gBanque.cautions.dtos.request.CloturerCautionRequest;
 import staport.finance.gBanque.cautions.dtos.response.CloturerCautionResponse;
+import staport.finance.gBanque.cautions.dtos.request.RouvrirCautionRequest;
+import staport.finance.gBanque.cautions.dtos.response.RouvrirCautionResponse;
 import staport.finance.gBanque.cautions.exceptions.CautionExceptionHandler;
 import staport.finance.gBanque.cautions.services.ICautionService;
 import staport.finance.gBanque.common.PageableUtils;
@@ -225,6 +227,19 @@ public class CautionController {
 
         log.info("POST /cautions/{}/cloturer — dateDeMainLevee: {}", id, request.dateDeMainLevee());
         return ResponseEntity.ok(cautionService.cloturer(id, request));
+    }
+
+    @Operation(summary = "Rouvrir une caution clôturée par erreur",
+            description = "Réservé SYSTEM_ADMIN. Efface la main levée ; supprime la commission de clôture si elle n'est pas réglée, "
+                    + "la conserve avec un avertissement si elle est déjà réglée. Motif obligatoire.")
+    @PostMapping("/{id}/rouvrir")
+    @PreAuthorize(SYSTEM_ADMIN)
+    public ResponseEntity<RouvrirCautionResponse> rouvrir(
+            @PathVariable Long id,
+            @Valid @RequestBody RouvrirCautionRequest request) {
+
+        log.info("POST /cautions/{}/rouvrir", id);
+        return ResponseEntity.ok(cautionService.rouvrir(id, request));
     }
 
     /**

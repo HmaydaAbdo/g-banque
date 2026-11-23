@@ -20,6 +20,8 @@ import staport.finance.gBanque.LigneFonctionnelle.specifiqueLignes.repositories.
 import staport.finance.gBanque.cautions.dtos.request.CautionCreateDto;
 import staport.finance.gBanque.cautions.dtos.request.CautionUpdateDto;
 import staport.finance.gBanque.cautions.dtos.request.CloturerCautionRequest;
+import staport.finance.gBanque.cautions.dtos.request.RouvrirCautionRequest;
+import staport.finance.gBanque.cautions.dtos.response.RouvrirCautionResponse;
 import staport.finance.gBanque.cautions.dtos.response.CautionResponseDto;
 import staport.finance.gBanque.cautions.exceptions.CautionBusinessException;
 import staport.finance.gBanque.cautions.services.ICautionService;
@@ -338,6 +340,59 @@ class EncoursCautionsIntegrationTest extends AbstractIntegrationTest {
         assertThatThrownBy(() -> cautionService.modifier(creee.id(), modification))
                 .isInstanceOf(CautionBusinessException.class)
                 .hasMessageContaining("ne peut pas être postérieure à aujourd'hui");
+    }
+
+    // ── Réouverture d'une caution clôturée (GBAN-13) ──────────────────────────
+
+    private void commissionCloture(long banque, long caution, String status) {
+        jdbc.update("INSERT INTO commission (banque_id, caution_id, montant, operation, status, type_commission, libelle, observation, date_emission) "
+                + "VALUES (" + banque + ", " + caution + ", 100, 'CAUTION', '" + status + "', 'CLOTURE', 'cloture', 'CAUTION', CURRENT_DATE)");
+    }
+
+    @Test
+    @DisplayName("Réouverture : la caution redevient active, la main levée est effacée et la commission de clôture non réglée est supprimée")
+    void reouvertureSupprimeCommissionPrevue() {
+        long a = banque("EncBanqueA");
+        long definitive = nature("CAUT_DEF", "Cautions Définitives");
+        long m1 = marche(a, "M1");
+        long id = cautionSql(a, definitive, m1, "100", LocalDate.now().minusDays(10), LocalDate.now().minusDays(1));
+        commissionCloture(a, id, "PREVU");
+
+        RouvrirCautionResponse reponse = cautionService.rouvrir(id, new RouvrirCautionRequest("Clôture par erreur"));
+
+        assertThat(reponse.avertissement()).isNull();
+        assertThat(jdbc.queryForObject("SELECT actif FROM cautions WHERE id = " + id, Boolean.class)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT date_de_main_levee FROM cautions WHERE id = " + id, java.sql.Date.class)).isNull();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM commission WHERE caution_id = " + id, Integer.class)).isZero();
+    }
+
+    @Test
+    @DisplayName("Réouverture : une commission de clôture déjà réglée est conservée et la réponse porte un avertissement")
+    void reouvertureConserveCommissionPayee() {
+        long a = banque("EncBanqueA");
+        long definitive = nature("CAUT_DEF", "Cautions Définitives");
+        long m1 = marche(a, "M1");
+        long id = cautionSql(a, definitive, m1, "100", LocalDate.now().minusDays(10), LocalDate.now().minusDays(1));
+        commissionCloture(a, id, "PAYE");
+
+        RouvrirCautionResponse reponse = cautionService.rouvrir(id, new RouvrirCautionRequest("Clôture par erreur"));
+
+        assertThat(reponse.avertissement()).contains("déjà réglée").contains("conservée");
+        assertThat(jdbc.queryForObject("SELECT actif FROM cautions WHERE id = " + id, Boolean.class)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM commission WHERE caution_id = " + id, Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Réouverture refusée pour une caution déjà active")
+    void reouvertureRefuseeSiActive() {
+        long a = banque("EncBanqueA");
+        long definitive = nature("CAUT_DEF", "Cautions Définitives");
+        long m1 = marche(a, "M1");
+        long id = cautionSql(a, definitive, m1, "100", LocalDate.now(), null);
+
+        assertThatThrownBy(() -> cautionService.rouvrir(id, new RouvrirCautionRequest("x")))
+                .isInstanceOf(CautionBusinessException.class)
+                .hasMessageContaining("n'est pas clôturée");
     }
 
     // ── Détail d'une ligne de caution (GBAN-5) ───────────────────────────────

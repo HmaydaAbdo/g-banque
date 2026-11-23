@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
-import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
@@ -159,6 +159,12 @@ export class CautionListComponent implements OnInit {
 
   // ── Clôture dialog ────────────────────────────────────────────────────────
   showCloturerDialog  = false;
+  showRouvrirDialog   = false;
+  rouvrirLoading      = false;
+  rouvrirTarget: CautionResponseDto | null = null;
+  rouvrirForm: FormGroup = this.fb.group({
+    motif: ['', [Validators.required, Validators.maxLength(500), (c: AbstractControl) => (c.value ?? '').trim() ? null : { required: true }]],
+  });
   cloturerLoading     = false;
   cloturerTarget: CautionResponseDto | null = null;
   cloturerForm: FormGroup = this.fb.group({
@@ -423,6 +429,41 @@ export class CautionListComponent implements OnInit {
         },
         error: err => {
           this.cloturerLoading = false;
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  ouvrirRouvrirDialog(caution: CautionResponseDto): void {
+    this.rouvrirTarget = caution;
+    this.rouvrirForm.reset({ motif: '' });
+    this.showRouvrirDialog = true;
+    this.cdr.markForCheck();
+  }
+
+  confirmerReouverture(): void {
+    if (this.rouvrirForm.invalid || !this.rouvrirTarget) return;
+
+    this.rouvrirLoading = true;
+    this.cdr.markForCheck();
+
+    this.cautionService.rouvrir(this.rouvrirTarget.id, { motif: (this.rouvrirForm.value.motif as string).trim() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          this.cautionService.updateInList(res.caution);
+          this.rouvrirLoading    = false;
+          this.showRouvrirDialog = false;
+          this.messageService.add({
+            severity: res.avertissement ? 'warn' : 'success',
+            summary: 'Caution rouverte',
+            detail: res.avertissement ?? 'La main levée est annulée et la commission de clôture supprimée.',
+            life: res.avertissement ? 10000 : 6000,
+          });
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.rouvrirLoading = false;
           this.cdr.markForCheck();
         },
       });

@@ -11,6 +11,8 @@ import staport.finance.gBanque.cautions.dtos.request.CautionSearchCriteria;
 import staport.finance.gBanque.cautions.dtos.request.CautionUpdateDto;
 import staport.finance.gBanque.cautions.dtos.request.CloturerCautionRequest;
 import staport.finance.gBanque.cautions.dtos.response.CloturerCautionResponse;
+import staport.finance.gBanque.cautions.dtos.request.RouvrirCautionRequest;
+import staport.finance.gBanque.cautions.dtos.response.RouvrirCautionResponse;
 import staport.finance.gBanque.cautions.entities.Caution;
 
 /**
@@ -101,6 +103,18 @@ public interface ICautionService {
      * @return caution clôturée + commission générée
      */
     CloturerCautionResponse cloturer(Long id, CloturerCautionRequest request);
+
+    /**
+     * Rouvre une caution clôturée par erreur (annulation de la main levée).
+     *
+     * <p>La caution redevient active et sa date de main levée est effacée. La commission de
+     * clôture (et sa TVA) est supprimée si elle n'est pas encore réglée ; si elle est déjà
+     * réglée ({@code PAYE}), elle est conservée et la réponse porte un avertissement.
+     *
+     * @param id      identifiant de la caution (doit être clôturée)
+     * @param request motif obligatoire
+     */
+    RouvrirCautionResponse rouvrir(Long id, RouvrirCautionRequest request);
 
     /**
      * Méthode interne — récupère l'entité brute ou lève une exception.

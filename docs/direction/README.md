@@ -420,6 +420,7 @@ mensuelle, et suivi du statut de chaque caution sont pris en charge directement 
   (date de main levée, montant, taux…) reste corrigeable, avec recalcul automatique de la
   commission de clôture concernée — sans double saisie ni risque d'écart entre la caution et la
   commission facturée.
+- **Réouverture maîtrisée** : une caution clôturée par erreur peut être rouverte par l'administrateur système, avec motif obligatoire ; la commission de clôture est supprimée si elle n'est pas payée et jamais effacée si elle l'est.
 - **Recherche par période** : la date de prise et la date de main levée peuvent chacune être
   filtrées indépendamment sur une plage précise.
 - **Export PDF ou Excel** : état complet des cautions (avec filtres) exportable en un clic, au

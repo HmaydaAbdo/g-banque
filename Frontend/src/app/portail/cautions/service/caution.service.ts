@@ -7,6 +7,8 @@ import { CautionRequestDto }       from '../dtos/CautionRequestDto';
 import { CautionSearchDto }        from '../dtos/CautionSearchDto';
 import { CloturerCautionRequest }  from '../dtos/CloturerCautionRequest';
 import { CloturerCautionResponse } from '../dtos/CloturerCautionResponse';
+import { RouvrirCautionRequest }   from '../dtos/RouvrirCautionRequest';
+import { RouvrirCautionResponse }  from '../dtos/RouvrirCautionResponse';
 import { PageResponse }            from '../../global/types/PageResponse';
 
 export interface RattrapageCommissionCautionRequest {
@@ -153,6 +155,11 @@ export class CautionService {
    */
   cloturer(id: number, request: CloturerCautionRequest): Observable<CloturerCautionResponse> {
     return this.http.post<CloturerCautionResponse>(`${this.apiUrl}/${id}/cloturer`, request);
+  }
+
+  /** Rouvre une caution clôturée par erreur (SYSTEM_ADMIN) ; motif obligatoire. */
+  rouvrir(id: number, request: RouvrirCautionRequest): Observable<RouvrirCautionResponse> {
+    return this.http.post<RouvrirCautionResponse>(`${this.apiUrl}/${id}/rouvrir`, request);
   }
 
   /**

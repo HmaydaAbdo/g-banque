@@ -904,6 +904,7 @@ Divergence assumée : la consultation, le téléchargement des scans et la défa
 | PUT | `/cautions/{id}` | `CAUTION_ACCESS` | Modification — autorisée même si la caution est clôturée (nouveau, 20/09/2026) : recalcule alors automatiquement la commission de clôture si un champ qui l'influence change, bloquée en service (exception métier, pas RBAC) si cette commission est déjà `PAYE` ou introuvable. N'affecte pas le niveau d'autorisation. |
 | DELETE | `/cautions/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`) : suppression toujours `SYSTEM_ADMIN`. Bloquée en service si la caution est clôturée. |
 | POST | `/cautions/{id}/cloturer` | `CAUTION_ACCESS` | Clôture (main levée) — génère la commission de clôture (+ TVA si requise par la banque). |
+| POST | `/cautions/{id}/rouvrir` | `SYSTEM_ADMIN` | Réouverture d'une caution clôturée par erreur (motif obligatoire) : supprime la commission de clôture si elle n'est pas `PAYE`, la conserve avec avertissement sinon. Écran Angular : bouton « Rouvrir » de la liste des cautions, affiché pour `isSystemAdmin` sur les cautions inactives. |
 | POST | `/cautions/generer-commissions` | `FINANCE_OR_ADMIN` | Déclenchement manuel de la génération mensuelle des commissions — reste réservé à Finance (les commissions ne sont pas partagées avec Marchés). |
 | POST | `/cautions/generer-commissions/rattrapage/preview` | `SYSTEM_ADMIN` | Aperçu des commissions automatiques manquantes. |
 | POST | `/cautions/generer-commissions/rattrapage` | `SYSTEM_ADMIN` | Génération des lignes de rattrapage sélectionnées. |
