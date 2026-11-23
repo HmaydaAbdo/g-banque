@@ -2,6 +2,8 @@ package staport.finance.gBanque.cautions;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lowagie.text.pdf.PdfReader;
+import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -34,6 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -283,5 +286,65 @@ class DossierSignatureIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(securise(post("/dossiers-signature").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"demandeIds\":[]}"))).andExpect(status().isBadRequest());
         ouvrir(999_999_999L).andExpect(status().isNotFound());
+    }
+
+    // ── Document interne à signer (PDF généré par le serveur) ────────────────
+
+    private byte[] telechargerDocument(long dossier) throws Exception {
+        return mockMvc.perform(get("/dossiers-signature/" + dossier + "/document").cookie(access))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/pdf"))
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("DS-" + dossier + ".pdf")))
+                .andReturn().getResponse().getContentAsByteArray();
+    }
+
+    private String texte(byte[] pdf) throws Exception {
+        assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+        PdfReader lecteur = new PdfReader(pdf);
+        PdfTextExtractor extracteur = new PdfTextExtractor(lecteur);
+        StringBuilder texte = new StringBuilder();
+        for (int page = 1; page <= lecteur.getNumberOfPages(); page++) {
+            texte.append(extracteur.getTextFromPage(page)).append(' ');
+        }
+        lecteur.close();
+        return texte.toString();
+    }
+
+    @Test
+    @DisplayName("Document PDF d'un dossier de plusieurs demandes : une colonne par information, sans référence DC ni colonne Modèle, banque sans « (DAF) », total et cadres de signature")
+    void documentPdfPlusieursDemandes() throws Exception {
+        long d1 = creerDemande("800000");
+        long d2 = creerDemande("500000");
+        long dossier = idDossier(ouvrir(d1, d2).andExpect(status().isCreated()));
+
+        String texte = texte(telechargerDocument(dossier));
+
+        assertThat(texte).contains("Demande d’émission de cautions bancaires", "DS-" + dossier, "2 cautions")
+                .contains("N°", "Objet", "Ville", "Nature", "Montant (MAD)", "Date d’ouverture", "Date souhaitée", "Banque")
+                .contains("Travaux de test", "Meknès", "Provisoire", "800 000,00", "500 000,00",
+                        LocalDate.now().plusDays(7).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")))
+                .contains("Total des cautions demandées", "1 300 000,00")
+                .contains("Direction technique (DT)", "Direction financière (DF)", "Nom, date et signature")
+                .doesNotContain("Banque (DAF)", "DC-" + d1, "Modèle");
+    }
+
+    @Test
+    @DisplayName("Document PDF d'un dossier d'une seule demande : formulaire détaillé avec banque à compléter par la DF")
+    void documentPdfUneDemande() throws Exception {
+        long d1 = creerDemande("800000");
+        long dossier = idDossier(ouvrir(d1).andExpect(status().isCreated()));
+
+        String texte = texte(telechargerDocument(dossier));
+
+        assertThat(texte).contains("Demande d’émission d’une caution bancaire", "Appel d’offres concerné", "Caution provisoire",
+                        "800 000,00 MAD", "Banque émettrice", "À compléter par la Direction financière", "Direction technique (DT)")
+                .doesNotContain("DC-" + d1);
+    }
+
+    @Test
+    @DisplayName("Document PDF : dossier inconnu → 404, sans session → refusé")
+    void documentPdfRefus() throws Exception {
+        mockMvc.perform(get("/dossiers-signature/987654321/document").cookie(access)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/dossiers-signature/1/document")).andExpect(status().is4xxClientError());
     }
 }

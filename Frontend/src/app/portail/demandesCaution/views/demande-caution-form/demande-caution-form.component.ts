@@ -8,6 +8,7 @@ import {
   DemandeCautionCreateDto,
 } from '../../dtos/demande-caution-create.dto';
 import { DemandeCautionService } from '../../services/demande-caution.service';
+import { DossierSignatureService } from '../../services/dossier-signature.service';
 import { SelectMarcheComponent } from '../../../Marches/components/select-marche/select-marche.component';
 import { MarcheResponseDTO } from '../../../Marches/dtos/marche-response.dto';
 
@@ -27,6 +28,7 @@ function datePasseeInterdite(control: AbstractControl): ValidationErrors | null 
 export class DemandeCautionFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(DemandeCautionService);
+  private readonly dossiers = inject(DossierSignatureService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -187,9 +189,11 @@ export class DemandeCautionFormComponent implements OnInit {
     enregistrement$.subscribe({
       next: demande => {
         this.loading = false;
-        this.router.navigate(this.enEdition
-          ? ['/portail/demandes-caution']
-          : ['/portail/demandes-caution/imprimer', demande.id]);
+        if (this.enEdition) {
+          this.router.navigate(['/portail/demandes-caution']);
+          return;
+        }
+        this.dossiers.ouvrirEtTelecharger([demande.id]).subscribe(dossier => this.router.navigate(['/portail/demandes-caution/dossier', dossier.id]));
       },
       error: () => {
         this.loading = false;

@@ -4,7 +4,7 @@ import { Routes } from '@angular/router';
  * Routes des demandes de caution et des modèles standards (module Caution partagé Finance / Marchés,
  * guard posé sur la route parente dans portail.routes.ts).
  *
- * Circuit après l'enregistrement : `dossier/:id` (document de signature, scans, courriers), `dossier/:id/imprimer`,
+ * Circuit après l'enregistrement : `dossier/:id` (document de signature, scans, courriers),
  * `dossier/:id/banques` (assistant de saisie des banques retenues par la DAF).
  */
 export const DEMANDES_CAUTION_ROUTES: Routes = [
@@ -32,11 +32,6 @@ export const DEMANDES_CAUTION_ROUTES: Routes = [
     path: 'dossier/:id',
     loadComponent: () => import('./views/dossier-detail/dossier-detail.component')
       .then(m => m.DossierDetailComponent),
-  },
-  {
-    path: 'dossier/:id/imprimer',
-    loadComponent: () => import('./views/dossier-print/dossier-print.component')
-      .then(m => m.DossierPrintComponent),
   },
   {
     path: 'dossier/:id/banques',

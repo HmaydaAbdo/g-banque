@@ -36,6 +36,9 @@ public interface IDossierSignatureService {
 
     FichierModeleStandardCautionDto telechargerScan(Long id, boolean signeParLaDaf);
 
+    /** PDF du document interne à faire signer, généré côté serveur à partir des demandes du dossier. */
+    FichierModeleStandardCautionDto telechargerDocument(Long id);
+
     ApercuCourrierDto apercuCourrier(Long id, Long demandeId);
 
     EnvoiEmailBanqueDto envoyerCourrier(Long id, Long demandeId, EnvoiCourrierDto destinataires, String username);

@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, switchMap, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { enregistrerFichier } from '../enregistrer-fichier';
 import { AffectationBanque, ApercuCourrier, DisponibiliteLigne, DossierSignature, EnvoiEmailBanque } from '../dtos/dossier-signature.dto';
 
 /** Circuit des demandes après leur enregistrement : document de signature, scans, banques et courriers. */
@@ -13,6 +14,21 @@ export class DossierSignatureService {
   /** Ouvre (ou retrouve) le document qui regroupe ces demandes « À signer DT ». */
   ouvrir(demandeIds: number[]): Observable<DossierSignature> {
     return this.http.post<DossierSignature>(this.apiUrl, { demandeIds });
+  }
+
+  /**
+   * Ouvre le document de signature de ces demandes, puis télécharge son PDF (généré par le serveur : tableau des cautions
+   * pour plusieurs demandes, formulaire détaillé pour une seule).
+   */
+  ouvrirEtTelecharger(demandeIds: number[]): Observable<DossierSignature> {
+    return this.ouvrir(demandeIds).pipe(
+      switchMap(dossier => this.telechargerDocument(dossier.id).pipe(tap(pdf => enregistrerFichier(pdf, `DS-${dossier.id}.pdf`)), switchMap(() => [dossier]))),
+    );
+  }
+
+  /** PDF du document interne à faire signer, généré par le serveur. */
+  telechargerDocument(id: number): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${id}/document`, { responseType: 'blob' });
   }
 
   consulter(id: number): Observable<DossierSignature> {

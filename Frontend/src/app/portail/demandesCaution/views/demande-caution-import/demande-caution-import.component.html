@@ -45,19 +45,19 @@
   @if (creees) {
     <section class="imp-carte imp-succes" aria-live="polite">
       <h2><i class="pi pi-check-circle" aria-hidden="true"></i> {{ creees.length }} demande{{ creees.length > 1 ? 's créées' : ' créée' }}</h2>
-      <p>Toutes les demandes sont enregistrées « À signer DT ». Imprimez-les dans un seul document à faire signer (la DAF y indique la banque de chaque caution) ou une par une.</p>
+      <p>Toutes les demandes sont enregistrées « À signer DT ». Téléchargez-les dans un seul document PDF à faire signer (la DAF y indique la banque de chaque caution) ou une par une.</p>
       <ul class="imp-liste-creees">
         @for (demande of creees; track demande.id) {
           <li>
             <span><strong>{{ demande.referenceContexte }}</strong> — {{ demande.nomMarche }}</span>
             <span>{{ demande.montantCaution | number:'1.2-2' }} MAD</span>
-            <button type="button" class="imp-lien-bouton" (click)="imprimer([demande.id])"><i class="pi pi-print" aria-hidden="true"></i> Imprimer seule</button>
+            <button type="button" class="imp-lien-bouton" (click)="telecharger([demande.id])"><i class="pi pi-download" aria-hidden="true"></i> Télécharger seule</button>
           </li>
         }
       </ul>
       <footer class="imp-actions">
         <a routerLink="/portail/demandes-caution" class="imp-bouton">Retour aux demandes</a>
-        <button type="button" class="imp-bouton imp-principal" (click)="imprimer(idsCreees)"><i class="pi pi-print" aria-hidden="true"></i> Imprimer le document groupé</button>
+        <button type="button" class="imp-bouton imp-principal" (click)="telecharger(idsCreees)"><i class="pi pi-download" aria-hidden="true"></i> Télécharger le document groupé</button>
       </footer>
     </section>
   } @else {

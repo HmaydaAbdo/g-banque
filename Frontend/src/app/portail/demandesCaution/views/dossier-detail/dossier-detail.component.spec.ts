@@ -59,6 +59,28 @@ describe('DossierDetailComponent', () => {
     expect(marches).toContain('réservé au service Finance');
   });
 
+  it('Télécharger le document : le PDF vient du serveur, sous le nom DS-n.pdf', () => {
+    const service = jasmine.createSpyObj<DossierSignatureService>('DossierSignatureService', ['consulter', 'telechargerDocument']);
+    service.consulter.and.returnValue(of(dossier('A_SIGNER_DT')));
+    service.telechargerDocument.and.returnValue(of(new Blob(['%PDF-'], { type: 'application/pdf' })));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [DossierDetailComponent],
+      providers: [provideRouter([]), MessageService, { provide: DossierSignatureService, useValue: service },
+        { provide: AuthService, useValue: { isSystemAdmin: () => false, belongsToDepartment: () => true } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }) } } }],
+    });
+    const fixture = TestBed.createComponent(DossierDetailComponent);
+    fixture.detectChanges();
+    const noms: string[] = [];
+    spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) { noms.push(this.download); });
+    const bouton = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(b => b.textContent?.includes('Télécharger le document (PDF)'));
+    expect(bouton).toBeDefined();
+    bouton!.click();
+    expect(service.telechargerDocument).toHaveBeenCalledOnceWith(7);
+    expect(noms).toEqual(['DS-7.pdf']);
+  });
+
   it('courrier : un par caution, destinataires de la fiche banque et copies paramétrées préremplis', () => {
     const service = jasmine.createSpyObj<DossierSignatureService>('DossierSignatureService', ['consulter', 'apercuCourrier']);
     service.consulter.and.returnValue(of(dossier('A_RECUPERER_SECRETARIAT', 3)));

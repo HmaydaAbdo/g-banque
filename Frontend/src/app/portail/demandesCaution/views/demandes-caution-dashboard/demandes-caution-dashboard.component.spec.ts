@@ -23,8 +23,8 @@ describe('DemandesCautionDashboardComponent — circuit et impression', () => {
       return of({ content: toutes, totalElements: toutes.length });
     }) as never);
     service.compter.and.returnValue(of(3));
-    dossiers = jasmine.createSpyObj<DossierSignatureService>('DossierSignatureService', ['ouvrir']);
-    dossiers.ouvrir.and.returnValue(of({ id: 21 } as unknown as DossierSignature));
+    dossiers = jasmine.createSpyObj<DossierSignatureService>('DossierSignatureService', ['ouvrirEtTelecharger']);
+    dossiers.ouvrirEtTelecharger.and.returnValue(of({ id: 21 } as unknown as DossierSignature));
     TestBed.configureTestingModule({
       imports: [DemandesCautionDashboardComponent],
       providers: [provideRouter([]), MessageService, { provide: DemandeCautionService, useValue: service }, { provide: DossierSignatureService, useValue: dossiers },
@@ -42,12 +42,12 @@ describe('DemandesCautionDashboardComponent — circuit et impression', () => {
     fixture.detectChanges();
     // 1, 2, 3 sélectionnables ; 8 est déjà dans le document DS-5 : exclu
     expect([...fixture.componentInstance.selection].sort()).toEqual([1, 2, 3]);
-    expect(fixture.nativeElement.querySelector('.barre-selection').textContent).toContain('Imprimer le document groupé');
+    expect(fixture.nativeElement.querySelector('.barre-selection').textContent).toContain('Télécharger le document groupé');
 
     fixture.componentInstance.basculer(2);
-    fixture.componentInstance.imprimerSelection();
-    expect(dossiers.ouvrir).toHaveBeenCalledOnceWith([1, 3]);
-    expect(navigate.calls.mostRecent().args[0]).toEqual(['dossier', 21, 'imprimer']);
+    fixture.componentInstance.telechargerSelection();
+    expect(dossiers.ouvrirEtTelecharger).toHaveBeenCalledOnceWith([1, 3]);
+    expect(navigate.calls.mostRecent().args[0]).toEqual(['dossier', 21]);
     expect(fixture.componentInstance.selection.size).toBe(0);
   });
 
@@ -57,10 +57,10 @@ describe('DemandesCautionDashboardComponent — circuit et impression', () => {
     expect(fixture.nativeElement.querySelector('tbody a[href*="dossier/5"]')).not.toBeNull();
   });
 
-  it('imprimer une seule demande ouvre son propre document', () => {
+  it('télécharger une seule demande ouvre son propre document', () => {
     spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
-    fixture.componentInstance.imprimerUne(toutes[0] as never);
-    expect(dossiers.ouvrir).toHaveBeenCalledOnceWith([1]);
+    fixture.componentInstance.telechargerUne(toutes[0] as never);
+    expect(dossiers.ouvrirEtTelecharger).toHaveBeenCalledOnceWith([1]);
   });
 
   it('Kanban : une colonne par état du circuit, cartes cochables, sans glisser-déposer', () => {
@@ -74,7 +74,7 @@ describe('DemandesCautionDashboardComponent — circuit et impression', () => {
     expect(el.querySelectorAll('.card-sel input:disabled').length).toBe(2);
     (el.querySelector('.card-sel input:not(:disabled)') as HTMLInputElement).dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    expect(el.querySelector('.barre-selection')?.textContent).toContain('Imprimer le document groupé');
+    expect(el.querySelector('.barre-selection')?.textContent).toContain('Télécharger le document groupé');
   });
 
   it('sans sélection, aucune barre d’action', () => {

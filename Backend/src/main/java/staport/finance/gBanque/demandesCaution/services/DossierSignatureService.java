@@ -64,13 +64,14 @@ public class DossierSignatureService implements IDossierSignatureService {
     private final CourrierBanqueBuilder courriers;
     private final EmailService emailService;
     private final ICourrierCautionConfigService configCourrier;
+    private final DossierSignaturePdfService documentPdf;
 
     public DossierSignatureService(DossierSignatureRepository dossiers, DemandeCautionRepository demandes,
                                    EnvoiEmailBanqueRepository envois, BanqueRepository banques,
                                    ModeleStandardBanqueCautionRepository modeles, DemandeCautionMapper mapper,
                                    DisponibiliteLigneCautionService disponibilite, CourrierBanqueBuilder courriers,
                                    EmailService emailService,
-                                   ICourrierCautionConfigService configCourrier) {
+                                   ICourrierCautionConfigService configCourrier, DossierSignaturePdfService documentPdf) {
         this.dossiers = dossiers;
         this.demandes = demandes;
         this.envois = envois;
@@ -81,6 +82,7 @@ public class DossierSignatureService implements IDossierSignatureService {
         this.courriers = courriers;
         this.emailService = emailService;
         this.configCourrier = configCourrier;
+        this.documentPdf = documentPdf;
     }
 
     // ── Ouverture et consultation ────────────────────────────────────────────
@@ -237,6 +239,12 @@ public class DossierSignatureService implements IDossierSignatureService {
                     : "Le document signé par la DT n'est pas déposé.");
         }
         return new FichierModeleStandardCautionDto(signeParLaDaf ? dossier.getScanSigneNom() : dossier.getScanDtNom(), contenu);
+    }
+
+    @Override
+    public FichierModeleStandardCautionDto telechargerDocument(Long id) {
+        DossierSignature dossier = trouver(id);
+        return new FichierModeleStandardCautionDto(DossierSignaturePdfService.nomFichier(id), documentPdf.generer(dossier));
     }
 
     // ── Courrier à la banque (un courrier par caution) ───────────────────────

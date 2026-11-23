@@ -90,9 +90,9 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
 
   get idsCreees(): number[] { return (this.creees ?? []).map(d => d.id); }
 
-  /** Ouvre le document de signature de ces demandes (toutes, ou une seule), puis sa page d'impression. */
-  imprimer(ids: number[]): void {
-    this.dossiers.ouvrir(ids).subscribe(dossier => this.router.navigate(['/portail/demandes-caution/dossier', dossier.id, 'imprimer']));
+  /** Ouvre le document de signature de ces demandes (toutes, ou une seule) et télécharge son PDF généré par le serveur. */
+  telecharger(ids: number[]): void {
+    this.dossiers.ouvrirEtTelecharger(ids).subscribe(dossier => this.router.navigate(['/portail/demandes-caution/dossier', dossier.id]));
   }
 
   ngOnInit(): void {

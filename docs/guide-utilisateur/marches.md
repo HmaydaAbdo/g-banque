@@ -53,9 +53,9 @@ Trois indicateurs en haut de l'écran comptent les demandes de chaque état ; cl
 5. Indiquez si la banque utilisera son modèle standard ou un modèle spécifique. Pour un modèle
    spécifique, joignez l'exemple. La banque émettrice n'est pas choisie à cette étape ; le DF la
    choisira ultérieurement.
-6. Cliquez sur **Déposer la demande**. G-Banque l'enregistre à l'état **À signer DT** et ouvre le
-   formulaire imprimable.
-7. Imprimez le formulaire pour obtenir la signature DT. Le document comporte aussi un emplacement de
+6. Cliquez sur **Déposer la demande**. G-Banque l'enregistre à l'état **À signer DT**, télécharge le
+   formulaire en PDF (document **DS-n**) et ouvre la page de suivi du document.
+7. Imprimez le PDF téléchargé pour obtenir la signature DT. Le document comporte aussi un emplacement de
    signature DF et un champ banque à compléter pendant l'étape Finance.
 
 Tous les champs sont obligatoires (la date d'ouverture ne concerne que les appels d'offres). Les montants doivent être supérieurs à zéro. Si une valeur manque
@@ -83,7 +83,7 @@ Cette fonction crée plusieurs demandes d'un coup à partir d'un fichier Excel.
    - choisissez le **modèle** : standard ou spécifique (dans ce cas, joignez l'exemple).
    La liste « Ce qui reste à renseigner » sous le formulaire indique ce qui manque. Le bouton **Récapitulatif** s'active quand toutes les lignes sont complètes.
 5. **Étape 4 – Créer** : vérifiez le récapitulatif (nombre de demandes, montant total) puis cliquez sur **Créer N demandes**. G-Banque contrôle une dernière fois ; s'il trouve un problème, il liste les lignes concernées avec un lien **Corriger**.
-6. Une fois les demandes créées, l'écran de fin affiche chacune avec un bouton **Imprimer seule**, et un bouton **Imprimer le document groupé** pour toutes.
+6. Une fois les demandes créées, l'écran de fin affiche chacune avec un bouton **Télécharger seule**, et un bouton **Télécharger le document groupé** pour toutes.
 
 **À savoir**
 
@@ -104,17 +104,17 @@ Cette fonction crée plusieurs demandes d'un coup à partir d'un fichier Excel.
 Les contrôles sont les mêmes qu'au dépôt : en particulier, la date souhaitée ne peut pas être passée
 au moment de l'enregistrement. L'état de la demande, son auteur et sa date de dépôt ne changent pas.
 
-### Imprimer une demande
+### Télécharger le PDF d'une demande
 
-Cliquez sur **Imprimer** sur la ligne de la demande (ou sur sa carte du Kanban) : G-Banque crée le **document de signature** de cette demande (référence **DS-n**) et ouvre le formulaire imprimable. Si la demande a déjà un document, le bouton est remplacé par **Document**, qui ouvre la page de suivi.
+Cliquez sur **Télécharger** sur la ligne de la demande (ou sur sa carte du Kanban) : G-Banque crée le **document de signature** de cette demande (référence **DS-n**), télécharge le formulaire en PDF et ouvre la page de suivi du document. Si la demande a déjà un document, le bouton est remplacé par **Document**, qui ouvre la page de suivi.
 
-### Imprimer plusieurs demandes dans un seul document
+### Télécharger plusieurs demandes dans un seul document
 
 1. Dans le **Tableau** ou dans le **Kanban**, cochez les demandes à inclure (la case en tête de colonne coche toute la page ou toute la colonne ; votre sélection est conservée quand vous changez de page). Seules les demandes **À signer DT** qui ne sont pas encore dans un document peuvent être cochées ; une case grisée indique, au survol, pourquoi.
 2. Une barre apparaît en bas : elle indique le nombre de demandes sélectionnées. **Tout désélectionner** vide la sélection.
-3. Cliquez sur **Imprimer le document groupé** : l'aperçu montre un seul document avec le tableau des demandes, le total, une colonne **Banque** que la DAF remplit pour chaque caution, et un seul bloc de signature DT et DAF. Cliquez sur **Imprimer le document**.
+3. Cliquez sur **Télécharger le document groupé** : G-Banque télécharge un PDF unique avec le tableau des demandes (une colonne par information : N°, objet, ville, nature, montant, date d'ouverture, date souhaitée), le total, une colonne **Banque** que la DAF remplit pour chaque caution, et un seul bloc de signature DT et DAF. Imprimez-le pour les signatures.
 
-Vous pouvez inclure 50 demandes au maximum. Après un import Excel, l'écran de fin propose **Imprimer le document groupé** pour toutes les demandes créées.
+Vous pouvez inclure 50 demandes au maximum. Après un import Excel, l'écran de fin propose **Télécharger le document groupé** pour toutes les demandes créées.
 
 ### Suivre le document et déposer le scan signé par la DT
 

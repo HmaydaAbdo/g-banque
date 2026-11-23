@@ -79,6 +79,19 @@ public class DossierSignatureController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Télécharger le document interne à faire signer (PDF)",
+            description = "PDF généré par le serveur : tableau des cautions (plusieurs demandes) ou formulaire détaillé (une demande), avec les cadres de signature DT et DAF.")
+    @GetMapping("/{id}/document")
+    @PreAuthorize(CAUTION_ACCESS)
+    public ResponseEntity<ByteArrayResource> telechargerDocument(@PathVariable Long id) {
+        FichierModeleStandardCautionDto document = service.telechargerDocument(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(document.nomFichier()).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(new ByteArrayResource(document.contenu()));
+    }
+
     @Operation(summary = "Déposer le scan signé par la DT", description = "Service Marchés. Les demandes passent à « À signer DAF ».")
     @PostMapping(value = "/{id}/scan-dt", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize(MARCHES_OR_ADMIN)

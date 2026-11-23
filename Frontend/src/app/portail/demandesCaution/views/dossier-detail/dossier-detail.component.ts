@@ -8,6 +8,7 @@ import { DialogModule } from 'primeng/dialog';
 import { AuthService } from '../../../../auth/services/auth.service';
 import { ApercuCourrier, DossierSignature, LIBELLES_STATUT, STATUTS_DU_CIRCUIT, StatutDemande } from '../../dtos/dossier-signature.dto';
 import { DossierSignatureService } from '../../services/dossier-signature.service';
+import { enregistrerFichier } from '../../enregistrer-fichier';
 
 /**
  * Document de signature d'un ou plusieurs demandes : suivi du circuit (DT → DAF → secrétariat), dépôt des scans signés,
@@ -29,7 +30,7 @@ import { DossierSignatureService } from '../../services/dossier-signature.servic
             <h1>Document DS-{{ d.id }}</h1>
             <p>{{ d.demandes.length }} demande{{ d.demandes.length > 1 ? 's' : '' }} · {{ d.total | number:'1.2-2' }} MAD · créé le {{ d.createdAt | date:'dd/MM/yyyy' }} par {{ d.creePar }}</p>
           </div>
-          <a class="primary" [routerLink]="['imprimer']"><i class="pi pi-print" aria-hidden="true"></i> Imprimer le document</a>
+          <button type="button" class="primary" (click)="telechargerDocument()"><i class="pi pi-download" aria-hidden="true"></i> Télécharger le document (PDF)</button>
         </header>
 
         <ol class="circuit" aria-label="Avancement du circuit">
@@ -42,7 +43,7 @@ import { DossierSignatureService } from '../../services/dossier-signature.servic
           @switch (d.statut) {
             @case ('A_SIGNER_DT') {
               <h2>Prochaine étape : signature de la Direction technique</h2>
-              <p>Imprimez le document et faites-le signer par la DT. Le service Marchés dépose ensuite le scan du document signé : toutes les demandes passent alors à « À signer DAF ».</p>
+              <p>Téléchargez le document (PDF), imprimez-le et faites-le signer par la DT. Le service Marchés dépose ensuite le scan du document signé : toutes les demandes passent alors à « À signer DAF ».</p>
               <div class="actions">
                 @if (peutMarches) { <label class="bouton"><i class="pi pi-upload" aria-hidden="true"></i> Déposer le scan signé par la DT<input type="file" accept=".pdf,.png,.jpg,.jpeg" (change)="deposerDt($event)" hidden></label> }
                 @else { <p class="aide">Le dépôt du scan est réservé au service Marchés.</p> }
@@ -193,13 +194,14 @@ export class DossierDetailComponent implements OnInit {
     if (!this.dossier) return;
     const scan = quel === 'dt' ? this.dossier.scanDt : this.dossier.scanSigne;
     const flux = quel === 'dt' ? this.service.telechargerScanDt(this.dossier.id) : this.service.telechargerScanSigne(this.dossier.id);
-    flux.subscribe(blob => {
-      const lien = document.createElement('a');
-      lien.href = URL.createObjectURL(blob);
-      lien.download = scan?.nomFichier ?? 'document-signe.pdf';
-      lien.click();
-      URL.revokeObjectURL(lien.href);
-    });
+    flux.subscribe(blob => enregistrerFichier(blob, scan?.nomFichier ?? 'document-signe.pdf'));
+  }
+
+  /** Télécharge le PDF du document à faire signer, généré par le serveur. */
+  telechargerDocument(): void {
+    if (!this.dossier) return;
+    const id = this.dossier.id;
+    this.service.telechargerDocument(id).subscribe(pdf => enregistrerFichier(pdf, `DS-${id}.pdf`));
   }
 
   defaire(): void {
