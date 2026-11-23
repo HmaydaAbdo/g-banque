@@ -716,7 +716,7 @@ Messages courants : « Aucun modèle standard n'est enregistré pour la banque �
 
 *Accès : sidebar → Les Cautions → Liste des cautions*
 
-La liste affiche toutes les cautions, paginée et triable. Elle est filtrable par numéro de
+La liste affiche toutes les cautions, paginée et triable. La colonne **N° AO** donne le numéro d'appel d'offres des cautions provisoires qui en portent un (« — » sinon) ; elle est triable. Elle est filtrable par numéro de
 caution, banque, nature, marché, organisme, montant et statut (active / clôturée).
 
 Le bouton **Période** ouvre un panneau de recherche par plage de dates, avec un filtre indépendant
@@ -807,8 +807,8 @@ pour la date de prise (du/au) et la date de main levée (du/au).
 1. Appliquer les filtres souhaités sur la liste (numéro, banque, nature, marché, organisme, plages
    de dates, montant, statut).
 2. Cliquer sur **Exporter** — un panneau s'ouvre juste sous le bouton, proposant d'abord le format
-   (**PDF** ou **Excel** — nouveau, 20/09/2026 ; PDF est présélectionné), puis les onze colonnes
-   disponibles (N° Caution, Banque, Nature, N° Marché, Organisme, Désignation, Date de prise, Main
+   (**PDF** ou **Excel** — nouveau, 20/09/2026 ; PDF est présélectionné), puis les douze colonnes
+   disponibles (N° Caution, Banque, Nature, N° Marché, N° AO, Organisme, Désignation, Date de prise, Main
    levée, Montant, Taux, Statut), toutes cochées par défaut.
 3. Choisir le format souhaité.
 4. Décocher les colonnes à exclure du document, ou utiliser **Tout** / **Aucune**. Au moins une

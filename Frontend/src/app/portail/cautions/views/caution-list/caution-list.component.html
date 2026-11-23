@@ -342,6 +342,7 @@
           <th pSortableColumn="banque.nom">Banque <p-sortIcon field="banque.nom"></p-sortIcon></th>
           <th pSortableColumn="nature.label">Nature <p-sortIcon field="nature.label"></p-sortIcon></th>
           <th pSortableColumn="marche.numero">Marché <p-sortIcon field="marche.numero"></p-sortIcon></th>
+          <th pSortableColumn="numeroAppelOffres">N° AO <p-sortIcon field="numeroAppelOffres"></p-sortIcon></th>
           <th pSortableColumn="organisme">Organisme <p-sortIcon field="organisme"></p-sortIcon></th>
           <th pSortableColumn="montant" class="text-right" >
             Montant <p-sortIcon field="montant"></p-sortIcon>
@@ -364,6 +365,7 @@
           <td class="text-600 text-sm">{{ caution.banqueNom }}</td>
           <td class="text-600 text-sm">{{ caution.natureLabel }}</td>
           <td class="text-600 text-sm">{{ caution.marcheNumero ?? '—' }}</td>
+          <td class="text-600 text-sm">{{ caution.numeroAppelOffres || '—' }}</td>
           <td class="text-600 text-sm">{{ caution.organisme }}</td>
           <td class="text-right">{{ caution.montant | number:'1.2-2' }}</td>
           <td class="text-600 text-sm">{{ caution.dateDePrise | date:'dd/MM/yyyy' }}</td>
@@ -410,7 +412,7 @@
 
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td [attr.colspan]="10">
+          <td [attr.colspan]="11">
             <div class="flex flex-column align-items-center gap-2 py-5">
               <i class="pi pi-shield text-300" style="font-size:2rem"></i>
               <div class="text-600 font-medium">Aucune caution trouvée</div>
@@ -422,7 +424,7 @@
 
       <ng-template pTemplate="loadingbody">
         <tr>
-          <td [attr.colspan]="10" class="text-center p-4 text-500 text-sm">
+          <td [attr.colspan]="11" class="text-center p-4 text-500 text-sm">
             <i class="pi pi-spin pi-spinner mr-2"></i>Chargement…
           </td>
         </tr>

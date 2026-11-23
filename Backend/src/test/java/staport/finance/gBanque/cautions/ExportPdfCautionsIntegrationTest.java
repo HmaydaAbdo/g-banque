@@ -98,6 +98,22 @@ class ExportPdfCautionsIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("Le N° d'appel d'offres figure dans une colonne « N° AO » (« — » quand la caution n'en porte pas)")
+    void exportNumeroAppelOffres() throws Exception {
+        long alpha = banque("BanqueAlpha");
+        long provisoire = nature("NatureProvisoire");
+        ligne(alpha, provisoire, "5000000");
+        jdbc.update("INSERT INTO cautions (created_at, updated_at, date_de_prise, montant, taux, banque_id, nature_id, designation, "
+                + "numero_caution, organisme, actif, numero_appel_offres) VALUES (CURRENT_DATE, CURRENT_DATE, DATE '2026-03-10', 80000, 1.2, "
+                + alpha + ", " + provisoire + ", 'Test', 'EXC" + UNICITE.incrementAndGet() + "', 'Organisme', true, 'AO-777')");
+        caution(alpha, provisoire, "50000");
+
+        String texte = texte(cautionService.exporterPdf(new CautionSearchCriteria(null, null, null, null, null, null, null, null, null, null, null), null));
+
+        assertThat(texte).contains("N° AO").contains("AO-777");
+    }
+
+    @Test
     @DisplayName("Seules les cautions actives figurent dans les tableaux et dans les totaux")
     void exportCautionsActivesSeulement() throws Exception {
         long alpha = banque("BanqueAlpha");

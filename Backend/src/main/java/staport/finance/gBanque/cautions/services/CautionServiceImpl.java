@@ -379,7 +379,7 @@ public class CautionServiceImpl implements ICautionService {
 
     /** Ordre canonique des colonnes exportables — fixe l'ordre d'affichage dans le PDF. */
     private static final List<String> CAUTION_EXPORT_COLUMNS = List.of(
-            "numeroCaution", "banque", "nature", "marche", "organisme", "designation",
+            "numeroCaution", "banque", "nature", "marche", "numeroAppelOffres", "organisme", "designation",
             "dateDePrise", "dateDeMainLevee", "montant", "taux", "statut"
     );
 
@@ -388,6 +388,7 @@ public class CautionServiceImpl implements ICautionService {
             Map.entry("banque", "Banque"),
             Map.entry("nature", "Nature"),
             Map.entry("marche", "N° Marché"),
+            Map.entry("numeroAppelOffres", "N° AO"),
             Map.entry("organisme", "Organisme"),
             Map.entry("designation", "Désignation"),
             Map.entry("dateDePrise", "Date de prise"),
@@ -419,6 +420,7 @@ public class CautionServiceImpl implements ICautionService {
             case "banque" -> c.getBanque() != null ? c.getBanque().getNom() : "—";
             case "nature" -> c.getNature() != null ? c.getNature().getLabel() : "—";
             case "marche" -> c.getMarche() != null ? c.getMarche().getNumero() : "—";
+            case "numeroAppelOffres" -> c.getNumeroAppelOffres() != null && !c.getNumeroAppelOffres().isBlank() ? c.getNumeroAppelOffres() : "—";
             case "organisme" -> c.getOrganisme();
             case "designation" -> c.getDesignation();
             case "dateDePrise" -> c.getDateDePrise() != null ? c.getDateDePrise().format(DATE_FMT) : "—";
@@ -444,6 +446,7 @@ public class CautionServiceImpl implements ICautionService {
     private static final Map<String, Float> CAUTION_PDF_LARGEURS = Map.of(
             "numeroCaution", 12f,
             "marche", 10f,
+            "numeroAppelOffres", 10f,
             "organisme", 16f,
             "designation", 30f,
             "dateDePrise", 8f,

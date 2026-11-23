@@ -94,6 +94,7 @@ export class CautionListComponent implements OnInit {
     { key: 'banque',           label: 'Banque',          checked: true },
     { key: 'nature',           label: 'Nature',          checked: true },
     { key: 'marche',           label: 'N° Marché',       checked: true },
+    { key: 'numeroAppelOffres', label: 'N° AO',           checked: true },
     { key: 'organisme',        label: 'Organisme',       checked: true },
     { key: 'designation',      label: 'Désignation',     checked: true },
     { key: 'dateDePrise',      label: 'Date de prise',   checked: true },

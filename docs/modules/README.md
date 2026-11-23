@@ -1682,11 +1682,11 @@ déclenche son recalcul automatique.
 
 | Écran | Description |
 |---|---|
-| Liste des cautions | Vue principale, filtrable par numéro, banque, nature, marché, organisme, date de prise, montant, statut |
+| Liste des cautions | Vue principale, filtrable par numéro, banque, nature, marché, organisme, date de prise, montant, statut ; une colonne **N° AO** affiche le numéro d'appel d'offres des cautions provisoires qui en portent un (« — » sinon, notamment pour les cautions existantes avant son introduction), triable et reprise dans l'export |
 | Création / modification d'une caution | Formulaire — la date de main levée n'apparaît qu'en modification d'une caution déjà clôturée (correction) |
 | Commissions sur cautions | Liste des commissions générées (prorata d'entrée, mensuelles, clôture) — export PDF disponible |
 | TVA sur cautions | Liste des TVA générées sur les commissions (banques concernées uniquement) — export PDF disponible (nouveau, 2026-07-22) |
-| Export (PDF ou Excel) | Export de l'intégralité des cautions filtrées (pas seulement la page affichée) — format et colonnes du document sélectionnables à la demande (Excel : nouveau, 20/09/2026). Le PDF est structuré par banque puis par nature, avec une synthèse d'orientation des nouvelles demandes (voir « Contenu du PDF des cautions » ci-dessous) |
+| Export (PDF ou Excel) | Export (colonne **N° AO** comprise, sélectionnable comme les autres) de l'intégralité des cautions filtrées (pas seulement la page affichée) — format et colonnes du document sélectionnables à la demande (Excel : nouveau, 20/09/2026). Le PDF est structuré par banque puis par nature, avec une synthèse d'orientation des nouvelles demandes (voir « Contenu du PDF des cautions » ci-dessous) |
 | Rattrapage des commissions | Assistant réservé à l'administrateur système : choix du mois de génération, lot début/fin et banques, aperçu des lignes manquantes et sélection avant création |
 
 #### Actions disponibles
