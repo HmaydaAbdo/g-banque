@@ -872,7 +872,7 @@ Autorités : `CAUTION_ACCESS` (Finance, Marchés, `SYSTEM_ADMIN`) ; `MARCHES_OR_
 | POST | `/dossiers-signature/{id}/disponibilites` | `FINANCE_OR_ADMIN` | Calcul (sans enregistrement) de la ligne de caution et du disponible avant/après par demande ; dépassement non bloquant. |
 | POST | `/dossiers-signature/{id}/scan-signe` | `FINANCE_OR_ADMIN` | Dépôt du scan signé DT + DAF (toutes les banques saisies) : → « À récupérer par secrétariat ». |
 | GET | `/dossiers-signature/{id}/scan-signe` | `CAUTION_ACCESS` | Téléchargement du scan signé DT + DAF. |
-| GET | `/dossiers-signature/{id}/courriers/{demandeId}` | `FINANCE_OR_ADMIN` | Aperçu du courrier standard d'une caution (objet, corps, pièces jointes, destinataires suggérés issus de la fiche de la banque, copies suggérées issues du paramétrage `COURRIER_CAUTIONS_COPIES`). |
+| GET | `/dossiers-signature/{id}/courriers/{demandeId}` | `FINANCE_OR_ADMIN` | Aperçu du courrier standard d'une caution (objet, corps, pièces jointes, destinataires suggérés issus de la fiche de la banque, copies suggérées issues de la configuration d'administration). |
 | POST | `/dossiers-signature/{id}/courriers/{demandeId}` | `FINANCE_OR_ADMIN` | Envoi manuel du courrier d'une caution à sa banque (destinataires, copies), tracé ; état « À récupérer par secrétariat » uniquement. |
 
 Dépôts : extensions `pdf`, `png`, `jpg`, `jpeg`. Les opérations d'écriture (hors courrier) sont auditées (`@AuditableAction`) ; l'envoi de courrier laisse sa propre trace (`envoi_email_banque`).
@@ -933,6 +933,15 @@ prorata journalier) — voir `conventions/configuration.md`. Cohérent avec `/co
 > BANK — valeurs de référence dans `docs/modules/caution.md`, section 7). Sans configuration pour
 > une banque, toute génération de commission pour ses cautions échoue explicitement
 > (`CautionBusinessException`, HTTP 422) plutôt que d'utiliser une valeur par défaut silencieuse.
+
+#### Configuration du courrier de demande de caution (`CourrierCautionConfigController`, base `/demandes-caution/courrier-config`) — nouveau
+
+| Méthode | URL | `@PreAuthorize` | Rôle |
+|---|---|---|---|
+| GET | `/demandes-caution/courrier-config` | `SYSTEM_ADMIN` | Lecture des adresses mises en copie de chaque courrier. |
+| PUT | `/demandes-caution/courrier-config` | `SYSTEM_ADMIN` | Modification (adresses valides séparées par une virgule ou un point-virgule, 1000 caractères au plus) ; opération auditée. |
+
+Écran Angular : `/portail/admin/courrier-caution-config` (entrée sidebar « Courrier des demandes de caution » sous « Administration »), protégé par `systemAdminGuard` au niveau parent. La lecture des copies par l'aperçu du courrier passe par le service, sans exposer ce endpoint aux autres profils.
 
 #### Écran Angular associé — `/portail/admin/caution-commission-config`
 

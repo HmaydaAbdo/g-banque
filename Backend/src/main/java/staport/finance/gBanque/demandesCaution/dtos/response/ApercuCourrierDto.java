@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Aperçu du courrier standard d'une caution, avant envoi. {@code destinatairesSuggeres} vient de la fiche de la banque,
- * {@code copiesSuggerees} du paramétrage (secrétariat, Finance, Marchés) ; l'agent peut les modifier.
+ * {@code copiesSuggerees} de la configuration d'administration (secrétariat, Finance, Marchés) ; l'agent peut les modifier.
  */
 public record ApercuCourrierDto(
         Long demandeId,

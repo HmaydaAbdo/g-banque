@@ -219,6 +219,7 @@ export class SidebarComponent implements OnInit {
         { label: 'Configuration CMT',     icon: 'pi pi-sliders-h', routerLink: '/portail/admin/cmt-config'        },
         { label: 'Configuration Lignes Fonctionnelles', icon: 'pi pi-sliders-h', routerLink: '/portail/admin/lignes-fonctionnelles-config' },
         { label: 'Commissions sur cautions', icon: 'pi pi-percentage', routerLink: '/portail/admin/caution-commission-config' },
+        { label: 'Courrier des demandes de caution', icon: 'pi pi-envelope', routerLink: '/portail/admin/courrier-caution-config' },
         { label: 'Charges fixes bancaires', icon: 'pi pi-calendar-times', routerLink: '/portail/admin/charges-fixes-config' },
         { label: 'Frais d\'arrêté de compte', icon: 'pi pi-receipt', routerLink: '/portail/admin/frais-arrete-compte-config' },
       ]

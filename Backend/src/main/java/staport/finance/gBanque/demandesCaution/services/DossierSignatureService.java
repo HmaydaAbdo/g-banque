@@ -3,7 +3,6 @@ package staport.finance.gBanque.demandesCaution.services;
 import jakarta.mail.MessagingException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -11,6 +10,7 @@ import staport.finance.gBanque.Bank.entities.Banque;
 import staport.finance.gBanque.Bank.repositories.BanqueRepository;
 import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.audit.AuditableAction;
+import staport.finance.gBanque.demandesCaution.config.services.ICourrierCautionConfigService;
 import staport.finance.gBanque.demandesCaution.dtos.request.AffectationBanqueDto;
 import staport.finance.gBanque.demandesCaution.dtos.request.EnvoiCourrierDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.ApercuCourrierDto;
@@ -63,15 +63,14 @@ public class DossierSignatureService implements IDossierSignatureService {
     private final DisponibiliteLigneCautionService disponibilite;
     private final CourrierBanqueBuilder courriers;
     private final EmailService emailService;
-    /** Adresses mises en copie par défaut de chaque courrier (secrétariat, Finance, Marchés), paramétrées par COURRIER_CAUTIONS_COPIES. */
-    private final String copiesParDefaut;
+    private final ICourrierCautionConfigService configCourrier;
 
     public DossierSignatureService(DossierSignatureRepository dossiers, DemandeCautionRepository demandes,
                                    EnvoiEmailBanqueRepository envois, BanqueRepository banques,
                                    ModeleStandardBanqueCautionRepository modeles, DemandeCautionMapper mapper,
                                    DisponibiliteLigneCautionService disponibilite, CourrierBanqueBuilder courriers,
                                    EmailService emailService,
-                                   @Value("${COURRIER_CAUTIONS_COPIES:}") String copiesParDefaut) {
+                                   ICourrierCautionConfigService configCourrier) {
         this.dossiers = dossiers;
         this.demandes = demandes;
         this.envois = envois;
@@ -81,7 +80,7 @@ public class DossierSignatureService implements IDossierSignatureService {
         this.disponibilite = disponibilite;
         this.courriers = courriers;
         this.emailService = emailService;
-        this.copiesParDefaut = copiesParDefaut == null ? "" : copiesParDefaut.trim();
+        this.configCourrier = configCourrier;
     }
 
     // ── Ouverture et consultation ────────────────────────────────────────────
@@ -250,7 +249,7 @@ public class DossierSignatureService implements IDossierSignatureService {
         CourrierBanqueBuilder.Courrier courrier = courrier(dossier, demande, banque);
         return new ApercuCourrierDto(demande.getId(), banque.getId(), banque.getNom(), courrier.objet(), courrier.corpsHtml(),
                 courrier.piecesJointes().stream().map(p -> p.nom()).toList(), envois.existsByDemandeId(demandeId),
-                banque.getEmailsCourrier() == null ? "" : banque.getEmailsCourrier(), copiesParDefaut);
+                banque.getEmailsCourrier() == null ? "" : banque.getEmailsCourrier(), configCourrier.getCopies());
     }
 
     @Override

@@ -240,6 +240,18 @@ class DossierSignatureIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.demandeId").value(d2))
                 .andExpect(jsonPath("$.destinatairesSuggeres").value("caution@banque.ma; agence@banque.ma"));
+        // Les copies systématiques se paramètrent dans l'administration et sont proposées en copie du courrier
+        mockMvc.perform(securise(put("/demandes-caution/courrier-config").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"copies\":\"pas-une-adresse\"}")))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(securise(put("/demandes-caution/courrier-config").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"copies\":\"secretariat@staport.ma ; finance@staport.ma\"}")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.copies").value("secretariat@staport.ma ; finance@staport.ma"));
+        mockMvc.perform(get("/demandes-caution/courrier-config").cookie(access)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.copies").value("secretariat@staport.ma ; finance@staport.ma"));
+        mockMvc.perform(get("/dossiers-signature/" + dossier + "/courriers/" + d2).cookie(access))
+                .andExpect(jsonPath("$.copiesSuggerees").value("secretariat@staport.ma ; finance@staport.ma"));
         // Une demande étrangère au document est refusée
         mockMvc.perform(get("/dossiers-signature/" + dossier + "/courriers/" + d3).cookie(access))
                 .andExpect(status().isBadRequest());

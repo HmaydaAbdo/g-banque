@@ -203,6 +203,19 @@ Cliquer sur l'icône **corbeille** et confirmer. La suppression est immédiate e
 
 ---
 
+## Courrier des demandes de caution
+
+*Accès : sidebar → Administration → Courrier des demandes de caution*
+
+Cet écran, réservé à l'administrateur système, fixe les **adresses mises en copie de chaque courrier** envoyé à une banque pour une demande de caution (secrétariat, agent Finance, agent Marchés).
+
+1. Saisir les adresses dans **Adresses mises en copie de chaque courrier**, séparées par une virgule ou un point-virgule.
+2. Cliquer sur **Enregistrer**. Un message « Adresses invalides » apparaît si une adresse est mal écrite ; le champ peut rester vide (aucune copie systématique).
+
+Ces adresses préremplissent le champ « En copie » lors de l'envoi d'un courrier et restent modifiables à chaque envoi. Les **destinataires** (la banque) se renseignent sur la fiche de chaque compte bancaire (champ « E-mails pour les demandes de caution »).
+
+---
+
 ## Configuration des commissions sur cautions
 
 *Accès : sidebar → Administration → Commissions cautions*
