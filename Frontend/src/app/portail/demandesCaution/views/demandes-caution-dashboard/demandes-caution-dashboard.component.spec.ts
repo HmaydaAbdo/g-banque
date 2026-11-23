@@ -40,9 +40,9 @@ describe('DemandesCautionDashboardComponent — circuit et impression', () => {
     entete.checked = true;
     entete.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    // 1, 2, 3 sélectionnables ; 8 est déjà dans le document DS-5 : exclu
+    // 1, 2, 3 sélectionnables ; 8 est déjà dans le suivi 5 : exclu
     expect([...fixture.componentInstance.selection].sort()).toEqual([1, 2, 3]);
-    expect(fixture.nativeElement.querySelector('.barre-selection').textContent).toContain('Télécharger le document groupé');
+    expect(fixture.nativeElement.querySelector('.barre-selection').textContent).toContain('Télécharger le PDF des demandes sélectionnées');
 
     fixture.componentInstance.basculer(2);
     fixture.componentInstance.telechargerSelection();
@@ -74,7 +74,7 @@ describe('DemandesCautionDashboardComponent — circuit et impression', () => {
     expect(el.querySelectorAll('.card-sel input:disabled').length).toBe(2);
     (el.querySelector('.card-sel input:not(:disabled)') as HTMLInputElement).dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    expect(el.querySelector('.barre-selection')?.textContent).toContain('Télécharger le document groupé');
+    expect(el.querySelector('.barre-selection')?.textContent).toContain('Télécharger le PDF des demandes sélectionnées');
   });
 
   it('sans sélection, aucune barre d’action', () => {

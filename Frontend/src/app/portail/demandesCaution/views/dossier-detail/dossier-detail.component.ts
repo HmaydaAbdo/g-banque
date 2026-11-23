@@ -26,11 +26,11 @@ import { enregistrerFichier } from '../../enregistrer-fichier';
         <a class="retour" routerLink="/portail/demandes-caution"><i class="pi pi-arrow-left" aria-hidden="true"></i> Demandes de caution</a>
         <header class="heading">
           <div>
-            <p class="eyebrow">CAUTIONS · DOCUMENT DE SIGNATURE</p>
-            <h1>Document DS-{{ d.id }}</h1>
+            <p class="eyebrow">CAUTIONS · SUIVI DE LA SIGNATURE</p>
+            <h1>Suivi des demandes de caution</h1>
             <p>{{ d.demandes.length }} demande{{ d.demandes.length > 1 ? 's' : '' }} · {{ d.total | number:'1.2-2' }} MAD · créé le {{ d.createdAt | date:'dd/MM/yyyy' }} par {{ d.creePar }}</p>
           </div>
-          <button type="button" class="primary" (click)="telechargerDocument()"><i class="pi pi-download" aria-hidden="true"></i> Télécharger le document (PDF)</button>
+          <button type="button" class="primary" (click)="telechargerDocument()"><i class="pi pi-download" aria-hidden="true"></i> Télécharger le PDF</button>
         </header>
 
         <ol class="circuit" aria-label="Avancement du circuit">
@@ -43,11 +43,11 @@ import { enregistrerFichier } from '../../enregistrer-fichier';
           @switch (d.statut) {
             @case ('A_SIGNER_DT') {
               <h2>Prochaine étape : signature de la Direction technique</h2>
-              <p>Téléchargez le document (PDF), imprimez-le et faites-le signer par la DT. Le service Marchés dépose ensuite le scan du document signé : toutes les demandes passent alors à « À signer DAF ».</p>
+              <p>Téléchargez le PDF, imprimez-le et faites-le signer par la DT. Le service Marchés dépose ensuite le scan du document signé : toutes les demandes passent alors à « À signer DAF ».</p>
               <div class="actions">
                 @if (peutMarches) { <label class="bouton"><i class="pi pi-upload" aria-hidden="true"></i> Déposer le scan signé par la DT<input type="file" accept=".pdf,.png,.jpg,.jpeg" (change)="deposerDt($event)" hidden></label> }
                 @else { <p class="aide">Le dépôt du scan est réservé au service Marchés.</p> }
-                <button type="button" class="lien danger" (click)="defaire()"><i class="pi pi-times" aria-hidden="true"></i> Défaire ce document</button>
+                <button type="button" class="lien danger" (click)="defaire()"><i class="pi pi-times" aria-hidden="true"></i> Défaire le regroupement</button>
               </div>
             }
             @case ('A_SIGNER_DAF') {
@@ -68,7 +68,7 @@ import { enregistrerFichier } from '../../enregistrer-fichier';
             }
             @case ('A_RECUPERER_SECRETARIAT') {
               <h2>Prochaine étape : le secrétariat récupère la demande papier</h2>
-              <p>Les banques sont saisies et le document porte les deux signatures. Le secrétariat remet la demande papier au coursier, qui la dépose à la banque. Finance envoie à la banque de chaque caution son courrier standard, avec la demande signée et le modèle en pièces jointes.</p>
+              <p>Les banques sont saisies et le PDF porte les deux signatures. Le secrétariat remet la demande papier au coursier, qui la dépose à la banque. Finance envoie à la banque de chaque caution son courrier standard, avec la demande signée et le modèle en pièces jointes.</p>
               <div class="actions">
                 <button type="button" class="bouton secondaire" (click)="telecharger('signe')"><i class="pi pi-download" aria-hidden="true"></i> Télécharger le document signé</button>
               </div>
@@ -77,7 +77,7 @@ import { enregistrerFichier } from '../../enregistrer-fichier';
         </section>
 
         <section class="carte">
-          <h2>Demandes du document</h2>
+          <h2>Demandes concernées</h2>
           <div class="table-wrap"><table>
             <thead><tr><th>Réf.</th><th>Numéro · objet ou marché</th><th>Nature</th><th class="num">Montant (MAD)</th><th>Modèle</th><th>Banque</th></tr></thead>
             <tbody>
@@ -133,7 +133,7 @@ import { enregistrerFichier } from '../../enregistrer-fichier';
     } @else if (erreur) {
       <main class="page"><p class="alerte" role="alert">{{ erreur }}</p><a routerLink="/portail/demandes-caution">Retour aux demandes</a></main>
     } @else {
-      <main class="page"><p role="status">Chargement du document…</p></main>
+      <main class="page"><p role="status">Chargement…</p></main>
     }`,
   styles: [`:host{display:block;height:100%;overflow:auto}.page{max-width:1100px;margin:auto;padding:1.5rem;display:grid;gap:1.25rem;color:var(--text-color)}.retour{color:var(--primary-color);text-decoration:none;display:inline-flex;gap:.4rem;align-items:center}.heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.heading h1{margin:0;font-size:1.7rem}.heading p{color:var(--text-color-secondary);margin:.3rem 0 0}.eyebrow{font-size:.75rem;letter-spacing:.08em;font-weight:700;color:var(--text-color-secondary);margin:0 0 .4rem!important}.primary,.bouton{display:inline-flex;gap:.5rem;align-items:center;border:0;background:var(--primary-color);color:var(--primary-color-text);text-decoration:none;padding:.7rem 1rem;border-radius:var(--border-radius);font:inherit;font-weight:700;cursor:pointer}.bouton.secondaire{background:transparent;color:var(--primary-color);border:1px solid var(--primary-color)}.bouton:disabled{opacity:.5;cursor:default}.circuit{display:flex;gap:0;list-style:none;margin:0;padding:0;background:var(--surface-card);border:1px solid var(--surface-border);border-radius:var(--border-radius);overflow:hidden}.circuit li{flex:1;display:flex;align-items:center;gap:.65rem;padding:.9rem 1rem;color:var(--text-color-secondary);border-right:1px solid var(--surface-border)}.circuit li:last-child{border-right:0}.circuit .rond{width:1.7rem;height:1.7rem;display:grid;place-items:center;border-radius:50%;border:2px solid var(--surface-border);font-size:.8rem;font-weight:700}.circuit li.actif{color:var(--text-color);font-weight:700;background:color-mix(in srgb,var(--primary-color) 8%,transparent)}.circuit li.actif .rond{background:var(--primary-color);border-color:var(--primary-color);color:var(--primary-color-text)}.circuit li.fait .rond{background:var(--green-600);border-color:var(--green-600);color:#fff}.carte{background:var(--surface-card);border:1px solid var(--surface-border);border-radius:var(--border-radius);padding:1.25rem}.carte h2{margin:0 0 .6rem;font-size:1.05rem}.etape{border-color:var(--primary-color)}.etape p{margin:0 0 1rem;color:var(--text-color-secondary)}.actions{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}.aide{color:var(--text-color-secondary);font-size:.88rem}.lien{display:inline-flex;gap:.4rem;align-items:center;border:0;background:transparent;color:var(--primary-color);font:inherit;cursor:pointer;text-decoration:underline;padding:0}.lien.danger{color:var(--red-600)}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.7rem .55rem;border-bottom:1px solid var(--surface-border)}th{font-size:.78rem;color:var(--text-color-secondary)}td small{display:block;color:var(--text-color-secondary)}.num{text-align:right;white-space:nowrap}.liste{list-style:none;margin:0;padding:0;display:grid;gap:.7rem}.liste li{display:flex;gap:.9rem;align-items:center;flex-wrap:wrap}.liste li span{color:var(--text-color-secondary)}.courrier{display:grid;gap:.75rem}.courrier-banque{font-weight:700;margin:0}.champ{display:grid;gap:.3rem}.champ input{padding:.6rem;border:1px solid var(--surface-border);border-radius:var(--border-radius);background:var(--surface-card);color:var(--text-color)}.champ-aide{margin:0;font-size:.8rem;color:var(--text-color-secondary)}.objet{margin:0}.apercu{border:1px solid var(--surface-border);border-radius:var(--border-radius);padding:1rem;background:#fff;color:#1f2933;max-height:18rem;overflow:auto}.pieces{margin:0}.pieces-liste{margin:0;padding-left:1.1rem}.alerta,.alerte{padding:.7rem 1rem;border-radius:var(--border-radius);background:color-mix(in srgb,var(--orange-500,#f59e0b) 14%,var(--surface-card));margin:0}@media(max-width:700px){.circuit{flex-direction:column}.circuit li{border-right:0;border-bottom:1px solid var(--surface-border)}.page{padding:1rem}}`],
 })
@@ -162,7 +162,7 @@ export class DossierDetailComponent implements OnInit {
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isInteger(id) || id <= 0) { this.erreur = 'Document introuvable.'; return; }
-    this.service.consulter(id).subscribe({ next: d => this.dossier = d, error: () => this.erreur = 'Impossible de charger ce document. Vérifiez qu’il existe encore.' });
+    this.service.consulter(id).subscribe({ next: d => this.dossier = d, error: () => this.erreur = 'Impossible de charger ce suivi. Vérifiez qu’il existe encore.' });
   }
 
   libelle(statut: StatutDemande): string { return LIBELLES_STATUT[statut]; }
@@ -201,15 +201,15 @@ export class DossierDetailComponent implements OnInit {
   telechargerDocument(): void {
     if (!this.dossier) return;
     const id = this.dossier.id;
-    this.service.telechargerDocument(id).subscribe(pdf => enregistrerFichier(pdf, `DS-${id}.pdf`));
+    this.service.telechargerDocument(id).subscribe(pdf => enregistrerFichier(pdf, `demandes-caution-${id}.pdf`));
   }
 
   defaire(): void {
     if (!this.dossier) return;
     const id = this.dossier.id;
     this.confirmation.confirm({
-      message: `Défaire le document DS-${id} ? Ses demandes redeviennent libres et pourront être regroupées autrement.`,
-      header: 'Défaire le document', icon: 'pi pi-exclamation-triangle', acceptLabel: 'Défaire', rejectLabel: 'Annuler',
+      message: `Défaire ce regroupement ? Ses demandes redeviennent libres et pourront être regroupées autrement.`,
+      header: 'Défaire le regroupement', icon: 'pi pi-exclamation-triangle', acceptLabel: 'Défaire', rejectLabel: 'Annuler',
       accept: () => this.service.dissoudre(id).subscribe(() => this.router.navigate(['/portail/demandes-caution'])),
     });
   }

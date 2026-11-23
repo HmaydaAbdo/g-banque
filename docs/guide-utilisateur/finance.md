@@ -694,7 +694,7 @@ d'une demande ou d'un modèle est réservée à l'administrateur système.
 
 #### Suite du circuit : banques, signature de la DAF, courrier
 
-Ouvrez le document de signature avec le lien **DS-n** de la liste. L'action proposée dépend de l'état.
+Ouvrez le suivi de la demande avec le lien **Suivi** de la liste. L'action proposée dépend de l'état.
 
 **À signer DAF — saisir les banques**
 1. Cliquez sur **Télécharger le scan signé par la DT**, imprimez-le et remettez-le à la DAF : elle choisit la banque de chaque caution et signe l'ensemble.

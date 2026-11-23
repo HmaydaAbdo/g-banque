@@ -387,7 +387,7 @@ Pour les volumes, G-Banque permet de choisir librement les cautions à inclure (
 
 ### Du document signé à la banque
 
-Chaque lot de demandes devient un **document de signature** suivi de bout en bout : qui l'a émis, quel scan a été déposé, par qui et quand, quelles banques ont été retenues et quels courriers sont partis. L'assistant de Finance affiche, caution par caution, la **ligne de caution de la banque choisie** : plafond, encours, disponible avant et après la nouvelle caution, avec une alerte claire en cas de dépassement (sans bloquer, la décision restant à la direction). L'agent Finance envoie ensuite, pour chaque caution, un **courrier standard** prérempli à sa banque (demande signée et modèle de caution en pièces jointes, adresses de la banque et copies paramétrables), après aperçu, avec le secrétariat, Marchés et Finance en copie : moins de saisie, moins d'oublis, un historique des envois consultable à tout moment.
+Chaque lot de demandes est suivi de bout en bout : qui l'a émis, quel scan a été déposé, par qui et quand, quelles banques ont été retenues et quels courriers sont partis. L'assistant de Finance affiche, caution par caution, la **ligne de caution de la banque choisie** : plafond, encours, disponible avant et après la nouvelle caution, avec une alerte claire en cas de dépassement (sans bloquer, la décision restant à la direction). L'agent Finance envoie ensuite, pour chaque caution, un **courrier standard** prérempli à sa banque (demande signée et modèle de caution en pièces jointes, adresses de la banque et copies paramétrables), après aperçu, avec le secrétariat, Marchés et Finance en copie : moins de saisie, moins d'oublis, un historique des envois consultable à tout moment.
 
 ### Dépôt de plusieurs demandes en une fois
 

@@ -21,7 +21,7 @@ import { DossierSignatureService } from '../../services/dossier-signature.servic
   template: `
     @if (dossier; as d) {
       <main class="page">
-        <a class="retour" [routerLink]="['/portail/demandes-caution/dossier', d.id]"><i class="pi pi-arrow-left" aria-hidden="true"></i> Document DS-{{ d.id }}</a>
+        <a class="retour" [routerLink]="['/portail/demandes-caution/dossier', d.id]"><i class="pi pi-arrow-left" aria-hidden="true"></i> Suivi des demandes</a>
         <header class="heading">
           <p class="eyebrow">CAUTIONS · BANQUES RETENUES PAR LA DAF</p>
           <h1>Saisir les banques</h1>

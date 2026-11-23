@@ -63,8 +63,7 @@ public class CourrierBanqueBuilder {
         format.setMaximumFractionDigits(2);
         StringBuilder html = new StringBuilder("<div style='font-family:Arial,sans-serif;color:#1f2933;line-height:1.5'>");
         html.append("<p>Bonjour,</p>");
-        html.append("<p>Nous vous prions de bien vouloir émettre la caution suivante, selon la demande signée ci-jointe (document DS-")
-                .append(dossier.getId()).append(") et le modèle joint.</p>");
+        html.append("<p>Nous vous prions de bien vouloir émettre la caution suivante, selon la demande signée ci-jointe et le modèle joint.</p>");
         html.append("<table style='border-collapse:collapse;font-size:13px'>");
         ligne(html, "Référence", "DC-" + d.getId());
         ligne(html, "Numéro", echapper(d.getReferenceContexte()));

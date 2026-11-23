@@ -31,7 +31,7 @@ L'écran **Demandes de caution** propose deux vues :
   d'ouvrage ; la liste **État** filtre par état.
 - **Kanban** : trois colonnes, une par état du circuit (**À signer DT**, **À signer DAF**, **À récupérer par secrétariat**). Chaque carte propose les mêmes actions que le tableau. Les cartes ne peuvent pas être déplacées : l'état change tout seul.
 
-Trois indicateurs en haut de l'écran comptent les demandes de chaque état ; cliquer dessus filtre le tableau. La colonne **Document** du tableau affiche la référence **DS-n** du document de signature de la demande ; cliquez dessus pour suivre le circuit.
+Trois indicateurs en haut de l'écran comptent les demandes de chaque état ; cliquer dessus filtre le tableau. La colonne **Suivi** du tableau propose, une fois le PDF d'une demande téléchargé, un lien **Suivi** ; cliquez dessus pour suivre le circuit.
 
 ### Déposer une demande
 
@@ -54,8 +54,8 @@ Trois indicateurs en haut de l'écran comptent les demandes de chaque état ; cl
    spécifique, joignez l'exemple. La banque émettrice n'est pas choisie à cette étape ; le DF la
    choisira ultérieurement.
 6. Cliquez sur **Déposer la demande**. G-Banque l'enregistre à l'état **À signer DT**, télécharge le
-   formulaire en PDF (document **DS-n**) et ouvre la page de suivi du document.
-7. Imprimez le PDF téléchargé pour obtenir la signature DT. Le document comporte aussi un emplacement de
+   formulaire en PDF et ouvre la page de suivi.
+7. Imprimez le PDF téléchargé pour obtenir la signature DT. Le PDF comporte aussi un emplacement de
    signature DF et un champ banque à compléter pendant l'étape Finance.
 
 Tous les champs sont obligatoires (la date d'ouverture ne concerne que les appels d'offres). Les montants doivent être supérieurs à zéro. Si une valeur manque
@@ -83,7 +83,7 @@ Cette fonction crée plusieurs demandes d'un coup à partir d'un fichier Excel.
    - choisissez le **modèle** : standard ou spécifique (dans ce cas, joignez l'exemple).
    La liste « Ce qui reste à renseigner » sous le formulaire indique ce qui manque. Le bouton **Récapitulatif** s'active quand toutes les lignes sont complètes.
 5. **Étape 4 – Créer** : vérifiez le récapitulatif (nombre de demandes, montant total) puis cliquez sur **Créer N demandes**. G-Banque contrôle une dernière fois ; s'il trouve un problème, il liste les lignes concernées avec un lien **Corriger**.
-6. Une fois les demandes créées, l'écran de fin affiche chacune avec un bouton **Télécharger seule**, et un bouton **Télécharger le document groupé** pour toutes.
+6. Une fois les demandes créées, l'écran de fin affiche chacune avec un bouton **Télécharger seule**, et un bouton **Télécharger le PDF de toutes les demandes**.
 
 **À savoir**
 
@@ -106,24 +106,24 @@ au moment de l'enregistrement. L'état de la demande, son auteur et sa date de d
 
 ### Télécharger le PDF d'une demande
 
-Cliquez sur **Télécharger** sur la ligne de la demande (ou sur sa carte du Kanban) : G-Banque crée le **document de signature** de cette demande (référence **DS-n**), télécharge le formulaire en PDF et ouvre la page de suivi du document. Si la demande a déjà un document, le bouton est remplacé par **Document**, qui ouvre la page de suivi.
+Cliquez sur **Télécharger** sur la ligne de la demande (ou sur sa carte du Kanban) : G-Banque ouvre le suivi de cette demande, télécharge le formulaire en PDF et ouvre la page de suivi du document. Si la demande a déjà un document, le bouton est remplacé par **Document**, qui ouvre la page de suivi.
 
-### Télécharger plusieurs demandes dans un seul document
+### Télécharger plusieurs demandes dans un seul PDF
 
 1. Dans le **Tableau** ou dans le **Kanban**, cochez les demandes à inclure (la case en tête de colonne coche toute la page ou toute la colonne ; votre sélection est conservée quand vous changez de page). Seules les demandes **À signer DT** qui ne sont pas encore dans un document peuvent être cochées ; une case grisée indique, au survol, pourquoi.
 2. Une barre apparaît en bas : elle indique le nombre de demandes sélectionnées. **Tout désélectionner** vide la sélection.
-3. Cliquez sur **Télécharger le document groupé** : G-Banque télécharge un PDF unique avec le tableau des demandes (une colonne par information : N°, objet, ville, nature, montant, date d'ouverture, date souhaitée), le total, une colonne **Banque** que la DAF remplit pour chaque caution, et un seul bloc de signature DT et DAF. Imprimez-le pour les signatures.
+3. Cliquez sur **Télécharger le PDF des demandes sélectionnées** : G-Banque télécharge un PDF unique avec le tableau des demandes (une colonne par information : N°, objet, ville, nature, montant, date d'ouverture, date souhaitée), le total, une colonne **Banque** que la DAF remplit pour chaque caution, et un seul bloc de signature DT et DAF. Imprimez-le pour les signatures.
 
-Vous pouvez inclure 50 demandes au maximum. Après un import Excel, l'écran de fin propose **Télécharger le document groupé** pour toutes les demandes créées.
+Vous pouvez inclure 50 demandes au maximum. Après un import Excel, l'écran de fin propose **Télécharger le PDF de toutes les demandes**.
 
-### Suivre le document et déposer le scan signé par la DT
+### Suivre la signature et déposer le scan signé par la DT
 
-Ouvrez la page du document avec le lien **DS-n** (ou **Document**). Elle montre les étapes du circuit, les demandes du document et les scans déposés.
+Ouvrez la page de suivi avec le lien **Suivi**. Elle montre les étapes du circuit, les demandes concernées et les scans déposés.
 
-1. Faites signer le document imprimé par la Direction technique.
-2. À l'état **À signer DT**, cliquez sur **Déposer le scan signé par la DT** et choisissez le fichier (PDF, PNG, JPG ou JPEG). Toutes les demandes du document passent à **À signer DAF**.
+1. Faites signer le PDF imprimé par la Direction technique.
+2. À l'état **À signer DT**, cliquez sur **Déposer le scan signé par la DT** et choisissez le fichier (PDF, PNG, JPG ou JPEG). Toutes les demandes concernées passent à **À signer DAF**.
 3. Tant que le document est à l'état **À signer DAF**, vous pouvez **Remplacer le scan de la DT** (la dernière version fait foi).
-4. **Défaire ce document** (état À signer DT uniquement) libère les demandes, qui pourront être regroupées autrement.
+4. **Défaire le regroupement** (état À signer DT uniquement) libère les demandes, qui pourront être regroupées autrement.
 
 Une demande n'est plus modifiable ni supprimable une fois le scan de la DT déposé. La suite du circuit (banques, signature de la DAF, courriers) est faite par le service Finance : voir son guide.
 

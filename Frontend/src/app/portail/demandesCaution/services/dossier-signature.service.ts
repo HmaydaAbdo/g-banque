@@ -22,7 +22,7 @@ export class DossierSignatureService {
    */
   ouvrirEtTelecharger(demandeIds: number[]): Observable<DossierSignature> {
     return this.ouvrir(demandeIds).pipe(
-      switchMap(dossier => this.telechargerDocument(dossier.id).pipe(tap(pdf => enregistrerFichier(pdf, `DS-${dossier.id}.pdf`)), switchMap(() => [dossier]))),
+      switchMap(dossier => this.telechargerDocument(dossier.id).pipe(tap(pdf => enregistrerFichier(pdf, `demandes-caution-${dossier.id}.pdf`)), switchMap(() => [dossier]))),
     );
   }
 

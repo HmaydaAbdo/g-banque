@@ -76,14 +76,14 @@ public class DossierSignaturePdfService {
 
     /** Nom du fichier téléchargé pour ce dossier. */
     public static String nomFichier(Long dossierId) {
-        return "DS-" + dossierId + ".pdf";
+        return "demandes-caution-" + dossierId + ".pdf";
     }
 
     public byte[] generer(DossierSignature dossier) {
         List<DemandeCaution> demandes = dossier.getDemandes().stream().sorted(Comparator.comparing(DemandeCaution::getId)).toList();
         boolean unique = demandes.size() == 1;
         try {
-            return reportService.generateReport("Document DS-" + dossier.getId(), unique ? PageSize.A4 : PageSize.A4.rotate(), (doc, writer) -> {
+            return reportService.generateReport("Demandes de caution", unique ? PageSize.A4 : PageSize.A4.rotate(), (doc, writer) -> {
                 try {
                     if (unique) {
                         ajouterFormulaire(doc, dossier, demandes.get(0));
@@ -103,7 +103,7 @@ public class DossierSignaturePdfService {
 
     private void ajouterTableau(Document doc, DossierSignature dossier, List<DemandeCaution> demandes) throws DocumentException {
         entete(doc, "Demande d’émission de cautions bancaires",
-                "Document DS-" + dossier.getId() + " · " + demandes.size() + " cautions · Émis le " + date(dossier));
+                demandes.size() + " cautions · Émis le " + date(dossier));
 
         PdfPTable table = new PdfPTable(LARGEURS.length);
         table.setWidthPercentage(100);
@@ -154,14 +154,14 @@ public class DossierSignaturePdfService {
         note(doc, "Après signature de la Direction technique, le service Marchés numérise ce document et le dépose dans G-Banque ; la Direction financière indique ensuite la banque de chaque caution, signe à son tour, et le document signé par les deux directions est déposé à nouveau.");
         signatures(doc, "Bon pour demande d’émission des " + demandes.size() + " cautions ci-dessus",
                 "Banque indiquée pour chaque caution et validation financière", false);
-        doc.add(piedDePage("Document interne G-Banque · DS-" + dossier.getId()));
+        doc.add(piedDePage("Document interne G-Banque"));
     }
 
     // ── Une seule demande : formulaire détaillé ──────────────────────────────
 
     private void ajouterFormulaire(Document doc, DossierSignature dossier, DemandeCaution d) throws DocumentException {
         entete(doc, "Demande d’émission d’une caution bancaire",
-                "Document DS-" + dossier.getId() + " · Émise le " + date(dossier));
+                "Émise le " + date(dossier));
 
         boolean appelOffres = d.getContexte() == ContexteDemandeCaution.APPEL_OFFRES;
         section(doc, "1. " + (appelOffres ? "Appel d’offres concerné" : "Marché concerné"));
@@ -189,7 +189,7 @@ public class DossierSignaturePdfService {
 
         note(doc, "Après signature de la Direction technique, le service Marchés numérise ce document signé et le rattache à la demande dans G-Banque.");
         signatures(doc, "Bon pour demande d’émission", "Banque choisie et validation financière", true);
-        doc.add(piedDePage("Document interne G-Banque · DS-" + dossier.getId()));
+        doc.add(piedDePage("Document interne G-Banque"));
     }
 
     // ── Éléments communs ─────────────────────────────────────────────────────

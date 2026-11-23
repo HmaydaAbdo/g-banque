@@ -15,7 +15,7 @@ describe('DossierSignatureService', () => {
 
   afterEach(() => http.verify());
 
-  it('ouvrirEtTelecharger : ouvre le document, demande son PDF au serveur et l’enregistre sous DS-n.pdf', () => {
+  it('ouvrirEtTelecharger : ouvre le document, demande son PDF au serveur et l’enregistre sous demandes-caution-n.pdf', () => {
     const enregistres: string[] = [];
     spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) { enregistres.push(this.download); });
     let ouvert: number | null = null;
@@ -31,6 +31,6 @@ describe('DossierSignatureService', () => {
     pdf.flush(new Blob(['%PDF-'], { type: 'application/pdf' }));
 
     expect(ouvert as number | null).toBe(12);
-    expect(enregistres).toEqual(['DS-12.pdf']);
+    expect(enregistres).toEqual(['demandes-caution-12.pdf']);
   });
 });

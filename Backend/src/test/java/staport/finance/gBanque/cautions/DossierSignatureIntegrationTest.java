@@ -233,7 +233,7 @@ class DossierSignatureIntegrationTest extends AbstractIntegrationTest {
                 .andReturn();
         JsonNode corps = json.readTree(apercu.getResponse().getContentAsString());
         assertThat(corps.get("objet").asText()).contains("DC-" + d1);
-        assertThat(corps.get("corpsHtml").asText()).contains("DS-" + dossier).contains("800 000,00".replace(' ', ' '))
+        assertThat(corps.get("corpsHtml").asText()).contains("800 000,00".replace(' ', ' '))
                 .doesNotContain("500 000,00".replace(' ', ' '));
         assertThat(corps.get("piecesJointes")).hasSize(2);
 
@@ -294,7 +294,7 @@ class DossierSignatureIntegrationTest extends AbstractIntegrationTest {
         return mockMvc.perform(get("/dossiers-signature/" + dossier + "/document").cookie(access))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "application/pdf"))
-                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("DS-" + dossier + ".pdf")))
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("demandes-caution-" + dossier + ".pdf")))
                 .andReturn().getResponse().getContentAsByteArray();
     }
 
@@ -319,7 +319,7 @@ class DossierSignatureIntegrationTest extends AbstractIntegrationTest {
 
         String texte = texte(telechargerDocument(dossier));
 
-        assertThat(texte).contains("Demande d’émission de cautions bancaires", "DS-" + dossier, "2 cautions")
+        assertThat(texte).contains("Demande d’émission de cautions bancaires", "2 cautions")
                 .contains("N°", "Objet", "Ville", "Nature", "Montant (MAD)", "Date d’ouverture", "Date souhaitée", "Banque")
                 .contains("Travaux de test", "Meknès", "Provisoire", "800 000,00", "500 000,00",
                         LocalDate.now().plusDays(7).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")))

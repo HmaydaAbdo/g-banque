@@ -113,8 +113,7 @@ public class DossierSignatureService implements IDossierSignatureService {
                 }
             }
             DemandeCaution deja = choisies.stream().filter(d -> d.getDossier() != null).findFirst().orElseThrow();
-            throw new DuplicateEntryException("La demande n° " + deja.getId() + " figure déjà dans le document DS-"
-                    + deja.getDossier().getId() + ". Rouvrez ce document, ou défaites-le tant que la DT ne l'a pas signé.");
+            throw new DuplicateEntryException("La demande n° " + deja.getId() + " est déjà en cours de signature. Rouvrez son suivi, ou défaites le regroupement tant que la DT n'a pas signé.");
         }
         DossierSignature dossier = dossiers.save(DossierSignature.nouveau(username));
         for (DemandeCaution demande : choisies) {
@@ -137,7 +136,7 @@ public class DossierSignatureService implements IDossierSignatureService {
     public void dissoudre(Long id) {
         DossierSignature dossier = trouver(id);
         if (dossier.getStatut() != StatutDemandeCaution.A_SIGNER_DT) {
-            throw new ValidationException("Le document DS-" + id + " est déjà signé par la DT : il ne peut plus être défait.");
+            throw new ValidationException("Ces demandes sont déjà signées par la DT : le regroupement ne peut plus être défait.");
         }
         for (DemandeCaution demande : dossier.getDemandes()) {
             demande.setDossier(null);
@@ -155,7 +154,7 @@ public class DossierSignatureService implements IDossierSignatureService {
     public DossierSignatureDto deposerScanDt(Long id, MultipartFile fichier, String username) {
         DossierSignature dossier = trouver(id);
         if (dossier.getStatut() == StatutDemandeCaution.A_RECUPERER_SECRETARIAT) {
-            throw new ValidationException("Le document DS-" + id + " est déjà signé par la DT et la DAF : le scan de la DT ne se remplace plus.");
+            throw new ValidationException("Ces demandes sont déjà signées par la DT et la DAF : le scan de la DT ne se remplace plus.");
         }
         byte[] contenu = lire(fichier);
         dossier.deposerScanDt(nomFichier(fichier), typeFichier(fichier), contenu, username);
@@ -305,7 +304,7 @@ public class DossierSignatureService implements IDossierSignatureService {
 
     private static void exigerStatut(DossierSignature dossier, StatutDemandeCaution attendu, String explication) {
         if (dossier.getStatut() != attendu) {
-            throw new ValidationException("Action impossible à l'état actuel du document DS-" + dossier.getId() + ". " + explication);
+            throw new ValidationException("Action impossible à l'état actuel de ces demandes. " + explication);
         }
     }
 
@@ -318,7 +317,7 @@ public class DossierSignatureService implements IDossierSignatureService {
     private static DemandeCaution demandeDuDossier(Map<Long, DemandeCaution> parId, Long demandeId, Long dossierId) {
         DemandeCaution demande = parId.get(demandeId);
         if (demande == null) {
-            throw new ValidationException("La demande n° " + demandeId + " ne figure pas dans le document DS-" + dossierId + ".");
+            throw new ValidationException("La demande n° " + demandeId + " ne figure pas dans ce suivi.");
         }
         return demande;
     }
@@ -328,7 +327,7 @@ public class DossierSignatureService implements IDossierSignatureService {
     }
 
     private DossierSignature trouver(Long id) {
-        return dossiers.findById(id).orElseThrow(() -> new ResourceNotFoundException("Document de signature introuvable : DS-" + id));
+        return dossiers.findById(id).orElseThrow(() -> new ResourceNotFoundException("Suivi de signature introuvable (n° " + id + ")"));
     }
 
     private byte[] lire(MultipartFile fichier) {
