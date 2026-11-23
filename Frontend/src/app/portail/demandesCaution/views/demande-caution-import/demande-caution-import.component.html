@@ -105,23 +105,11 @@
           <h2>Contrôle du fichier</h2>
           <ul class="imp-synthese">
             <li><strong>{{ lignes.length }}</strong> ligne{{ lignes.length > 1 ? 's' : '' }} lue{{ lignes.length > 1 ? 's' : '' }}</li>
-            <li><strong>{{ nbCorrections }}</strong> correction{{ nbCorrections > 1 ? 's' : '' }} automatique{{ nbCorrections > 1 ? 's' : '' }}</li>
             <li [class.alerte]="nbAnomalies > 0"><strong>{{ nbAnomalies }}</strong> ligne{{ nbAnomalies > 1 ? 's' : '' }} avec anomalie</li>
             <li [class.alerte]="nbDoublons > 0"><strong>{{ nbDoublons }}</strong> doublon{{ nbDoublons > 1 ? 's' : '' }} possible{{ nbDoublons > 1 ? 's' : '' }}</li>
           </ul>
           @if (resultat?.lignesExemplesIgnorees) {
             <p class="imp-aide">La ligne d’exemple du modèle a été ignorée.</p>
-          }
-          @if (resultat?.correspondances?.length) {
-            <p class="imp-aide">Les colonnes sont lues <strong>dans l’ordre</strong>, sans tenir compte des intitulés du fichier. Vérifiez la correspondance :</p>
-            <table class="imp-correspondance">
-              <thead><tr><th>Colonne</th><th>Intitulé dans votre fichier</th><th>Champ retenu</th></tr></thead>
-              <tbody>
-                @for (c of resultat?.correspondances; track c.position) {
-                  <tr><td>{{ c.position }}</td><td>{{ c.enteteFichier || '—' }}</td><td>{{ c.champ }}</td></tr>
-                }
-              </tbody>
-            </table>
           }
           <p class="imp-aide">Les anomalies se corrigent à l’étape suivante. Pour chaque doublon possible, décidez de créer la demande quand même ou d’exclure la ligne.</p>
 
@@ -143,9 +131,6 @@
                 }
                 @for (anomalie of ligne.origine.anomalies; track $index) {
                   <p [class]="anomalie.bloquante ? 'imp-erreur' : 'imp-avertissement'"><i [class]="anomalie.bloquante ? 'pi pi-times-circle' : 'pi pi-exclamation-circle'" aria-hidden="true"></i> {{ anomalie.message }}</p>
-                }
-                @for (correction of ligne.origine.corrections; track $index) {
-                  <p class="imp-correction"><i class="pi pi-wrench" aria-hidden="true"></i> {{ correction }}</p>
                 }
                 @if (ligne.origine.doublon && !ligne.exclue) {
                   <ng-container *ngTemplateOutlet="blocDoublon; context: { ligne: ligne, doublon: ligne.origine.doublon }"></ng-container>
@@ -234,7 +219,7 @@
                   </label>
                   <label class="imp-champ">
                     <span>Date d’ouverture <b aria-hidden="true">*</b></span>
-                    <input type="date" [(ngModel)]="courante.dateOuverture" (ngModelChange)="dateOuvertureChange(courante)" />
+                    <input type="date" [(ngModel)]="courante.dateOuverture" />
                   </label>
                   <label class="imp-champ imp-large">
                     <span>{{ libelles.nom }} <b aria-hidden="true">*</b></span>
@@ -268,7 +253,6 @@
                 <label class="imp-champ">
                   <span>Date souhaitée de réception <b aria-hidden="true">*</b></span>
                   <input type="date" [(ngModel)]="courante.dateSouhaitee" />
-                  <small>Proposée 2 jours avant l’ouverture quand elle n’est pas encore passée.</small>
                 </label>
 
                 <label class="imp-champ">

@@ -18,7 +18,6 @@ import staport.finance.gBanque.demandesCaution.dtos.response.DemandeCautionRespo
 import staport.finance.gBanque.demandesCaution.dtos.response.DemandeExistanteDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.DoublonImportDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.LigneImportDto;
-import staport.finance.gBanque.demandesCaution.dtos.response.CorrespondanceColonneImportDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.ResultatAnalyseImportDto;
 import staport.finance.gBanque.demandesCaution.enums.ContexteDemandeCaution;
 import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
@@ -60,7 +59,6 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
     private static final LocalDate ORIGINE_EXCEL = LocalDate.of(1899, 12, 30);
     private static final List<DateTimeFormatter> FORMATS_DATE = List.of(
             format("d/M/uuuu"), format("d-M-uuuu"), format("d.M.uuuu"), format("uuuu-M-d"));
-    private static final int DEUX_JOURS = 2;
     private static final int MONTANT_CHIFFRES_MAX = 17;
 
     private final LecteurFichierDemandesExcel lecteur;
@@ -138,18 +136,7 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
         }
         List<LigneImportDto> resultat = lignes.stream().map(brute -> convertir(brute, parReference)).toList();
         log.info("Import Excel analysé — {} ligne(s), {} colonne(s) lue(s) par position", resultat.size(), lu.colonnes().size());
-        return new ResultatAnalyseImportDto(resultat, correspondances(lu), exemplesIgnores);
-    }
-
-    /** Pour chaque colonne lue : le champ retenu et l'intitulé du fichier, que l'utilisateur vérifie au contrôle. */
-    private List<CorrespondanceColonneImportDto> correspondances(FichierExcelLu lu) {
-        List<CorrespondanceColonneImportDto> resultat = new ArrayList<>();
-        for (var colonne : lu.colonnes().entrySet()) {
-            int position = colonne.getValue();
-            resultat.add(new CorrespondanceColonneImportDto(position + 1, colonne.getKey().libelle(), lu.entetes().get(position)));
-        }
-        resultat.sort(java.util.Comparator.comparingInt(CorrespondanceColonneImportDto::position));
-        return resultat;
+        return new ResultatAnalyseImportDto(resultat, exemplesIgnores);
     }
 
     private FichierExcelLu lireFichier(MultipartFile fichier) {
@@ -184,7 +171,7 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
         Map<ColonneImportDemande, Cellule> valeurs = brute.valeurs();
 
         String numero = lireTexte(valeurs.get(ColonneImportDemande.NUMERO_APPEL_OFFRES), ColonneImportDemande.NUMERO_APPEL_OFFRES,
-                "numeroAppelOffres", 100, false, anomalies, corrections);
+                "numeroAppelOffres", 100, false, anomalies, corrections).replaceAll("\\s+", "");
         String objet = lireTexte(valeurs.get(ColonneImportDemande.OBJET), ColonneImportDemande.OBJET,
                 "objet", 255, false, anomalies, corrections);
         String ville = lireTexte(valeurs.get(ColonneImportDemande.VILLE_EXECUTION), ColonneImportDemande.VILLE_EXECUTION,
@@ -201,17 +188,13 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
                 "dateSouhaitee", false, anomalies);
 
         LocalDate aujourdhui = LocalDate.now();
-        if (!numero.isEmpty() && numero.contains(" ")) {
-            anomalies.add(new AnomalieImportDto("numeroAppelOffres",
-                    "Le numéro contient des espaces : vérifiez qu'il ne comporte pas de texte parasite.", false));
-        }
         if (ouverture != null && ouverture.isBefore(aujourdhui)) {
             anomalies.add(new AnomalieImportDto("dateOuverture", "La date d'ouverture est déjà passée.", false));
         }
         if (budget != null && montant != null && montant.compareTo(budget) > 0) {
             anomalies.add(new AnomalieImportDto("montantDemande", "Le montant demandé dépasse le budget.", false));
         }
-        souhaitee = completerDateSouhaitee(souhaitee, ouverture, aujourdhui, anomalies, corrections);
+        controlerDateSouhaitee(souhaitee, ouverture, aujourdhui, anomalies);
 
         DoublonImportDto doublon = chercherDoublon(numero, true,
                 parReference.getOrDefault(cleReference(numero), List.of()).stream()
@@ -220,29 +203,16 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
                 anomalies, corrections, doublon);
     }
 
-    /** Date souhaitée absente : proposée 2 jours avant l'ouverture ; déjà passée ou impossible à calculer : à saisir. */
-    private LocalDate completerDateSouhaitee(LocalDate souhaitee, LocalDate ouverture, LocalDate aujourdhui,
-                                             List<AnomalieImportDto> anomalies, List<String> corrections) {
-        if (souhaitee != null) {
-            if (souhaitee.isBefore(aujourdhui)) {
-                anomalies.add(new AnomalieImportDto("dateSouhaitee", "La date souhaitée ne peut pas être dans le passé.", true));
-            } else if (ouverture != null && souhaitee.isAfter(ouverture)) {
-                anomalies.add(new AnomalieImportDto("dateSouhaitee", "La date souhaitée est postérieure à la date d'ouverture.", false));
-            }
-            return souhaitee;
+    /** Date souhaitée fournie par le fichier : contrôlée. Absente : laissée vide, l'utilisateur la saisit à l'étape « Compléter ». */
+    private void controlerDateSouhaitee(LocalDate souhaitee, LocalDate ouverture, LocalDate aujourdhui, List<AnomalieImportDto> anomalies) {
+        if (souhaitee == null) {
+            return;
         }
-        if (ouverture == null) {
-            anomalies.add(new AnomalieImportDto("dateSouhaitee", "À saisir : elle ne peut pas être proposée sans date d'ouverture.", true));
-            return null;
+        if (souhaitee.isBefore(aujourdhui)) {
+            anomalies.add(new AnomalieImportDto("dateSouhaitee", "La date souhaitée ne peut pas être dans le passé.", true));
+        } else if (ouverture != null && souhaitee.isAfter(ouverture)) {
+            anomalies.add(new AnomalieImportDto("dateSouhaitee", "La date souhaitée est postérieure à la date d'ouverture.", false));
         }
-        LocalDate proposee = ouverture.minusDays(DEUX_JOURS);
-        if (proposee.isBefore(aujourdhui)) {
-            anomalies.add(new AnomalieImportDto("dateSouhaitee",
-                    "À saisir : la date proposée (2 jours avant l'ouverture) est déjà passée.", true));
-            return null;
-        }
-        corrections.add("Date souhaitée proposée : 2 jours avant l'ouverture.");
-        return proposee;
     }
 
     private String lireTexte(Cellule cellule, ColonneImportDemande colonne, String champ, int maximum, boolean ville,
@@ -250,12 +220,10 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
         String brut = texte(cellule);
         String propre = nettoyer(brut);
         if (!propre.equals(brut)) {
-            ajouter(corrections, "Espaces superflus retirés.");
         }
         if (ville && !propre.isEmpty()) {
             String harmonise = harmoniserVille(propre);
             if (!harmonise.equals(propre)) {
-                ajouter(corrections, "Ville : majuscules harmonisées.");
                 propre = harmonise;
             }
         }

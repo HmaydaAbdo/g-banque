@@ -11,22 +11,22 @@ import java.util.Locale;
  */
 public enum ColonneImportDemande {
 
-    NUMERO_APPEL_OFFRES("N° de l'appel d'offres", true, "Texte, 100 caractères maximum",
+    NUMERO_APPEL_OFFRES("AO N°", true, "Texte, 100 caractères maximum",
             "Référence de l'appel d'offres, telle qu'elle figure dans l'avis."),
-    OBJET("Objet de l'appel d'offres", true, "Texte, 255 caractères maximum",
+    OBJET("Objet", true, "Texte, 255 caractères maximum",
             "Objet des travaux."),
     VILLE_EXECUTION("Ville d'exécution", true, "Texte, 100 caractères maximum",
             "Ville où les travaux seront exécutés."),
-    MONTANT_DEMANDE("Montant demandé (MAD)", true, "Nombre supérieur à 0, 2 décimales",
+    MONTANT_DEMANDE("Montant de la Caution", true, "Nombre supérieur à 0, 2 décimales",
             "Montant de la caution à émettre."),
     DATE_OUVERTURE("Date d'ouverture", true, "Date (jj/mm/aaaa)",
             "Date limite d'acceptation des candidatures."),
-    MAITRE_OUVRAGE("Maître d'ouvrage / bénéficiaire", true, "Texte, 255 caractères maximum",
+    MAITRE_OUVRAGE("Maître d'Ouvrage", true, "Texte, 255 caractères maximum",
             "Organisme bénéficiaire de la caution."),
-    BUDGET("Budget (MAD)", true, "Nombre supérieur à 0, 2 décimales",
+    BUDGET("Budget", true, "Nombre supérieur à 0, 2 décimales",
             "Budget de l'appel d'offres (montant du marché)."),
     DATE_SOUHAITEE("Date souhaitée de réception", false, "Date (jj/mm/aaaa), pas dans le passé",
-            "Date à laquelle Marchés souhaite recevoir la caution. Si elle est vide, elle est proposée 2 jours avant l'ouverture.");
+            "Date à laquelle Marchés souhaite recevoir la caution. Si elle est vide, elle se saisit demande par demande dans l'application.");
 
     private final String libelle;
     private final boolean obligatoire;

@@ -92,8 +92,8 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
 
     // ── Construction de fichiers Excel ───────────────────────────────────────
 
-    private static final String[] ENTETES = {"N° de l'appel d'offres", "Objet de l'appel d'offres", "Ville d'exécution", "Montant demandé (MAD)",
-            "Date d'ouverture", "Maître d'ouvrage / bénéficiaire", "Budget (MAD)"};
+    private static final String[] ENTETES = {"AO N°", "Objet", "Ville d'exécution", "Montant de la Caution",
+            "Date d'ouverture", "Maître d'Ouvrage", "Budget"};
 
     private static long serie(LocalDate date) {
         return ChronoUnit.DAYS.between(ORIGINE_EXCEL, date);
@@ -182,30 +182,26 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
         lignes.add(new Object[]{"LISTE DES AO"});
         lignes.add(new Object[]{});
         lignes.add(new Object[]{"Réf.", "Intitulé libre", "Lieu", "Combien", "Quand", "Pour qui", "Enveloppe"});
-        lignes.add(ligne(" 62/2026 ", "  travaux   d'élargissement ", 44512054.799999997, "el kelaa  sraghna", serie(ouverture), "DPETL", 800000));
+        lignes.add(ligne(" 62 / 2026 ", "  travaux   d'élargissement ", 44512054.799999997, "el kelaa  sraghna", serie(ouverture), "DPETL", 800000));
         lignes.add(ligne("63/2026", "Objet B", "1 234 567,50 MAD", "Rabat",
                 LocalDate.now().plusDays(1).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")), "DPETL", "800 000"));
         lignes.add(ligne("", "Objet C", "abc", "Rabat", "pas une date", "DPETL", -5));
         analyser("ao.xlsx", classeur("Feuil1", lignes)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.correspondances.length()").value(7))
-                .andExpect(jsonPath("$.correspondances[3].champ").value("Montant demandé (MAD)"))
-                .andExpect(jsonPath("$.correspondances[3].enteteFichier").value("Combien"))
                 .andExpect(jsonPath("$.lignes.length()").value(3))
-                // ligne A : tout est propre, la date souhaitée est proposée 2 jours avant l'ouverture
+                // ligne A : tout est propre ; la date souhaitée n'est plus proposée, l'utilisateur la saisit à l'étape suivante
                 .andExpect(jsonPath("$.lignes[0].ligne").value(4))
                 .andExpect(jsonPath("$.lignes[0].numeroAppelOffres").value("62/2026"))
                 .andExpect(jsonPath("$.lignes[0].objet").value("travaux d'élargissement"))
                 .andExpect(jsonPath("$.lignes[0].budget").value(44512054.80))
                 .andExpect(jsonPath("$.lignes[0].villeExecution").value("El Kelaa Sraghna"))
                 .andExpect(jsonPath("$.lignes[0].dateOuverture").value(ouverture.toString()))
-                .andExpect(jsonPath("$.lignes[0].dateSouhaitee").value(ouverture.minusDays(2).toString()))
+                .andExpect(jsonPath("$.lignes[0].dateSouhaitee").doesNotExist())
                 .andExpect(jsonPath("$.lignes[0].anomalies.length()").value(0))
-                .andExpect(jsonPath("$.lignes[0].corrections.length()").value(3))
-                // ligne B : montants en texte relus ; ouverture demain => date souhaitée proposée (avant-hier) déjà passée
+                // ligne B : montants en texte relus ; date souhaitée absente, laissée vide
                 .andExpect(jsonPath("$.lignes[1].budget").value(1234567.50))
                 .andExpect(jsonPath("$.lignes[1].montantDemande").value(800000.00))
                 .andExpect(jsonPath("$.lignes[1].dateSouhaitee").doesNotExist())
-                .andExpect(jsonPath("$.lignes[1].anomalies[?(@.champ=='dateSouhaitee' && @.bloquante==true)]").exists())
+                .andExpect(jsonPath("$.lignes[1].anomalies[?(@.champ=='dateSouhaitee')]").doesNotExist())
                 // ligne C : numéro absent, budget, date et montant invalides
                 .andExpect(jsonPath("$.lignes[2].anomalies[?(@.champ=='numeroAppelOffres')]").exists())
                 .andExpect(jsonPath("$.lignes[2].anomalies[?(@.champ=='budget')]").exists())
@@ -217,15 +213,14 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
     @DisplayName("Analyse : saisie trop longue, montant supérieur au budget, date d'ouverture passée et date souhaitée fournie")
     void analyseAvertissements() throws Exception {
         List<Object[]> lignes = new ArrayList<>();
-        lignes.add(new Object[]{"N° de l'appel d'offres", "Objet de l'appel d'offres", "Ville d'exécution", "Montant demandé (MAD)",
-                "Date d'ouverture", "Maître d'ouvrage / bénéficiaire", "Budget (MAD)", "Date souhaitée de réception"});
+        lignes.add(new Object[]{"AO N°", "Objet", "Ville d'exécution", "Montant de la Caution",
+                "Date d'ouverture", "Maître d'Ouvrage", "Budget", "Date souhaitée de réception"});
         lignes.add(new Object[]{"AO 1", "O".repeat(256), "Rabat", 5000, serie(LocalDate.now().minusDays(3)), "DPETL", 1000,
                 serie(LocalDate.now().plusDays(1))});
         analyser("ao.xlsx", classeur("Feuil1", lignes)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.lignes[0].anomalies[?(@.champ=='objet' && @.bloquante==true)]").exists())
                 .andExpect(jsonPath("$.lignes[0].anomalies[?(@.champ=='montantDemande' && @.bloquante==false)]").exists())
                 .andExpect(jsonPath("$.lignes[0].anomalies[?(@.champ=='dateOuverture' && @.bloquante==false)]").exists())
-                .andExpect(jsonPath("$.lignes[0].anomalies[?(@.champ=='numeroAppelOffres' && @.bloquante==false)]").exists())
                 .andExpect(jsonPath("$.lignes[0].dateSouhaitee").value(LocalDate.now().plusDays(1).toString()));
     }
 
@@ -311,7 +306,6 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
         huitColonnes.add(new Object[]{"a", "b", "c", "d", "e", "f", "g", "h"});
         huitColonnes.add(new Object[]{"A", "B", "Rabat", 100, serie(LocalDate.now().plusDays(10)), "DPETL", 1000, serie(LocalDate.now().plusDays(8))});
         analyser("ao.xlsx", classeur("Feuil1", huitColonnes)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.correspondances.length()").value(8))
                 .andExpect(jsonPath("$.lignes[0].dateSouhaitee").value(LocalDate.now().plusDays(8).toString()));
 
         List<Object[]> typesInverses = new ArrayList<>();

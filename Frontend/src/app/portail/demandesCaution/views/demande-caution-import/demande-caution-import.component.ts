@@ -42,15 +42,6 @@ function aujourdhui(): string {
   return new Date().toLocaleDateString('en-CA');
 }
 
-/** Date souhaitée proposée : 2 jours avant l'ouverture, à condition qu'elle ne soit pas déjà passée. */
-function dateProposee(ouverture: string | null): string | null {
-  if (!ouverture) return null;
-  const date = new Date(`${ouverture}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() - 2);
-  const proposee = date.toISOString().slice(0, 10);
-  return proposee < aujourdhui() ? null : proposee;
-}
-
 @Component({
   selector: 'app-demande-caution-import',
   standalone: true,
@@ -196,7 +187,7 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
       dateOuverture: ligne.dateOuverture,
       maitreOuvrage: ligne.maitreOuvrage,
       montantCaution: ligne.montantDemande,
-      dateSouhaitee: ligne.dateSouhaitee ?? dateProposee(ligne.dateOuverture),
+      dateSouhaitee: ligne.dateSouhaitee,
       modeleCaution: null,
       exemple: null,
     };
@@ -221,10 +212,6 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     return this.lignes.filter(ligne => !ligne.exclue);
   }
 
-  get nbCorrections(): number {
-    return this.lignes.reduce((total, ligne) => total + ligne.origine.corrections.length, 0);
-  }
-
   get nbAnomalies(): number {
     return this.lignes.filter(ligne => ligne.origine.anomalies.length > 0).length;
   }
@@ -239,7 +226,7 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
 
   aExaminer(ligne: LigneBrouillon): boolean {
     const origine = ligne.origine;
-    return origine.anomalies.length > 0 || origine.corrections.length > 0 || origine.doublon !== null;
+    return origine.anomalies.length > 0 || origine.doublon !== null;
   }
 
   get lignesAffichees(): LigneBrouillon[] {
@@ -353,7 +340,6 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
       ligne.montantMarche = origine.budget;
       ligne.maitreOuvrage = origine.maitreOuvrage;
       ligne.dateOuverture = origine.dateOuverture;
-      ligne.dateSouhaitee ??= dateProposee(ligne.dateOuverture);
     } else {
       ligne.dateOuverture = null;
       this.marcheChange(ligne);
@@ -370,10 +356,6 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     ligne.nomMarche = marche.nom;
     ligne.montantMarche = marche.montant;
     ligne.maitreOuvrage = marche.maitreDouvrage;
-  }
-
-  dateOuvertureChange(ligne: LigneBrouillon): void {
-    if (!ligne.dateSouhaitee) ligne.dateSouhaitee = dateProposee(ligne.dateOuverture);
   }
 
   modeleChange(ligne: LigneBrouillon): void {
