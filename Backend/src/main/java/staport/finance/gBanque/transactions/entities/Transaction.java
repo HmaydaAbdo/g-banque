@@ -26,6 +26,7 @@ import java.util.Objects;
         @Index(name = "idx_transaction_banque_id",         columnList = "banque_id"),
         @Index(name = "idx_transaction_rapprochement_id",  columnList = "rapprochement_id"),
         @Index(name = "idx_transaction_source",            columnList = "transaction_source"),
+        @Index(name = "ux_transaction_source_referent",    columnList = "transaction_source, referent", unique = true),
         @Index(name = "idx_transaction_date_operations",   columnList = "date_operations"),
         @Index(name = "idx_transaction_date_emission",     columnList = "date_emission")
     }

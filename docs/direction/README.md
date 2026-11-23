@@ -750,6 +750,9 @@ avoir à consulter chaque module séparément.
   se répercute sur l'opération d'origine, pour tous les types d'opération, et les dates de
   toutes les opérations déjà rapprochées ont été alignées sur celles de leur transaction : les
   encours et les agios s'appuient sur des dates cohérentes.
+- **Historique protégé** : une opération rapprochée ne peut plus être supprimée par erreur et ne
+  peut jamais être comptée deux fois — le lien entre l'opération et sa transaction est garanti
+  par le système, pour tous les types d'opération.
 - **Traçabilité unifiée** : chaque opération validée dans n'importe quel module (leasing, crédit
   moyen terme, chèques, LCN, virements, virements internationaux, mises à disposition,
   prélèvements, préfinancements, factoring, droits constatés, décomptes, commissions, agios,

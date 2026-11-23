@@ -16,6 +16,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     /** Transactions de rapprochement issues de l'opération source {@code referent} (une seule en situation normale). */
     List<Transaction> findByTransactionSourceInAndReferent(Collection<TransactionSource> sources, Long referent);
 
+    boolean existsByTransactionSourceInAndReferent(Collection<TransactionSource> sources, Long referent);
+
     /**
      * Computes the live balance for a bank account:
      *   soldeDepart + SUM(credits from EN_COURS rapprochement) - SUM(debits from EN_COURS rapprochement)

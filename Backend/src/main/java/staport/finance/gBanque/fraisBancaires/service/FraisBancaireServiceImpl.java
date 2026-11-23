@@ -1,5 +1,6 @@
 package staport.finance.gBanque.fraisBancaires.service;
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
@@ -65,6 +66,7 @@ public class FraisBancaireServiceImpl implements IFraisBancaireService {
     private static final Color LIGHT_BLUE = Color.decode("#dbeafe");
     private static final Color ROW_ALT = Color.decode("#f8fafc");
     private static final Color BORDER_GRAY = Color.decode("#e5e7eb");
+    private final GardeLienTransactionService gardeLienTransaction;
     private final FraisBancaireRepository fraisBancaireRepository;
     private final IBanqueService banqueService;
     private final FraisBancaireMapper fraisBancaireMapper;
@@ -75,7 +77,9 @@ public class FraisBancaireServiceImpl implements IFraisBancaireService {
                                      IBanqueService banqueService,
                                      FraisBancaireMapper fraisBancaireMapper,
                                      StaportPdfReportService staportPdfReportService,
-                                     ReverseTransactionService reverseTransactionService) {
+                                     ReverseTransactionService reverseTransactionService,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.fraisBancaireRepository = fraisBancaireRepository;
         this.banqueService = banqueService;
@@ -180,6 +184,8 @@ public class FraisBancaireServiceImpl implements IFraisBancaireService {
             throw new ValidationException("Le frais bancaire id: " + id + " est déjà réglé et ne peut plus être supprimé.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.FRAIS_BANCAIRE), id);
         fraisBancaireRepository.deleteById(id);
         log.info("Frais bancaire ID: {} supprimé avec succès", id);
     }

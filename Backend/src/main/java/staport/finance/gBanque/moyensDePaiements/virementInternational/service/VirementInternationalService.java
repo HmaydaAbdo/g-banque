@@ -1,5 +1,6 @@
 package staport.finance.gBanque.moyensDePaiements.virementInternational.service;
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
@@ -56,6 +57,7 @@ public class VirementInternationalService {
 
     private static final Logger log = LoggerFactory.getLogger(VirementInternationalService.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private final GardeLienTransactionService gardeLienTransaction;
     private final VirementInternationalRepository virementInternationalRepository;
     private final IBanqueService banqueService;
     private final VirementInternationalMapper virementInternationalMapper;
@@ -69,7 +71,9 @@ public class VirementInternationalService {
             VirementInternationalMapper virementInternationalMapper,
             VirementInternationalMetrics virementInternationalMetrics,
             StaportPdfReportService staportPdfReportService,
-            ReverseTransactionService reverseTransactionService) {
+            ReverseTransactionService reverseTransactionService,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.virementInternationalRepository = virementInternationalRepository;
         this.banqueService = banqueService;
@@ -214,6 +218,8 @@ public class VirementInternationalService {
             throw new VirementInternationalBusinessException("Suppression interdite: le virement international with id " + id + " est déjà réglé.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.VIREMENT_INTERNATIONAL), id);
         virementInternationalRepository.delete(virement);
         log.info("Virement international ID={} supprimé avec succès", id);
     }

@@ -1,6 +1,7 @@
 package staport.finance.gBanque.impayees.service;
 
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.apache.logging.log4j.LogManager;
@@ -51,6 +52,7 @@ public class ImpayeeServiceImpl implements IImpayeeService {
     private static final Logger log = LogManager.getLogger(ImpayeeServiceImpl.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    private final GardeLienTransactionService gardeLienTransaction;
     private final ImpayeeRepository impayeeRepository;
     private final IBanqueService banqueService;
     private final ImpayeeMapper impayeeMapper;
@@ -59,7 +61,9 @@ public class ImpayeeServiceImpl implements IImpayeeService {
 
     public ImpayeeServiceImpl(ImpayeeRepository impayeeRepository, IBanqueService banqueService, ImpayeeMapper impayeeMapper,
                                StaportPdfReportService staportPdfReportService,
-                               ReverseTransactionService reverseTransactionService) {
+                               ReverseTransactionService reverseTransactionService,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.impayeeRepository = impayeeRepository;
         this.banqueService = banqueService;
@@ -145,6 +149,8 @@ public class ImpayeeServiceImpl implements IImpayeeService {
             throw new ValidationException("L'impayée id: " + id + " est déjà réglée et ne peut plus être supprimée.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.IMPAYEE), id);
         impayeeRepository.deleteById(id);
         log.info("Impayée supprimée avec succès: id={}", id);
     }

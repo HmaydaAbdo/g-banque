@@ -1,5 +1,6 @@
 package staport.finance.gBanque.restitution.service;
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
@@ -55,6 +56,7 @@ public class RestitutionServiceImpl implements IRestitutionService {
     private static final Logger log = LogManager.getLogger(RestitutionServiceImpl.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    private final GardeLienTransactionService gardeLienTransaction;
     private final RestitutionRepository restitutionRepository;
     private final IBanqueService banqueService;
     private final RestitutionMapper restitutionMapper;
@@ -63,7 +65,9 @@ public class RestitutionServiceImpl implements IRestitutionService {
 
     public RestitutionServiceImpl(RestitutionRepository restitutionRepository, IBanqueService banqueService,
                                    RestitutionMapper restitutionMapper, StaportPdfReportService staportPdfReportService,
-                                   ReverseTransactionService reverseTransactionService) {
+                                   ReverseTransactionService reverseTransactionService,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.restitutionRepository = restitutionRepository;
         this.banqueService = banqueService;
@@ -152,6 +156,8 @@ public class RestitutionServiceImpl implements IRestitutionService {
             throw new ValidationException("La restitution id: " + id + " est déjà réglée et ne peut plus être supprimée.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.RESTITUTION), id);
         restitutionRepository.deleteById(id);
         log.info("Restitution supprimée avec succès: id={}", id);
     }

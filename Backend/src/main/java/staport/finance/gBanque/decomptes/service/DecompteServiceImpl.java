@@ -1,5 +1,6 @@
 package staport.finance.gBanque.decomptes.service;
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
@@ -68,6 +69,7 @@ public class DecompteServiceImpl implements IDecompteService {
     private static final Sort DEFAULT_SORT =
             Sort.by(Sort.Order.desc("dateValeur").nullsLast());
 
+    private final GardeLienTransactionService gardeLienTransaction;
     private final DecompteRepository decompteRepository;
     private final DecompteMapper decompteMapper;
     private final IMarcheService marcheService;
@@ -78,7 +80,9 @@ public class DecompteServiceImpl implements IDecompteService {
     public DecompteServiceImpl(DecompteRepository decompteRepository, DecompteMapper decompteMapper,
                                 IMarcheService marcheService, IBanqueService banqueService,
                                 StaportPdfReportService staportPdfReportService,
-                                ReverseTransactionService reverseTransactionService) {
+                                ReverseTransactionService reverseTransactionService,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.decompteRepository = decompteRepository;
         this.decompteMapper = decompteMapper;
@@ -168,6 +172,8 @@ public class DecompteServiceImpl implements IDecompteService {
             throw new ValidationException("Le décompte id: " + id + " est déjà réglé et ne peut plus être supprimé.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.DECOMPTES), id);
         decompteRepository.deleteById(id);
         log.info("Décompte ID: {} supprimé avec succès", id);
     }

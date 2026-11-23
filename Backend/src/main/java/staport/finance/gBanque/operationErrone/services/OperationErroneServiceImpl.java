@@ -1,5 +1,6 @@
 package staport.finance.gBanque.operationErrone.services;
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
@@ -53,6 +54,7 @@ public class OperationErroneServiceImpl implements IOperationErroneService {
     private static final Logger log = LoggerFactory.getLogger(OperationErroneServiceImpl.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    private final GardeLienTransactionService gardeLienTransaction;
     private final OperationErroneRepository operationErroneRepository;
     private final IBanqueService banqueService;
     private final OperationErroneMapper operationErroneMapper;
@@ -63,7 +65,9 @@ public class OperationErroneServiceImpl implements IOperationErroneService {
                                        IBanqueService banqueService,
                                        OperationErroneMapper operationErroneMapper,
                                        StaportPdfReportService staportPdfReportService,
-                                       ReverseTransactionService reverseTransactionService) {
+                                       ReverseTransactionService reverseTransactionService,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.operationErroneRepository = operationErroneRepository;
         this.banqueService = banqueService;
@@ -154,6 +158,8 @@ public class OperationErroneServiceImpl implements IOperationErroneService {
             throw new ValidationException("L'opération erronée id: " + id + " est déjà réglée et ne peut plus être supprimée.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.OPERATION_ERRONE), id);
         operationErroneRepository.deleteById(id);
         log.info("Opération erronée ID: {} supprimée avec succès", id);
     }

@@ -1,6 +1,7 @@
 package staport.finance.gBanque.commision.service;
 
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import jakarta.persistence.EntityManager;
@@ -73,6 +74,7 @@ public class CommissionService implements ICommissionService {
     @PersistenceContext
     private EntityManager entityManager;
 
+    private final GardeLienTransactionService gardeLienTransaction;
     private final CommisionRepository       commissionRepository;
     private final CommissionFusionSourceRepository fusionSourceRepository;
     private final IBanqueService            banqueService;
@@ -93,7 +95,9 @@ public class CommissionService implements ICommissionService {
                              ICommissionConfigService commissionConfigService,
                              INatureLigneFonctionnelleService natureService,
                              StaportPdfReportService staportPdfReportService,
-                             ReverseTransactionService reverseTransactionService) {
+                             ReverseTransactionService reverseTransactionService,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.commissionRepository   = commissionRepository;
         this.fusionSourceRepository = fusionSourceRepository;
@@ -225,6 +229,8 @@ public class CommissionService implements ICommissionService {
             impotEtTaxeService.deleteByCommissionIdIfExists(id);
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.COMMISSION), id);
         commissionRepository.delete(commission);
         log.info("Commission deleted successfully id={}", id);
     }

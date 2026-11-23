@@ -1,5 +1,6 @@
 package staport.finance.gBanque.moyensDePaiements.cheques.services;
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
@@ -51,6 +52,7 @@ public class ChequeService {
     private static final Logger log = LoggerFactory.getLogger(ChequeService.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    private final GardeLienTransactionService gardeLienTransaction;
     private final ChequeRepository chequeRepository;
     private final IBanqueService banqueService;
     private final ChequeMapper chequeMapper;
@@ -60,7 +62,9 @@ public class ChequeService {
 
     public ChequeService(ChequeRepository chequeRepository, IBanqueService banqueService, ChequeMapper chequeMapper,
                           ChequeMetrics chequeMetrics, StaportPdfReportService staportPdfReportService,
-                          ReverseTransactionService reverseTransactionService) {
+                          ReverseTransactionService reverseTransactionService,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.chequeRepository = chequeRepository;
         this.banqueService = banqueService;
@@ -161,6 +165,8 @@ public class ChequeService {
                             + "et serait recréé à la prochaine synchronisation. Annulez-le plutôt que de le supprimer.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.CHEQUE), id);
         chequeRepository.deleteById(id);
         log.info("Chèque supprimé — id: {}", id);
     }

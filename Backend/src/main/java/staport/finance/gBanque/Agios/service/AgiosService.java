@@ -1,5 +1,6 @@
 package staport.finance.gBanque.Agios.service;
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
@@ -79,6 +80,7 @@ public class AgiosService implements IAgiosService {
     private static final Color ROW_ALT = Color.decode("#f8fafc");
     private static final Color BORDER_GRAY = Color.decode("#e5e7eb");
 
+    private final GardeLienTransactionService gardeLienTransaction;
     private final AgiosRepository agiosRepository;
     private final AgiosJournalierRepository agiosJournalierRepository;
     private final AgiosCalculatorMapper agiosCalculatorMapper;
@@ -99,7 +101,9 @@ public class AgiosService implements IAgiosService {
                         AgiosMapper agiosMapper,
                         StaportPdfReportService staportPdfReportService,
                         StaportExcelReportService staportExcelReportService,
-                        ReverseTransactionService reverseTransactionService) {
+                        ReverseTransactionService reverseTransactionService,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.agiosRepository = agiosRepository;
         this.agiosJournalierRepository = agiosJournalierRepository;
@@ -361,6 +365,8 @@ public class AgiosService implements IAgiosService {
             throw new AgiosBusinessException("L'agios id: " + id + " a des compléments : supprimez-les d'abord.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.AGIOS), id);
         agiosRepository.deleteById(id);
         log.info("Agios supprimé — id: {}", id);
     }

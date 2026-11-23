@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -122,6 +123,21 @@ public class GlobalExceptionHandler {
         log.error("Erreur stockage fichier : {}", ex.getMessage(), ex);
         return buildWithTraces(HttpStatus.INTERNAL_SERVER_ERROR, "File Processing Error",
                 ex.getMessage(), ex);
+    }
+
+    /**
+     * Double validation simultanée d'une même opération : l'index unique (source, référent) des transactions refuse la
+     * seconde (GBAN-42) — message clair, rien n'est enregistré. Toute autre violation d'intégrité reste une erreur inattendue.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex) {
+        if (ex.getMostSpecificCause().getMessage() != null
+                && ex.getMostSpecificCause().getMessage().contains("ux_transaction_source_referent")) {
+            log.warn("Opération déjà rattachée à une transaction : {}", ex.getMostSpecificCause().getMessage());
+            return build(HttpStatus.CONFLICT, "Conflict",
+                    "Cette opération vient d'être validée : une transaction de rapprochement lui est déjà rattachée.");
+        }
+        return handleGeneral(ex);
     }
 
     /**

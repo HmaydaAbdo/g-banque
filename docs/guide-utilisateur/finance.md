@@ -305,6 +305,8 @@ Les listes (Crédits encours, en attente de main levées, archivés) affichent p
 - **Modifier** : depuis la liste des crédits encours, cliquer sur l'icône **Modifier**. Le plan de remboursement est régénéré automatiquement. Bloqué si au moins une échéance est déjà payée.
 - **Supprimer** : réservé à l'administrateur système (bouton visible uniquement pour ce profil). Bloqué si au moins une échéance est déjà payée — dans ce cas, clôturer le crédit plutôt que de le supprimer.
 
+> **Suppression d'une opération rapprochée (tous modules).** Si une transaction de rapprochement est liée à l'opération, la suppression est refusée avec le message « Suppression interdite : une transaction de rapprochement est liée à cette opération. Annulez d'abord la transaction depuis le rapprochement. » Annulez la transaction (ou remettez l'opération « en cours »), puis supprimez l'opération.
+
 ### Rechercher par période
 
 Sur les écrans **Les Crédits encours**, **Les Crédits en attente de main levées** et **Les Crédits archivés**, un bouton **Période** ouvre un panneau permettant de filtrer les crédits par plage de date de début (du / au). Le bouton affiche le nombre de plages actives dès qu'un filtre est appliqué.

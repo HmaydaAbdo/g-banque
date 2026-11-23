@@ -1,5 +1,6 @@
 package staport.finance.gBanque.factoring.service;
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
@@ -70,6 +71,7 @@ public class FactoringServiceImpl implements IFactoringService {
     private static final Logger log = LoggerFactory.getLogger(FactoringServiceImpl.class);
     private static final String FACTORING_NATURE_CODE = "FACTORING";
 
+    private final GardeLienTransactionService gardeLienTransaction;
     private final FactoringRepository factoringRepository;
     private final IMarcheService marcheService;
     private final IBanqueService banqueService;
@@ -90,7 +92,9 @@ public class FactoringServiceImpl implements IFactoringService {
                                  INatureLigneFonctionnelleService natureLigneFonctionnelleService,
                                  EtatParMarchePdfService etatParMarchePdfService,
                                  ReverseTransactionService reverseTransactionService,
-            ControleCumulRemboursementService controleCumulRemboursement) {
+            ControleCumulRemboursementService controleCumulRemboursement,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.controleCumulRemboursement = controleCumulRemboursement;
         this.factoringRepository = factoringRepository;
@@ -199,6 +203,8 @@ public class FactoringServiceImpl implements IFactoringService {
             throw new ValidationException("Le factoring id: " + id + " est déjà réglé et ne peut plus être supprimé.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.FACTORING), id);
         factoringRepository.deleteById(id);
         log.info("Factoring ID: {} supprimé avec succès", id);
     }

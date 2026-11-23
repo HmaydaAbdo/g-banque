@@ -1,5 +1,6 @@
 package staport.finance.gBanque.prefinancement.services;
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
@@ -74,6 +75,7 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
     private static final Logger log = LoggerFactory.getLogger(PrefinancementServiceImpl.class);
     private static final String PREFINANCEMENT_NATURE_CODE = "PREFINANCEMENT";
 
+    private final GardeLienTransactionService gardeLienTransaction;
     private final PrefinancementRepository prefinancementRepository;
     private final IMarcheService marcheService;
     private final IBanqueService banqueService;
@@ -95,7 +97,9 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
             LigneFonctionnelleReader ligneFonctionnelleReader,
             EtatParMarchePdfService etatParMarchePdfService,
             ReverseTransactionService reverseTransactionService,
-            ControleCumulRemboursementService controleCumulRemboursement) {
+            ControleCumulRemboursementService controleCumulRemboursement,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.controleCumulRemboursement = controleCumulRemboursement;
         this.prefinancementRepository = prefinancementRepository;
@@ -204,6 +208,8 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
             throw new ValidationException("Le préfinancement id: " + id + " est déjà réglé et ne peut plus être supprimé.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.PREFINANCEMENT), id);
         prefinancementRepository.deleteById(id);
         log.info("Préfinancement supprimé avec succès - ID: {}", id);
     }

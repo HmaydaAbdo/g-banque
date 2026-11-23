@@ -1,5 +1,6 @@
 package staport.finance.gBanque.droitConstate.service;
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
@@ -69,6 +70,7 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
     private static final Logger log = LoggerFactory.getLogger(DroitConstateServiceImpl.class);
     private static final String DROIT_CONSTATE_NATURE_CODE = "DROIT_CONSTATE";
 
+    private final GardeLienTransactionService gardeLienTransaction;
     private final DroitConstateRepository droitConstateRepository;
     private final DroitConstateMapper droitConstateMapper;
     private final IMarcheService marcheService;
@@ -89,7 +91,9 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
                                      LigneFonctionnelleReader ligneFonctionnelleReader,
                                      EtatParMarchePdfService etatParMarchePdfService,
                                      ReverseTransactionService reverseTransactionService,
-            ControleCumulRemboursementService controleCumulRemboursement) {
+            ControleCumulRemboursementService controleCumulRemboursement,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.controleCumulRemboursement = controleCumulRemboursement;
         this.droitConstateRepository = droitConstateRepository;
@@ -203,6 +207,8 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
             throw new ValidationException("Le droit constaté id: " + id + " est déjà réglé et ne peut plus être supprimé.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.DROIT_CONSTATE), id);
         droitConstateRepository.deleteById(id);
         log.info("Droit constaté ID: {} supprimé avec succès", id);
     }

@@ -1,5 +1,6 @@
 package staport.finance.gBanque.moyensDePaiements.lcn.services;
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
@@ -55,6 +56,7 @@ public class LcnService {
 
     private static final Logger log = LoggerFactory.getLogger(LcnService.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private final GardeLienTransactionService gardeLienTransaction;
     private final LcnRepository lcnRepository;
     private final IBanqueService banqueService;
     private final LigneFonctionnelleReader ligneFonctionnelleReader;
@@ -66,7 +68,9 @@ public class LcnService {
     public LcnService(LcnRepository lcnRepository, IBanqueService banqueService,
                        LigneFonctionnelleReader ligneFonctionnelleReader, LcnMapper lcnMapper, LcnMetrics lcnMetrics,
                        StaportPdfReportService staportPdfReportService,
-                       ReverseTransactionService reverseTransactionService) {
+                       ReverseTransactionService reverseTransactionService,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.lcnRepository = lcnRepository;
         this.banqueService = banqueService;
@@ -245,6 +249,8 @@ public class LcnService {
                             + "et serait recréé à la prochaine synchronisation. Annulez-le plutôt que de le supprimer.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.LCN_DECAISSEMENT, TransactionSource.LCN_ENCAISSEMENT, TransactionSource.LCN_ESCOMPTE), id);
         lcnRepository.deleteById(id);
         log.info("LCN ID={} supprimé avec succès", id);
     }

@@ -1,5 +1,6 @@
 package staport.finance.gBanque.prelevements.service;
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
@@ -44,6 +45,7 @@ public class PrelevementService implements IPrelevementService {
 
     private static final Logger log = LoggerFactory.getLogger(PrelevementService.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private final GardeLienTransactionService gardeLienTransaction;
     private final PrelevementRepository prelevementRepository;
     private final IBanqueService banqueService;
     private final PrelevementMapper prelevementMapper;
@@ -53,7 +55,9 @@ public class PrelevementService implements IPrelevementService {
 
     public PrelevementService(PrelevementRepository prelevementRepository, IBanqueService banqueService, PrelevementMapper prelevementMapper,
                                PrelevementMetrics prelevementMetrics, StaportPdfReportService staportPdfReportService,
-                               ReverseTransactionService reverseTransactionService) {
+                               ReverseTransactionService reverseTransactionService,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.prelevementRepository = prelevementRepository;
         this.banqueService = banqueService;
@@ -198,6 +202,8 @@ public class PrelevementService implements IPrelevementService {
             throw new PrelevementBusinessException("Suppression interdite : le prélèvement id " + id + " est déjà payé.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.PRELEVEMENT), id);
         prelevementRepository.deleteById(id);
         log.info("Prélèvement ID: {} supprimé avec succès", id);
     }

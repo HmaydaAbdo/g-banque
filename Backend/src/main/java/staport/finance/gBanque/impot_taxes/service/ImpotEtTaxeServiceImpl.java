@@ -1,5 +1,6 @@
 package staport.finance.gBanque.impot_taxes.service;
 
+import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
@@ -85,6 +86,7 @@ public class ImpotEtTaxeServiceImpl implements IImpotEtTaxeService {
     /** Montant fixe de la commission générée automatiquement sur chaque impôt/taxe SAHAM BANK. */
     private static final BigDecimal MONTANT_COMMISSION_IMPOT_TAXE = new BigDecimal("5.50");
 
+    private final GardeLienTransactionService gardeLienTransaction;
     private final ImpotEtTaxeRepository impotEtTaxeRepository;
     private final IBanqueService banqueService;
     private final ImpotEtTaxeMapper impotEtTaxeMapper;
@@ -98,7 +100,9 @@ public class ImpotEtTaxeServiceImpl implements IImpotEtTaxeService {
                               ImpotEtTaxeMapper impotEtTaxeMapper,
                               @Lazy ICommissionService commissionService,
                               StaportPdfReportService staportPdfReportService,
-                              ReverseTransactionService reverseTransactionService) {
+                              ReverseTransactionService reverseTransactionService,
+            GardeLienTransactionService gardeLienTransaction) {
+        this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.impotEtTaxeRepository = impotEtTaxeRepository;
         this.banqueService = banqueService;
@@ -405,6 +409,8 @@ public class ImpotEtTaxeServiceImpl implements IImpotEtTaxeService {
             throw new ValidationException("Suppression interdite : l'impôt/taxe id " + id + " est déjà payé.");
         }
 
+        // GBAN-42 : jamais de suppression d'une opération déjà liée à une transaction de rapprochement.
+        gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.IMPOT_TAXE), id);
         impotEtTaxeRepository.deleteById(id);
         log.info("Impôt/taxe supprimé avec succès: id={}", id);
     }
