@@ -907,11 +907,11 @@ Les deux seuils sont administrables (voir section 6).
       encours). Un mouvement prévu daté après D ne compte donc pas.
     - **Vue « Opérations »** : le filtre **Opérations** des écrans en cours (lignes générales et lignes
       spécifiques) propose **Prévisionnel (Payé + Prévu)**, vue par défaut, qui compte les mouvements payés et
-      prévus, et **Payé uniquement**, qui ignore les mouvements prévus. Ce filtre ne concerne que ces trois natures ;
+      prévus, et **Payé uniquement**, qui ignore les mouvements prévus. Ce filtre concerne ces trois natures et l'escompte commercial (point 13) ;
       il suit aussi l'export PDF, dont le sous-titre indique « Opérations payées uniquement » lorsqu'il est actif.
       La remise à zéro des filtres le remet sur Prévisionnel.
     - **Date D** : le filtre **Encours au** s'applique à ces trois natures comme aux lignes de caution. Les autres
-      natures (escompte commercial, avance sur marchés nantis, CREDOC, AVAL, refinancement, confirming) restent à aujourd'hui ; leur
+      natures (avance sur marchés nantis, CREDOC, AVAL, refinancement, confirming) restent à aujourd'hui ; leur
       traitement à une date est suivi à part (la facilité de caisse est traitée au point 12).
 12. **Encours de la facilité de caisse à une date passée** *(nouveau, 23/11/2026)* :
     - **Aujourd'hui** (filtre vide ou date du jour) : l'encours est le **solde actuel de la banque** et le disponible
@@ -924,6 +924,16 @@ Les deux seuils sont administrables (voir section 6).
       lignes spécifiques, détail d'une ligne de caution). La date ne peut pas non plus être future.
     - **Sans rapprochement ce mois-là** pour une banque donnée (mois autorisé mais sans rapprochement pour elle) :
       l'encours et le disponible de sa ligne restent vides.
+13. **Encours de l'escompte commercial** *(nouveau, 23/11/2026, remplace le total de tous les LCN de la ligne)* :
+    - **Formule** : encours à la date D = somme des montants des LCN d'escompte rattachés à la ligne qui consomment le
+      plafond à D ; disponible = plafond − encours.
+    - **LCN réglé** (escompté, rapproché) : il compte de sa **date de valeur** jusqu'à son **échéance incluse**.
+    - **LCN encore en cours** : il compte uniquement en vue **Prévisionnel**, de sa **date d'émission** jusqu'à son
+      échéance incluse ; en vue **Payé uniquement**, il ne compte pas.
+    - **LCN annulé** : il ne compte jamais. Le **lendemain de l'échéance**, un LCN n'est plus dans l'encours.
+    - **Date D** : le filtre **Encours au** s'applique ; le filtre **Opérations** (Prévisionnel / Payé uniquement) aussi.
+    - **Conséquence** : les encours des lignes d'escompte affichés avant cette règle (somme de tous les LCN, échus et annulés
+      compris) baissent d'autant.
 
 ---
 

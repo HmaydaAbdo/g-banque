@@ -859,7 +859,7 @@ montants des cautions qui la consomment ; le disponible est le plafond moins l'e
 - **Voir l'encours à une date passée** : sur l'écran **Lignes fonctionnelles** (en cours), le filtre
   **Encours au** propose un calendrier. Laissez-le vide pour voir la situation d'aujourd'hui ; choisissez une
   date passée pour voir l'encours et le disponible des lignes de caution, de préfinancement, de droit constaté,
-  de factoring et de facilité de caisse (solde de la banque à cette date ; vide si la banque n'a pas de rapprochement ce mois-là) tels qu'ils étaient ce jour-là
+  d'escompte commercial (LCN réglés de leur date de valeur à leur échéance incluse ; LCN en cours de leur émission à leur échéance en vue Prévisionnel), de factoring et de facilité de caisse (solde de la banque à cette date ; vide si la banque n'a pas de rapprochement ce mois-là) tels qu'ils étaient ce jour-là
   (ce même filtre **Encours au** existe sur l'écran **Les Lignes spécifiques** ; il n'existe pas sur les écrans
   des lignes archivées)
   (la croix du champ revient à aujourd'hui, ainsi que le bouton de remise à zéro des filtres, qui remet aussi le statut sur « Tous »). Le calendrier ne propose
