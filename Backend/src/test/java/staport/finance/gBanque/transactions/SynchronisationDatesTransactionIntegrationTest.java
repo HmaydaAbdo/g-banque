@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SynchronisationDatesTransactionIntegrationTest extends AbstractIntegrationTest {
 
     private static final String PASSWORD = "MotDePasse-Test-1";
-    private static final AtomicLong IDS = new AtomicLong(940_000);
+    private static final AtomicLong IDS = new AtomicLong(930_000);
     private static final int ANNEE = LocalDate.now().getYear() - 1;
     private static final LocalDate ANCIENNE = LocalDate.of(ANNEE, 1, 1);
     private static final LocalDate NOUVELLE_VALEUR = LocalDate.of(ANNEE, 3, 5);
