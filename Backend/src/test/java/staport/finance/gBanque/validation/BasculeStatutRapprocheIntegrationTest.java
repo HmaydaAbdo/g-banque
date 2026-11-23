@@ -101,12 +101,16 @@ class BasculeStatutRapprocheIntegrationTest extends AbstractIntegrationTest {
     void rapprochee_annuleLaTransaction(Cas c) throws Exception {
         long banque = nouvelleBanque();
         long id = ligne(c, c.valide(), banque);
+        jdbc.update("UPDATE " + c.table() + " SET date_valeur = DATE '2026-03-05', date_operation = DATE '2026-03-07' WHERE id = " + id);
         long transaction = transaction(c, id, banque, "EN_COURS");
 
         basculer(c, id).andExpect(status().is2xxSuccessful());
 
         assertThat(statut(c, id)).isEqualTo(c.initial());
         assertThat(compter("transaction", "id = " + transaction)).isZero();
+        // GBAN-43 : la transaction fait foi, sa suppression emporte les dates qu'elle avait données à l'opération source.
+        assertThat(compter(c.table(), "id = " + id + " AND date_valeur IS NULL AND date_operation IS NULL"))
+                .as("dates de %s effacées avec la transaction", c.nom()).isEqualTo(1);
     }
 
     @ParameterizedTest(name = "{0} : validée sans transaction → bascule libre")

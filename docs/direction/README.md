@@ -743,6 +743,10 @@ avoir à consulter chaque module séparément.
 
 ### Ce que le système apporte
 
+- **Une seule vérité pour les dates** : la transaction fait foi. Toute correction de ses dates
+  se répercute sur l'opération d'origine, pour tous les types d'opération, et les dates de
+  toutes les opérations déjà rapprochées ont été alignées sur celles de leur transaction : les
+  encours et les agios s'appuient sur des dates cohérentes.
 - **Traçabilité unifiée** : chaque opération validée dans n'importe quel module (leasing, crédit
   moyen terme, chèques, LCN, virements, virements internationaux, mises à disposition,
   prélèvements, préfinancements, factoring, droits constatés, décomptes, commissions, agios,
