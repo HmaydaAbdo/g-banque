@@ -31,7 +31,7 @@ L'écran **Demandes de caution** propose deux vues :
   d'ouvrage ; la liste **État** filtre par état.
 - **Kanban** : trois colonnes, une par état du circuit (**À signer DT**, **À signer DAF**, **À récupérer par secrétariat**). Chaque carte propose les mêmes actions que le tableau. Les cartes ne peuvent pas être déplacées : l'état change tout seul.
 
-Trois indicateurs en haut de l'écran comptent les demandes de chaque état ; cliquer dessus filtre le tableau. La colonne **Suivi** du tableau propose, une fois le PDF d'une demande téléchargé, un lien **Suivi** ; cliquez dessus pour suivre le circuit.
+Trois indicateurs en haut de l'écran comptent les demandes de chaque état ; cliquer dessus filtre le tableau. Dans le tableau, **cliquez sur une ligne** pour afficher l'objet de la demande (et la banque une fois choisie) ; cliquez de nouveau pour le masquer. Les actions de la ligne sont des icônes avec infobulle : modifier, télécharger le PDF (ou **suivre la signature** une fois le PDF téléchargé) et supprimer. Le tableau se pagine (10, 20 ou 50 lignes).
 
 ### Déposer une demande
 

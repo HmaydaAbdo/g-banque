@@ -9,7 +9,7 @@ import { AuthService } from '../../../../auth/services/auth.service';
 import { DemandesCautionDashboardComponent } from './demandes-caution-dashboard.component';
 
 describe('DemandesCautionDashboardComponent — circuit et impression', () => {
-  const d = (id: number, statut = 'A_SIGNER_DT', dossierId: number | null = null) => ({ id, referenceContexte: `AO ${id}`, nomMarche: 'x', typeCaution: 'PROVISOIRE', montantCaution: 10, dateSouhaitee: '2026-12-01', statut, dossierId, banqueNom: null });
+  const d = (id: number, statut = 'A_SIGNER_DT', dossierId: number | null = null) => ({ id, referenceContexte: `AO ${id}`, nomMarche: `Objet long ${id}`, typeCaution: 'PROVISOIRE', montantCaution: 10, dateSouhaitee: '2026-12-01', statut, dossierId, banqueNom: null });
   const toutes = [d(1), d(2), d(3), d(8, 'A_SIGNER_DT', 5)];
   let fixture: ReturnType<typeof TestBed.createComponent<DemandesCautionDashboardComponent>>;
   let dossiers: jasmine.SpyObj<DossierSignatureService>;
@@ -55,6 +55,20 @@ describe('DemandesCautionDashboardComponent — circuit et impression', () => {
     const cases = fixture.nativeElement.querySelectorAll('tbody td.sel input') as NodeListOf<HTMLInputElement>;
     expect(cases[3].disabled).toBeTrue();
     expect(fixture.nativeElement.querySelector('tbody a[href*="dossier/5"]')).not.toBeNull();
+  });
+
+  it('l’objet n’apparaît qu’au clic sur la ligne, pas au clic sur la case à cocher', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('Objet long 1');
+    (el.querySelector('tbody td.sel input') as HTMLInputElement).click();
+    fixture.detectChanges();
+    expect(el.textContent).not.toContain('Objet long 1');
+    (el.querySelector('tbody tr.ligne') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Objet long 1');
+    (el.querySelector('tbody tr.ligne') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(el.textContent).not.toContain('Objet long 1');
   });
 
   it('télécharger une seule demande ouvre son propre document', () => {
