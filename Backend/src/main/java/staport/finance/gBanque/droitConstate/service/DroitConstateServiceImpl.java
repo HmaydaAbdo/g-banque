@@ -5,6 +5,7 @@ import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import staport.finance.gBanque.validation.services.ControleCumulRemboursementService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -77,6 +78,7 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
     private final LigneFonctionnelleReader ligneFonctionnelleReader;
     private final EtatParMarchePdfService etatParMarchePdfService;
     private final ReverseTransactionService reverseTransactionService;
+    private final ControleCumulRemboursementService controleCumulRemboursement;
 
     public DroitConstateServiceImpl(DroitConstateRepository droitConstateRepository,
                                      DroitConstateMapper droitConstateMapper,
@@ -86,8 +88,10 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
                                      LigneFonctionnelleSpecifiqueReader ligneFonctionnelleSpecifiqueReader,
                                      LigneFonctionnelleReader ligneFonctionnelleReader,
                                      EtatParMarchePdfService etatParMarchePdfService,
-                                     ReverseTransactionService reverseTransactionService) {
+                                     ReverseTransactionService reverseTransactionService,
+            ControleCumulRemboursementService controleCumulRemboursement) {
         this.reverseTransactionService = reverseTransactionService;
+        this.controleCumulRemboursement = controleCumulRemboursement;
         this.droitConstateRepository = droitConstateRepository;
         this.droitConstateMapper = droitConstateMapper;
         this.marcheService = marcheService;
@@ -152,6 +156,14 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
         Banque banque = banqueService.findOrThrow(requestDTO.banqueId());
         log.debug("Banque résolue pour la mise à jour du DC: {} (ID: {})", banque.getNom(), banque.getId());
 
+        // GBAN-40 : une ligne payée compte dans les cumuls ; la modifier (montant, sens ou marché) ne doit pas faire
+        // dépasser les remboursements sur les déblocages sans confirmation.
+        boolean modifiePaye = existingDroitConstate.getStatus() == Status.PAYE
+                && (existingDroitConstate.getMontant().compareTo(requestDTO.montant()) != 0
+                    || existingDroitConstate.getType() != requestDTO.type()
+                    || !existingDroitConstate.getMarche().getId().equals(marche.getId()));
+        Marche ancienMarche = existingDroitConstate.getMarche();
+
         existingDroitConstate.setMarche(marche);
         existingDroitConstate.setBanque(banque);
         existingDroitConstate.setDateEmission(requestDTO.dateEmission());
@@ -159,6 +171,14 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
         existingDroitConstate.setType(requestDTO.type());
         existingDroitConstate.setObservation(marche.getNumero());
         existingDroitConstate.setLibelle(marche.getNom() + " - " + existingDroitConstate.getType());
+
+        if (modifiePaye) {
+            boolean confirme = Boolean.TRUE.equals(requestDTO.confirmerDepassement());
+            controlerCumul(marche, confirme);
+            if (!ancienMarche.getId().equals(marche.getId())) {
+                controlerCumul(ancienMarche, confirme);
+            }
+        }
 
         DroitConstate updatedDroitConstate = droitConstateRepository.save(existingDroitConstate);
         log.info("Droit constaté modifié avec succès - ID: {}", id);
@@ -349,4 +369,12 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
 
     /** Résultat de la recherche de ligne : exactement l'une des deux est non-null. */
     private record LigneResult(LigneFonctionnelleSpecifique specifique, LigneFonctionnelle generale) {}
+
+    /** Cumul des remboursements payés du marché (modifications comprises, déjà en base de session) comparé aux déblocages payés. */
+    private void controlerCumul(Marche marche, boolean confirme) {
+        controleCumulRemboursement.verifier(
+                droitConstateRepository.sumMontantPayeTotal(marche, Type.DEBLOCAGE),
+                droitConstateRepository.sumMontantPayeTotal(marche, Type.REMBOURSEMENT),
+                confirme);
+    }
 }

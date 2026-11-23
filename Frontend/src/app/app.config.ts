@@ -8,7 +8,7 @@ import { provideAnimationsAsync } from "@angular/platform-browser/animations/asy
 import { provideHttpClient, withInterceptors } from "@angular/common/http";
 import { appHttpInterceptorInterceptor } from "./auth/interceptors/app-http-interceptor.interceptor";
 import { DatePipe } from "@angular/common";
-import { MessageService } from "primeng/api";
+import { ConfirmationService, MessageService } from "primeng/api";
 import { AuthService } from "./auth/services/auth.service";
 
 // Enregistre la locale française pour Angular (DatePipe, DecimalPipe, etc.)
@@ -21,6 +21,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withRouterConfig({ paramsInheritanceStrategy: 'always' })),
     provideAnimationsAsync(),
     MessageService,
+    ConfirmationService,
     DatePipe,
     { provide: LOCALE_ID, useValue: 'fr' },
     // Session portée par les cookies HttpOnly : récupérée avant le premier routage (guards).

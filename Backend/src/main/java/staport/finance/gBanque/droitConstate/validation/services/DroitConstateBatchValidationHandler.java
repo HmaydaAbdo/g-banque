@@ -44,6 +44,7 @@ public class DroitConstateBatchValidationHandler implements BatchValidationHandl
         dto.setObservation(requestDto.observation());
         dto.setLibelle(requestDto.libelle());
         dto.setRapprochementId(requestDto.rapprochementId());
+        dto.setConfirmerDepassement(requestDto.confirmerDepassement());
         DroitConstateTransactionResponse r = droitConstateValidationService.processDroitConstateTransaction(dto);
         return new OperationValideeDto(id, r.getId(), r.getLibelle(), r.getDebit(), r.getCredit());
     }

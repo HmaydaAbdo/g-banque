@@ -47,6 +47,7 @@ public class PrefinancementBatchValidationHandler implements BatchValidationHand
         dto.setObservation(requestDto.observation());
         dto.setLibelle(requestDto.libelle());
         dto.setRapprochementId(requestDto.rapprochementId());
+        dto.setConfirmerDepassement(requestDto.confirmerDepassement());
         PrefinancementTransactionResponse r = prefinancementValidationService.processPrefinancementTransaction(dto);
         return new OperationValideeDto(id, r.getId(), r.getLibelle(), r.getDebit(), r.getCredit());
     }

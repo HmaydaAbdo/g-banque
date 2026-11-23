@@ -2,6 +2,7 @@ package staport.finance.gBanque.droitConstate.validation.services;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import staport.finance.gBanque.prefinancement.enums.Type;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -25,6 +26,7 @@ import staport.finance.gBanque.rapprochement.repository.RapprochementRepository;
 import staport.finance.gBanque.rapprochement.services.SoldeCascadeService;
 import staport.finance.gBanque.transactions.entities.Transaction;
 import staport.finance.gBanque.transactions.repositories.TransactionRepository;
+import staport.finance.gBanque.validation.services.ControleCumulRemboursementService;
 import staport.finance.gBanque.validation.utils.TvaResolver;
 
 import java.math.BigDecimal;
@@ -52,6 +54,7 @@ public class DroitConstateValidationService implements IDroitConstateValidationS
     private final TransactionRepository transactionRepository;
     private final RapprochementRepository rapprochementRepository;
     private final SoldeCascadeService soldeCascadeService;
+    private final ControleCumulRemboursementService controleCumulRemboursement;
 
     /**
      * {@code @Lazy} obligatoire — même précaution que {@code PrelevementValidationService} (voir
@@ -67,12 +70,14 @@ public class DroitConstateValidationService implements IDroitConstateValidationS
             TransactionRepository transactionRepository,
             RapprochementRepository rapprochementRepository,
             SoldeCascadeService soldeCascadeService,
+            ControleCumulRemboursementService controleCumulRemboursement,
             @Lazy IBanqueService banqueService) {
         this.droitConstateRepository = droitConstateRepository;
         this.droitConstateTransactionMapper = droitConstateTransactionMapper;
         this.transactionRepository = transactionRepository;
         this.rapprochementRepository = rapprochementRepository;
         this.soldeCascadeService = soldeCascadeService;
+        this.controleCumulRemboursement = controleCumulRemboursement;
         this.banqueService = banqueService;
     }
 
@@ -106,6 +111,15 @@ public class DroitConstateValidationService implements IDroitConstateValidationS
 
         // Règles de saisie de la TVA (taux choisi XOR montant saisi, bornes) : logique métier,
         // donc portée par le service et non par le mapper (conventions/architecture.md).
+        if (droitConstate.getType() == Type.REMBOURSEMENT) {
+            // GBAN-40 : le cumul des remboursements payés du marché, celui-ci compris, ne dépasse pas les déblocages payés
+            // sans confirmation de l'utilisateur.
+            controleCumulRemboursement.verifier(
+                    droitConstateRepository.sumMontantPayeTotal(droitConstate.getMarche(), Type.DEBLOCAGE),
+                    droitConstateRepository.sumMontantPayeTotal(droitConstate.getMarche(), Type.REMBOURSEMENT).add(droitConstate.getMontant()),
+                    Boolean.TRUE.equals(requestDto.getConfirmerDepassement()));
+        }
+
         BigDecimal montantTva = TvaResolver.resoudre(
                 droitConstate.getMontant(), requestDto.getTauxTva(), requestDto.getMontantTva());
 

@@ -46,6 +46,16 @@ public interface FactoringRepository extends JpaRepository<Factoring, Long>, Jpa
             @Param("type")   Type   type,
             @Param("jour")   LocalDate jour);
 
+    /** Somme des montants PAYE d'un type pour un marché, toutes dates confondues (contrôle du cumul des remboursements). */
+    @Query("""
+        SELECT COALESCE(SUM(f.montant), 0)
+        FROM Factoring f
+        WHERE f.marche = :marche
+          AND f.type = :type
+          AND f.status = staport.finance.gBanque.prefinancement.enums.Status.PAYE
+    """)
+    BigDecimal sumMontantPayeTotal(@Param("marche") Marche marche, @Param("type") Type type);
+
     @Override
     @NonNull
     @EntityGraph(value = "Factoring.avecAssociations")

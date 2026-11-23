@@ -5,6 +5,7 @@ import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import staport.finance.gBanque.validation.services.ControleCumulRemboursementService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -82,6 +83,7 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
     private final LigneFonctionnelleReader ligneFonctionnelleReader;
     private final EtatParMarchePdfService etatParMarchePdfService;
     private final ReverseTransactionService reverseTransactionService;
+    private final ControleCumulRemboursementService controleCumulRemboursement;
 
     public PrefinancementServiceImpl(
             PrefinancementRepository prefinancementRepository,
@@ -92,8 +94,10 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
             INatureLigneFonctionnelleService natureLigneFonctionnelleService,
             LigneFonctionnelleReader ligneFonctionnelleReader,
             EtatParMarchePdfService etatParMarchePdfService,
-            ReverseTransactionService reverseTransactionService) {
+            ReverseTransactionService reverseTransactionService,
+            ControleCumulRemboursementService controleCumulRemboursement) {
         this.reverseTransactionService = reverseTransactionService;
+        this.controleCumulRemboursement = controleCumulRemboursement;
         this.prefinancementRepository = prefinancementRepository;
         this.marcheService = marcheService;
         this.banqueService = banqueService;
@@ -154,12 +158,28 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
             existingPrefinancement.setLigneFonctionnelle(ligneResult.generale());
         }
 
+        // GBAN-40 : une ligne payée compte dans les cumuls ; la modifier (montant, sens ou marché) ne doit pas faire
+        // dépasser les remboursements sur les déblocages sans confirmation.
+        boolean modifiePaye = existingPrefinancement.getStatus() == Status.PAYE
+                && (existingPrefinancement.getMontant().compareTo(requestDTO.montant()) != 0
+                    || existingPrefinancement.getType() != requestDTO.type()
+                    || !existingPrefinancement.getMarche().getId().equals(marche.getId()));
+        Marche ancienMarche = existingPrefinancement.getMarche();
+
         existingPrefinancement.setMarche(marche);
         existingPrefinancement.setDateEmission(requestDTO.dateEmission());
         existingPrefinancement.setMontant(requestDTO.montant());
         existingPrefinancement.setType(requestDTO.type());
         existingPrefinancement.setObservation(marche.getNumero());
         existingPrefinancement.setLibelle(marche.getNom() + " - " + existingPrefinancement.getType());
+
+        if (modifiePaye) {
+            boolean confirme = Boolean.TRUE.equals(requestDTO.confirmerDepassement());
+            controlerCumul(marche, confirme);
+            if (!ancienMarche.getId().equals(marche.getId())) {
+                controlerCumul(ancienMarche, confirme);
+            }
+        }
 
         Prefinancement updatedPrefinancement = prefinancementRepository.save(existingPrefinancement);
         log.info("Préfinancement mis à jour avec succès - ID: {}", updatedPrefinancement.getId());
@@ -353,4 +373,12 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
 
     /** Résultat de la recherche de ligne : exactement l'une des deux est non-null. */
     private record LigneResult(LigneFonctionnelleSpecifique specifique, LigneFonctionnelle generale) {}
+
+    /** Cumul des remboursements payés du marché (modifications comprises, déjà en base de session) comparé aux déblocages payés. */
+    private void controlerCumul(Marche marche, boolean confirme) {
+        controleCumulRemboursement.verifier(
+                prefinancementRepository.sumMontantPayeTotal(marche, Type.DEBLOCAGE),
+                prefinancementRepository.sumMontantPayeTotal(marche, Type.REMBOURSEMENT),
+                confirme);
+    }
 }

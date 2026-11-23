@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import staport.finance.gBanque.exception.customExceptions.ConfirmationRequiseException;
 import staport.finance.gBanque.exception.customExceptions.DuplicateEntryException;
 import staport.finance.gBanque.exception.customExceptions.FileStorageException;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
@@ -44,6 +45,13 @@ public class GlobalExceptionHandler {
         log.warn("Règle métier violée : {}", ex.getMessage());
         return build(HttpStatus.BAD_REQUEST, "Bad Request",
                 ex.getMessage() != null ? ex.getMessage() : "Argument invalide.");
+    }
+
+    /** Action à confirmer : le client affiche le message et renvoie la requête avec l'indicateur de confirmation. */
+    @ExceptionHandler(ConfirmationRequiseException.class)
+    public ResponseEntity<ErrorResponse> handleConfirmationRequise(ConfirmationRequiseException ex) {
+        log.info("Confirmation requise : {}", ex.getMessage());
+        return build(HttpStatus.CONFLICT, "Confirmation requise", ex.getMessage());
     }
 
     @ExceptionHandler(ValidationException.class)

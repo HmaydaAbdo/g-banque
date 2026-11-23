@@ -46,6 +46,16 @@ public interface DroitConstateRepository extends JpaRepository<DroitConstate, Lo
             @Param("type") Type type,
             @Param("jour") LocalDate jour);
 
+    /** Somme des montants PAYE d'un type pour un marché, toutes dates confondues (contrôle du cumul des remboursements). */
+    @Query("""
+        SELECT COALESCE(SUM(d.montant), 0)
+        FROM DroitConstate d
+        WHERE d.marche = :marche
+          AND d.type = :type
+          AND d.status = staport.finance.gBanque.prefinancement.enums.Status.PAYE
+    """)
+    BigDecimal sumMontantPayeTotal(@Param("marche") Marche marche, @Param("type") Type type);
+
     @Override
     @NonNull
     @EntityGraph(value = "DroitConstate.avecAssociations")

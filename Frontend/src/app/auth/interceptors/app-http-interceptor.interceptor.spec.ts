@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { Confirmation, ConfirmationService, MessageService } from 'primeng/api';
 
 import { appHttpInterceptorInterceptor } from './app-http-interceptor.interceptor';
 import { AuthService } from '../services/auth.service';
@@ -22,6 +22,7 @@ describe('appHttpInterceptorInterceptor', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         MessageService,
+        ConfirmationService,
       ],
     });
     http = TestBed.inject(HttpClient);
@@ -95,5 +96,51 @@ describe('appHttpInterceptorInterceptor', () => {
 
     expect(messageService.add).toHaveBeenCalledWith(jasmine.objectContaining({ summary: 'Forbidden', detail: 'Accès refusé.' }));
     expect(authService.isAuthenticated()).toBeTrue();
+  });
+
+  describe('action à confirmer (409 « Confirmation requise »)', () => {
+    const conflit = { status: 409, statusText: 'Conflict' };
+    const corpsConflit = { status: 409, error: 'Confirmation requise', message: 'Le cumul dépasse les déblocages.' };
+    let confirmation: Confirmation | undefined;
+
+    beforeEach(() => {
+      confirmation = undefined;
+      spyOn(TestBed.inject(ConfirmationService), 'confirm').and.callFake(c => { confirmation = c; return TestBed.inject(ConfirmationService); });
+    });
+
+    it('affiche le message du backend, et si l’utilisateur confirme rejoue la requête avec confirmerDepassement', () => {
+      let resultat: unknown;
+      http.post('/gbanque/api/rapprochement/process', { ids: [1] }).subscribe(r => resultat = r);
+
+      backend.expectOne('/gbanque/api/rapprochement/process').flush(corpsConflit, conflit);
+      expect(confirmation?.message).toBe('Le cumul dépasse les déblocages.');
+      expect(messageService.add).not.toHaveBeenCalled();
+
+      confirmation!.accept!();
+      const rejeu = backend.expectOne('/gbanque/api/rapprochement/process');
+      expect(rejeu.request.body).toEqual({ ids: [1], confirmerDepassement: true });
+      rejeu.flush({ nombreOperations: 1 });
+      expect(resultat).toEqual({ nombreOperations: 1 });
+    });
+
+    it('si l’utilisateur annule, rien n’est rejoué et aucun message d’erreur n’apparaît', () => {
+      let erreur: unknown;
+      http.put('/gbanque/api/factoring/5', { montant: 10 }).subscribe({ error: e => erreur = e });
+
+      backend.expectOne('/gbanque/api/factoring/5').flush(corpsConflit, conflit);
+      confirmation!.reject!();
+
+      expect((erreur as { status: number }).status).toBe(409);
+      expect(messageService.add).not.toHaveBeenCalled();
+    });
+
+    it('un autre 409 reste une erreur ordinaire affichée telle quelle', () => {
+      http.post('/gbanque/api/x', { a: 1 }).subscribe({ error: () => undefined });
+
+      backend.expectOne('/gbanque/api/x').flush({ status: 409, error: 'Conflict', message: 'Doublon.' }, conflit);
+
+      expect(confirmation).toBeUndefined();
+      expect(messageService.add).toHaveBeenCalledWith(jasmine.objectContaining({ detail: 'Doublon.' }));
+    });
   });
 });

@@ -23,6 +23,8 @@ public record DroitConstateRequestDto(
         @NotNull(message = "Date of emission cannot be null") LocalDate dateEmission,
         @NotNull(message = "Montant cannot be null")
         @DecimalMin(value = "0.01", message = "Montant must be a positive value") BigDecimal montant,
-        @NotNull(message = "Type cannot be null") Type type
+        @NotNull(message = "Type cannot be null") Type type,
+        /** Confirmation du dépassement du cumul des remboursements sur les déblocages du marché (GBAN-40). */
+        Boolean confirmerDepassement
 ) {
 }

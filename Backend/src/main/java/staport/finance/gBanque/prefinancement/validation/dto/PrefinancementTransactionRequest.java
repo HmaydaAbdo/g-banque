@@ -135,4 +135,10 @@ public class PrefinancementTransactionRequest {
 
     public Long getRapprochementId() { return rapprochementId; }
     public void setRapprochementId(Long rapprochementId) { this.rapprochementId = rapprochementId; }
+
+    /** {@code true} si l'utilisateur a confirmé le dépassement du cumul des remboursements sur les déblocages (GBAN-40). */
+    private Boolean confirmerDepassement;
+
+    public Boolean getConfirmerDepassement() { return confirmerDepassement; }
+    public void setConfirmerDepassement(Boolean confirmerDepassement) { this.confirmerDepassement = confirmerDepassement; }
 }

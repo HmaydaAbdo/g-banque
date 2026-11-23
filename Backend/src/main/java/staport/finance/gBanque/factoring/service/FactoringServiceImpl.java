@@ -5,6 +5,7 @@ import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import staport.finance.gBanque.validation.services.ControleCumulRemboursementService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -78,6 +79,7 @@ public class FactoringServiceImpl implements IFactoringService {
     private final INatureLigneFonctionnelleService natureLigneFonctionnelleService;
     private final EtatParMarchePdfService etatParMarchePdfService;
     private final ReverseTransactionService reverseTransactionService;
+    private final ControleCumulRemboursementService controleCumulRemboursement;
 
     public FactoringServiceImpl(FactoringRepository factoringRepository,
                                  IMarcheService marcheService,
@@ -87,8 +89,10 @@ public class FactoringServiceImpl implements IFactoringService {
                                  LigneFonctionnelleReader ligneFonctionnelleReader,
                                  INatureLigneFonctionnelleService natureLigneFonctionnelleService,
                                  EtatParMarchePdfService etatParMarchePdfService,
-                                 ReverseTransactionService reverseTransactionService) {
+                                 ReverseTransactionService reverseTransactionService,
+            ControleCumulRemboursementService controleCumulRemboursement) {
         this.reverseTransactionService = reverseTransactionService;
+        this.controleCumulRemboursement = controleCumulRemboursement;
         this.factoringRepository = factoringRepository;
         this.marcheService = marcheService;
         this.banqueService = banqueService;
@@ -149,12 +153,28 @@ public class FactoringServiceImpl implements IFactoringService {
             existingFactoring.setLigneFonctionnelle(ligneResult.generale());
         }
 
+        // GBAN-40 : une ligne payée compte dans les cumuls ; la modifier (montant, sens ou marché) ne doit pas faire
+        // dépasser les remboursements sur les déblocages sans confirmation.
+        boolean modifiePaye = existingFactoring.getStatus() == Status.PAYE
+                && (existingFactoring.getMontant().compareTo(requestDTO.montant()) != 0
+                    || existingFactoring.getType() != requestDTO.type()
+                    || !existingFactoring.getMarche().getId().equals(marche.getId()));
+        Marche ancienMarche = existingFactoring.getMarche();
+
         existingFactoring.setMarche(marche);
         existingFactoring.setDateEmission(requestDTO.dateEmission());
         existingFactoring.setMontant(requestDTO.montant());
         existingFactoring.setType(requestDTO.type());
         existingFactoring.setObservation(marche.getNumero());
         existingFactoring.setLibelle(marche.getNom() + " - " + existingFactoring.getType());
+
+        if (modifiePaye) {
+            boolean confirme = Boolean.TRUE.equals(requestDTO.confirmerDepassement());
+            controlerCumul(marche, confirme);
+            if (!ancienMarche.getId().equals(marche.getId())) {
+                controlerCumul(ancienMarche, confirme);
+            }
+        }
 
         Factoring updatedFactoring = factoringRepository.save(existingFactoring);
         log.info("Factoring modifié avec succès - ID: {}", id);
@@ -345,4 +365,12 @@ public class FactoringServiceImpl implements IFactoringService {
 
     /** Résultat de la recherche de ligne : exactement l'une des deux est non-null. */
     private record LigneResult(LigneFonctionnelleSpecifique specifique, LigneFonctionnelle generale) {}
+
+    /** Cumul des remboursements payés du marché (modifications comprises, déjà en base de session) comparé aux déblocages payés. */
+    private void controlerCumul(Marche marche, boolean confirme) {
+        controleCumulRemboursement.verifier(
+                factoringRepository.sumMontantPayeTotal(marche, Type.DEBLOCAGE),
+                factoringRepository.sumMontantPayeTotal(marche, Type.REMBOURSEMENT),
+                confirme);
+    }
 }

@@ -480,6 +480,7 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 
 ### Ce que le système apporte
 
+- **Cohérence remboursements / déblocages** : une validation ou une modification qui ferait dépasser, pour un marché, les remboursements payés sur les déblocages payés est signalée avec le montant en trop, et ne passe qu'après confirmation ; le surplus est à saisir comme agios ou frais. Un encours négatif ne se crée plus par inadvertance.
 - **Rattachement automatique fiabilisé** : le système identifie la ligne fonctionnelle
   Préfinancement active du marché (spécifique en priorité, sinon générale) et refuse toute saisie
   si aucune ligne valide n'existe — élimine le risque d'un préfinancement mal imputé.
@@ -505,6 +506,7 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 
 ### Ce que le système apporte
 
+- **Cohérence remboursements / déblocages** : une validation ou une modification qui ferait dépasser, pour un marché, les remboursements payés sur les déblocages payés est signalée avec le montant en trop, et ne passe qu'après confirmation ; le surplus est à saisir comme agios ou frais. Un encours négatif ne se crée plus par inadvertance.
 - **Rattachement automatique fiabilisé** : le système identifie la ligne fonctionnelle Factoring
   active du marché (spécifique en priorité, sinon générale) et refuse toute saisie si aucune ligne
   valide n'existe — élimine le risque d'un factoring mal imputé.
@@ -530,6 +532,7 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 
 ### Ce que le système apporte
 
+- **Cohérence remboursements / déblocages** : une validation ou une modification qui ferait dépasser, pour un marché, les remboursements payés sur les déblocages payés est signalée avec le montant en trop, et ne passe qu'après confirmation ; le surplus est à saisir comme agios ou frais. Un encours négatif ne se crée plus par inadvertance.
 - **Rattachement automatique fiabilisé** : le système identifie la ligne fonctionnelle Droit
   Constaté active du marché (spécifique en priorité, sinon générale) et refuse toute saisie si
   aucune ligne valide n'existe — élimine le risque d'un droit constaté mal imputé.

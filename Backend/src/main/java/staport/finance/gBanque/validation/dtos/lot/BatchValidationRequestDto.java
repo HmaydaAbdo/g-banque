@@ -78,7 +78,13 @@ public record BatchValidationRequestDto(
         Long rapprochementId,
 
         BigDecimal montantFacture,
-        BigDecimal tauxTvaCalcul
+        BigDecimal tauxTvaCalcul,
+
+        /**
+         * Confirmation du dépassement du cumul des remboursements sur les déblocages du marché (préfinancement, droit
+         * constaté, factoring — GBAN-40). Absent ou {@code false} : un dépassement est refusé avec une demande de confirmation.
+         */
+        Boolean confirmerDepassement
 
 ) {
     /**

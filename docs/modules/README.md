@@ -2281,6 +2281,8 @@ re-résolue pour le nouveau marché.
 
 ---
 
+**Cumul des remboursements (GBAN-40).** Pour un marché, le cumul des remboursements payés ne doit pas dépasser le cumul des déblocages payés (seuls les déblocages payés comptent ; le cumul est propre à chaque marché). Quand une validation de remboursement, ou la modification d'une ligne payée (montant, sens ou marché), ferait dépasser ce cumul, l'application affiche le montant du dépassement et demande confirmation : « Saisissez ce surplus comme agios ou frais. Confirmer quand même ? ». Sans confirmation, rien n'est enregistré ; avec confirmation, l'opération passe. Sur une validation en lot, le contrôle porte sur le cumul de tout le lot et la confirmation vaut pour l'ensemble. Une ligne seulement prévue se modifie librement (elle ne compte pas encore), et une modification qui ne change ni montant, ni sens, ni marché ne déclenche aucune question.
+
 ### 6. Sécurité
 
 - Consultation, création, modification et consultation du suivi de ligne : équipe
@@ -2441,6 +2443,8 @@ pour le nouveau marché.
    suppression d'un factoring déjà Payé est rejetée.
 
 ---
+
+**Cumul des remboursements (GBAN-40).** Pour un marché, le cumul des remboursements payés ne doit pas dépasser le cumul des déblocages payés (seuls les déblocages payés comptent ; le cumul est propre à chaque marché). Quand une validation de remboursement, ou la modification d'une ligne payée (montant, sens ou marché), ferait dépasser ce cumul, l'application affiche le montant du dépassement et demande confirmation : « Saisissez ce surplus comme agios ou frais. Confirmer quand même ? ». Sans confirmation, rien n'est enregistré ; avec confirmation, l'opération passe. Sur une validation en lot, le contrôle porte sur le cumul de tout le lot et la confirmation vaut pour l'ensemble. Une ligne seulement prévue se modifie librement (elle ne compte pas encore), et une modification qui ne change ni montant, ni sens, ni marché ne déclenche aucune question.
 
 ### 6. Sécurité
 
@@ -2619,6 +2623,8 @@ choisie sur le formulaire, qu'il y ait ou non changement de marché.
    suppression d'un droit constaté déjà Payé est rejetée.
 
 ---
+
+**Cumul des remboursements (GBAN-40).** Pour un marché, le cumul des remboursements payés ne doit pas dépasser le cumul des déblocages payés (seuls les déblocages payés comptent ; le cumul est propre à chaque marché). Quand une validation de remboursement, ou la modification d'une ligne payée (montant, sens ou marché), ferait dépasser ce cumul, l'application affiche le montant du dépassement et demande confirmation : « Saisissez ce surplus comme agios ou frais. Confirmer quand même ? ». Sans confirmation, rien n'est enregistré ; avec confirmation, l'opération passe. Sur une validation en lot, le contrôle porte sur le cumul de tout le lot et la confirmation vaut pour l'ensemble. Une ligne seulement prévue se modifie librement (elle ne compte pas encore), et une modification qui ne change ni montant, ni sens, ni marché ne déclenche aucune question.
 
 ### 6. Sécurité
 

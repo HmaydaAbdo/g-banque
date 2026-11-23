@@ -1051,6 +1051,10 @@ Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les
 
 ---
 
+### Remboursement supérieur aux déblocages
+
+Quand vous validez un remboursement, ou que vous modifiez le montant, le type ou le marché d'une ligne déjà payée, l'application compare, pour le marché, le total des remboursements payés au total des déblocages payés. S'il y a un dépassement, une fenêtre **Confirmation requise** affiche le montant en trop. Cliquez sur **Annuler** pour ne rien enregistrer et saisir d'abord le surplus comme agios ou frais, ou sur **Confirmer** pour poursuivre. Cette fenêtre ne s'affiche que s'il y a dépassement.
+
 ## Module Factoring
 
 *Accès : sidebar → Les Marchés → Factoring*
@@ -1102,6 +1106,10 @@ factoring rattachés à cette ligne.
 Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les résultats correspondant aux filtres de la liste, ou **Global** pour ignorer ces filtres. Le PDF commence par un en-tête rappelant la date d'export, le nombre de marchés et d'opérations et, pour l'export avec filtres, les filtres appliqués. Il présente ensuite un chapitre par marché ayant des opérations, dans l'ordre du numéro de marché : les opérations y sont classées par date de valeur (à date égale, le déblocage avant le remboursement), les remboursements apparaissent dans la colonne **Débit** et les déblocages dans la colonne **Crédit**. Une ligne de totaux clôt le marché : somme des débits, somme des crédits et **reste à payer** (crédits − débits) ; les opérations prévues et payées sont incluses dans ces totaux. Sur un marché long, le titre du marché et l'en-tête des colonnes se répètent en haut de chaque page.
 
 ---
+
+### Remboursement supérieur aux déblocages
+
+Quand vous validez un remboursement, ou que vous modifiez le montant, le type ou le marché d'une ligne déjà payée, l'application compare, pour le marché, le total des remboursements payés au total des déblocages payés. S'il y a un dépassement, une fenêtre **Confirmation requise** affiche le montant en trop. Cliquez sur **Annuler** pour ne rien enregistrer et saisir d'abord le surplus comme agios ou frais, ou sur **Confirmer** pour poursuivre. Cette fenêtre ne s'affiche que s'il y a dépassement.
 
 ## Module Droits Constatés
 
@@ -1157,6 +1165,10 @@ constaté rattachés à cette ligne.
 Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les résultats correspondant aux filtres de la liste, ou **Global** pour ignorer ces filtres. Le PDF commence par un en-tête rappelant la date d'export, le nombre de marchés et d'opérations et, pour l'export avec filtres, les filtres appliqués. Il présente ensuite un chapitre par marché ayant des opérations, dans l'ordre du numéro de marché : les opérations y sont classées par date de valeur (à date égale, le déblocage avant le remboursement), les remboursements apparaissent dans la colonne **Débit** et les déblocages dans la colonne **Crédit**. Une ligne de totaux clôt le marché : somme des débits, somme des crédits et **reste à payer** (crédits − débits) ; les opérations prévues et payées sont incluses dans ces totaux. Sur un marché long, le titre du marché et l'en-tête des colonnes se répètent en haut de chaque page.
 
 ---
+
+### Remboursement supérieur aux déblocages
+
+Quand vous validez un remboursement, ou que vous modifiez le montant, le type ou le marché d'une ligne déjà payée, l'application compare, pour le marché, le total des remboursements payés au total des déblocages payés. S'il y a un dépassement, une fenêtre **Confirmation requise** affiche le montant en trop. Cliquez sur **Annuler** pour ne rien enregistrer et saisir d'abord le surplus comme agios ou frais, ou sur **Confirmer** pour poursuivre. Cette fenêtre ne s'affiche que s'il y a dépassement.
 
 ## Module Chèques
 

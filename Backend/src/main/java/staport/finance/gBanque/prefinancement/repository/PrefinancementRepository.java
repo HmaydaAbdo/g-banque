@@ -62,6 +62,16 @@ public interface PrefinancementRepository extends JpaRepository<Prefinancement, 
     """)
     LocalDate dernierePaiementAvant(@Param("marche") Marche marche, @Param("avant") LocalDate avant);
 
+    /** Somme des montants PAYE d'un type pour un marché, toutes dates confondues (contrôle du cumul des remboursements). */
+    @Query("""
+        SELECT COALESCE(SUM(p.montant), 0)
+        FROM Prefinancement p
+        WHERE p.marche = :marche
+          AND p.type = :type
+          AND p.status = staport.finance.gBanque.prefinancement.enums.Status.PAYE
+    """)
+    BigDecimal sumMontantPayeTotal(@Param("marche") Marche marche, @Param("type") Type type);
+
     @Override
     @NonNull
     @EntityGraph(value = "Prefinancement.avecAssociations")

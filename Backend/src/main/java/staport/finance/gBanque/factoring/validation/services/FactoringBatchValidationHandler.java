@@ -43,6 +43,7 @@ public class FactoringBatchValidationHandler implements BatchValidationHandler {
         dto.setObservation(requestDto.observation());
         dto.setLibelle(requestDto.libelle());
         dto.setRapprochementId(requestDto.rapprochementId());
+        dto.setConfirmerDepassement(requestDto.confirmerDepassement());
         FactoringTransactionResponse r = factoringValidationService.processFactoringTransaction(dto);
         return new OperationValideeDto(id, r.getId(), r.getLibelle(), r.getDebit(), r.getCredit());
     }

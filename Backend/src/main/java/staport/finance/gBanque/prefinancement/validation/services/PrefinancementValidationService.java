@@ -3,6 +3,7 @@ package staport.finance.gBanque.prefinancement.validation.services;
 import staport.finance.gBanque.Agios.service.prefinancement.PrefinancementAgiosStrategies;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import staport.finance.gBanque.prefinancement.enums.Type;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -27,6 +28,7 @@ import staport.finance.gBanque.rapprochement.repository.RapprochementRepository;
 import staport.finance.gBanque.rapprochement.services.SoldeCascadeService;
 import staport.finance.gBanque.transactions.entities.Transaction;
 import staport.finance.gBanque.transactions.repositories.TransactionRepository;
+import staport.finance.gBanque.validation.services.ControleCumulRemboursementService;
 import staport.finance.gBanque.validation.utils.TvaResolver;
 
 import java.math.BigDecimal;
@@ -50,6 +52,7 @@ public class PrefinancementValidationService implements IPrefinancementValidatio
     private final TransactionRepository transactionRepository;
     private final RapprochementRepository rapprochementRepository;
     private final SoldeCascadeService soldeCascadeService;
+    private final ControleCumulRemboursementService controleCumulRemboursement;
 
     /**
      * {@code @Lazy} obligatoire — même précaution que {@code PrelevementValidationService} (voir
@@ -68,6 +71,7 @@ public class PrefinancementValidationService implements IPrefinancementValidatio
             TransactionRepository transactionRepository,
             RapprochementRepository rapprochementRepository,
             SoldeCascadeService soldeCascadeService,
+            ControleCumulRemboursementService controleCumulRemboursement,
             PrefinancementAgiosStrategies agiosStrategies,
             @Lazy IBanqueService banqueService) {
         this.prefinancementRepository = prefinancementRepository;
@@ -75,6 +79,7 @@ public class PrefinancementValidationService implements IPrefinancementValidatio
         this.transactionRepository = transactionRepository;
         this.rapprochementRepository = rapprochementRepository;
         this.soldeCascadeService = soldeCascadeService;
+        this.controleCumulRemboursement = controleCumulRemboursement;
         this.agiosStrategies = agiosStrategies;
         this.banqueService = banqueService;
     }
@@ -110,6 +115,15 @@ public class PrefinancementValidationService implements IPrefinancementValidatio
 
         // Règles de saisie de la TVA (taux choisi XOR montant saisi, bornes) : logique métier,
         // donc portée par le service et non par le mapper (conventions/architecture.md).
+        if (prefinancement.getType() == Type.REMBOURSEMENT) {
+            // GBAN-40 : le cumul des remboursements payés du marché, celui-ci compris, ne dépasse pas les déblocages payés
+            // sans confirmation de l'utilisateur.
+            controleCumulRemboursement.verifier(
+                    prefinancementRepository.sumMontantPayeTotal(marche, Type.DEBLOCAGE),
+                    prefinancementRepository.sumMontantPayeTotal(marche, Type.REMBOURSEMENT).add(prefinancement.getMontant()),
+                    Boolean.TRUE.equals(requestDto.getConfirmerDepassement()));
+        }
+
         BigDecimal montantTva = TvaResolver.resoudre(
                 prefinancement.getMontant(), requestDto.getTauxTva(), requestDto.getMontantTva());
 
