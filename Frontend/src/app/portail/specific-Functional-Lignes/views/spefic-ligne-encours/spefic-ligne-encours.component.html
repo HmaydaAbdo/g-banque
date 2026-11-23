@@ -73,7 +73,7 @@
           Encours au
         </label>
         <p-calendar inputId="filterDateReference" formControlName="dateReference" dateFormat="dd/mm/yy" [showIcon]="true"
-                    [showClear]="true" [maxDate]="today" appendTo="body" placeholder="Aujourd'hui" styleClass="w-full"></p-calendar>
+                    [showClear]="true" [minDate]="dateMinimale" [maxDate]="today" appendTo="body" placeholder="Aujourd'hui" styleClass="w-full"></p-calendar>
       </div>
 
       <div class="flex flex-column flex-1" style="min-width: 190px;">

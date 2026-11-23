@@ -36,6 +36,8 @@
   const MARCHE_PAGE_SIZE = 10;
   const DEBOUNCE_TIME = 300;
 
+import { ENCOURS_DATE_MINIMALE } from '../../../global/utils/encours-date-minimale';
+
   @Component({
     selector: 'app-spefic-ligne-encours',
     templateUrl: './spefic-ligne-encours.component.html',
@@ -54,6 +56,7 @@
 
     @ViewChild('dt') dt: Table | undefined;
     readonly today = new Date();
+    readonly dateMinimale = ENCOURS_DATE_MINIMALE;
     private readonly destroy$ = new Subject<void>();
 
     // ========== REACTIVE STREAMS ==========

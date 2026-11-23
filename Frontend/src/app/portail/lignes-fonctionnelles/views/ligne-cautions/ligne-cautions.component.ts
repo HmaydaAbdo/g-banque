@@ -13,6 +13,7 @@ import { LigneFonctionnelleService } from '../../services/LigneFonctionnelleServ
 import { SpecificFunctionalLigneService } from '../../../specific-Functional-Lignes/service/SpecificFunctionalLigneService';
 import { LigneCautionsResponse } from '../../dtos/LigneCautionsResponse';
 import { toLocalDateString } from '../../../global/types/date.utils';
+import { ENCOURS_DATE_MINIMALE } from '../../../global/utils/encours-date-minimale';
 
 /**
  * Détail d'une ligne de caution (générale ou spécifique) : les cautions qui composent l'encours à la date
@@ -35,6 +36,7 @@ export class LigneCautionsComponent implements OnInit {
   private readonly specifiqueService = inject(SpecificFunctionalLigneService);
 
   readonly today = new Date();
+  readonly dateMinimale = ENCOURS_DATE_MINIMALE;
   private id = 0;
   specifique = false;
 

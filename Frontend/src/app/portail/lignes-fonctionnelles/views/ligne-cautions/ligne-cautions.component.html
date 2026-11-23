@@ -31,7 +31,7 @@
     <div class="flex flex-column gap-1" style="min-width: 190px;">
       <label for="dateReference" class="text-400 text-xs font-medium" style="letter-spacing:0.04em">ENCOURS AU</label>
       <p-calendar inputId="dateReference" [(ngModel)]="dateReference" (onSelect)="onDateChange()" (onClear)="onDateChange()"
-                  dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" [maxDate]="today" appendTo="body"
+                  dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" [minDate]="dateMinimale" [maxDate]="today" appendTo="body"
                   placeholder="Aujourd'hui" styleClass="w-full"></p-calendar>
     </div>
     @if (detail) {

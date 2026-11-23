@@ -38,6 +38,7 @@ import {LineNavigationService, LineType} from "../../services/LineNavigationServ
 const MARCHE_PAGE_SIZE = 10;
 const DEBOUNCE_TIME = 300;
 
+import { ENCOURS_DATE_MINIMALE } from '../../../global/utils/encours-date-minimale';
 @Component({
   selector: 'app-lignes-fonctionnelles-encours',
   templateUrl: './lignes-fonctionnelles.component.html',
@@ -159,6 +160,7 @@ export class LignesFonctionnellesComponent implements OnInit, OnDestroy {
 
   /** Aujourd'hui : borne haute du calendrier (pas de consultation à une date future). */
   readonly today = new Date();
+  readonly dateMinimale = ENCOURS_DATE_MINIMALE;
 
   /** Critères de recherche sans la date D, et date D au format ISO yyyy-MM-dd (heure locale). */
   private splitCriteria(): { criteria: LigneFonctionnelleSearchCriteria; dateReference: string | null } {

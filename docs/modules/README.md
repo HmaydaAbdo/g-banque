@@ -919,8 +919,11 @@ Les deux seuils sont administrables (voir section 6).
     - **Date passée D** : l'encours est le **solde de la banque à la date D**, soit le solde de début du rapprochement
       **du mois de D** plus les transactions de ce rapprochement dont la **date de valeur est ≤ D** (à défaut de date
       de valeur, la date d'opération). Les transactions de date de valeur postérieure à D ne comptent pas.
-    - **Sans rapprochement ce mois-là** (par exemple avant 2026, début de l'historique de l'application) : l'encours et
-      le disponible restent vides.
+    - **Calendrier** : le filtre **Encours au** ne propose aucune date antérieure au **01/01/2026**, début de l'historique
+      de l'application (valable pour toutes les natures et pour les trois écrans qui le portent : lignes générales,
+      lignes spécifiques, détail d'une ligne de caution). La date ne peut pas non plus être future.
+    - **Sans rapprochement ce mois-là** pour une banque donnée (mois autorisé mais sans rapprochement pour elle) :
+      l'encours et le disponible de sa ligne restent vides.
 
 ---
 
