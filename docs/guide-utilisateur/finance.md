@@ -253,6 +253,7 @@ La liste affiche tous les comptes bancaires avec le logo, le nom, la devise (bad
    - **Numéro de compte** : RIB exact à 24 chiffres
    - **Devise** : sélectionner dans la liste
    - **Adresse** et **Agence**
+   - **E-mails pour les demandes de caution** : facultatif, adresses séparées par une virgule ou un point-virgule (destinataires proposés lors de l'envoi d'un courrier de demande de caution)
    - **Solde initial** : montant de départ du compte (obligatoire, positif ou nul)
    - **Logo** : obligatoire — cliquer sur la zone pour téléverser l'image
 3. Valider.
@@ -702,10 +703,12 @@ Ouvrez le document de signature avec le lien **DS-n** de la liste. L'action prop
 4. Quand **toutes** les banques sont saisies, cliquez sur **Déposer le scan signé DT + DAF** et choisissez le fichier (PDF, PNG, JPG ou JPEG). Les demandes passent à **À récupérer par secrétariat**.
 
 **À récupérer par secrétariat — courrier à la banque**
-Le secrétariat remet la demande papier au coursier. Pour chaque banque listée sous **Courriers aux banques**, cliquez sur **Préparer le courrier** :
-1. Saisissez le ou les **destinataires** (adresses séparées par des virgules ou des points-virgules) et les **copies** (agent Finance, agent Marchés, secrétariat). Votre navigateur retient ces adresses pour la banque.
-2. Contrôlez l'**aperçu** : objet, corps standard et liste des pièces jointes (document signé, modèle standard de la banque ou exemples spécifiques).
-3. Cliquez sur **Envoyer**. L'envoi apparaît sous la banque (date, expéditeur, destinataires) ; **Renvoyer le courrier** permet un nouvel envoi.
+Le secrétariat remet la demande papier au coursier. G-Banque prépare **un courrier par caution** : sous **Courriers aux banques**, cliquez sur **Préparer le courrier** en face de la caution voulue.
+1. Les **destinataires** sont préremplis avec les e-mails de la fiche de la banque et les **copies** (secrétariat, Finance, Marchés) avec le paramétrage ; vous pouvez les modifier pour cet envoi (adresses séparées par des virgules ou des points-virgules). Si aucun destinataire n'apparaît, renseignez-les ou ajoutez-les à la fiche de la banque (voir ci-dessous).
+2. Contrôlez l'**aperçu** : objet, corps standard et pièces jointes (document signé, modèle standard de la banque ou exemple spécifique de la demande).
+3. Cliquez sur **Envoyer le courrier**. L'envoi apparaît sous la caution (date, expéditeur, destinataires) ; **Renvoyer le courrier** permet un nouvel envoi.
+
+**Renseigner les e-mails d'une banque** : *Comptes bancaires* → modifier la banque → champ **E-mails pour les demandes de caution** (facultatif, plusieurs adresses séparées par une virgule ou un point-virgule). Le message « Adresses invalides » apparaît si une adresse est mal écrite.
 
 Messages courants : « Aucun modèle standard n'est enregistré pour la banque … » (ajoutez-le dans **Modèles standards**) ; « Renseignez la banque de chaque caution avant de déposer le document signé » (complétez l'assistant) ; « Le document signé par la DT et la DAF n'est pas encore déposé » ; échec d'envoi (le message d'erreur du serveur de messagerie est affiché, rien n'est enregistré comme envoyé). Les actions de cette étape sont réservées à Finance et à l'administrateur : Marchés les voit mais ne peut pas les déclencher.
 

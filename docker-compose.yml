@@ -94,6 +94,7 @@ services:
       MAIL_PROTOCOL: ${MAIL_PROTOCOL}
       MAIL_FROM: ${MAIL_FROM}
       MAIL_NOTIFICATION_RECIPIENTS: ${MAIL_NOTIFICATION_RECIPIENTS}
+      COURRIER_CAUTIONS_COPIES: ${COURRIER_CAUTIONS_COPIES:-}
     depends_on:
       postgres:
         condition: service_healthy

@@ -36,7 +36,7 @@ public interface IDossierSignatureService {
 
     FichierModeleStandardCautionDto telechargerScan(Long id, boolean signeParLaDaf);
 
-    ApercuCourrierDto apercuCourrier(Long id, Long banqueId);
+    ApercuCourrierDto apercuCourrier(Long id, Long demandeId);
 
-    EnvoiEmailBanqueDto envoyerCourrier(Long id, Long banqueId, EnvoiCourrierDto destinataires, String username);
+    EnvoiEmailBanqueDto envoyerCourrier(Long id, Long demandeId, EnvoiCourrierDto destinataires, String username);
 }

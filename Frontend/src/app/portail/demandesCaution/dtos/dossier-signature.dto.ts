@@ -11,6 +11,7 @@ export interface ScanDossier {
 
 export interface EnvoiEmailBanque {
   id: number;
+  demandeId: number;
   banqueId: number;
   banqueNom: string;
   destinataires: string;
@@ -56,13 +57,17 @@ export interface DisponibiliteLigne {
 }
 
 export interface ApercuCourrier {
+  demandeId: number;
   banqueId: number;
   banqueNom: string;
   objet: string;
   corpsHtml: string;
   piecesJointes: string[];
-  nombreCautions: number;
   dejaEnvoye: boolean;
+  /** Adresses de la fiche de la banque. */
+  destinatairesSuggeres: string;
+  /** Adresses mises en copie par défaut (paramétrage du serveur). */
+  copiesSuggerees: string;
 }
 
 /** Libellés des états du circuit, partagés par la liste, le Kanban et le document. */

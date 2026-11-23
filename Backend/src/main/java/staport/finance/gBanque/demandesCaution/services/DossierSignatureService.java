@@ -3,6 +3,7 @@ package staport.finance.gBanque.demandesCaution.services;
 import jakarta.mail.MessagingException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -62,12 +63,15 @@ public class DossierSignatureService implements IDossierSignatureService {
     private final DisponibiliteLigneCautionService disponibilite;
     private final CourrierBanqueBuilder courriers;
     private final EmailService emailService;
+    /** Adresses mises en copie par défaut de chaque courrier (secrétariat, Finance, Marchés), paramétrées par COURRIER_CAUTIONS_COPIES. */
+    private final String copiesParDefaut;
 
     public DossierSignatureService(DossierSignatureRepository dossiers, DemandeCautionRepository demandes,
                                    EnvoiEmailBanqueRepository envois, BanqueRepository banques,
                                    ModeleStandardBanqueCautionRepository modeles, DemandeCautionMapper mapper,
                                    DisponibiliteLigneCautionService disponibilite, CourrierBanqueBuilder courriers,
-                                   EmailService emailService) {
+                                   EmailService emailService,
+                                   @Value("${COURRIER_CAUTIONS_COPIES:}") String copiesParDefaut) {
         this.dossiers = dossiers;
         this.demandes = demandes;
         this.envois = envois;
@@ -77,6 +81,7 @@ public class DossierSignatureService implements IDossierSignatureService {
         this.disponibilite = disponibilite;
         this.courriers = courriers;
         this.emailService = emailService;
+        this.copiesParDefaut = copiesParDefaut == null ? "" : copiesParDefaut.trim();
     }
 
     // ── Ouverture et consultation ────────────────────────────────────────────
@@ -235,33 +240,35 @@ public class DossierSignatureService implements IDossierSignatureService {
         return new FichierModeleStandardCautionDto(signeParLaDaf ? dossier.getScanSigneNom() : dossier.getScanDtNom(), contenu);
     }
 
-    // ── Courrier à la banque ─────────────────────────────────────────────────
+    // ── Courrier à la banque (un courrier par caution) ───────────────────────
 
     @Override
-    public ApercuCourrierDto apercuCourrier(Long id, Long banqueId) {
+    public ApercuCourrierDto apercuCourrier(Long id, Long demandeId) {
         DossierSignature dossier = trouver(id);
-        Banque banque = banque(banqueId);
-        CourrierBanqueBuilder.Courrier courrier = courrier(dossier, banque);
-        return new ApercuCourrierDto(banque.getId(), banque.getNom(), courrier.objet(), courrier.corpsHtml(),
-                courrier.piecesJointes().stream().map(p -> p.nom()).toList(), cautionsDeLaBanque(dossier, banqueId).size(),
-                envois.existsByDossierIdAndBanqueId(id, banqueId));
+        DemandeCaution demande = demandeDuDossier(demandesParId(dossier), demandeId, id);
+        Banque banque = banqueDeLaDemande(demande);
+        CourrierBanqueBuilder.Courrier courrier = courrier(dossier, demande, banque);
+        return new ApercuCourrierDto(demande.getId(), banque.getId(), banque.getNom(), courrier.objet(), courrier.corpsHtml(),
+                courrier.piecesJointes().stream().map(p -> p.nom()).toList(), envois.existsByDemandeId(demandeId),
+                banque.getEmailsCourrier() == null ? "" : banque.getEmailsCourrier(), copiesParDefaut);
     }
 
     @Override
     @Transactional
-    public EnvoiEmailBanqueDto envoyerCourrier(Long id, Long banqueId, EnvoiCourrierDto destinataires, String username) {
+    public EnvoiEmailBanqueDto envoyerCourrier(Long id, Long demandeId, EnvoiCourrierDto destinataires, String username) {
         DossierSignature dossier = trouver(id);
-        Banque banque = banque(banqueId);
-        CourrierBanqueBuilder.Courrier courrier = courrier(dossier, banque);
+        DemandeCaution demande = demandeDuDossier(demandesParId(dossier), demandeId, id);
+        Banque banque = banqueDeLaDemande(demande);
+        CourrierBanqueBuilder.Courrier courrier = courrier(dossier, demande, banque);
         try {
             emailService.envoyerAvecPiecesJointes(destinataires.destinataires(), destinataires.copies(), courrier.objet(),
                     courrier.corpsHtml(), courrier.piecesJointes());
         } catch (MessagingException ex) {
-            log.warn("Envoi du courrier DS-{} à {} impossible : {}", id, banque.getNom(), ex.getMessage());
+            log.warn("Envoi du courrier DC-{} (DS-{}) à {} impossible : {}", demandeId, id, banque.getNom(), ex.getMessage());
             throw new ValidationException("Le courrier n'a pas pu être envoyé : " + ex.getMessage()
                     + " Vérifiez les adresses saisies puis réessayez.");
         }
-        EnvoiEmailBanque trace = envois.save(EnvoiEmailBanque.trace(dossier, banque, destinataires.destinataires().trim(),
+        EnvoiEmailBanque trace = envois.save(EnvoiEmailBanque.trace(dossier, demande, banque, destinataires.destinataires().trim(),
                 destinataires.copies() == null || destinataires.copies().isBlank() ? null : destinataires.copies().trim(),
                 courrier.objet(), username));
         return versDto(trace);
@@ -269,19 +276,17 @@ public class DossierSignatureService implements IDossierSignatureService {
 
     // ── Outils ───────────────────────────────────────────────────────────────
 
-    private CourrierBanqueBuilder.Courrier courrier(DossierSignature dossier, Banque banque) {
+    private CourrierBanqueBuilder.Courrier courrier(DossierSignature dossier, DemandeCaution demande, Banque banque) {
         exigerStatut(dossier, StatutDemandeCaution.A_RECUPERER_SECRETARIAT,
                 "Le courrier se prépare une fois le document signé par la DT et la DAF déposé.");
-        List<DemandeCaution> cautions = cautionsDeLaBanque(dossier, banque.getId());
-        if (cautions.isEmpty()) {
-            throw new ValidationException("Aucune caution de ce document n'est destinée à la banque " + banque.getNom() + ".");
-        }
-        return courriers.construire(dossier, banque, cautions, modeles.findByBanqueId(banque.getId()).orElse(null));
+        return courriers.construire(dossier, banque, demande, modeles.findByBanqueId(banque.getId()).orElse(null));
     }
 
-    private static List<DemandeCaution> cautionsDeLaBanque(DossierSignature dossier, Long banqueId) {
-        return dossier.getDemandes().stream().filter(d -> d.getBanque() != null && d.getBanque().getId().equals(banqueId))
-                .sorted(Comparator.comparing(DemandeCaution::getId)).toList();
+    private static Banque banqueDeLaDemande(DemandeCaution demande) {
+        if (demande.getBanque() == null) {
+            throw new ValidationException("Aucune banque n'est renseignée pour la demande n° " + demande.getId() + ".");
+        }
+        return demande.getBanque();
     }
 
     private void changerStatut(DossierSignature dossier, StatutDemandeCaution statut) {
@@ -363,7 +368,7 @@ public class DossierSignatureService implements IDossierSignatureService {
     }
 
     private EnvoiEmailBanqueDto versDto(EnvoiEmailBanque envoi) {
-        return new EnvoiEmailBanqueDto(envoi.getId(), envoi.getBanque().getId(), envoi.getBanque().getNom(),
+        return new EnvoiEmailBanqueDto(envoi.getId(), envoi.getDemande().getId(), envoi.getBanque().getId(), envoi.getBanque().getNom(),
                 envoi.getDestinataires(), envoi.getCopies(), envoi.getObjet(), envoi.getEnvoyePar(), envoi.getEnvoyeLe());
     }
 }

@@ -56,6 +56,10 @@ public class Banque {
     @Column(nullable = false, length = 100)
     private String agence;
 
+    /** Adresses e-mail destinataires des courriers de demande de caution (séparées par une virgule ou un point-virgule). */
+    @Column(name = "emails_courrier", length = 500)
+    private String emailsCourrier;
+
     /** Façon dont la banque facture ses agios de préfinancement (réglage métier, pas de règle codée sur le nom). */
     @Enumerated(EnumType.STRING)
     @Column(name = "mode_agios_prefinancement", nullable = false, length = 30)
@@ -93,6 +97,9 @@ public class Banque {
 
     public String getAgence() { return agence; }
     public void setAgence(String agence) { this.agence = agence; }
+
+    public String getEmailsCourrier() { return emailsCourrier; }
+    public void setEmailsCourrier(String emailsCourrier) { this.emailsCourrier = emailsCourrier; }
 
     public ModeAgiosPrefinancement getModeAgiosPrefinancement() { return modeAgiosPrefinancement; }
     public void setModeAgiosPrefinancement(ModeAgiosPrefinancement mode) { this.modeAgiosPrefinancement = mode; }

@@ -872,8 +872,8 @@ Autorités : `CAUTION_ACCESS` (Finance, Marchés, `SYSTEM_ADMIN`) ; `MARCHES_OR_
 | POST | `/dossiers-signature/{id}/disponibilites` | `FINANCE_OR_ADMIN` | Calcul (sans enregistrement) de la ligne de caution et du disponible avant/après par demande ; dépassement non bloquant. |
 | POST | `/dossiers-signature/{id}/scan-signe` | `FINANCE_OR_ADMIN` | Dépôt du scan signé DT + DAF (toutes les banques saisies) : → « À récupérer par secrétariat ». |
 | GET | `/dossiers-signature/{id}/scan-signe` | `CAUTION_ACCESS` | Téléchargement du scan signé DT + DAF. |
-| GET | `/dossiers-signature/{id}/courriers/{banqueId}` | `FINANCE_OR_ADMIN` | Aperçu du courrier standard (objet, corps, pièces jointes) pour une banque. |
-| POST | `/dossiers-signature/{id}/courriers/{banqueId}` | `FINANCE_OR_ADMIN` | Envoi manuel du courrier (destinataires, copies), tracé ; état « À récupérer par secrétariat » uniquement. |
+| GET | `/dossiers-signature/{id}/courriers/{demandeId}` | `FINANCE_OR_ADMIN` | Aperçu du courrier standard d'une caution (objet, corps, pièces jointes, destinataires suggérés issus de la fiche de la banque, copies suggérées issues du paramétrage `COURRIER_CAUTIONS_COPIES`). |
+| POST | `/dossiers-signature/{id}/courriers/{demandeId}` | `FINANCE_OR_ADMIN` | Envoi manuel du courrier d'une caution à sa banque (destinataires, copies), tracé ; état « À récupérer par secrétariat » uniquement. |
 
 Dépôts : extensions `pdf`, `png`, `jpg`, `jpeg`. Les opérations d'écriture (hors courrier) sont auditées (`@AuditableAction`) ; l'envoi de courrier laisse sa propre trace (`envoi_email_banque`).
 

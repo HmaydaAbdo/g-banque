@@ -92,6 +92,7 @@ export class BanqueEditComponent implements OnInit {
       devise: [Devise.MAD, Validators.required],
       adresse: ['', Validators.required],
       agence: ['', Validators.required],
+      emailsCourrier: ['', Validators.pattern(/^$|^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+(\s*[,;]\s*[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+)*$/)],
       // Solde de départ du premier rapprochement — saisi une seule fois, à la création.
       // Non affiché ni modifiable en édition (non stocké sur la banque elle-même).
       soldeInitial: [0, [Validators.required, Validators.min(0)]],
@@ -109,6 +110,7 @@ export class BanqueEditComponent implements OnInit {
           devise: data.devise,
           adresse: data.adresse,
           agence: data.agence,
+          emailsCourrier: data.emailsCourrier ?? '',
         });
         // Ensure disabling happens after patching value if it's edit mode
         if (this.isEditMode && !this.authService.isSystemAdmin()) {
@@ -168,6 +170,7 @@ export class BanqueEditComponent implements OnInit {
       devise: formValue.devise,
       adresse: formValue.adresse,
       agence: formValue.agence,
+      emailsCourrier: (formValue.emailsCourrier ?? '').trim(),
       // Ignoré par le backend en modification — seule la création l'utilise.
       soldeInitial: formValue.soldeInitial,
     };

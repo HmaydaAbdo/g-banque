@@ -8,6 +8,7 @@ export interface BanqueResponse {
   devise: Devise;
   adresse: string;
   agence: string;
+  emailsCourrier: string | null;
   soldeActuel: number;
   dateCreation: string;
   dateModification: string;

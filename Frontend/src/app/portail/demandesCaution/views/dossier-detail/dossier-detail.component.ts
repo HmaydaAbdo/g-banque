@@ -67,7 +67,7 @@ import { DossierSignatureService } from '../../services/dossier-signature.servic
             }
             @case ('A_RECUPERER_SECRETARIAT') {
               <h2>Prochaine étape : le secrétariat récupère la demande papier</h2>
-              <p>Les banques sont saisies et le document porte les deux signatures. Le secrétariat remet la demande papier au coursier, qui la dépose à la banque. Finance peut envoyer à chaque banque le courrier standard avec la demande et le modèle en pièces jointes.</p>
+              <p>Les banques sont saisies et le document porte les deux signatures. Le secrétariat remet la demande papier au coursier, qui la dépose à la banque. Finance envoie à la banque de chaque caution son courrier standard, avec la demande signée et le modèle en pièces jointes.</p>
               <div class="actions">
                 <button type="button" class="bouton secondaire" (click)="telecharger('signe')"><i class="pi pi-download" aria-hidden="true"></i> Télécharger le document signé</button>
               </div>
@@ -100,9 +100,9 @@ import { DossierSignatureService } from '../../services/dossier-signature.servic
             <h2>Courriers aux banques</h2>
             @if (!peutFinance) { <p class="aide">L’envoi des courriers est réservé au service Finance.</p> }
             <ul class="liste">
-              @for (banque of banques(d); track banque.id) {
-                <li><strong>{{ banque.nom }}</strong><span>{{ banque.nombre }} caution{{ banque.nombre > 1 ? 's' : '' }}@if (dernierEnvoi(d, banque.id); as envoi) { · envoyé le {{ envoi.envoyeLe | date:'dd/MM/yyyy HH:mm' }} à {{ envoi.destinataires }} (par {{ envoi.envoyePar }}) }</span>
-                  @if (peutFinance) { <button type="button" class="bouton secondaire" (click)="preparerCourrier(banque.id)"><i class="pi pi-envelope" aria-hidden="true"></i> {{ dernierEnvoi(d, banque.id) ? 'Renvoyer le courrier' : 'Préparer le courrier' }}</button> }
+              @for (demande of d.demandes; track demande.id) {
+                <li><strong>DC-{{ demande.id }} · {{ demande.referenceContexte }}</strong><span>{{ demande.banqueNom }}@if (dernierEnvoi(d, demande.id); as envoi) { · envoyé le {{ envoi.envoyeLe | date:'dd/MM/yyyy HH:mm' }} à {{ envoi.destinataires }} (par {{ envoi.envoyePar }}) }</span>
+                  @if (peutFinance) { <button type="button" class="bouton secondaire" (click)="preparerCourrier(demande.id)"><i class="pi pi-envelope" aria-hidden="true"></i> {{ dernierEnvoi(d, demande.id) ? 'Renvoyer le courrier' : 'Préparer le courrier' }}</button> }
                 </li>
               }
             </ul>
@@ -113,11 +113,11 @@ import { DossierSignatureService } from '../../services/dossier-signature.servic
       <p-dialog [(visible)]="courrierOuvert" [modal]="true" [style]="{ width: 'min(52rem, 96vw)' }" header="Courrier à la banque" [draggable]="false">
         @if (apercu; as a) {
           <div class="courrier">
-            <p class="courrier-banque"><i class="pi pi-building-columns" aria-hidden="true"></i> {{ a.banqueNom }} · {{ a.nombreCautions }} caution{{ a.nombreCautions > 1 ? 's' : '' }}</p>
-            @if (a.dejaEnvoye) { <p class="alerte">Un courrier a déjà été envoyé à cette banque pour ce document. Vous pouvez le renvoyer.</p> }
-            <label class="champ"><span>Destinataire(s) — adresses séparées par une virgule <b>*</b></span><input type="text" [(ngModel)]="destinataires" placeholder="agence@banque.ma"></label>
+            <p class="courrier-banque"><i class="pi pi-building-columns" aria-hidden="true"></i> {{ a.banqueNom }} · DC-{{ a.demandeId }}</p>
+            @if (a.dejaEnvoye) { <p class="alerte">Un courrier a déjà été envoyé pour cette caution. Vous pouvez le renvoyer.</p> }
+            <label class="champ"><span>Destinataire(s) — adresses séparées par une virgule ou un point-virgule <b>*</b></span><input type="text" [(ngModel)]="destinataires" placeholder="agence@banque.ma"></label>
             <label class="champ"><span>En copie (Finance, Marchés, secrétariat…)</span><input type="text" [(ngModel)]="copies" placeholder="finance@staport.ma, marches@staport.ma, secretariat@staport.ma"></label>
-            <p class="champ-aide">Les adresses saisies sont mémorisées sur ce poste pour cette banque.</p>
+            <p class="champ-aide">Les destinataires viennent de la fiche de la banque, les copies du paramétrage : vous pouvez les modifier pour cet envoi.</p>
             <p class="objet"><strong>Objet :</strong> {{ a.objet }}</p>
             <div class="apercu" [innerHTML]="a.corpsHtml"></div>
             <p class="pieces"><strong>Pièces jointes :</strong></p>
@@ -169,19 +169,7 @@ export class DossierDetailComponent implements OnInit {
   nature(type: string): string { return ({ PROVISOIRE: 'Provisoire', DEFINITIVE: 'Définitive', AVANCE: 'Restitution d’avance', RETENUE_GARANTIE: 'Retenue de garantie' } as Record<string, string>)[type] ?? type; }
   nbBanques(d: DossierSignature): number { return d.demandes.filter(x => x.banqueId !== null).length; }
 
-  /** Banques du document avec le nombre de cautions qui leur sont destinées. */
-  banques(d: DossierSignature): { id: number; nom: string; nombre: number }[] {
-    const parBanque = new Map<number, { id: number; nom: string; nombre: number }>();
-    d.demandes.forEach(x => {
-      if (x.banqueId === null) return;
-      const courante = parBanque.get(x.banqueId) ?? { id: x.banqueId, nom: x.banqueNom ?? '', nombre: 0 };
-      courante.nombre++;
-      parBanque.set(x.banqueId, courante);
-    });
-    return [...parBanque.values()];
-  }
-
-  dernierEnvoi(d: DossierSignature, banqueId: number) { return d.envois.find(e => e.banqueId === banqueId) ?? null; }
+  dernierEnvoi(d: DossierSignature, demandeId: number) { return d.envois.find(e => e.demandeId === demandeId) ?? null; }
 
   deposerDt(event: Event): void {
     const fichier = this.fichierChoisi(event);
@@ -224,26 +212,23 @@ export class DossierDetailComponent implements OnInit {
     });
   }
 
-  preparerCourrier(banqueId: number): void {
+  preparerCourrier(demandeId: number): void {
     if (!this.dossier) return;
-    this.service.apercuCourrier(this.dossier.id, banqueId).subscribe(a => {
+    this.service.apercuCourrier(this.dossier.id, demandeId).subscribe(a => {
       this.apercu = a;
-      const memo = this.lireMemo(banqueId);
-      this.destinataires = memo.destinataires;
-      this.copies = memo.copies;
+      this.destinataires = a.destinatairesSuggeres;
+      this.copies = a.copiesSuggerees;
       this.courrierOuvert = true;
     });
   }
 
   envoyerCourrier(): void {
     if (!this.dossier || !this.apercu) return;
-    const banqueId = this.apercu.banqueId;
     this.envoiEnCours = true;
-    this.service.envoyerCourrier(this.dossier.id, banqueId, this.destinataires, this.copies).subscribe({
+    this.service.envoyerCourrier(this.dossier.id, this.apercu.demandeId, this.destinataires, this.copies).subscribe({
       next: envoi => {
         this.envoiEnCours = false;
         this.courrierOuvert = false;
-        this.ecrireMemo(banqueId);
         if (this.dossier) this.dossier = { ...this.dossier, envois: [envoi, ...this.dossier.envois] };
         this.messages.add({ severity: 'success', summary: 'Courrier envoyé', detail: `Envoyé à ${envoi.destinataires}.` });
       },
@@ -256,17 +241,5 @@ export class DossierDetailComponent implements OnInit {
     const fichier = champ.files?.[0] ?? null;
     champ.value = '';
     return fichier;
-  }
-
-  private lireMemo(banqueId: number): { destinataires: string; copies: string } {
-    try {
-      const brut = localStorage.getItem(`gbanque.courrier-banque.${banqueId}`);
-      if (brut) return { destinataires: '', copies: '', ...JSON.parse(brut) };
-    } catch { /* stockage indisponible : saisie manuelle */ }
-    return { destinataires: '', copies: '' };
-  }
-
-  private ecrireMemo(banqueId: number): void {
-    try { localStorage.setItem(`gbanque.courrier-banque.${banqueId}`, JSON.stringify({ destinataires: this.destinataires, copies: this.copies })); } catch { /* sans incidence */ }
   }
 }

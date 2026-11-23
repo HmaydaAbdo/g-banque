@@ -125,21 +125,21 @@ public class DossierSignatureController {
         return fichier(service.telechargerScan(id, true));
     }
 
-    @Operation(summary = "Aperçu du courrier standard destiné à une banque")
-    @GetMapping("/{id}/courriers/{banqueId}")
+    @Operation(summary = "Aperçu du courrier standard d'une caution")
+    @GetMapping("/{id}/courriers/{demandeId}")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ApercuCourrierDto apercuCourrier(@PathVariable Long id, @PathVariable Long banqueId) {
-        return service.apercuCourrier(id, banqueId);
+    public ApercuCourrierDto apercuCourrier(@PathVariable Long id, @PathVariable Long demandeId) {
+        return service.apercuCourrier(id, demandeId);
     }
 
-    @Operation(summary = "Envoyer le courrier à une banque",
-            description = "Service Finance. Pièces jointes : document signé et modèles (standard de la banque ou spécifiques).")
-    @PostMapping("/{id}/courriers/{banqueId}")
+    @Operation(summary = "Envoyer le courrier d'une caution à sa banque",
+            description = "Service Finance. Un courrier par caution. Pièces jointes : document signé et modèle (standard de la banque ou spécifique).")
+    @PostMapping("/{id}/courriers/{demandeId}")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<EnvoiEmailBanqueDto> envoyerCourrier(@PathVariable Long id, @PathVariable Long banqueId,
+    public ResponseEntity<EnvoiEmailBanqueDto> envoyerCourrier(@PathVariable Long id, @PathVariable Long demandeId,
                                                                @Valid @RequestBody EnvoiCourrierDto dto,
                                                                Authentication authentication) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.envoyerCourrier(id, banqueId, dto, authentication.getName()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.envoyerCourrier(id, demandeId, dto, authentication.getName()));
     }
 
     private static ResponseEntity<ByteArrayResource> fichier(FichierModeleStandardCautionDto fichier) {

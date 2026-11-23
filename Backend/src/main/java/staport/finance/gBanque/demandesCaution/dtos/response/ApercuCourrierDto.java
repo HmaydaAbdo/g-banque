@@ -2,14 +2,19 @@ package staport.finance.gBanque.demandesCaution.dtos.response;
 
 import java.util.List;
 
-/** Aperçu du courrier standard destiné à une banque, avant envoi. */
+/**
+ * Aperçu du courrier standard d'une caution, avant envoi. {@code destinatairesSuggeres} vient de la fiche de la banque,
+ * {@code copiesSuggerees} du paramétrage (secrétariat, Finance, Marchés) ; l'agent peut les modifier.
+ */
 public record ApercuCourrierDto(
+        Long demandeId,
         Long banqueId,
         String banqueNom,
         String objet,
         String corpsHtml,
         List<String> piecesJointes,
-        int nombreCautions,
-        boolean dejaEnvoye
+        boolean dejaEnvoye,
+        String destinatairesSuggeres,
+        String copiesSuggerees
 ) {
 }

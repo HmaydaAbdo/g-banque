@@ -4,7 +4,7 @@ import { MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import { AuthService } from '../../../../auth/services/auth.service';
 import { DemandeCautionResponseDto } from '../../dtos/demande-caution-create.dto';
-import { DossierSignature, StatutDemande } from '../../dtos/dossier-signature.dto';
+import { ApercuCourrier, DossierSignature, StatutDemande } from '../../dtos/dossier-signature.dto';
 import { DossierSignatureService } from '../../services/dossier-signature.service';
 import { DossierDetailComponent } from './dossier-detail.component';
 
@@ -57,5 +57,27 @@ describe('DossierDetailComponent', () => {
     const marches = creer(dossier('A_RECUPERER_SECRETARIAT', 3), ['DEPT_MARCHES:MEMBER']);
     expect(marches).not.toContain('Préparer le courrier');
     expect(marches).toContain('réservé au service Finance');
+  });
+
+  it('courrier : un par caution, destinataires de la fiche banque et copies paramétrées préremplis', () => {
+    const service = jasmine.createSpyObj<DossierSignatureService>('DossierSignatureService', ['consulter', 'apercuCourrier']);
+    service.consulter.and.returnValue(of(dossier('A_RECUPERER_SECRETARIAT', 3)));
+    const apercu: ApercuCourrier = { demandeId: 1, banqueId: 3, banqueNom: 'BP', objet: 'Objet', corpsHtml: '<p>x</p>', piecesJointes: ['signe.pdf', 'modele.pdf'],
+      dejaEnvoye: false, destinatairesSuggeres: 'caution@bp.ma', copiesSuggerees: 'secretariat@staport.ma' };
+    service.apercuCourrier.and.returnValue(of(apercu));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [DossierDetailComponent],
+      providers: [provideRouter([]), MessageService, { provide: DossierSignatureService, useValue: service },
+        { provide: AuthService, useValue: { isSystemAdmin: () => false, belongsToDepartment: (dep: string) => dep === 'Finance' } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }) } } }],
+    });
+    const fixture = TestBed.createComponent(DossierDetailComponent);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('DC-1');
+    fixture.componentInstance.preparerCourrier(1);
+    expect(service.apercuCourrier).toHaveBeenCalledOnceWith(7, 1);
+    expect(fixture.componentInstance.destinataires).toBe('caution@bp.ma');
+    expect(fixture.componentInstance.copies).toBe('secretariat@staport.ma');
   });
 });

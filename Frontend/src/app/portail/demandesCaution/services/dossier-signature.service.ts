@@ -48,12 +48,12 @@ export class DossierSignatureService {
     return this.http.post<DisponibiliteLigne[]>(`${this.apiUrl}/${id}/disponibilites`, { affectations });
   }
 
-  apercuCourrier(id: number, banqueId: number): Observable<ApercuCourrier> {
-    return this.http.get<ApercuCourrier>(`${this.apiUrl}/${id}/courriers/${banqueId}`);
+  apercuCourrier(id: number, demandeId: number): Observable<ApercuCourrier> {
+    return this.http.get<ApercuCourrier>(`${this.apiUrl}/${id}/courriers/${demandeId}`);
   }
 
-  envoyerCourrier(id: number, banqueId: number, destinataires: string, copies: string): Observable<EnvoiEmailBanque> {
-    return this.http.post<EnvoiEmailBanque>(`${this.apiUrl}/${id}/courriers/${banqueId}`, { destinataires, copies });
+  envoyerCourrier(id: number, demandeId: number, destinataires: string, copies: string): Observable<EnvoiEmailBanque> {
+    return this.http.post<EnvoiEmailBanque>(`${this.apiUrl}/${id}/courriers/${demandeId}`, { destinataires, copies });
   }
 
   private formulaire(fichier: File): FormData {

@@ -10,7 +10,6 @@ import staport.finance.gBanque.demandesCaution.enums.TypeCautionDemande;
 import staport.finance.gBanque.emails.PieceJointeEmail;
 import staport.finance.gBanque.exception.customExceptions.ValidationException;
 
-import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -18,8 +17,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Courrier standard adressé à une banque pour les cautions d'un dossier de signature : objet, corps HTML construit à
- * partir des données de la banque et des cautions demandées, et pièces jointes (demande signée, modèles).
+ * Courrier standard adressé à une banque pour une caution d'un dossier de signature : objet, corps HTML construit à
+ * partir des données de la banque et de la caution demandée, et pièces jointes (demande signée, modèle).
  */
 @Component
 public class CourrierBanqueBuilder {
@@ -31,74 +30,60 @@ public class CourrierBanqueBuilder {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /**
-     * @param demandes             cautions du dossier destinées à cette banque (au moins une)
+     * @param demande              caution du dossier destinée à cette banque
      * @param modeleStandard       modèle standard de la banque, null s'il n'en existe pas
      */
-    public Courrier construire(DossierSignature dossier, Banque banque, List<DemandeCaution> demandes,
+    public Courrier construire(DossierSignature dossier, Banque banque, DemandeCaution demande,
                                ModeleStandardBanqueCaution modeleStandard) {
         if (dossier.getScanSigneContenu() == null) {
             throw new ValidationException("Le document signé par la DT et la DAF n'est pas encore déposé.");
         }
         List<PieceJointeEmail> pieces = new ArrayList<>();
         pieces.add(new PieceJointeEmail(dossier.getScanSigneNom(), dossier.getScanSigneType(), dossier.getScanSigneContenu()));
-        boolean standardUtilise = false;
-        List<String> nomsModeles = new ArrayList<>();
-        for (DemandeCaution demande : demandes) {
-            if (demande.getModeleCaution() == ModeleCautionDemande.STANDARD) {
-                standardUtilise = true;
-            } else {
-                String nom = "Modele-specifique-DC-" + demande.getId() + "-" + demande.getExempleNomFichier();
-                pieces.add(new PieceJointeEmail(nom, demande.getExempleTypeContenu(), demande.getExempleContenu()));
-                nomsModeles.add("DC-" + demande.getId() + " : modèle spécifique (" + demande.getExempleNomFichier() + ")");
-            }
-        }
-        if (standardUtilise) {
+        String modele;
+        if (demande.getModeleCaution() == ModeleCautionDemande.STANDARD) {
             if (modeleStandard == null) {
                 throw new ValidationException("Aucun modèle standard n'est enregistré pour la banque " + banque.getNom()
                         + " : ajoutez-le dans « Modèles standards » avant d'envoyer le courrier.");
             }
-            pieces.add(new PieceJointeEmail(modeleStandard.getNomFichier(), modeleStandard.getTypeContenu(),
-                    modeleStandard.getContenu()));
-            nomsModeles.add(0, "Modèle standard de la banque (" + modeleStandard.getNomFichier() + ")");
+            pieces.add(new PieceJointeEmail(modeleStandard.getNomFichier(), modeleStandard.getTypeContenu(), modeleStandard.getContenu()));
+            modele = "Modèle standard de la banque (" + modeleStandard.getNomFichier() + ")";
+        } else {
+            String nom = "Modele-specifique-DC-" + demande.getId() + "-" + demande.getExempleNomFichier();
+            pieces.add(new PieceJointeEmail(nom, demande.getExempleTypeContenu(), demande.getExempleContenu()));
+            modele = "Modèle spécifique (" + demande.getExempleNomFichier() + ")";
         }
-        String objet = "Staport — demande d'émission de " + demandes.size() + " caution"
-                + (demandes.size() > 1 ? "s" : "") + " — dossier DS-" + dossier.getId();
-        return new Courrier(objet, corps(dossier, banque, demandes, nomsModeles), pieces);
+        String objet = "Staport — demande d'émission de caution — DC-" + demande.getId() + " — " + demande.getReferenceContexte();
+        return new Courrier(objet, corps(dossier, banque, demande, modele), pieces);
     }
 
-    private String corps(DossierSignature dossier, Banque banque, List<DemandeCaution> demandes, List<String> nomsModeles) {
+    private String corps(DossierSignature dossier, Banque banque, DemandeCaution d, String modele) {
         NumberFormat format = NumberFormat.getNumberInstance(Locale.FRANCE);
         format.setMinimumFractionDigits(2);
         format.setMaximumFractionDigits(2);
-        BigDecimal total = BigDecimal.ZERO;
         StringBuilder html = new StringBuilder("<div style='font-family:Arial,sans-serif;color:#1f2933;line-height:1.5'>");
         html.append("<p>Bonjour,</p>");
-        html.append("<p>Nous vous prions de bien vouloir émettre ").append(demandes.size() == 1 ? "la caution suivante" : "les "
-                + demandes.size() + " cautions suivantes").append(" au profit de nos maîtres d'ouvrage, selon la demande signée ci-jointe (dossier DS-")
+        html.append("<p>Nous vous prions de bien vouloir émettre la caution suivante, selon la demande signée ci-jointe (document DS-")
                 .append(dossier.getId()).append(") et le modèle joint.</p>");
-        html.append("<table style='border-collapse:collapse;width:100%;font-size:13px'><thead><tr style='background:#163a63;color:#fff'>")
-                .append("<th style='padding:6px;text-align:left'>Réf.</th><th style='padding:6px;text-align:left'>Numéro · objet ou marché</th>")
-                .append("<th style='padding:6px;text-align:left'>Nature</th><th style='padding:6px;text-align:left'>Bénéficiaire</th>")
-                .append("<th style='padding:6px;text-align:right'>Montant (MAD)</th><th style='padding:6px;text-align:left'>Date souhaitée</th></tr></thead><tbody>");
-        for (DemandeCaution d : demandes) {
-            total = total.add(d.getMontantCaution());
-            html.append("<tr><td style='padding:6px;border-bottom:1px solid #d3dce4'>DC-").append(d.getId()).append("</td>")
-                    .append("<td style='padding:6px;border-bottom:1px solid #d3dce4'><strong>").append(echapper(d.getReferenceContexte()))
-                    .append("</strong><br/>").append(echapper(d.getNomMarche())).append("</td>")
-                    .append("<td style='padding:6px;border-bottom:1px solid #d3dce4'>").append(nature(d.getTypeCaution())).append("</td>")
-                    .append("<td style='padding:6px;border-bottom:1px solid #d3dce4'>").append(echapper(d.getMaitreOuvrage())).append("</td>")
-                    .append("<td style='padding:6px;border-bottom:1px solid #d3dce4;text-align:right'>").append(format.format(d.getMontantCaution())).append("</td>")
-                    .append("<td style='padding:6px;border-bottom:1px solid #d3dce4'>").append(d.getDateSouhaitee().format(DATE)).append("</td></tr>");
-        }
-        html.append("</tbody><tfoot><tr><td colspan='4' style='padding:6px;font-weight:bold'>Total</td><td style='padding:6px;text-align:right;font-weight:bold'>")
-                .append(format.format(total)).append("</td><td></td></tr></tfoot></table>");
-        html.append("<p><strong>Pièces jointes</strong></p><ul><li>Demande d'émission signée par la Direction technique et la Direction financière</li>");
-        for (String modele : nomsModeles) {
-            html.append("<li>").append(echapper(modele)).append("</li>");
-        }
-        html.append("</ul><p>Banque destinataire : ").append(echapper(banque.getNom())).append(" — agence ").append(echapper(banque.getAgence()))
+        html.append("<table style='border-collapse:collapse;font-size:13px'>");
+        ligne(html, "Référence", "DC-" + d.getId());
+        ligne(html, "Numéro", echapper(d.getReferenceContexte()));
+        ligne(html, "Objet ou marché", echapper(d.getNomMarche()));
+        ligne(html, "Nature", nature(d.getTypeCaution()));
+        ligne(html, "Bénéficiaire", echapper(d.getMaitreOuvrage()));
+        ligne(html, "Montant", format.format(d.getMontantCaution()) + " MAD");
+        ligne(html, "Date souhaitée de réception", d.getDateSouhaitee().format(DATE));
+        html.append("</table>");
+        html.append("<p><strong>Pièces jointes</strong></p><ul><li>Demande d'émission signée par la Direction technique et la Direction financière</li><li>")
+                .append(echapper(modele)).append("</li></ul>");
+        html.append("<p>Banque destinataire : ").append(echapper(banque.getNom())).append(" — agence ").append(echapper(banque.getAgence()))
                 .append(".</p><p>Cordialement,<br/>Staport — Direction financière</p></div>");
         return html.toString();
+    }
+
+    private static void ligne(StringBuilder html, String libelle, String valeur) {
+        html.append("<tr><td style='padding:4px 12px 4px 0;color:#52606d'>").append(libelle)
+                .append("</td><td style='padding:4px 0'><strong>").append(valeur).append("</strong></td></tr>");
     }
 
     private static String nature(TypeCautionDemande type) {

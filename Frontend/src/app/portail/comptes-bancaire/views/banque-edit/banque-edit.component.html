@@ -115,6 +115,18 @@
           }
         </div>
 
+        <!-- E-mails du courrier de demande de caution -->
+        <div class="field col-12">
+          <label for="emailsCourrier" class="font-semibold block mb-2 text-700 text-sm">
+            E-mails pour les demandes de caution
+          </label>
+          <input type="text" pInputText id="emailsCourrier" formControlName="emailsCourrier" placeholder="caution@banque.ma, agence@banque.ma" />
+          <small class="text-500">Destinataires proposés lors de l'envoi du courrier de demande de caution (adresses séparées par une virgule ou un point-virgule). Facultatif.</small>
+          @if (f['emailsCourrier'].invalid && f['emailsCourrier'].touched) {
+            <small class="p-error block">Adresses invalides : séparez-les par une virgule ou un point-virgule.</small>
+          }
+        </div>
+
         <!-- Solde initial (création uniquement) -->
         @if (!isEditMode) {
           <div class="field col-12 md:col-6">

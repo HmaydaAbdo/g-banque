@@ -8,5 +8,5 @@ import java.util.List;
 public interface EnvoiEmailBanqueRepository extends JpaRepository<EnvoiEmailBanque, Long> {
     List<EnvoiEmailBanque> findByDossierIdOrderByEnvoyeLeDesc(Long dossierId);
 
-    boolean existsByDossierIdAndBanqueId(Long dossierId, Long banqueId);
+    boolean existsByDemandeId(Long demandeId);
 }

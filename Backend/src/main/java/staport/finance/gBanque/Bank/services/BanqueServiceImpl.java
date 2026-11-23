@@ -155,6 +155,7 @@ public class BanqueServiceImpl implements IBanqueService {
         banque.setDevise(request.devise());
         banque.setAdresse(request.adresse());
         banque.setAgence(request.agence());
+        banque.setEmailsCourrier(request.emailsCourrier() == null || request.emailsCourrier().isBlank() ? null : request.emailsCourrier().trim());
 
         if (logoFile != null && !logoFile.isEmpty()) {
             try {

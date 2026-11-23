@@ -218,18 +218,31 @@ class DossierSignatureIntegrationTest extends AbstractIntegrationTest {
         assertThat(statutDemande(d1)).isEqualTo("A_RECUPERER_SECRETARIAT");
         assertThat(statutDemande(d2)).isEqualTo("A_RECUPERER_SECRETARIAT");
 
-        // Courrier : sans modèle standard enregistré pour la banque → refus explicite ; avec → aperçu complet
-        mockMvc.perform(get("/dossiers-signature/" + dossier + "/courriers/" + banque).cookie(access))
+        // Courrier (un par caution) : sans modèle standard enregistré pour la banque → refus explicite ; avec → aperçu complet
+        mockMvc.perform(get("/dossiers-signature/" + dossier + "/courriers/" + d1).cookie(access))
                 .andExpect(status().isBadRequest());
         modeleStandard(banque);
-        MvcResult apercu = mockMvc.perform(get("/dossiers-signature/" + dossier + "/courriers/" + banque).cookie(access))
+        MvcResult apercu = mockMvc.perform(get("/dossiers-signature/" + dossier + "/courriers/" + d1).cookie(access))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nombreCautions").value(2))
-                .andExpect(jsonPath("$.dejaEnvoye").value(false)).andReturn();
+                .andExpect(jsonPath("$.demandeId").value(d1))
+                .andExpect(jsonPath("$.dejaEnvoye").value(false))
+                .andExpect(jsonPath("$.destinatairesSuggeres").value(""))
+                .andReturn();
         JsonNode corps = json.readTree(apercu.getResponse().getContentAsString());
-        assertThat(corps.get("objet").asText()).contains("2 cautions").contains("DS-" + dossier);
-        assertThat(corps.get("corpsHtml").asText()).contains("Total").contains("1 300 000,00".replace(' ', ' '));
+        assertThat(corps.get("objet").asText()).contains("DC-" + d1);
+        assertThat(corps.get("corpsHtml").asText()).contains("DS-" + dossier).contains("800 000,00".replace(' ', ' '))
+                .doesNotContain("500 000,00".replace(' ', ' '));
         assertThat(corps.get("piecesJointes")).hasSize(2);
+
+        // Les adresses de la banque, paramétrées sur sa fiche, sont proposées comme destinataires
+        jdbc.update("UPDATE banque SET emails_courrier = ? WHERE id = ?", "caution@banque.ma; agence@banque.ma", banque);
+        mockMvc.perform(get("/dossiers-signature/" + dossier + "/courriers/" + d2).cookie(access))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.demandeId").value(d2))
+                .andExpect(jsonPath("$.destinatairesSuggeres").value("caution@banque.ma; agence@banque.ma"));
+        // Une demande étrangère au document est refusée
+        mockMvc.perform(get("/dossiers-signature/" + dossier + "/courriers/" + d3).cookie(access))
+                .andExpect(status().isBadRequest());
 
         // Les deux scans se téléchargent
         mockMvc.perform(get("/dossiers-signature/" + dossier + "/scan-dt").cookie(access)).andExpect(status().isOk());
