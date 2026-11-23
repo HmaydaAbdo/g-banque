@@ -13,7 +13,7 @@ Après connexion, ouvrez **Les Cautions** dans le menu latéral. Ce groupe conti
 
 | Sous-élément | Ce que vous y faites |
 |---|---|
-| **Demandes de caution** | Consulter, déposer, modifier et imprimer les demandes internes |
+| **Demandes de caution** | Consulter, déposer, modifier, imprimer les demandes internes et déposer le scan signé par la DT |
 | **Liste des cautions** | Consulter, créer, modifier, clôturer et exporter les cautions (fonctionnement décrit dans le guide Finance, section Module Caution) |
 | **Modèles standards** | Consulter, ajouter, modifier et télécharger le modèle de caution de chaque banque |
 
@@ -29,10 +29,9 @@ L'écran **Demandes de caution** propose deux vues :
 - **Tableau** : numéro, numéro et objet de l'appel d'offres ou du marché, nature, montant de la caution, date souhaitée,
   état et actions. Le champ **Rechercher** filtre sur le numéro, l'objet ou le nom du marché ou le maître
   d'ouvrage ; la liste **État** filtre par état.
-- **Kanban** : les demandes regroupées par état. Cliquer sur une carte ouvre le tableau filtré sur
-  cet état. Les cartes ne peuvent pas être déplacées.
+- **Kanban** : trois colonnes, une par état du circuit (**À signer DT**, **À signer DAF**, **À récupérer par secrétariat**). Chaque carte propose les mêmes actions que le tableau. Les cartes ne peuvent pas être déplacées : l'état change tout seul.
 
-Le KPI en haut de l'écran indique le nombre de demandes **À signer DT**.
+Trois indicateurs en haut de l'écran comptent les demandes de chaque état ; cliquer dessus filtre le tableau. La colonne **Document** du tableau affiche la référence **DS-n** du document de signature de la demande ; cliquez dessus pour suivre le circuit.
 
 ### Déposer une demande
 
@@ -82,7 +81,7 @@ Cette fonction crée plusieurs demandes d'un coup à partir d'un fichier Excel.
    - choisissez le **modèle** : standard ou spécifique (dans ce cas, joignez l'exemple).
    La liste « Ce qui reste à renseigner » sous le formulaire indique ce qui manque. Le bouton **Récapitulatif** s'active quand toutes les lignes sont complètes.
 5. **Étape 4 – Créer** : vérifiez le récapitulatif (nombre de demandes, montant total) puis cliquez sur **Créer N demandes**. G-Banque contrôle une dernière fois ; s'il trouve un problème, il liste les lignes concernées avec un lien **Corriger**.
-6. Une fois les demandes créées, la liste affiche chacune avec un lien **Imprimer** pour obtenir le formulaire à faire signer par le DT.
+6. Une fois les demandes créées, l'écran de fin affiche chacune avec un bouton **Imprimer seule**, et un bouton **Imprimer le document groupé** pour toutes.
 
 **À savoir**
 
@@ -105,17 +104,26 @@ au moment de l'enregistrement. L'état de la demande, son auteur et sa date de d
 
 ### Imprimer une demande
 
-Cliquez sur **Imprimer** sur la ligne de la demande pour rouvrir le formulaire imprimable.
+Cliquez sur **Imprimer** sur la ligne de la demande (ou sur sa carte du Kanban) : G-Banque crée le **document de signature** de cette demande (référence **DS-n**) et ouvre le formulaire imprimable. Si la demande a déjà un document, le bouton est remplacé par **Document**, qui ouvre la page de suivi.
 
 ### Imprimer plusieurs demandes dans un seul document
 
-1. Dans le **Tableau** ou dans le **Kanban**, cochez les demandes à inclure (la case en tête de colonne coche toute la page ou toute la colonne ; votre sélection est conservée quand vous changez de page).
+1. Dans le **Tableau** ou dans le **Kanban**, cochez les demandes à inclure (la case en tête de colonne coche toute la page ou toute la colonne ; votre sélection est conservée quand vous changez de page). Seules les demandes **À signer DT** qui ne sont pas encore dans un document peuvent être cochées ; une case grisée indique, au survol, pourquoi.
 2. Une barre apparaît en bas : elle indique le nombre de demandes sélectionnées. **Tout désélectionner** vide la sélection.
 3. Cliquez sur **Imprimer le document groupé** : l'aperçu montre un seul document avec le tableau des demandes, le total, une colonne **Banque** que la DAF remplit pour chaque caution, et un seul bloc de signature DT et DAF. Cliquez sur **Imprimer le document**.
 
-Vous pouvez inclure 50 demandes au maximum. Après un import Excel, l'écran de fin propose **Imprimer le document groupé** pour toutes les demandes créées. L'impression d'une seule demande reste possible avec **Imprimer** sur la ligne du tableau ou sur la carte du Kanban.
+Vous pouvez inclure 50 demandes au maximum. Après un import Excel, l'écran de fin propose **Imprimer le document groupé** pour toutes les demandes créées.
 
-Dans le Kanban, les cartes ne se déplacent pas à la main : le statut change tout seul selon l'avancement dans l'application.
+### Suivre le document et déposer le scan signé par la DT
+
+Ouvrez la page du document avec le lien **DS-n** (ou **Document**). Elle montre les étapes du circuit, les demandes du document et les scans déposés.
+
+1. Faites signer le document imprimé par la Direction technique.
+2. À l'état **À signer DT**, cliquez sur **Déposer le scan signé par la DT** et choisissez le fichier (PDF, PNG, JPG ou JPEG). Toutes les demandes du document passent à **À signer DAF**.
+3. Tant que le document est à l'état **À signer DAF**, vous pouvez **Remplacer le scan de la DT** (la dernière version fait foi).
+4. **Défaire ce document** (état À signer DT uniquement) libère les demandes, qui pourront être regroupées autrement.
+
+Une demande n'est plus modifiable ni supprimable une fois le scan de la DT déposé. La suite du circuit (banques, signature de la DAF, courriers) est faite par le service Finance : voir son guide.
 
 ### Supprimer une demande
 

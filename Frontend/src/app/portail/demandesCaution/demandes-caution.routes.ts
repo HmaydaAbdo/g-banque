@@ -3,6 +3,9 @@ import { Routes } from '@angular/router';
 /**
  * Routes des demandes de caution et des modèles standards (module Caution partagé Finance / Marchés,
  * guard posé sur la route parente dans portail.routes.ts).
+ *
+ * Circuit après l'enregistrement : `dossier/:id` (document de signature, scans, courriers), `dossier/:id/imprimer`,
+ * `dossier/:id/banques` (assistant de saisie des banques retenues par la DAF).
  */
 export const DEMANDES_CAUTION_ROUTES: Routes = [
   {
@@ -26,14 +29,19 @@ export const DEMANDES_CAUTION_ROUTES: Routes = [
       .then(m => m.DemandeCautionFormComponent),
   },
   {
-    path: 'imprimer/:id',
-    loadComponent: () => import('./views/demande-caution-print/demande-caution-print.component')
-      .then(m => m.DemandeCautionPrintComponent),
+    path: 'dossier/:id',
+    loadComponent: () => import('./views/dossier-detail/dossier-detail.component')
+      .then(m => m.DossierDetailComponent),
   },
   {
-    path: 'imprimer-lot',
-    loadComponent: () => import('./views/demandes-caution-print-lot/demandes-caution-print-lot.component')
-      .then(m => m.DemandesCautionPrintLotComponent),
+    path: 'dossier/:id/imprimer',
+    loadComponent: () => import('./views/dossier-print/dossier-print.component')
+      .then(m => m.DossierPrintComponent),
+  },
+  {
+    path: 'dossier/:id/banques',
+    loadComponent: () => import('./views/dossier-banques/dossier-banques.component')
+      .then(m => m.DossierBanquesComponent),
   },
   {
     path: 'modeles-standards',

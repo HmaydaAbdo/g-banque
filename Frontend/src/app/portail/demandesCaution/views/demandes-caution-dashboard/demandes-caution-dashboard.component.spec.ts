@@ -3,47 +3,76 @@ import { provideRouter, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import { DemandeCautionService } from '../../services/demande-caution.service';
+import { DossierSignature } from '../../dtos/dossier-signature.dto';
+import { DossierSignatureService } from '../../services/dossier-signature.service';
 import { AuthService } from '../../../../auth/services/auth.service';
 import { DemandesCautionDashboardComponent } from './demandes-caution-dashboard.component';
 
-describe('DemandesCautionDashboardComponent — sélection pour impression', () => {
-  const d = (id: number) => ({ id, referenceContexte: `AO ${id}`, nomMarche: 'x', typeCaution: 'PROVISOIRE', montantCaution: 10, dateSouhaitee: '2026-12-01' });
+describe('DemandesCautionDashboardComponent — circuit et impression', () => {
+  const d = (id: number, statut = 'A_SIGNER_DT', dossierId: number | null = null) => ({ id, referenceContexte: `AO ${id}`, nomMarche: 'x', typeCaution: 'PROVISOIRE', montantCaution: 10, dateSouhaitee: '2026-12-01', statut, dossierId, banqueNom: null });
+  const toutes = [d(1), d(2), d(3), d(8, 'A_SIGNER_DT', 5)];
   let fixture: ReturnType<typeof TestBed.createComponent<DemandesCautionDashboardComponent>>;
+  let dossiers: jasmine.SpyObj<DossierSignatureService>;
 
   beforeEach(() => {
     const service = jasmine.createSpyObj<DemandeCautionService>('DemandeCautionService', ['lister', 'compter']);
-    service.lister.and.returnValue(of({ content: [d(1), d(2), d(3)], totalElements: 3 } as never) as never);
+    service.lister.and.callFake(((statut: string | null) => {
+      if (statut === 'A_SIGNER_DAF') return of({ content: [d(9, 'A_SIGNER_DAF', 4)], totalElements: 1 });
+      if (statut === 'A_RECUPERER_SECRETARIAT') return of({ content: [], totalElements: 0 });
+      if (statut === 'A_SIGNER_DT') return of({ content: toutes, totalElements: toutes.length });
+      return of({ content: toutes, totalElements: toutes.length });
+    }) as never);
     service.compter.and.returnValue(of(3));
+    dossiers = jasmine.createSpyObj<DossierSignatureService>('DossierSignatureService', ['ouvrir']);
+    dossiers.ouvrir.and.returnValue(of({ id: 21 } as unknown as DossierSignature));
     TestBed.configureTestingModule({
       imports: [DemandesCautionDashboardComponent],
-      providers: [provideRouter([]), MessageService, { provide: DemandeCautionService, useValue: service }, { provide: AuthService, useValue: { isSystemAdmin: () => false } }],
+      providers: [provideRouter([]), MessageService, { provide: DemandeCautionService, useValue: service }, { provide: DossierSignatureService, useValue: dossiers },
+        { provide: AuthService, useValue: { isSystemAdmin: () => false } }],
     });
     fixture = TestBed.createComponent(DemandesCautionDashboardComponent);
     fixture.detectChanges();
   });
 
-  it('coche une page entière puis ouvre l’impression groupée avec les identifiants triés', () => {
+  it('coche les demandes sélectionnables, ouvre le document puis sa page d’impression', () => {
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     const entete = fixture.nativeElement.querySelector('th.sel input') as HTMLInputElement;
     entete.checked = true;
     entete.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    expect(fixture.componentInstance.selection.size).toBe(3);
+    // 1, 2, 3 sélectionnables ; 8 est déjà dans le document DS-5 : exclu
+    expect([...fixture.componentInstance.selection].sort()).toEqual([1, 2, 3]);
     expect(fixture.nativeElement.querySelector('.barre-selection').textContent).toContain('Imprimer le document groupé');
 
     fixture.componentInstance.basculer(2);
     fixture.componentInstance.imprimerSelection();
-    expect(navigate.calls.mostRecent().args[1]?.queryParams).toEqual({ ids: '1,3' });
+    expect(dossiers.ouvrir).toHaveBeenCalledOnceWith([1, 3]);
+    expect(navigate.calls.mostRecent().args[0]).toEqual(['dossier', 21, 'imprimer']);
+    expect(fixture.componentInstance.selection.size).toBe(0);
   });
 
-  it('en vue Kanban, les cartes sont sélectionnables et imprimables sans glisser-déposer', () => {
+  it('une demande déjà dans un document n’est pas sélectionnable et renvoie vers son document', () => {
+    const cases = fixture.nativeElement.querySelectorAll('tbody td.sel input') as NodeListOf<HTMLInputElement>;
+    expect(cases[3].disabled).toBeTrue();
+    expect(fixture.nativeElement.querySelector('tbody a[href*="dossier/5"]')).not.toBeNull();
+  });
+
+  it('imprimer une seule demande ouvre son propre document', () => {
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    fixture.componentInstance.imprimerUne(toutes[0] as never);
+    expect(dossiers.ouvrir).toHaveBeenCalledOnceWith([1]);
+  });
+
+  it('Kanban : une colonne par état du circuit, cartes cochables, sans glisser-déposer', () => {
     fixture.componentInstance.changerVue('kanban');
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('.card').length).toBe(3);
-    expect(el.querySelectorAll('.card a[href*="imprimer"]').length).toBe(3);
+    expect(el.querySelectorAll('.lane').length).toBe(3);
+    expect(el.querySelectorAll('.card').length).toBe(5);
     expect(el.querySelector('[draggable="true"]')).toBeNull();
-    (el.querySelector('.card-sel input') as HTMLInputElement).dispatchEvent(new Event('change'));
+    // DC-8 (déjà dans un document) et DC-9 (déjà signée par la DT) ne sont pas cochables
+    expect(el.querySelectorAll('.card-sel input:disabled').length).toBe(2);
+    (el.querySelector('.card-sel input:not(:disabled)') as HTMLInputElement).dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(el.querySelector('.barre-selection')?.textContent).toContain('Imprimer le document groupé');
   });

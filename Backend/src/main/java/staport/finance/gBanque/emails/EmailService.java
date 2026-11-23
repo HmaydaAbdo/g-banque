@@ -66,6 +66,43 @@ public class EmailService {
     }
 
     /**
+     * Envoie un courrier HTML avec pièces jointes. Contrairement aux notifications automatiques, l'échec est remonté à
+     * l'appelant : l'utilisateur doit savoir si le courrier est réellement parti.
+     *
+     * @param destinataires adresses séparées par une virgule ou un point-virgule
+     * @param copies        adresses en copie (facultatif), même format
+     * @throws MessagingException si une adresse est invalide ou si le serveur de messagerie refuse le courrier
+     */
+    public void envoyerAvecPiecesJointes(String destinataires, String copies, String objet, String corpsHtml,
+                                         List<PieceJointeEmail> piecesJointes) throws MessagingException {
+        try {
+            MimeMessage message = emailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(fromEmailAddress);
+            helper.setTo(adresses(destinataires));
+            if (copies != null && !copies.isBlank()) {
+                helper.setCc(adresses(copies));
+            }
+            helper.setSubject(objet);
+            helper.setText(corpsHtml, true);
+            for (PieceJointeEmail piece : piecesJointes) {
+                helper.addAttachment(piece.nom(), new org.springframework.core.io.ByteArrayResource(piece.contenu()),
+                        piece.typeContenu() == null ? "application/octet-stream" : piece.typeContenu());
+            }
+            emailSender.send(message);
+            log.info("Courrier envoyé à {} (copie : {}) — objet : '{}', {} pièce(s) jointe(s)",
+                    destinataires, copies, objet, piecesJointes.size());
+        } catch (MailException e) {
+            throw new MessagingException("Le serveur de messagerie a refusé le courrier : " + e.getMessage(), e);
+        }
+    }
+
+    private static String[] adresses(String liste) {
+        return java.util.Arrays.stream(liste.split("[,;]"))
+                .map(String::trim).filter(a -> !a.isEmpty()).toArray(String[]::new);
+    }
+
+    /**
      * Sends a sophisticated HTML email with a company logo, intro, and a table for skipped items.
      */
     public void reportFunPaiementSynchronisation(String to, String subject, List<Map<String, Object>> skippedItems) {

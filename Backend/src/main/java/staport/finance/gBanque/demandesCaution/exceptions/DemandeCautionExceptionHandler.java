@@ -8,11 +8,12 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import staport.finance.gBanque.demandesCaution.controllers.DemandeCautionController;
+import staport.finance.gBanque.demandesCaution.controllers.DossierSignatureController;
 import staport.finance.gBanque.exception.ErrorResponse;
 
 import java.util.stream.Collectors;
 
-@RestControllerAdvice(assignableTypes = DemandeCautionController.class)
+@RestControllerAdvice(assignableTypes = {DemandeCautionController.class, DossierSignatureController.class})
 public class DemandeCautionExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(DemandeCautionExceptionHandler.class);

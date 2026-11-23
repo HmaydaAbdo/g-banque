@@ -26,6 +26,9 @@ public record DemandeCautionResponseDto(
         String villeExecution,
         LocalDate dateOuverture,
         StatutDemandeCaution statut,
+        Long dossierId,
+        Long banqueId,
+        String banqueNom,
         String creePar,
         Instant createdAt
 ) {

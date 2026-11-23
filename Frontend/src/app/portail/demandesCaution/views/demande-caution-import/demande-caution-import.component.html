@@ -51,13 +51,13 @@
           <li>
             <span><strong>{{ demande.referenceContexte }}</strong> — {{ demande.nomMarche }}</span>
             <span>{{ demande.montantCaution | number:'1.2-2' }} MAD</span>
-            <a [routerLink]="['/portail/demandes-caution/imprimer', demande.id]"><i class="pi pi-print" aria-hidden="true"></i> Imprimer</a>
+            <button type="button" class="imp-lien-bouton" (click)="imprimer([demande.id])"><i class="pi pi-print" aria-hidden="true"></i> Imprimer seule</button>
           </li>
         }
       </ul>
       <footer class="imp-actions">
         <a routerLink="/portail/demandes-caution" class="imp-bouton">Retour aux demandes</a>
-        <a [routerLink]="['/portail/demandes-caution/imprimer-lot']" [queryParams]="{ ids: idsCreees }" class="imp-bouton imp-principal"><i class="pi pi-print" aria-hidden="true"></i> Imprimer le document groupé</a>
+        <button type="button" class="imp-bouton imp-principal" (click)="imprimer(idsCreees)"><i class="pi pi-print" aria-hidden="true"></i> Imprimer le document groupé</button>
       </footer>
     </section>
   } @else {

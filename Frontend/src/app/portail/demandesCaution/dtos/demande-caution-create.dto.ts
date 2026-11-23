@@ -17,7 +17,12 @@ export interface DemandeCautionResponseDto extends DemandeCautionCreateDto {
   id: number;
   /** Déduit du type : provisoire = appel d'offres, autre type = marché acquis. */
   contexte: 'APPEL_OFFRES' | 'MARCHE_ACQUIS';
-  statut: 'A_SIGNER_DT';
+  statut: 'A_SIGNER_DT' | 'A_SIGNER_DAF' | 'A_RECUPERER_SECRETARIAT';
+  /** Document de signature dans lequel la demande figure, une fois imprimée. */
+  dossierId: number | null;
+  /** Banque retenue par la DAF, saisie par Finance. */
+  banqueId: number | null;
+  banqueNom: string | null;
   creePar: string;
   createdAt: string;
   marcheId: number | null;

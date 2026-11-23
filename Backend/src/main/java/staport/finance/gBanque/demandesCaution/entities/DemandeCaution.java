@@ -16,6 +16,7 @@ import jakarta.persistence.Index;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.NotAudited;
+import staport.finance.gBanque.Bank.entities.Banque;
 import staport.finance.gBanque.marches.entities.Marche;
 import staport.finance.gBanque.demandesCaution.enums.ContexteDemandeCaution;
 import staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution;
@@ -92,8 +93,18 @@ public class DemandeCaution {
     private byte[] exempleContenu;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 30)
     private StatutDemandeCaution statut;
+
+    /** Dossier de signature (document imprimé) dans lequel la demande figure, une fois imprimée. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "dossier_id")
+    private DossierSignature dossier;
+
+    /** Banque choisie par la DAF et saisie par Finance. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "banque_id")
+    private Banque banque;
 
     @Column(name = "cree_par", nullable = false, length = 100, updatable = false)
     private String creePar;
@@ -143,6 +154,10 @@ public class DemandeCaution {
     public void setExempleContenu(byte[] exempleContenu) { this.exempleContenu = exempleContenu; }
     public StatutDemandeCaution getStatut() { return statut; }
     public void setStatut(StatutDemandeCaution statut) { this.statut = statut; }
+    public DossierSignature getDossier() { return dossier; }
+    public void setDossier(DossierSignature dossier) { this.dossier = dossier; }
+    public Banque getBanque() { return banque; }
+    public void setBanque(Banque banque) { this.banque = banque; }
     public String getCreePar() { return creePar; }
     public void setCreePar(String creePar) { this.creePar = creePar; }
     public Instant getCreatedAt() { return createdAt; }

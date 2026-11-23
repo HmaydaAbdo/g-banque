@@ -10,6 +10,8 @@ import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.demandesCaution.dtos.request.DemandeCautionCreateDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.DemandeCautionResponseDto;
 import staport.finance.gBanque.demandesCaution.entities.DemandeCaution;
+import staport.finance.gBanque.demandesCaution.entities.DossierSignature;
+import staport.finance.gBanque.demandesCaution.repositories.DossierSignatureRepository;
 import staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution;
 import staport.finance.gBanque.demandesCaution.mappers.DemandeCautionMapper;
 import staport.finance.gBanque.demandesCaution.repositories.DemandeCautionRepository;
@@ -33,12 +35,14 @@ public class DemandeCautionService implements IDemandeCautionService {
     private final DemandeCautionRepository repository;
     private final DemandeCautionMapper mapper;
     private final IMarcheService marcheService;
+    private final DossierSignatureRepository dossierRepository;
 
     public DemandeCautionService(DemandeCautionRepository repository, DemandeCautionMapper mapper,
-                                 IMarcheService marcheService) {
+                                 IMarcheService marcheService, DossierSignatureRepository dossierRepository) {
         this.repository = repository;
         this.mapper = mapper;
         this.marcheService = marcheService;
+        this.dossierRepository = dossierRepository;
     }
 
     @Override
@@ -61,6 +65,7 @@ public class DemandeCautionService implements IDemandeCautionService {
     @AuditableAction(operation = AuditOperation.UPDATE, entity = DemandeCaution.class)
     public DemandeCautionResponseDto modifier(Long id, DemandeCautionCreateDto dto, MultipartFile exempleModele) {
         DemandeCaution demande = trouver(id);
+        exigerAvantSignatureDt(demande, "modifiée");
         mapper.updateEntity(dto, demande);
         appliquerExemple(demande, dto, exempleModele);
         appliquerMarche(demande, dto);
@@ -74,7 +79,12 @@ public class DemandeCautionService implements IDemandeCautionService {
     @AuditableAction(operation = AuditOperation.DELETE, entity = DemandeCaution.class)
     public void supprimer(Long id) {
         DemandeCaution demande = trouver(id);
+        exigerAvantSignatureDt(demande, "supprimée");
+        DossierSignature dossier = demande.getDossier();
         repository.delete(demande);
+        if (dossier != null && dossier.getDemandes().stream().allMatch(d -> d.getId().equals(id))) {
+            dossierRepository.delete(dossier);
+        }
         log.info("Demande de caution supprimée — id: {}, référence: {}", id, demande.getReferenceContexte());
     }
 
@@ -124,6 +134,14 @@ public class DemandeCautionService implements IDemandeCautionService {
             throw new ResourceNotFoundException("Le marché sélectionné est archivé et ne peut pas recevoir de demande");
         }
         demande.setMarche(marche);
+    }
+
+    /** Une demande signée par la DT figure sur un document déjà signé : elle ne se modifie ni ne se supprime plus. */
+    private static void exigerAvantSignatureDt(DemandeCaution demande, String action) {
+        if (demande.getStatut() != StatutDemandeCaution.A_SIGNER_DT) {
+            throw new ValidationException("La demande n° " + demande.getId() + " ne peut plus être " + action
+                    + " : le document signé par la Direction technique a déjà été déposé.");
+        }
     }
 
     private DemandeCaution trouver(Long id) {

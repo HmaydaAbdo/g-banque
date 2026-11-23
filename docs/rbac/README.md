@@ -850,13 +850,45 @@ Même niveau d'accès que le dépôt individuel (`POST /demandes-caution`) : auc
 
 | Route | Guard | Autorité |
 |---|---|---|
-| `/portail/demandes-caution` (liste), `/nouvelle`, `/import` (assistant d'import Excel, nouveau), `/modifier/:id`, `/imprimer/:id`, `/imprimer-lot?ids=…` (document groupé, même guard que le reste du module ; aucun endpoint nouveau : le formulaire de chaque demande est lu par `GET /demandes-caution/{id}`), `/modeles-standards` (liste), `/modeles-standards/nouveau`, `/modeles-standards/modifier/:id` | `departmentGuard(['Finance', 'MARCHES'])` sur la route parente (`portail.routes.ts`) | Membre ou directeur de Finance ou de Marchés ; `SYSTEM_ADMIN` passe toujours. |
+| `/portail/demandes-caution` (liste), `/nouvelle`, `/import` (assistant d'import Excel), `/modifier/:id`, `/dossier/:id` (suivi du document de signature, scans, courriers), `/dossier/:id/imprimer` (formulaire ou document groupé, un seul rendu quel que soit le nombre de demandes), `/dossier/:id/banques` (assistant des banques), `/modeles-standards` (liste), `/modeles-standards/nouveau`, `/modeles-standards/modifier/:id` | `departmentGuard(['Finance', 'MARCHES'])` sur la route parente (`portail.routes.ts`) | Membre ou directeur de Finance ou de Marchés ; `SYSTEM_ADMIN` passe toujours. Les anciennes routes `/imprimer/:id` et `/imprimer-lot` sont supprimées. |
 
 `departmentGuard` accepte depuis le 20/11/2026 un département ou une liste de départements (accès
 si l'utilisateur appartient à l'un d'eux) ; les appels à un seul département sont inchangés.
 
-Le Kanban est une représentation en lecture seule : aucun endpoint de changement d'état n'existe
-dans cette tranche. Le scan DT et les opérations Finance du circuit restent hors de ce périmètre.
+Le Kanban ne déplace rien à la main : aucun endpoint de changement d'état direct n'existe, le statut ne change que par les opérations du document de signature ci-dessous.
+
+### Endpoints — `DossierSignatureController` (base `/dossiers-signature`) — circuit de signature (nouveau, 23/11/2026)
+
+Autorités : `CAUTION_ACCESS` (Finance, Marchés, `SYSTEM_ADMIN`) ; `MARCHES_OR_ADMIN` (département Marchés — membre ou directeur — ou `SYSTEM_ADMIN`) ; `FINANCE_OR_ADMIN` (département Finance — membre ou directeur — ou `SYSTEM_ADMIN`).
+
+| Méthode | URL | `@PreAuthorize` | Rôle |
+|---|---|---|---|
+| POST | `/dossiers-signature` | `CAUTION_ACCESS` | Ouvre le document de signature des demandes `demandeIds` (1 à 50) ; idempotent pour les mêmes demandes, 409 si l'une est déjà dans un autre document, 400 si elle n'est plus « À signer DT ». |
+| GET | `/dossiers-signature/{id}` | `CAUTION_ACCESS` | Consultation (demandes, scans sans contenu, envois). |
+| DELETE | `/dossiers-signature/{id}` | `CAUTION_ACCESS` | Défait le document (état « À signer DT » uniquement). |
+| POST | `/dossiers-signature/{id}/scan-dt` | `MARCHES_OR_ADMIN` | Dépôt (multipart `fichier`) du scan signé par la DT : « À signer DT » → « À signer DAF » ; remplaçable à « À signer DAF ». |
+| GET | `/dossiers-signature/{id}/scan-dt` | `CAUTION_ACCESS` | Téléchargement du scan DT. |
+| PUT | `/dossiers-signature/{id}/banques` | `FINANCE_OR_ADMIN` | Enregistre la banque de chaque demande (état « À signer DAF »). |
+| POST | `/dossiers-signature/{id}/disponibilites` | `FINANCE_OR_ADMIN` | Calcul (sans enregistrement) de la ligne de caution et du disponible avant/après par demande ; dépassement non bloquant. |
+| POST | `/dossiers-signature/{id}/scan-signe` | `FINANCE_OR_ADMIN` | Dépôt du scan signé DT + DAF (toutes les banques saisies) : → « À récupérer par secrétariat ». |
+| GET | `/dossiers-signature/{id}/scan-signe` | `CAUTION_ACCESS` | Téléchargement du scan signé DT + DAF. |
+| GET | `/dossiers-signature/{id}/courriers/{banqueId}` | `FINANCE_OR_ADMIN` | Aperçu du courrier standard (objet, corps, pièces jointes) pour une banque. |
+| POST | `/dossiers-signature/{id}/courriers/{banqueId}` | `FINANCE_OR_ADMIN` | Envoi manuel du courrier (destinataires, copies), tracé ; état « À récupérer par secrétariat » uniquement. |
+
+Dépôts : extensions `pdf`, `png`, `jpg`, `jpeg`. Les opérations d'écriture (hors courrier) sont auditées (`@AuditableAction`) ; l'envoi de courrier laisse sa propre trace (`envoi_email_banque`).
+
+**Règles liées à l'état** (`DemandeCautionService`) : `PUT` et `DELETE` sur `/demandes-caution/{id}` sont refusés (400) dès que la demande a quitté « À signer DT » ; supprimer la dernière demande d'un document supprime le document.
+
+#### Conditions d'affichage dans l'interface
+
+| Élément | Condition |
+|---|---|
+| Bouton « Déposer le scan signé par la DT » / « Remplacer le scan de la DT » | Marchés ou `SYSTEM_ADMIN` (`peutMarches`) |
+| « Saisir/Revoir les banques », « Déposer le scan signé DT + DAF », « Préparer le courrier » | Finance ou `SYSTEM_ADMIN` (`peutFinance`) ; sinon un texte indique le service réservé |
+| Case à cocher de sélection (Tableau, Kanban) | Demande « À signer DT » sans document |
+| Bouton « Supprimer » d'une demande | `isSystemAdmin()` et état « À signer DT » |
+
+Divergence assumée : la consultation, le téléchargement des scans et la défaite d'un document sont ouverts à tout profil `CAUTION_ACCESS` (Finance et Marchés partagent le module) ; seules les étapes propres à un service sont restreintes, côté serveur comme côté interface.
 
 ---
 
@@ -975,7 +1007,9 @@ conditions d'affichage reflètent exactement les `@PreAuthorize` backend.
 
 | Action | Qui peut faire |
 |---|---|
-| Consulter, créer, modifier, imprimer (individuellement ou en lot) une demande de caution | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
+| Consulter, créer, modifier (avant signature DT), imprimer (seule ou en document groupé) une demande de caution, consulter les documents de signature et télécharger leurs scans | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
+| Déposer le scan signé par la DT | Marchés (membre ou directeur), `SYSTEM_ADMIN` |
+| Saisir les banques, consulter les disponibilités de ligne, déposer le scan DT + DAF, envoyer les courriers aux banques | Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer définitivement une demande de caution | `SYSTEM_ADMIN` uniquement |
 | Consulter, ajouter, modifier, télécharger un modèle standard | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer définitivement un modèle standard | `SYSTEM_ADMIN` uniquement |

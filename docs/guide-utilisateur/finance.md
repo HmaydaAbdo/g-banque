@@ -687,9 +687,27 @@ réservées à Finance.
 
 Finance dispose des mêmes écrans que Marchés : consulter, déposer (**Nouvelle demande**), modifier
 et imprimer une demande ; consulter, ajouter (**Ajouter un modèle**), modifier et télécharger un
-modèle standard de banque (un seul modèle par banque). Le pas-à-pas complet de ces écrans, champs et
+modèle standard de banque (un seul modèle par banque). Le pas-à-pas de ces écrans, champs et
 messages compris, est décrit dans le guide du département Marchés (`marches.md`). La suppression
 d'une demande ou d'un modèle est réservée à l'administrateur système.
+
+#### Suite du circuit : banques, signature de la DAF, courrier
+
+Ouvrez le document de signature avec le lien **DS-n** de la liste. L'action proposée dépend de l'état.
+
+**À signer DAF — saisir les banques**
+1. Cliquez sur **Télécharger le scan signé par la DT**, imprimez-le et remettez-le à la DAF : elle choisit la banque de chaque caution et signe l'ensemble.
+2. Cliquez sur **Saisir les banques** : l'assistant présente une caution par étape. Choisissez la banque indiquée par la DAF. Le cadre **Ligne de caution** affiche le plafond, l'encours, le **disponible avant**, le montant demandé et le **disponible après**. Un **dépassement** est signalé en orange avec le montant dépassé : il n'empêche pas d'enregistrer. Si aucune ligne n'existe pour cette banque et cette nature, un message l'indique.
+3. Le dernier écran récapitule les banques et les éventuels dépassements. **Enregistrer** vous ramène au document (**Revoir les banques** permet de corriger).
+4. Quand **toutes** les banques sont saisies, cliquez sur **Déposer le scan signé DT + DAF** et choisissez le fichier (PDF, PNG, JPG ou JPEG). Les demandes passent à **À récupérer par secrétariat**.
+
+**À récupérer par secrétariat — courrier à la banque**
+Le secrétariat remet la demande papier au coursier. Pour chaque banque listée sous **Courriers aux banques**, cliquez sur **Préparer le courrier** :
+1. Saisissez le ou les **destinataires** (adresses séparées par des virgules ou des points-virgules) et les **copies** (agent Finance, agent Marchés, secrétariat). Votre navigateur retient ces adresses pour la banque.
+2. Contrôlez l'**aperçu** : objet, corps standard et liste des pièces jointes (document signé, modèle standard de la banque ou exemples spécifiques).
+3. Cliquez sur **Envoyer**. L'envoi apparaît sous la banque (date, expéditeur, destinataires) ; **Renvoyer le courrier** permet un nouvel envoi.
+
+Messages courants : « Aucun modèle standard n'est enregistré pour la banque … » (ajoutez-le dans **Modèles standards**) ; « Renseignez la banque de chaque caution avant de déposer le document signé » (complétez l'assistant) ; « Le document signé par la DT et la DAF n'est pas encore déposé » ; échec d'envoi (le message d'erreur du serveur de messagerie est affiché, rien n'est enregistré comme envoyé). Les actions de cette étape sont réservées à Finance et à l'administrateur : Marchés les voit mais ne peut pas les déclencher.
 
 ### Consulter la liste des cautions
 

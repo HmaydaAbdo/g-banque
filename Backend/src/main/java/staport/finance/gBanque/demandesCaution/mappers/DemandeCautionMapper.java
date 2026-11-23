@@ -22,6 +22,8 @@ public interface DemandeCautionMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "marche", ignore = true)
     @Mapping(target = "contexte", ignore = true)
+    @Mapping(target = "dossier", ignore = true)
+    @Mapping(target = "banque", ignore = true)
     @Mapping(target = "exempleNomFichier", ignore = true)
     @Mapping(target = "exempleTypeContenu", ignore = true)
     @Mapping(target = "exempleContenu", ignore = true)
@@ -34,11 +36,16 @@ public interface DemandeCautionMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "marche", ignore = true)
     @Mapping(target = "contexte", ignore = true)
+    @Mapping(target = "dossier", ignore = true)
+    @Mapping(target = "banque", ignore = true)
     @Mapping(target = "exempleNomFichier", ignore = true)
     @Mapping(target = "exempleTypeContenu", ignore = true)
     @Mapping(target = "exempleContenu", ignore = true)
     void updateEntity(DemandeCautionCreateDto dto, @MappingTarget DemandeCaution demande);
 
     @Mapping(source = "marche.id", target = "marcheId")
+    @Mapping(source = "dossier.id", target = "dossierId")
+    @Mapping(source = "banque.id", target = "banqueId")
+    @Mapping(source = "banque.nom", target = "banqueNom")
     DemandeCautionResponseDto toDto(DemandeCaution demande);
 }

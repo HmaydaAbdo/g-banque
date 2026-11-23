@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DemandeCautionCreateDto, DemandeCautionResponseDto } from '../../dtos/demande-caution-create.dto';
 import {
@@ -16,6 +16,7 @@ import {
   TypeCaution,
 } from '../../dtos/demande-caution-import.dto';
 import { DemandeCautionService } from '../../services/demande-caution.service';
+import { DossierSignatureService } from '../../services/dossier-signature.service';
 import { MarcheResponseDTO } from '../../../Marches/dtos/marche-response.dto';
 import { SelectMarcheComponent } from '../../../Marches/components/select-marche/select-marche.component';
 
@@ -59,6 +60,8 @@ function aujourdhui(): string {
 })
 export class DemandeCautionImportComponent implements OnInit, OnDestroy {
   private readonly service = inject(DemandeCautionService);
+  private readonly dossiers = inject(DossierSignatureService);
+  private readonly router = inject(Router);
 
   readonly natures: { label: string; value: TypeCaution }[] = [
     { label: 'Caution provisoire', value: 'PROVISOIRE' },
@@ -85,7 +88,12 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
   creees: DemandeCautionResponseDto[] | null = null;
   brouillonRepris = false;
 
-  get idsCreees(): string { return (this.creees ?? []).map(d => d.id).join(','); }
+  get idsCreees(): number[] { return (this.creees ?? []).map(d => d.id); }
+
+  /** Ouvre le document de signature de ces demandes (toutes, ou une seule), puis sa page d'impression. */
+  imprimer(ids: number[]): void {
+    this.dossiers.ouvrir(ids).subscribe(dossier => this.router.navigate(['/portail/demandes-caution/dossier', dossier.id, 'imprimer']));
+  }
 
   ngOnInit(): void {
     this.reprendreBrouillon();
