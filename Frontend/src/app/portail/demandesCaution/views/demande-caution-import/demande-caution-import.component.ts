@@ -16,8 +16,8 @@ import {
   TypeCaution,
 } from '../../dtos/demande-caution-import.dto';
 import { DemandeCautionService } from '../../services/demande-caution.service';
-import { MarcheService } from '../../../Marches/service/marche-service.service';
 import { MarcheResponseDTO } from '../../../Marches/dtos/marche-response.dto';
+import { SelectMarcheComponent } from '../../../Marches/components/select-marche/select-marche.component';
 
 const CLE_BROUILLON = 'gbanque.import-demandes-caution';
 const TAILLE_MAX_FICHIER = 30 * 1024 * 1024;
@@ -25,6 +25,14 @@ const TAILLE_MAX_FICHIER = 30 * 1024 * 1024;
 type Etape = 1 | 2 | 3 | 4;
 
 /** Ce qui empêche encore de créer une ligne, à l'issue du contrôle de l'étape 4. */
+/** Champ de la ligne concerné par une erreur (sert à surligner le champ à renseigner). */
+type ChampLigne = 'nature' | 'marche' | 'reference' | 'nom' | 'budget' | 'ville' | 'maitre' | 'ouverture' | 'montant' | 'souhaitee' | 'modele' | 'exemple';
+
+interface ErreurLigne {
+  champ: ChampLigne;
+  message: string;
+}
+
 interface Probleme {
   ligne: LigneBrouillon;
   erreurs: string[];
@@ -45,13 +53,12 @@ function aujourdhui(): string {
 @Component({
   selector: 'app-demande-caution-import',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ButtonModule],
+  imports: [CommonModule, FormsModule, RouterLink, ButtonModule, SelectMarcheComponent],
   templateUrl: './demande-caution-import.component.html',
   styleUrl: './demande-caution-import.component.scss',
 })
 export class DemandeCautionImportComponent implements OnInit, OnDestroy {
   private readonly service = inject(DemandeCautionService);
-  private readonly marcheService = inject(MarcheService);
 
   readonly natures: { label: string; value: TypeCaution }[] = [
     { label: 'Caution provisoire', value: 'PROVISOIRE' },
@@ -68,7 +75,6 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
 
   resultat: ResultatAnalyseImport | null = null;
   lignes: LigneBrouillon[] = [];
-  marches: MarcheResponseDTO[] = [];
   /** Étape 2 : n'afficher que les lignes qui demandent l'attention de l'utilisateur. */
   seulementAExaminer = true;
   /** Étape 3 : ligne en cours d'édition (indice dans `lignes`). */
@@ -80,10 +86,6 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
   brouillonRepris = false;
 
   ngOnInit(): void {
-    this.marcheService.getAllMarches({ actif: true }, 0, 100, 'numero,asc').subscribe({
-      next: page => this.marches = page.content,
-      error: () => this.marches = [],
-    });
     this.reprendreBrouillon();
   }
 
@@ -279,28 +281,47 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     return this.actives.filter(ligne => this.erreursLigne(ligne).length > 0).length;
   }
 
+  get nbCompletes(): number {
+    return this.actives.length - this.nbIncompletes;
+  }
+
   /** Mêmes règles que le serveur ; le serveur les revérifie avant toute création. */
-  erreursLigne(ligne: LigneBrouillon): string[] {
-    const erreurs: string[] = [];
-    if (!ligne.typeCaution) erreurs.push('Choisissez la nature de la caution.');
+  private erreursDetail(ligne: LigneBrouillon): ErreurLigne[] {
+    const erreurs: ErreurLigne[] = [];
+    const ajouter = (champ: ChampLigne, message: string): void => { erreurs.push({ champ, message }); };
+    if (!ligne.typeCaution) ajouter('nature', 'Choisissez la nature de la caution.');
     const appelOffres = ligne.typeCaution === 'PROVISOIRE';
-    if (ligne.typeCaution && !appelOffres && ligne.marcheId === null) erreurs.push('Sélectionnez le marché G-Banque.');
-    if (!ligne.referenceContexte.trim()) erreurs.push(appelOffres ? 'Le numéro de l’appel d’offres est obligatoire.' : 'La référence est obligatoire.');
-    else if (ligne.referenceContexte.length > 100) erreurs.push('La référence dépasse 100 caractères.');
-    if (!ligne.nomMarche.trim()) erreurs.push('L’objet ou le nom du marché est obligatoire.');
-    else if (ligne.nomMarche.length > 255) erreurs.push('L’objet dépasse 255 caractères.');
-    if (!ligne.montantMarche || ligne.montantMarche <= 0) erreurs.push('Le budget ou montant du marché doit être supérieur à zéro.');
-    if (!ligne.villeExecution.trim()) erreurs.push('La ville d’exécution est obligatoire.');
-    else if (ligne.villeExecution.length > 100) erreurs.push('La ville dépasse 100 caractères.');
-    if (!ligne.maitreOuvrage.trim()) erreurs.push('Le maître d’ouvrage est obligatoire.');
-    else if (ligne.maitreOuvrage.length > 255) erreurs.push('Le maître d’ouvrage dépasse 255 caractères.');
-    if (appelOffres && !ligne.dateOuverture) erreurs.push('La date d’ouverture est obligatoire pour un appel d’offres.');
-    if (!ligne.montantCaution || ligne.montantCaution <= 0) erreurs.push('Le montant demandé doit être supérieur à zéro.');
-    if (!ligne.dateSouhaitee) erreurs.push('La date souhaitée de réception est obligatoire.');
-    else if (ligne.dateSouhaitee < aujourdhui()) erreurs.push('La date souhaitée ne peut pas être passée.');
-    if (!ligne.modeleCaution) erreurs.push('Choisissez le modèle de caution.');
-    else if (ligne.modeleCaution === 'SPECIFIQUE' && !ligne.exemple) erreurs.push('Joignez l’exemple du modèle spécifique.');
+    if (ligne.typeCaution && !appelOffres && ligne.marcheId === null) ajouter('marche', 'Sélectionnez le marché G-Banque.');
+    if (!ligne.referenceContexte.trim()) ajouter('reference', appelOffres ? 'Le numéro de l’appel d’offres est obligatoire.' : 'La référence est obligatoire.');
+    else if (ligne.referenceContexte.length > 100) ajouter('reference', 'La référence dépasse 100 caractères.');
+    if (!ligne.nomMarche.trim()) ajouter('nom', 'L’objet ou le nom du marché est obligatoire.');
+    else if (ligne.nomMarche.length > 255) ajouter('nom', 'L’objet dépasse 255 caractères.');
+    if (!ligne.montantMarche || ligne.montantMarche <= 0) ajouter('budget', 'Le budget ou montant du marché doit être supérieur à zéro.');
+    if (!ligne.villeExecution.trim()) ajouter('ville', 'La ville d’exécution est obligatoire.');
+    else if (ligne.villeExecution.length > 100) ajouter('ville', 'La ville dépasse 100 caractères.');
+    if (!ligne.maitreOuvrage.trim()) ajouter('maitre', 'Le maître d’ouvrage est obligatoire.');
+    else if (ligne.maitreOuvrage.length > 255) ajouter('maitre', 'Le maître d’ouvrage dépasse 255 caractères.');
+    if (appelOffres && !ligne.dateOuverture) ajouter('ouverture', 'La date d’ouverture est obligatoire pour un appel d’offres.');
+    if (!ligne.montantCaution || ligne.montantCaution <= 0) ajouter('montant', 'Le montant demandé doit être supérieur à zéro.');
+    if (!ligne.dateSouhaitee) ajouter('souhaitee', 'La date souhaitée de réception est obligatoire.');
+    else if (ligne.dateSouhaitee < aujourdhui()) ajouter('souhaitee', 'La date souhaitée ne peut pas être passée.');
+    if (!ligne.modeleCaution) ajouter('modele', 'Choisissez le modèle de caution.');
+    else if (ligne.modeleCaution === 'SPECIFIQUE' && !ligne.exemple) ajouter('exemple', 'Joignez l’exemple du modèle spécifique.');
     return erreurs;
+  }
+
+  erreursLigne(ligne: LigneBrouillon): string[] {
+    return this.erreursDetail(ligne).map(erreur => erreur.message);
+  }
+
+  /** Vrai si le champ de la ligne en cours reste à renseigner ou à corriger : il est alors surligné. */
+  aCompleter(champ: ChampLigne): boolean {
+    return this.erreursDetail(this.courante).some(erreur => erreur.champ === champ);
+  }
+
+  /** Montant lisible (« 44 512 054,80 MAD ») affiché sous un champ numérique. */
+  montantLisible(valeur: number | null): string | null {
+    return valeur && valeur > 0 ? `${new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valeur)} MAD` : null;
   }
 
   ouvrirLigne(i: number): void {
@@ -342,20 +363,20 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
       ligne.dateOuverture = origine.dateOuverture;
     } else {
       ligne.dateOuverture = null;
-      this.marcheChange(ligne);
     }
+    this.sauvegarder();
   }
 
-  marcheChange(ligne: LigneBrouillon): void {
-    const marche = this.marches.find(item => item.id === ligne.marcheId);
-    if (!marche) {
-      ligne.marcheId = null;
-      return;
+  /** Marché choisi : ses données remplissent les champs, que l'utilisateur peut garder ou modifier. */
+  marcheChange(ligne: LigneBrouillon, marche: MarcheResponseDTO | null): void {
+    ligne.marcheId = marche?.id ?? null;
+    if (marche) {
+      ligne.referenceContexte = marche.numero;
+      ligne.nomMarche = marche.nom;
+      ligne.montantMarche = marche.montant;
+      ligne.maitreOuvrage = marche.maitreDouvrage;
     }
-    ligne.referenceContexte = marche.numero;
-    ligne.nomMarche = marche.nom;
-    ligne.montantMarche = marche.montant;
-    ligne.maitreOuvrage = marche.maitreDouvrage;
+    this.sauvegarder();
   }
 
   modeleChange(ligne: LigneBrouillon): void {
@@ -373,6 +394,13 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
       ligne.typeCaution = nature;
       this.natureChange(ligne);
     });
+    this.sauvegarder();
+  }
+
+  appliquerDateATous(): void {
+    const date = this.courante.dateSouhaitee;
+    if (!date) return;
+    this.actives.forEach(ligne => ligne.dateSouhaitee = date);
     this.sauvegarder();
   }
 

@@ -109,8 +109,9 @@ public class DemandeCautionService implements IDemandeCautionService {
     }
 
     /**
-     * Le contexte découle du type de caution. Marché acquis : les données de référence sont reprises
-     * du marché actif sélectionné.
+     * Le contexte découle du type de caution. Marché acquis : la demande est rattachée au marché actif
+     * sélectionné ; les données de référence (numéro, nom, montant, maître d'ouvrage) sont celles que
+     * l'utilisateur a validées ou modifiées à l'écran, le marché lui-même n'est pas modifié.
      */
     private void appliquerMarche(DemandeCaution demande, DemandeCautionCreateDto dto) {
         demande.setContexte(dto.typeCaution().contexte());
@@ -123,10 +124,6 @@ public class DemandeCautionService implements IDemandeCautionService {
             throw new ResourceNotFoundException("Le marché sélectionné est archivé et ne peut pas recevoir de demande");
         }
         demande.setMarche(marche);
-        demande.setReferenceContexte(marche.getNumero());
-        demande.setNomMarche(marche.getNom());
-        demande.setMontantMarche(marche.getMontant());
-        demande.setMaitreOuvrage(marche.getMaitreDouvrage());
     }
 
     private DemandeCaution trouver(Long id) {

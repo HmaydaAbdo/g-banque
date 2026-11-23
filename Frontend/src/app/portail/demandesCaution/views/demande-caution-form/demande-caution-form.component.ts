@@ -8,7 +8,7 @@ import {
   DemandeCautionCreateDto,
 } from '../../dtos/demande-caution-create.dto';
 import { DemandeCautionService } from '../../services/demande-caution.service';
-import { MarcheService } from '../../../Marches/service/marche-service.service';
+import { SelectMarcheComponent } from '../../../Marches/components/select-marche/select-marche.component';
 import { MarcheResponseDTO } from '../../../Marches/dtos/marche-response.dto';
 
 /** Même règle que le serveur : la date souhaitée de réception ne peut pas être passée. */
@@ -20,7 +20,7 @@ function datePasseeInterdite(control: AbstractControl): ValidationErrors | null 
 @Component({
   selector: 'app-demande-caution-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, SelectMarcheComponent],
   templateUrl: './demande-caution-form.component.html',
   styleUrl: './demande-caution-form.component.scss',
 })
@@ -29,7 +29,6 @@ export class DemandeCautionFormComponent implements OnInit {
   private readonly service = inject(DemandeCautionService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly marcheService = inject(MarcheService);
 
   readonly typeCautionOptions = [
     { label: 'Caution provisoire', value: 'PROVISOIRE' },
@@ -54,7 +53,6 @@ export class DemandeCautionFormComponent implements OnInit {
 
   loading = false;
   etape = 1;
-  marches: MarcheResponseDTO[] = [];
   exempleModele: File | null = null;
   /** Identifiant de la demande modifiée ; null en création. */
   demandeId: number | null = null;
@@ -89,10 +87,6 @@ export class DemandeCautionFormComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.marcheService.getAllMarches({ actif: true }, 0, 100, 'numero,asc').subscribe({
-      next: page => this.marches = page.content,
-      error: () => this.marches = [],
-    });
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.demandeId = Number(id);
@@ -154,8 +148,9 @@ export class DemandeCautionFormComponent implements OnInit {
     souhaitee.setValue(date.toISOString().slice(0, 10));
   }
 
-  marcheChange(): void {
-    const marche = this.marches.find(item => item.id === this.form.controls.marcheId.value);
+  marcheChange(marche: MarcheResponseDTO | null): void {
+    this.form.controls.marcheId.setValue(marche?.id ?? null);
+    this.form.controls.marcheId.markAsDirty();
     if (!marche) return;
     this.form.patchValue({
       referenceContexte: marche.numero,

@@ -171,7 +171,7 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
         Map<ColonneImportDemande, Cellule> valeurs = brute.valeurs();
 
         String numero = lireTexte(valeurs.get(ColonneImportDemande.NUMERO_APPEL_OFFRES), ColonneImportDemande.NUMERO_APPEL_OFFRES,
-                "numeroAppelOffres", 100, false, anomalies, corrections).replaceAll("\\s+", "");
+                "numeroAppelOffres", 100, false, anomalies, corrections);
         String objet = lireTexte(valeurs.get(ColonneImportDemande.OBJET), ColonneImportDemande.OBJET,
                 "objet", 255, false, anomalies, corrections);
         String ville = lireTexte(valeurs.get(ColonneImportDemande.VILLE_EXECUTION), ColonneImportDemande.VILLE_EXECUTION,
@@ -188,6 +188,10 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
                 "dateSouhaitee", false, anomalies);
 
         LocalDate aujourdhui = LocalDate.now();
+        if (numero.contains(" ")) {
+            anomalies.add(new AnomalieImportDto("numeroAppelOffres",
+                    "Le numéro contient des espaces : vérifiez qu'il ne comporte pas de texte parasite.", false));
+        }
         if (ouverture != null && ouverture.isBefore(aujourdhui)) {
             anomalies.add(new AnomalieImportDto("dateOuverture", "La date d'ouverture est déjà passée.", false));
         }

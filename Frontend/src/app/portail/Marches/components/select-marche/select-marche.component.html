@@ -1,0 +1,38 @@
+<div class="sm-hote">
+  <button type="button" class="sm-declencheur" [class.sm-vide]="!selection && marcheId === null" aria-haspopup="listbox"
+          [attr.aria-expanded]="ouvert" (click)="basculer()">
+    @if (selection) {
+      <span class="sm-choix"><strong>{{ selection.numero }}</strong> — {{ selection.nom }}</span>
+    } @else {
+      <span class="sm-choix">{{ marcheId !== null ? 'Chargement du marché…' : placeholder }}</span>
+    }
+    <i class="pi" [class.pi-chevron-down]="!ouvert" [class.pi-chevron-up]="ouvert" aria-hidden="true"></i>
+  </button>
+
+  @if (ouvert) {
+    <div class="sm-panneau" (keydown)="surTouche($event)">
+      <div class="sm-recherche">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input #champRecherche type="text" placeholder="Rechercher par numéro, nom ou maître d’ouvrage" aria-label="Rechercher un marché"
+               [ngModel]="recherche" (ngModelChange)="rechercher($event)" />
+      </div>
+      <ul class="sm-liste" role="listbox" (scroll)="surDefilement($event)">
+        @for (marche of marches; track marche.id; let i = $index) {
+          <li role="option" [attr.aria-selected]="marche.id === marcheId" [class.sm-actif]="i === actif" [class.sm-choisi]="marche.id === marcheId"
+              (mouseenter)="actif = i" (click)="choisir(marche)">
+            <strong>{{ marche.numero }}</strong>
+            <span class="sm-nom">{{ marche.nom }}</span>
+            <small>{{ marche.maitreDouvrage }} · {{ marche.montant | number:'1.2-2' }} MAD</small>
+          </li>
+        }
+        @if (chargement) {
+          <li class="sm-etat" aria-live="polite"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</li>
+        } @else if (!marches.length) {
+          <li class="sm-etat">Aucun marché actif trouvé.</li>
+        } @else if (aEncore) {
+          <li class="sm-etat">Faites défiler pour voir la suite ({{ marches.length }} sur {{ total }})</li>
+        }
+      </ul>
+    </div>
+  }
+</div>

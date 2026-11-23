@@ -41,6 +41,14 @@ public final class MarcheSpecification {
                         "%" + criteria.maitreDouvrage().toLowerCase() + "%"));
             }
 
+            if (criteria.recherche() != null && !criteria.recherche().isBlank()) {
+                String motif = "%" + criteria.recherche().trim().toLowerCase() + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get(FIELD_NUMERO)), motif),
+                        cb.like(cb.lower(root.get(FIELD_NOM)), motif),
+                        cb.like(cb.lower(root.get(FIELD_MAITRE_DOUVRAGE)), motif)));
+            }
+
             if (criteria.banqueId() != null) {
                 predicates.add(cb.equal(root.get(FIELD_BANQUE).get("id"), criteria.banqueId()));
             }

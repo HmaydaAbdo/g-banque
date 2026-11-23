@@ -31,18 +31,11 @@
         </label>
 
         @if (contexte === 'MARCHE_ACQUIS') {
-          <label class="demand-caution-field f-marche">
+          <div class="demand-caution-field f-marche">
             <span>Marché G-Banque <b aria-hidden="true">*</b></span>
-            <select formControlName="marcheId" (change)="marcheChange()" required>
-              <option [ngValue]="null">Sélectionner un marché actif</option>
-              @for (marche of marches; track marche.id) {
-                <option [ngValue]="marche.id">{{ marche.numero }} — {{ marche.nom }}</option>
-              }
-            </select>
-            @if (marches.length === 0) {
-              <small>Aucun marché actif n’est disponible. Contactez Finance pour l’enregistrer.</small>
-            }
-          </label>
+            <app-select-marche [marcheId]="form.controls.marcheId.value" (choisi)="marcheChange($event)"></app-select-marche>
+            <small>Les informations du marché sont reprises ci-dessous ; vous pouvez les modifier, le marché lui-même n’est pas changé.</small>
+          </div>
         }
 
         <label class="demand-caution-field f-ref">

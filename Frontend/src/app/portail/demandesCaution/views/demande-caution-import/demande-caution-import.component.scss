@@ -456,3 +456,39 @@
   }
 }
 
+
+.imp-compteur {
+  margin: 0;
+}
+
+.imp-progres {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-border);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--green-600);
+    transition: width 0.2s ease;
+  }
+}
+
+.imp-cote button .imp-cote-libelle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.imp-champ input.imp-manquant,
+.imp-champ select.imp-manquant,
+.imp-champ app-select-marche.imp-manquant ::ng-deep .sm-declencheur {
+  border-color: var(--orange-500, #f59e0b);
+  background: color-mix(in srgb, var(--orange-500, #f59e0b) 8%, var(--surface-card));
+}
+
+.imp-a-faire-titre {
+  margin: 0.25rem 0 0;
+}

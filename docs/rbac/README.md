@@ -714,7 +714,7 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 |---|---|---|---|
 | POST | `/marches` | `FINANCE_OR_ADMIN` | Création — donnée financière propre au département Finance. |
 | GET | `/marches/{id}` | `AUTHENTICATED` | Détail — consulté aussi par d'autres modules (décomptes, préfinancements, etc.). |
-| GET | `/marches` | `AUTHENTICATED` | Liste paginée avec filtre `actif` (Actif / Archivé / Tous). |
+| GET | `/marches` | `AUTHENTICATED` | Liste paginée avec filtre `actif` (Actif / Archivé / Tous) et recherche libre `recherche` (numéro, nom, maître d'ouvrage), utilisée par le sélecteur de marché des demandes de caution (pagination au défilement). |
 | PUT | `/marches/{id}` | `FINANCE_OR_ADMIN` | Modification. |
 | PATCH | `/marches/{id}/archiver` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-10) — archive le marché (exclusion définitive des calculs agios/encours). |
 | PATCH | `/marches/{id}/desarchiver` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-10) — réactive le marché. |

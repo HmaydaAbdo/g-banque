@@ -61,6 +61,9 @@ export class MarcheService {
     if (criteria.numero) {
       params = params.set('numero', criteria.numero);
     }
+    if (criteria.recherche) {
+      params = params.set('recherche', criteria.recherche);
+    }
     if (criteria.maitreDouvrage) {
       params = params.set('maitreDouvrage', criteria.maitreDouvrage);
     }

@@ -182,7 +182,7 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
         lignes.add(new Object[]{"LISTE DES AO"});
         lignes.add(new Object[]{});
         lignes.add(new Object[]{"Réf.", "Intitulé libre", "Lieu", "Combien", "Quand", "Pour qui", "Enveloppe"});
-        lignes.add(ligne(" 62 / 2026 ", "  travaux   d'élargissement ", 44512054.799999997, "el kelaa  sraghna", serie(ouverture), "DPETL", 800000));
+        lignes.add(ligne(" 62/2026 ", "  travaux   d'élargissement ", 44512054.799999997, "el kelaa  sraghna", serie(ouverture), "DPETL", 800000));
         lignes.add(ligne("63/2026", "Objet B", "1 234 567,50 MAD", "Rabat",
                 LocalDate.now().plusDays(1).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")), "DPETL", "800 000"));
         lignes.add(ligne("", "Objet C", "abc", "Rabat", "pas une date", "DPETL", -5));

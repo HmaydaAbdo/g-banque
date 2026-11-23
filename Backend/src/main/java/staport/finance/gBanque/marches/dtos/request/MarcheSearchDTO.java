@@ -23,6 +23,10 @@ public record MarcheSearchDTO(
         @Size(max = 255, message = "Le maitre d'ouvrage doit avoir au maximum 255 caracteres")
         String maitreDouvrage,
 
+        /** Recherche libre : le texte est cherché dans le numéro, le nom et le maître d'ouvrage. */
+        @Size(max = 255, message = "La recherche doit avoir au maximum 255 caracteres")
+        String recherche,
+
         Long banqueId,
 
         /** null = tous statuts, true = actifs uniquement, false = archivés uniquement. */

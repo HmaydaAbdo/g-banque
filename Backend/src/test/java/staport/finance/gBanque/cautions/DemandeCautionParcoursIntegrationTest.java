@@ -160,22 +160,49 @@ class DemandeCautionParcoursIntegrationTest extends AbstractIntegrationTest {
     // ── Scénarios marché acquis (autres natures) ────────────────────────────
 
     @Test
-    @DisplayName("Marché acquis : les données du marché écrasent la saisie ; la date d'ouverture est refusée")
+    @DisplayName("Marché acquis : la demande est rattachée au marché, les valeurs validées ou modifiées par l'utilisateur sont conservées et le marché n'est pas changé ; la date d'ouverture est refusée")
     void marcheAcquisValide() throws Exception {
         long marche = marche(true);
-        String numero = jdbc.queryForObject("SELECT numero FROM marches WHERE id = " + marche, String.class);
         for (String type : new String[]{"DEFINITIVE", "AVANCE", "RETENUE_GARANTIE"}) {
-            creer(marcheAcquis(type, marche)).andExpect(status().isCreated())
+            Map<String, Object> saisie = marcheAcquis(type, marche);
+            saisie.put("referenceContexte", "MODIF-" + UNICITE.incrementAndGet());
+            saisie.put("maitreOuvrage", "Maître modifié");
+            saisie.put("montantMarche", 1234.50);
+            creer(saisie).andExpect(status().isCreated())
                     .andExpect(jsonPath("$.contexte").value("MARCHE_ACQUIS"))
-                    .andExpect(jsonPath("$.referenceContexte").value(numero))
-                    .andExpect(jsonPath("$.maitreOuvrage").value("DPETL Marché"))
-                    .andExpect(jsonPath("$.montantMarche").value(5000000.0))
+                    .andExpect(jsonPath("$.referenceContexte").value(saisie.get("referenceContexte")))
+                    .andExpect(jsonPath("$.maitreOuvrage").value("Maître modifié"))
+                    .andExpect(jsonPath("$.montantMarche").value(1234.50))
                     .andExpect(jsonPath("$.marcheId").value(marche))
                     .andExpect(jsonPath("$.dateOuverture").doesNotExist());
         }
+        assertThat(jdbc.queryForObject("SELECT maitre_douvrage FROM marches WHERE id = " + marche, String.class)).isEqualTo("DPETL Marché");
+        assertThat(jdbc.queryForObject("SELECT montant FROM marches WHERE id = " + marche, java.math.BigDecimal.class)).isEqualByComparingTo("5000000.00");
         Map<String, Object> avecOuverture = marcheAcquis("DEFINITIVE", marche);
         avecOuverture.put("dateOuverture", LocalDate.now().plusDays(7).toString());
         creer(avecOuverture).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Sélecteur de marché : recherche libre sur numéro, nom et maître d'ouvrage, marchés actifs seulement, pagination côté serveur")
+    void rechercheDeMarche() throws Exception {
+        long actif1 = marche(true);
+        long actif2 = marche(true);
+        long archive = marche(false);
+        String numero1 = jdbc.queryForObject("SELECT numero FROM marches WHERE id = " + actif1, String.class);
+        String numeroArchive = jdbc.queryForObject("SELECT numero FROM marches WHERE id = " + archive, String.class);
+
+        mockMvc.perform(get("/marches").param("actif", "true").param("recherche", numero1.toLowerCase()).cookie(access))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(actif1));
+        mockMvc.perform(get("/marches").param("actif", "true").param("recherche", numeroArchive).cookie(access))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(0));
+        mockMvc.perform(get("/marches").param("actif", "true").param("recherche", "dpetl marché").param("size", "1").param("page", "1").cookie(access))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.page.totalElements").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)));
+        assertThat(actif2).isNotEqualTo(actif1);
     }
 
     @Test

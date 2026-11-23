@@ -79,7 +79,7 @@
       @case (1) {
         <section class="imp-carte">
           <h2>Choisissez votre fichier Excel</h2>
-          <p class="imp-aide">Le fichier doit reprendre les colonnes du modèle (mêmes intitulés). Vous pourrez corriger et compléter chaque ligne ensuite ; rien n’est enregistré avant l’étape finale.</p>
+          <p class="imp-aide">Le fichier doit comporter les colonnes du modèle, dans le même ordre (les intitulés de colonnes ne sont pas interprétés). Vous pourrez corriger et compléter chaque ligne ensuite ; rien n’est enregistré avant l’étape finale.</p>
           <div class="imp-depot" [class.survol]="survol" (dragover)="survoler($event, true)" (dragleave)="survoler($event, false)" (drop)="deposerFichier($event)">
             @if (chargement) {
               <p role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Lecture de « {{ nomFichier }} »…</p>
@@ -154,7 +154,8 @@
       @case (3) {
         <div class="imp-complement">
           <aside class="imp-cote" aria-label="Lignes à compléter">
-            <p class="imp-aide">{{ nbIncompletes === 0 ? 'Toutes les lignes sont complètes.' : nbIncompletes + ' ligne(s) à compléter' }}</p>
+            <p class="imp-compteur"><strong>{{ nbCompletes }} / {{ actives.length }}</strong> ligne{{ actives.length > 1 ? 's' : '' }} complète{{ actives.length > 1 ? 's' : '' }}</p>
+            <div class="imp-progres" role="progressbar" [attr.aria-valuenow]="nbCompletes" aria-valuemin="0" [attr.aria-valuemax]="actives.length"><span [style.width.%]="actives.length ? (nbCompletes / actives.length) * 100 : 0"></span></div>
             <ul>
               @for (ligne of lignes; track ligne.origine.ligne; let i = $index) {
                 <li>
@@ -166,7 +167,7 @@
                     } @else {
                       <i class="pi pi-circle" aria-hidden="true"></i>
                     }
-                    <span>L{{ ligne.origine.ligne }} · {{ ligne.referenceContexte || 'sans numéro' }}</span>
+                    <span class="imp-cote-libelle" [title]="ligne.referenceContexte">L{{ ligne.origine.ligne }} · {{ ligne.referenceContexte || 'sans numéro' }}</span>
                   </button>
                 </li>
               }
@@ -188,7 +189,7 @@
               <div class="imp-grille">
                 <label class="imp-champ imp-large">
                   <span>Nature de la caution <b aria-hidden="true">*</b></span>
-                  <select [(ngModel)]="courante.typeCaution" (ngModelChange)="natureChange(courante)">
+                  <select [(ngModel)]="courante.typeCaution" (ngModelChange)="natureChange(courante)" [class.imp-manquant]="aCompleter('nature')">
                     <option [ngValue]="null">Choisir la nature</option>
                     @for (nature of natures; track nature.value) {
                       <option [ngValue]="nature.value">{{ nature.label }}</option>
@@ -200,64 +201,61 @@
                 </label>
 
                 @if (courante.typeCaution && !estAppelOffres) {
-                  <label class="imp-champ imp-large">
+                  <div class="imp-champ imp-large">
                     <span>Marché G-Banque <b aria-hidden="true">*</b></span>
-                    <select [(ngModel)]="courante.marcheId" (ngModelChange)="marcheChange(courante)">
-                      <option [ngValue]="null">Sélectionner un marché actif</option>
-                      @for (marche of marches; track marche.id) {
-                        <option [ngValue]="marche.id">{{ marche.numero }} — {{ marche.nom }}</option>
-                      }
-                    </select>
-                    <small>Le numéro, le nom, le montant et le maître d’ouvrage du marché remplacent ceux du fichier.</small>
-                  </label>
+                    <app-select-marche [marcheId]="courante.marcheId" (choisi)="marcheChange(courante, $event)" [class.imp-manquant]="aCompleter('marche')"></app-select-marche>
+                    <small>Choisissez le marché : son numéro, son nom, son montant et son maître d’ouvrage sont repris ci-dessous. Vous pouvez les modifier ; le marché lui-même n’est pas changé.</small>
+                  </div>
                 }
 
+                <label class="imp-champ">
+                  <span>{{ libelles.reference }} <b aria-hidden="true">*</b></span>
+                  <input type="text" maxlength="100" [(ngModel)]="courante.referenceContexte" [class.imp-manquant]="aCompleter('reference')" />
+                </label>
                 @if (estAppelOffres || courante.typeCaution === null) {
                   <label class="imp-champ">
-                    <span>{{ libelles.reference }} <b aria-hidden="true">*</b></span>
-                    <input type="text" maxlength="100" [(ngModel)]="courante.referenceContexte" />
-                  </label>
-                  <label class="imp-champ">
                     <span>Date d’ouverture <b aria-hidden="true">*</b></span>
-                    <input type="date" [(ngModel)]="courante.dateOuverture" />
+                    <input type="date" [(ngModel)]="courante.dateOuverture" [class.imp-manquant]="aCompleter('ouverture')" />
                   </label>
-                  <label class="imp-champ imp-large">
-                    <span>{{ libelles.nom }} <b aria-hidden="true">*</b></span>
-                    <input type="text" maxlength="255" [(ngModel)]="courante.nomMarche" />
-                  </label>
-                  <label class="imp-champ">
-                    <span>{{ libelles.montant }} <b aria-hidden="true">*</b></span>
-                    <input type="number" min="0.01" step="0.01" [(ngModel)]="courante.montantMarche" />
-                  </label>
-                  <label class="imp-champ">
-                    <span>Maître d’ouvrage / bénéficiaire <b aria-hidden="true">*</b></span>
-                    <input type="text" maxlength="255" [(ngModel)]="courante.maitreOuvrage" />
-                  </label>
-                } @else if (courante.marcheId !== null) {
-                  <dl class="imp-marche">
-                    <div><dt>Numéro du marché</dt><dd>{{ courante.referenceContexte }}</dd></div>
-                    <div><dt>Nom du marché</dt><dd>{{ courante.nomMarche }}</dd></div>
-                    <div><dt>Montant du marché</dt><dd>{{ courante.montantMarche | number:'1.2-2' }} MAD</dd></div>
-                    <div><dt>Maître d’ouvrage</dt><dd>{{ courante.maitreOuvrage }}</dd></div>
-                  </dl>
                 }
+                <label class="imp-champ imp-large">
+                  <span>{{ libelles.nom }} <b aria-hidden="true">*</b></span>
+                  <input type="text" maxlength="255" [(ngModel)]="courante.nomMarche" [class.imp-manquant]="aCompleter('nom')" />
+                </label>
+                <label class="imp-champ">
+                  <span>{{ libelles.montant }} <b aria-hidden="true">*</b></span>
+                  <input type="number" min="0.01" step="0.01" [(ngModel)]="courante.montantMarche" [class.imp-manquant]="aCompleter('budget')" />
+                  @if (montantLisible(courante.montantMarche); as lisible) {
+                    <small>{{ lisible }}</small>
+                  }
+                </label>
+                <label class="imp-champ">
+                  <span>Maître d’ouvrage / bénéficiaire <b aria-hidden="true">*</b></span>
+                  <input type="text" maxlength="255" [(ngModel)]="courante.maitreOuvrage" [class.imp-manquant]="aCompleter('maitre')" />
+                </label>
 
                 <label class="imp-champ">
                   <span>Ville d’exécution <b aria-hidden="true">*</b></span>
-                  <input type="text" maxlength="100" [(ngModel)]="courante.villeExecution" />
+                  <input type="text" maxlength="100" [(ngModel)]="courante.villeExecution" [class.imp-manquant]="aCompleter('ville')" />
                 </label>
                 <label class="imp-champ">
                   <span>Montant demandé (MAD) <b aria-hidden="true">*</b></span>
-                  <input type="number" min="0.01" step="0.01" [(ngModel)]="courante.montantCaution" />
+                  <input type="number" min="0.01" step="0.01" [(ngModel)]="courante.montantCaution" [class.imp-manquant]="aCompleter('montant')" />
+                  @if (montantLisible(courante.montantCaution); as lisible) {
+                    <small>{{ lisible }}</small>
+                  }
                 </label>
                 <label class="imp-champ">
                   <span>Date souhaitée de réception <b aria-hidden="true">*</b></span>
-                  <input type="date" [(ngModel)]="courante.dateSouhaitee" />
+                  <input type="date" [(ngModel)]="courante.dateSouhaitee" [class.imp-manquant]="aCompleter('souhaitee')" />
+                  @if (courante.dateSouhaitee) {
+                    <button type="button" class="imp-lien-bouton" (click)="appliquerDateATous()">Appliquer cette date à toutes les lignes</button>
+                  }
                 </label>
 
                 <label class="imp-champ">
                   <span>Modèle à utiliser par la banque <b aria-hidden="true">*</b></span>
-                  <select [(ngModel)]="courante.modeleCaution" (ngModelChange)="modeleChange(courante)">
+                  <select [(ngModel)]="courante.modeleCaution" (ngModelChange)="modeleChange(courante)" [class.imp-manquant]="aCompleter('modele')">
                     <option [ngValue]="null">Choisir le modèle</option>
                     <option value="STANDARD">Modèle standard de la banque</option>
                     <option value="SPECIFIQUE">Modèle spécifique (joindre un exemple)</option>
@@ -269,7 +267,7 @@
                 @if (courante.modeleCaution === 'SPECIFIQUE') {
                   <label class="imp-champ">
                     <span>Exemple du modèle spécifique <b aria-hidden="true">*</b></span>
-                    <input type="file" (change)="choisirExemple(courante, $event)" />
+                    <input type="file" (change)="choisirExemple(courante, $event)" [class.imp-manquant]="aCompleter('exemple')" />
                     @if (courante.exemple) {
                       <small>Fichier joint : {{ courante.exemple.name }}</small>
                     }
@@ -278,6 +276,7 @@
               </div>
 
               @if (erreursLigne(courante).length) {
+                <p class="imp-aide imp-a-faire-titre">Ce qui reste à renseigner pour cette ligne :</p>
                 <ul class="imp-a-faire" aria-label="Ce qui reste à renseigner">
                   @for (erreur of erreursLigne(courante); track erreur) {
                     <li>{{ erreur }}</li>
@@ -297,6 +296,9 @@
         </div>
         <footer class="imp-actions">
           <button pButton type="button" label="Retour au contrôle" severity="secondary" icon="pi pi-arrow-left" (click)="aller(2)"></button>
+          @if (nbIncompletes > 0) {
+            <span class="imp-aide">Complétez les {{ nbIncompletes }} ligne{{ nbIncompletes > 1 ? 's' : '' }} restante{{ nbIncompletes > 1 ? 's' : '' }} pour passer au récapitulatif.</span>
+          }
           <button pButton type="button" label="Récapitulatif" icon="pi pi-arrow-right" iconPos="right"
                   [disabled]="nbIncompletes > 0 || actives.length === 0" (click)="aller(4)"></button>
         </footer>
