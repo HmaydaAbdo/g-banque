@@ -10,6 +10,7 @@ import staport.finance.gBanque.marches.entities.Marche;
 import staport.finance.gBanque.moyensDePaiements.lcn.entities.Lcn;
 import staport.finance.gBanque.moyensDePaiements.lcn.specs.LcnSpecification;
 import staport.finance.gBanque.moyensDePaiements.lcn.services.LcnReader;
+import staport.finance.gBanque.moyensDePaiements.synchronisation.enums.StatutMoyenPaiement;
 import staport.finance.gBanque.prefinancement.enums.Status;
 import staport.finance.gBanque.prefinancement.enums.Type;
 import staport.finance.gBanque.transactions.service.ITransactionService;
@@ -93,7 +94,7 @@ public class EncoursCalculatorService {
 
         return switch (natureCode) {
             case FC_CODE -> calculateEncoursFaciliteCaisse(ligneId, banque, date);
-            case ESC_COM_CODE -> calculateEncoursEscompteCommercial(ligneId);
+            case ESC_COM_CODE -> calculateEncoursEscompteCommercial(ligneId, date, payeSeulement);
             case PREFINANCEMENT_CODE -> calculateEncoursParMouvements(ligneId, "Préfinancement", safeMarches, prefinancementsDuMarche(), date, payeSeulement);
             case DROIT_CONSTATE_CODE -> calculateEncoursParMouvements(ligneId, "Droit Constaté", safeMarches, droitsConstatesDuMarche(), date, payeSeulement);
             case FACTORING_CODE -> calculateEncoursParMouvements(ligneId, "Factoring", safeMarches, factoringsDuMarche(), date, payeSeulement);
@@ -179,16 +180,22 @@ public class EncoursCalculatorService {
     // ========== ESCOMPTE COMMERCIAL (code: ESC_COM) ==========
 
     /**
-     * Escompte Commercial : encours = somme des montants des LCN
+     * Escompte Commercial : encours à la date D = somme des montants des LCN de la ligne qui consomment le plafond à D.
+     *
+     * <p>Un LCN réglé (escompté) consomme la ligne de sa date de valeur jusqu'à son échéance incluse ; en vue
+     * prévisionnelle, un LCN encore en cours compte de sa date d'émission jusqu'à son échéance incluse. Un LCN annulé ne
+     * compte jamais. Le lendemain de l'échéance, le LCN n'est plus dans l'encours.
      */
-    private BigDecimal calculateEncoursEscompteCommercial(Long ligneId) {
-        log.debug("Calculating encours for Escompte Commercial (ligne ID: {})", ligneId);
+    private BigDecimal calculateEncoursEscompteCommercial(Long ligneId, LocalDate date, boolean payeSeulement) {
+        LocalDate dateD = date != null ? date : LocalDate.now();
+        log.debug("Calculating encours for Escompte Commercial (ligne ID: {}, date: {}, payé seulement: {})", ligneId, dateD, payeSeulement);
 
         List<Lcn> lcnList = lcnReader.findAll(LcnSpecification.hasLigneFonctionnelle(ligneId));
 
         log.debug("Found {} LCN(s) for ligne fonctionnelle ID: {}", lcnList.size(), ligneId);
 
         BigDecimal encours = lcnList.stream()
+                .filter(lcn -> lcnConsommeLaLigne(lcn, dateD, payeSeulement))
                 .map(Lcn::getMontant)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -196,6 +203,18 @@ public class EncoursCalculatorService {
                 ligneId, encours, lcnList.size());
 
         return encours;
+    }
+
+    private static boolean lcnConsommeLaLigne(Lcn lcn, LocalDate date, boolean payeSeulement) {
+        LocalDate debut;
+        if (lcn.getStatut() == StatutMoyenPaiement.REGLE) {
+            debut = lcn.getDateValeur() != null ? lcn.getDateValeur() : lcn.getDateEmission();
+        } else if (lcn.getStatut() == StatutMoyenPaiement.ENCOURS && !payeSeulement) {
+            debut = lcn.getDateEmission();
+        } else {
+            return false;
+        }
+        return !debut.isAfter(date) && !lcn.getDateEcheance().isBefore(date);
     }
 
     // ========== PRÉFINANCEMENT, DROIT CONSTATÉ, FACTORING ==========
