@@ -195,9 +195,6 @@
                       <option [ngValue]="nature.value">{{ nature.label }}</option>
                     }
                   </select>
-                  @if (courante.typeCaution) {
-                    <button type="button" class="imp-lien-bouton" (click)="appliquerNatureATous()">Appliquer cette nature à toutes les lignes</button>
-                  }
                 </label>
 
                 @if (courante.typeCaution && !estAppelOffres) {
@@ -248,9 +245,6 @@
                 <label class="imp-champ">
                   <span>Date souhaitée de réception <b aria-hidden="true">*</b></span>
                   <input type="date" [(ngModel)]="courante.dateSouhaitee" [class.imp-manquant]="aCompleter('souhaitee')" />
-                  @if (courante.dateSouhaitee) {
-                    <button type="button" class="imp-lien-bouton" (click)="appliquerDateATous()">Appliquer cette date à toutes les lignes</button>
-                  }
                 </label>
 
                 <label class="imp-champ">
@@ -260,9 +254,6 @@
                     <option value="STANDARD">Modèle standard de la banque</option>
                     <option value="SPECIFIQUE">Modèle spécifique (joindre un exemple)</option>
                   </select>
-                  @if (courante.modeleCaution) {
-                    <button type="button" class="imp-lien-bouton" (click)="appliquerModeleATous()">Appliquer ce modèle à toutes les lignes</button>
-                  }
                 </label>
                 @if (courante.modeleCaution === 'SPECIFIQUE') {
                   <label class="imp-champ">

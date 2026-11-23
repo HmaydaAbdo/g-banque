@@ -387,33 +387,6 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     ligne.exemple = (event.target as HTMLInputElement).files?.[0] ?? null;
   }
 
-  appliquerNatureATous(): void {
-    const nature = this.courante.typeCaution;
-    if (!nature) return;
-    this.actives.forEach(ligne => {
-      ligne.typeCaution = nature;
-      this.natureChange(ligne);
-    });
-    this.sauvegarder();
-  }
-
-  appliquerDateATous(): void {
-    const date = this.courante.dateSouhaitee;
-    if (!date) return;
-    this.actives.forEach(ligne => ligne.dateSouhaitee = date);
-    this.sauvegarder();
-  }
-
-  appliquerModeleATous(): void {
-    const { modeleCaution, exemple } = this.courante;
-    if (!modeleCaution) return;
-    this.actives.forEach(ligne => {
-      ligne.modeleCaution = modeleCaution;
-      ligne.exemple = modeleCaution === 'SPECIFIQUE' ? exemple : null;
-    });
-    this.sauvegarder();
-  }
-
   libelleNature(type: TypeCaution | null): string {
     return this.natures.find(nature => nature.value === type)?.label ?? 'Nature à choisir';
   }
