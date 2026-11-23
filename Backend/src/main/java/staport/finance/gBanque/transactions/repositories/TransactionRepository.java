@@ -35,6 +35,23 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     BigDecimal computeBalance(@Param("banqueId") Long banqueId);
 
     /**
+     * Solde de la banque à une date passée D : solde de début du rapprochement du mois de D, plus les
+     * transactions de ce rapprochement dont la date de valeur (à défaut, la date d'opération) est ≤ D.
+     * Retourne {@code null} si la banque n'a aucun rapprochement pour ce mois.
+     */
+    @Query("""
+    SELECT COALESCE(r.soldeDebut, 0)
+           + COALESCE(SUM(CASE WHEN COALESCE(t.dateValeur, t.dateOperations) <= :date
+                               THEN t.credit - t.debit ELSE 0 END), 0)
+    FROM rapprochement r
+    LEFT JOIN r.transactions t
+    WHERE r.banque.id = :banqueId AND r.dateRapprochement = :mois
+    GROUP BY r.id, r.soldeDebut
+""")
+    BigDecimal computeBalanceAt(@Param("banqueId") Long banqueId, @Param("mois") java.time.YearMonth mois,
+                                @Param("date") java.time.LocalDate date);
+
+    /**
      * Counts pending transactions (linked to an EN_COURS rapprochement) for a given bank account.
      * Used as a deletion guard: a banque cannot be deleted while pending transactions exist.
      */

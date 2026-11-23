@@ -58,6 +58,12 @@ public interface ITransactionService {
 
     BigDecimal computeBalance(Long banqueId);
 
+    /**
+     * Solde de la banque à une date passée (rapprochement du mois de la date, transactions de date de valeur ≤ date) ;
+     * {@code null} si la banque n'a aucun rapprochement pour ce mois.
+     */
+    BigDecimal computeBalanceAt(Long banqueId, java.time.LocalDate date);
+
     long countPendingTransactions(Long banqueId);
 
     Map<Long, BigDecimal> computeBalancesForBanks(List<Long> bankIds);

@@ -92,7 +92,7 @@ public class EncoursCalculatorService {
         List<Marche> safeMarches = marches != null ? marches : Collections.emptyList();
 
         return switch (natureCode) {
-            case FC_CODE -> calculateEncoursFaciliteCaisse(ligneId, banque);
+            case FC_CODE -> calculateEncoursFaciliteCaisse(ligneId, banque, date);
             case ESC_COM_CODE -> calculateEncoursEscompteCommercial(ligneId);
             case PREFINANCEMENT_CODE -> calculateEncoursParMouvements(ligneId, "Préfinancement", safeMarches, prefinancementsDuMarche(), date, payeSeulement);
             case DROIT_CONSTATE_CODE -> calculateEncoursParMouvements(ligneId, "Droit Constaté", safeMarches, droitsConstatesDuMarche(), date, payeSeulement);
@@ -136,13 +136,19 @@ public class EncoursCalculatorService {
     // ========== FACILITÉ DE CAISSE (code: FC) ==========
 
     /**
-     * Facilité de Caisse : encours = solde de la banque
+     * Facilité de Caisse : encours = solde de la banque (à aujourd'hui : solde actuel ; à une date passée D : solde à D)
      * ⚠️ REQUIS : Une banque DOIT être associée pour cette nature
      */
-    private BigDecimal calculateEncoursFaciliteCaisse(Long ligneId, Banque banque) {
+    private BigDecimal calculateEncoursFaciliteCaisse(Long ligneId, Banque banque, LocalDate date) {
         if (banque == null) {
             log.warn("Banque absente pour la nature 'Facilité de Caisse' (ligne ID: {}) - Encours set to null", ligneId);
             return null;
+        }
+
+        // Date passée : solde de la banque à cette date (rapprochement du mois, date de valeur ≤ D) ; null si le mois n'a
+        // pas de rapprochement (l'historique de l'application commence en 2026).
+        if (date != null && date.isBefore(LocalDate.now())) {
+            return transactionService.computeBalanceAt(banque.getId(), date);
         }
 
         BigDecimal soldeBanque = transactionService.computeBalance(banque.getId());

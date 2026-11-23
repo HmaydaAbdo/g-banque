@@ -406,6 +406,12 @@ public class TransactionServiceImpl implements ITransactionService {
                 .computeBalance(banqueId);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public BigDecimal computeBalanceAt(Long banqueId, java.time.LocalDate date) {
+        return transactionRepository.computeBalanceAt(banqueId, java.time.YearMonth.from(date), date);
+    }
+
     /**
      * Count pending (unconfirmed) transactions.
      */

@@ -911,8 +911,16 @@ Les deux seuils sont administrables (voir section 6).
       il suit aussi l'export PDF, dont le sous-titre indique « Opérations payées uniquement » lorsqu'il est actif.
       La remise à zéro des filtres le remet sur Prévisionnel.
     - **Date D** : le filtre **Encours au** s'applique à ces trois natures comme aux lignes de caution. Les autres
-      natures (escompte commercial, facilité de caisse, avance sur marchés nantis, CREDOC, AVAL, refinancement, confirming) restent à aujourd'hui ; leur
-      traitement à une date est suivi à part.
+      natures (escompte commercial, avance sur marchés nantis, CREDOC, AVAL, refinancement, confirming) restent à aujourd'hui ; leur
+      traitement à une date est suivi à part (la facilité de caisse est traitée au point 12).
+12. **Encours de la facilité de caisse à une date passée** *(nouveau, 23/11/2026)* :
+    - **Aujourd'hui** (filtre vide ou date du jour) : l'encours est le **solde actuel de la banque** et le disponible
+      suit la règle habituelle (solde positif ou nul : disponible = plafond ; découvert : plafond − découvert).
+    - **Date passée D** : l'encours est le **solde de la banque à la date D**, soit le solde de début du rapprochement
+      **du mois de D** plus les transactions de ce rapprochement dont la **date de valeur est ≤ D** (à défaut de date
+      de valeur, la date d'opération). Les transactions de date de valeur postérieure à D ne comptent pas.
+    - **Sans rapprochement ce mois-là** (par exemple avant 2026, début de l'historique de l'application) : l'encours et
+      le disponible restent vides.
 
 ---
 
