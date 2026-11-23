@@ -17,12 +17,10 @@ import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.user.entities.User;
 import staport.finance.gBanque.user.repositories.UserRepository;
 
-import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,7 +35,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SynchronisationDatesTransactionIntegrationTest extends AbstractIntegrationTest {
 
     private static final String PASSWORD = "MotDePasse-Test-1";
-    private static final AtomicLong IDS = new AtomicLong(930_000);
     private static final int ANNEE = LocalDate.now().getYear() - 1;
     private static final LocalDate ANCIENNE = LocalDate.of(ANNEE, 1, 1);
     private static final LocalDate NOUVELLE_VALEUR = LocalDate.of(ANNEE, 3, 5);
@@ -134,18 +131,12 @@ class SynchronisationDatesTransactionIntegrationTest extends AbstractIntegration
     // ── Données ────────────────────────────────────────────────────────────────
 
     private long nouvelleBanque() {
-        long id = IDS.incrementAndGet();
-        sql("INSERT INTO banque (id, date_creation, date_modification, numero_compte, agence, nom, address, devise, logo_data) "
-                + "VALUES (" + id + ", now(), now(), 'IT-SYNC-" + id + "', 'AGENCE', 'BANQUE SYNC " + id + "', 'ADRESSE', 'MAD', decode('00', 'hex'))");
-        return id;
+        return SqlFixtures.insererLigne(jdbc, "banque", Map.of());
     }
 
     /** Opération portée par un marché (la synchronisation lit la banque du marché). */
     private long nouveauMarche(long banque) {
-        long marche = IDS.incrementAndGet();
-        sql("INSERT INTO marches (id, banque_id, actif, created_at, modified_at, montant, numero, maitre_douvrage, nom) "
-                + "VALUES (" + marche + ", " + banque + ", true, now(), now(), 10000000.00, 'M-" + marche + "', 'MO', 'MARCHE " + marche + "')");
-        return marche;
+        return SqlFixtures.insererLigne(jdbc, "marches", Map.of("banque_id", banque));
     }
 
     private long transaction(long banque, TransactionSource source, long referent) {
@@ -156,19 +147,5 @@ class SynchronisationDatesTransactionIntegrationTest extends AbstractIntegration
                         + "VALUES (?, ?, ?, ?, 1000.00, 0, 'ANCIEN', 'OBS', ?, ?, ?, 0, 0, now(), now()) RETURNING id",
                 Long.class, rapprochement, banque, source.name(), referent, java.sql.Date.valueOf(ANCIENNE),
                 java.sql.Date.valueOf(ANCIENNE), java.sql.Date.valueOf(ANCIENNE));
-    }
-
-    private void sql(String requete) {
-        jdbc.execute((java.sql.Connection c) -> {
-            try (Statement st = c.createStatement()) {
-                st.execute("SET session_replication_role = replica");
-                try {
-                    st.execute(requete);
-                } finally {
-                    st.execute("SET session_replication_role = DEFAULT");
-                }
-                return null;
-            }
-        });
     }
 }
