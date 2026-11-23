@@ -89,7 +89,7 @@ class LecteurFichierDemandesExcel {
     private FichierExcelLu parcourir(InputStream flux, SharedStrings chaines) throws XMLStreamException {
         XMLStreamReader xml = XMLHelper.newXMLInputFactory().createXMLStreamReader(flux);
         Map<ColonneImportDemande, Integer> colonnes = new EnumMap<>(ColonneImportDemande.class);
-        List<String> ignorees = new ArrayList<>();
+        List<String> entetes = new ArrayList<>();
         List<LigneBrute> lignes = new ArrayList<>();
         Map<Integer, Cellule> cellules = new HashMap<>();
         int numeroLigne = 0;
@@ -111,7 +111,7 @@ class LecteurFichierDemandesExcel {
                         if (numeroLigne > LIGNES_ENTETE_MAX) {
                             break;
                         }
-                        reconnaitreEntete(cellules, colonnes, ignorees);
+                        lireEntete(cellules, colonnes, entetes);
                         continue;
                     }
                     LigneBrute ligne = ligneDeDonnees(numeroLigne, cellules, colonnes);
@@ -132,36 +132,72 @@ class LecteurFichierDemandesExcel {
         } finally {
             xml.close();
         }
-        return new FichierExcelLu(colonnes, ignorees, lignes);
+        return new FichierExcelLu(colonnes, entetes, lignes);
     }
 
-    /** Une ligne est l'en-tête si elle contient au moins deux libellés de colonnes connus. */
-    private void reconnaitreEntete(Map<Integer, Cellule> cellules, Map<ColonneImportDemande, Integer> colonnes,
-                                   List<String> ignorees) {
-        Map<ColonneImportDemande, Integer> trouvees = new EnumMap<>(ColonneImportDemande.class);
-        List<String> inconnues = new ArrayList<>();
-        cellules.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entree -> {
-            String texte = entree.getValue().texte();
-            if (texte == null || texte.isBlank()) {
-                return;
-            }
-            var colonne = ColonneImportDemande.depuisEntete(texte);
-            if (colonne.isPresent() && !trouvees.containsKey(colonne.get())) {
-                trouvees.put(colonne.get(), entree.getKey());
-            } else {
-                inconnues.add(texte.trim());
-            }
-        });
-        if (trouvees.size() >= 2) {
-            colonnes.putAll(trouvees);
-            ignorees.addAll(inconnues);
+    /**
+     * La ligne d'en-têtes est la première ligne qui porte au moins deux cellules remplies (une ligne de titre n'en
+     * porte qu'une). Les noms ne sont pas interprétés : les colonnes sont lues par position, de A jusqu'à la dernière
+     * colonne remplie, et leur nombre doit être exactement celui attendu.
+     */
+    private void lireEntete(Map<Integer, Cellule> cellules, Map<ColonneImportDemande, Integer> colonnes,
+                            List<String> entetes) {
+        List<Integer> remplies = cellules.entrySet().stream()
+                .filter(entree -> !entree.getValue().vide())
+                .map(Map.Entry::getKey)
+                .sorted()
+                .toList();
+        if (remplies.size() < 2) {
+            return;
+        }
+        ColonneImportDemande[] attendues = ColonneImportDemande.values();
+        long obligatoires = java.util.Arrays.stream(attendues).filter(ColonneImportDemande::obligatoire).count();
+        int nombre = remplies.size();
+        if (nombre < obligatoires || nombre > attendues.length || remplies.get(nombre - 1) != nombre - 1) {
+            throw new ValidationException("Le fichier doit contenir exactement " + obligatoires + " colonnes, dans l'ordre : "
+                    + descriptionOrdre(attendues) + ". Colonnes trouvées : " + nombre + " (en-têtes en ligne "
+                    + "remplies de la colonne A à la colonne " + nomColonne(remplies.get(nombre - 1)) + ", sans colonne vide entre elles). "
+                    + "Téléchargez le modèle Excel pour reprendre l'ordre exact.");
+        }
+        for (int i = 0; i < nombre; i++) {
+            colonnes.put(attendues[i], i);
+            entetes.add(cellules.get(i).texte() != null ? cellules.get(i).texte().trim() : "");
         }
     }
 
-    /** Valeurs des colonnes reconnues, ou {@code null} si la ligne n'en porte aucune. */
+    /** « 1. N° de l'appel d'offres, 2. Objet…, 8. Date souhaitée (facultative) ». */
+    private static String descriptionOrdre(ColonneImportDemande[] attendues) {
+        StringBuilder texte = new StringBuilder();
+        for (int i = 0; i < attendues.length; i++) {
+            if (i > 0) {
+                texte.append(", ");
+            }
+            texte.append(i + 1).append(". ").append(attendues[i].libelle()).append(attendues[i].obligatoire() ? "" : " (facultative)");
+        }
+        return texte.toString();
+    }
+
+    /** 0 → « A », 25 → « Z », 26 → « AA ». */
+    private static String nomColonne(int index) {
+        StringBuilder nom = new StringBuilder();
+        for (int i = index + 1; i > 0; i = (i - 1) / 26) {
+            nom.insert(0, (char) ('A' + (i - 1) % 26));
+        }
+        return nom.toString();
+    }
+
+    /** Valeurs des colonnes lues, ou {@code null} si la ligne n'en porte aucune ; refuse une donnée hors des colonnes de l'en-tête. */
     private LigneBrute ligneDeDonnees(int numero, Map<Integer, Cellule> cellules, Map<ColonneImportDemande, Integer> colonnes) {
         Map<ColonneImportDemande, Cellule> valeurs = new EnumMap<>(ColonneImportDemande.class);
         boolean contenu = false;
+        int colonnesAttendues = colonnes.size();
+        for (var cellule : cellules.entrySet()) {
+            if (cellule.getKey() >= colonnesAttendues && !cellule.getValue().vide()) {
+                throw new ValidationException("Ligne " + numero + " : une donnée figure en colonne " + nomColonne(cellule.getKey())
+                        + ", au-delà des " + colonnesAttendues + " colonnes de l'en-tête. Les colonnes en trop sont refusées : "
+                        + "supprimez-les, puis réessayez.");
+            }
+        }
         for (var colonne : colonnes.entrySet()) {
             Cellule cellule = cellules.get(colonne.getValue());
             if (cellule != null && !cellule.vide()) {

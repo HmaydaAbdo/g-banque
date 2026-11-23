@@ -4,10 +4,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Contenu brut d'un fichier d'import : colonnes reconnues (avec leur position), en-têtes ignorés et
- * lignes de données non vides, avant toute conversion.
+ * Contenu brut d'un fichier d'import : colonnes lues par position, intitulés d'en-tête du fichier (dans l'ordre
+ * des colonnes) et lignes de données non vides, avant toute conversion.
  */
-record FichierExcelLu(Map<ColonneImportDemande, Integer> colonnes, List<String> colonnesIgnorees, List<LigneBrute> lignes) {
+record FichierExcelLu(Map<ColonneImportDemande, Integer> colonnes, List<String> entetes, List<LigneBrute> lignes) {
 
     /** Valeur d'une cellule : texte tel que saisi, et nombre lorsque la cellule est numérique. */
     record Cellule(String texte, Double nombre) {

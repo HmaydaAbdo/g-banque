@@ -92,8 +92,8 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
 
     // ── Construction de fichiers Excel ───────────────────────────────────────
 
-    private static final String[] ENTETES = {"N° de l'appel d'offres", "Objet de l'appel d'offres", "Budget (MAD)", "Ville d'exécution",
-            "Date d'ouverture", "Maître d'ouvrage / bénéficiaire", "Montant demandé (MAD)"};
+    private static final String[] ENTETES = {"N° de l'appel d'offres", "Objet de l'appel d'offres", "Ville d'exécution", "Montant demandé (MAD)",
+            "Date d'ouverture", "Maître d'ouvrage / bénéficiaire", "Budget (MAD)"};
 
     private static long serie(LocalDate date) {
         return ChronoUnit.DAYS.between(ORIGINE_EXCEL, date);
@@ -116,8 +116,9 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
         }
     }
 
+    /** Les paramètres gardent l'ordre de lecture habituel des tests ; la ligne produite suit l'ordre du fichier de Finance. */
     private Object[] ligne(Object numero, Object objet, Object budget, Object ville, Object ouverture, Object maitre, Object montant) {
-        return new Object[]{numero, objet, budget, ville, ouverture, maitre, montant};
+        return new Object[]{numero, objet, ville, montant, ouverture, maitre, budget};
     }
 
     private ResultActions analyser(String nom, byte[] contenu) throws Exception {
@@ -132,7 +133,7 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
     // ── Modèle ───────────────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("Le modèle téléchargé porte exactement les noms de colonnes de l'application, une ligne d'exemple et un mode d'emploi")
+    @DisplayName("Le modèle téléchargé porte les colonnes de l'application dans l'ordre de lecture, une ligne d'exemple et un mode d'emploi")
     void modeleTelechargeable() throws Exception {
         MvcResult resultat = mockMvc.perform(get("/demandes-caution/lot/modele").cookie(access))
                 .andExpect(status().isOk()).andExpect(content().contentType(XLSX)).andReturn();
@@ -156,11 +157,11 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
             Row row = wb.getSheet("Demandes").createRow(2);
             row.createCell(0).setCellValue(ref("MOD-"));
             row.createCell(1).setCellValue("Travaux de test");
-            row.createCell(2).setCellValue(1000000);
-            row.createCell(3).setCellValue("Rabat");
+            row.createCell(2).setCellValue("Rabat");
+            row.createCell(3).setCellValue(50000);
             row.createCell(4).setCellValue(serie(LocalDate.now().plusDays(20)));
             row.createCell(5).setCellValue("DPETL");
-            row.createCell(6).setCellValue(50000);
+            row.createCell(6).setCellValue(1000000);
             wb.write(sortie);
             rempli = sortie.toByteArray();
         }
@@ -174,20 +175,21 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
     // ── Analyse ──────────────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("Analyse : en-têtes tolérants, ligne de titre, dates en série ou en texte, espaces, villes, arrondis et colonne inconnue")
+    @DisplayName("Analyse par position : intitulés libres, ligne de titre, dates en série ou en texte, espaces, villes et arrondis")
     void analyseNettoieEtSignale() throws Exception {
         LocalDate ouverture = LocalDate.now().plusDays(10);
         List<Object[]> lignes = new ArrayList<>();
         lignes.add(new Object[]{"LISTE DES AO"});
         lignes.add(new Object[]{});
-        lignes.add(new Object[]{"N° DE L’APPEL D’OFFRES", "objet de l'appel d'offres", "budget (mad)", "Ville d'execution",
-                "Date d'ouverture", "Maître d'ouvrage / bénéficiaire", "Montant demandé (MAD)", "Commentaire"});
+        lignes.add(new Object[]{"Réf.", "Intitulé libre", "Lieu", "Combien", "Quand", "Pour qui", "Enveloppe"});
         lignes.add(ligne(" 62/2026 ", "  travaux   d'élargissement ", 44512054.799999997, "el kelaa  sraghna", serie(ouverture), "DPETL", 800000));
         lignes.add(ligne("63/2026", "Objet B", "1 234 567,50 MAD", "Rabat",
                 LocalDate.now().plusDays(1).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")), "DPETL", "800 000"));
         lignes.add(ligne("", "Objet C", "abc", "Rabat", "pas une date", "DPETL", -5));
         analyser("ao.xlsx", classeur("Feuil1", lignes)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.colonnesIgnorees[0]").value("Commentaire"))
+                .andExpect(jsonPath("$.correspondances.length()").value(7))
+                .andExpect(jsonPath("$.correspondances[3].champ").value("Montant demandé (MAD)"))
+                .andExpect(jsonPath("$.correspondances[3].enteteFichier").value("Combien"))
                 .andExpect(jsonPath("$.lignes.length()").value(3))
                 // ligne A : tout est propre, la date souhaitée est proposée 2 jours avant l'ouverture
                 .andExpect(jsonPath("$.lignes[0].ligne").value(4))
@@ -215,9 +217,9 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
     @DisplayName("Analyse : saisie trop longue, montant supérieur au budget, date d'ouverture passée et date souhaitée fournie")
     void analyseAvertissements() throws Exception {
         List<Object[]> lignes = new ArrayList<>();
-        lignes.add(new Object[]{"N° de l'appel d'offres", "Objet de l'appel d'offres", "Budget (MAD)", "Ville d'exécution", "Date d'ouverture",
-                "Maître d'ouvrage / bénéficiaire", "Montant demandé (MAD)", "Date souhaitée de réception"});
-        lignes.add(new Object[]{"AO 1", "O".repeat(256), 1000, "Rabat", serie(LocalDate.now().minusDays(3)), "DPETL", 5000,
+        lignes.add(new Object[]{"N° de l'appel d'offres", "Objet de l'appel d'offres", "Ville d'exécution", "Montant demandé (MAD)",
+                "Date d'ouverture", "Maître d'ouvrage / bénéficiaire", "Budget (MAD)", "Date souhaitée de réception"});
+        lignes.add(new Object[]{"AO 1", "O".repeat(256), "Rabat", 5000, serie(LocalDate.now().minusDays(3)), "DPETL", 1000,
                 serie(LocalDate.now().plusDays(1))});
         analyser("ao.xlsx", classeur("Feuil1", lignes)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.lignes[0].anomalies[?(@.champ=='objet' && @.bloquante==true)]").exists())
@@ -277,20 +279,51 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Fichiers refusés avec un message clair : colonne absente, format, aucun en-tête, exemple seul, trop de lignes, vide")
+    @DisplayName("Fichiers refusés avec un message clair : nombre de colonnes (7 ou 8), colonne vide, donnée en trop, format, aucun en-tête, exemple seul, trop de lignes, vide")
     void fichiersRefuses() throws Exception {
-        List<Object[]> sansBudget = new ArrayList<>();
-        sansBudget.add(new Object[]{"N° de l'appel d'offres", "Objet de l'appel d'offres", "Ville d'exécution", "Date d'ouverture",
-                "Maître d'ouvrage / bénéficiaire", "Montant demandé (MAD)"});
-        sansBudget.add(new Object[]{"A", "B", "Rabat", 46400, "DPETL", 100});
-        analyser("ao.xlsx", classeur("Feuil1", sansBudget)).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(containsString("Budget (MAD)")))
+        List<Object[]> sixColonnes = new ArrayList<>();
+        sixColonnes.add(new Object[]{"a", "b", "c", "d", "e", "f"});
+        sixColonnes.add(new Object[]{"A", "B", "Rabat", 100, 46400, "DPETL"});
+        analyser("ao.xlsx", classeur("Feuil1", sixColonnes)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("exactement 7 colonnes")))
+                .andExpect(jsonPath("$.message").value(containsString("Colonnes trouvées : 6")))
                 .andExpect(jsonPath("$.message").value(containsString("modèle")));
+
+        List<Object[]> neufColonnes = new ArrayList<>();
+        neufColonnes.add(new Object[]{"a", "b", "c", "d", "e", "f", "g", "h", "Commentaire"});
+        neufColonnes.add(new Object[]{"A", "B", "Rabat", 100, 46400, "DPETL", 1000, null, "remarque"});
+        analyser("ao.xlsx", classeur("Feuil1", neufColonnes)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("Colonnes trouvées : 9")));
+
+        List<Object[]> colonneVide = new ArrayList<>();
+        colonneVide.add(new Object[]{"a", "b", "c", null, "d", "e", "f", "g"});
+        colonneVide.add(new Object[]{"A", "B", "Rabat", null, 100, 46400, "DPETL", 1000});
+        analyser("ao.xlsx", classeur("Feuil1", colonneVide)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("sans colonne vide")));
+
+        List<Object[]> donneeEnTrop = new ArrayList<>();
+        donneeEnTrop.add(ENTETES);
+        donneeEnTrop.add(new Object[]{"A", "B", "Rabat", 100, serie(LocalDate.now().plusDays(10)), "DPETL", 1000, null, "remarque cachée"});
+        analyser("ao.xlsx", classeur("Feuil1", donneeEnTrop)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("colonne I")));
+
+        List<Object[]> huitColonnes = new ArrayList<>();
+        huitColonnes.add(new Object[]{"a", "b", "c", "d", "e", "f", "g", "h"});
+        huitColonnes.add(new Object[]{"A", "B", "Rabat", 100, serie(LocalDate.now().plusDays(10)), "DPETL", 1000, serie(LocalDate.now().plusDays(8))});
+        analyser("ao.xlsx", classeur("Feuil1", huitColonnes)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.correspondances.length()").value(8))
+                .andExpect(jsonPath("$.lignes[0].dateSouhaitee").value(LocalDate.now().plusDays(8).toString()));
+
+        List<Object[]> typesInverses = new ArrayList<>();
+        typesInverses.add(ENTETES);
+        typesInverses.add(new Object[]{"A", "B", 1000, "Rabat", "DPETL", 100, serie(LocalDate.now().plusDays(10))});
+        analyser("ao.xlsx", classeur("Feuil1", typesInverses)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.lignes[0].anomalies.length()").value(org.hamcrest.Matchers.greaterThan(0)));
 
         analyser("ao.csv", "a;b".getBytes()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(containsString(".xlsx")));
         analyser("ao.xlsx", "ce n'est pas un classeur".getBytes()).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(containsString("Excel")));
-        analyser("ao.xlsx", classeur("Feuil1", List.<Object[]>of(new Object[]{"rien", "de", "reconnu"}))).andExpect(status().isBadRequest())
+        analyser("ao.xlsx", classeur("Feuil1", List.<Object[]>of(new Object[]{"rien"}))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(containsString("Aucun en-tête")));
 
         List<Object[]> exempleSeul = new ArrayList<>();

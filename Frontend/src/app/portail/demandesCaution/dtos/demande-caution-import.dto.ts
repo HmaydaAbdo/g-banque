@@ -52,9 +52,15 @@ export interface LigneImport {
   doublon: DoublonImport | null;
 }
 
+export interface CorrespondanceColonneImport {
+  position: number;
+  champ: string;
+  enteteFichier: string;
+}
+
 export interface ResultatAnalyseImport {
   lignes: LigneImport[];
-  colonnesIgnorees: string[];
+  correspondances: CorrespondanceColonneImport[];
   lignesExemplesIgnorees: number;
 }
 

@@ -112,8 +112,16 @@
           @if (resultat?.lignesExemplesIgnorees) {
             <p class="imp-aide">La ligne d’exemple du modèle a été ignorée.</p>
           }
-          @if (resultat?.colonnesIgnorees?.length) {
-            <p class="imp-aide">Colonnes non reconnues, ignorées : {{ resultat?.colonnesIgnorees?.join(', ') }}.</p>
+          @if (resultat?.correspondances?.length) {
+            <p class="imp-aide">Les colonnes sont lues <strong>dans l’ordre</strong>, sans tenir compte des intitulés du fichier. Vérifiez la correspondance :</p>
+            <table class="imp-correspondance">
+              <thead><tr><th>Colonne</th><th>Intitulé dans votre fichier</th><th>Champ retenu</th></tr></thead>
+              <tbody>
+                @for (c of resultat?.correspondances; track c.position) {
+                  <tr><td>{{ c.position }}</td><td>{{ c.enteteFichier || '—' }}</td><td>{{ c.champ }}</td></tr>
+                }
+              </tbody>
+            </table>
           }
           <p class="imp-aide">Les anomalies se corrigent à l’étape suivante. Pour chaque doublon possible, décidez de créer la demande quand même ou d’exclure la ligne.</p>
 

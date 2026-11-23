@@ -18,6 +18,7 @@ import staport.finance.gBanque.demandesCaution.dtos.response.DemandeCautionRespo
 import staport.finance.gBanque.demandesCaution.dtos.response.DemandeExistanteDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.DoublonImportDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.LigneImportDto;
+import staport.finance.gBanque.demandesCaution.dtos.response.CorrespondanceColonneImportDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.ResultatAnalyseImportDto;
 import staport.finance.gBanque.demandesCaution.enums.ContexteDemandeCaution;
 import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
@@ -109,7 +110,10 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
                     + "Les fichiers .xls, .xlsm et .csv ne sont pas acceptés.");
         }
         FichierExcelLu lu = lireFichier(fichier);
-        verifierColonnes(lu);
+        if (lu.colonnes().isEmpty()) {
+            throw new ValidationException("Aucun en-tête de colonnes trouvé dans les 30 premières lignes de la feuille "
+                    + "(une ligne d'en-têtes porte au moins deux cellules remplies). Téléchargez le modèle Excel pour reprendre l'ordre exact.");
+        }
 
         List<LigneBrute> lignes = new ArrayList<>();
         int exemplesIgnores = 0;
@@ -133,8 +137,19 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
             }
         }
         List<LigneImportDto> resultat = lignes.stream().map(brute -> convertir(brute, parReference)).toList();
-        log.info("Import Excel analysé — {} ligne(s), {} colonne(s) ignorée(s)", resultat.size(), lu.colonnesIgnorees().size());
-        return new ResultatAnalyseImportDto(resultat, lu.colonnesIgnorees(), exemplesIgnores);
+        log.info("Import Excel analysé — {} ligne(s), {} colonne(s) lue(s) par position", resultat.size(), lu.colonnes().size());
+        return new ResultatAnalyseImportDto(resultat, correspondances(lu), exemplesIgnores);
+    }
+
+    /** Pour chaque colonne lue : le champ retenu et l'intitulé du fichier, que l'utilisateur vérifie au contrôle. */
+    private List<CorrespondanceColonneImportDto> correspondances(FichierExcelLu lu) {
+        List<CorrespondanceColonneImportDto> resultat = new ArrayList<>();
+        for (var colonne : lu.colonnes().entrySet()) {
+            int position = colonne.getValue();
+            resultat.add(new CorrespondanceColonneImportDto(position + 1, colonne.getKey().libelle(), lu.entetes().get(position)));
+        }
+        resultat.sort(java.util.Comparator.comparingInt(CorrespondanceColonneImportDto::position));
+        return resultat;
     }
 
     private FichierExcelLu lireFichier(MultipartFile fichier) {
@@ -153,23 +168,6 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
                     log.warn("Fichier temporaire d'import non supprimé : {}", temporaire, ex);
                 }
             }
-        }
-    }
-
-    private void verifierColonnes(FichierExcelLu lu) {
-        if (lu.colonnes().isEmpty()) {
-            throw new ValidationException("Aucun en-tête de colonne reconnu dans les premières lignes du fichier. "
-                    + "Téléchargez le modèle Excel et reportez-y vos données.");
-        }
-        List<String> manquantes = new ArrayList<>();
-        for (ColonneImportDemande colonne : ColonneImportDemande.values()) {
-            if (colonne.obligatoire() && !lu.colonnes().containsKey(colonne)) {
-                manquantes.add("« " + colonne.libelle() + " »");
-            }
-        }
-        if (!manquantes.isEmpty()) {
-            throw new ValidationException("Colonnes obligatoires absentes ou mal nommées : " + String.join(", ", manquantes)
-                    + ". Les noms doivent être ceux du modèle Excel : téléchargez-le pour les reprendre.");
         }
     }
 

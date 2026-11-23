@@ -112,7 +112,7 @@ class ModeleImportExcelGenerateur {
         numero++;
         String[] consignes = {
                 "Une ligne = une demande de caution provisoire pour un appel d'offres.",
-                "Gardez les noms de colonnes tels quels : l'application les reconnaît sans tenir compte des accents ni des majuscules.",
+                "Les colonnes sont lues dans l'ordre du tableau ci-dessus (7 colonnes, 8 avec la date souhaitée) : les intitulés ne sont pas interprétés, mais toute colonne en trop fait refuser le fichier.",
                 "Supprimez la ligne d'exemple avant d'importer (elle est ignorée tant que son numéro commence par « " + MARQUEUR_EXEMPLE + " »).",
                 "La nature de caution, le modèle bancaire et son exemple joint se choisissent dans l'application, ligne par ligne.",
                 "Un fichier contient au plus 500 lignes."
