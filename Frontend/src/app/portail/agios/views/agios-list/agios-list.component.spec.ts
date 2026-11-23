@@ -86,6 +86,22 @@ describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-2
     expect(navigate).toHaveBeenCalledWith(['/portail/agios/new'], { queryParams: { principalId: 7 } });
   });
 
+  it('le libellé et l’observation n’apparaissent qu’au clic sur la ligne, pas au clic sur une action', () => {
+    chargerLaListe([agios(1, { libelle: 'AGIOS LONG LIBELLE', observation: 'OBS LONGUE' })]);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('AGIOS LONG LIBELLE');
+    (el.querySelector('tbody tr td:last-child button') as HTMLElement | null)?.click();
+    fixture.detectChanges();
+    expect(el.textContent).not.toContain('AGIOS LONG LIBELLE');
+    (el.querySelector('tbody tr') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('AGIOS LONG LIBELLE');
+    expect(el.textContent).toContain('OBS LONGUE');
+    (el.querySelector('tbody tr') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(el.textContent).not.toContain('AGIOS LONG LIBELLE');
+  });
+
   it('le chevron n\'existe que pour un agios qui porte des compléments ; il déplie puis replie les compléments sous lui', () => {
     chargerLaListe([agios(1, { montantComplements: 250 }), agios(2)]);
     expect(fixture.nativeElement.querySelectorAll('tbody span.pi-chevron-right').length).toBe(1);

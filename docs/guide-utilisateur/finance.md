@@ -1696,7 +1696,7 @@ Les agios sont des charges facturées par la banque (pénalités de découvert, 
 
 ### Consulter la liste des agios
 
-La liste affiche tous les agios avec leur libellé, leur banque, leur facturé et leur calculé TTC (il n'y a plus de colonne « Montant » séparée), leur date d'émission, leur date d'opération, leur date de valeur, leur observation (ces trois derniers ajoutés le 2026-07-27) et leur statut. Elle est paginée, triable et filtrable.
+La liste affiche tous les agios avec leur banque, leur type, leur période, leur facturé, leur calculé TTC et leur écart, leurs dates d'opération (**D.OP**) et de valeur (**D.V**), et leur statut. Elle tient à l'écran sans défilement horizontal. **Cliquez sur une ligne** pour afficher en dessous son libellé, sa date d'émission et son observation ; cliquez de nouveau pour les masquer (le clic sur un bouton d'action ou sur le chevron des compléments ne déplie pas la ligne). Les actions de la ligne sont des boutons-icônes alignés avec infobulle. La liste est paginée (10, 25 ou 50 lignes), triable (banque, D.OP, D.V, statut) et filtrable.
 
 **Filtrer les agios :**
 - Sélectionner une **banque** dans le premier menu déroulant.
@@ -1823,7 +1823,7 @@ Le dernier jour de chaque trimestre (20h00), un frais bancaire **À payer** est 
 
 ### Calcul automatique des agios (Facilité de Caisse, Préfinancement, Droits Constatés, Factoring)
 
-*Accès : sidebar → Les Agios → Liste des Agios*
+*Accès : sidebar → Les Agios*
 
 Il n'y a plus d'écran « Calcul des Agios » : la **liste des agios** est l'unique endroit du module. Chaque période des quatre types de charges — **Facilité de Caisse**, **Préfinancement**, **Droits Constatés** et **Factoring** — y apparaît comme un agios, avec son montant **calculé**, son **facturé** (une fois saisi au rapprochement) et l'**écart**.
 

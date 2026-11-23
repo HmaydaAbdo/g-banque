@@ -171,14 +171,7 @@ export class SidebarComponent implements OnInit {
         { label: "Les décomptes", icon: "pi pi-list", routerLink: "/portail/decomptes", requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
       ]
     },
-    {
-      label: 'Les Agios',
-      icon: 'pi pi-money-bill',
-      requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'],
-      items: [
-        { label: 'Liste des Agios', icon: 'pi pi-list', routerLink: '/portail/agios', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
-      ]
-    },
+    { label: 'Les Agios', icon: 'pi pi-money-bill', routerLink: '/portail/agios', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
     {
       // Module partagé Finance / Marchés ; Commissions et TVA restent réservées à Finance.
       label: 'Les Cautions',

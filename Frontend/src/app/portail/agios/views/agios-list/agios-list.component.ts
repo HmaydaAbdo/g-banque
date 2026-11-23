@@ -85,6 +85,9 @@ export class AgiosListComponent implements OnInit {
 
   /** Compléments dépliés sous leur agios principal, par id du principal. */
   complementsOuverts = new Map<number, AgiosResponseDto[]>();
+  /** Lignes dépliées (libellé et observation affichés au clic sur la ligne). */
+  lignesOuvertes: Record<number, boolean> = {};
+  basculerDetail(id: number): void { if (this.lignesOuvertes[id]) delete this.lignesOuvertes[id]; else this.lignesOuvertes[id] = true; this.lignesOuvertes = { ...this.lignesOuvertes }; }
 
   /** Affiche/masque le panneau de recherche par période (fermé par défaut). */
   showDatePanel = false;

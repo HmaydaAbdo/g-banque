@@ -2157,8 +2157,7 @@ Toutes les routes du module héritent du même guard — aucun guard supplément
 
 | Item | `requiredAuthority` |
 |---|---|
-| "Les Agios" (section) | `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR']` (`SYSTEM_ADMIN` voit toujours tout) |
-| "Liste des Agios" | idem |
+| "Les Agios" (entrée directe, sans sous-menu) | `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR']` (`SYSTEM_ADMIN` voit toujours tout) |
 
 ---
 
