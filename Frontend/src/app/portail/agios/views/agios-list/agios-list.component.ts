@@ -55,7 +55,7 @@ import { AuthService } from '../../../../auth/services/auth.service';
   templateUrl: './agios-list.component.html',
   styles: [`
     /* Libellé et observation : une ligne tronquée par « … », texte complet dans l'infobulle. */
-    .agios-texte { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    :host ::ng-deep .agios-table td.agios-texte { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
 
     /* Tableau allégé : seules les lignes horizontales séparent (les styles globaux dessinent toute la grille). */
     :host ::ng-deep .agios-table .p-datatable-thead > tr > th,

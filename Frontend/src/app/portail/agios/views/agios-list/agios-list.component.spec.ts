@@ -73,7 +73,7 @@ describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-2
 
     const lignes = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
     expect(lignes.map(l => !!l.querySelector('span.pi-pencil'))).toEqual([false, true, false]);
-    expect(lignes[2].textContent).toContain('Auto');
+    expect(lignes[2].textContent).not.toContain('Auto');
   });
 
   it('le bouton d\'en-tête ouvre la saisie sans principal, celui de la ligne avec le principal choisi', () => {

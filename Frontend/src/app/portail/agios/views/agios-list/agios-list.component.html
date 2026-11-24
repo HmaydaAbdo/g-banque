@@ -149,13 +149,13 @@
                {field: 'typeAgios',    header: 'Type',              sortable: false},
                {field: 'annee',        header: 'Période',           sortable: false},
                {field: 'libelle',      header: 'Libellé',           sortable: false},
-               {field: 'observation',  header: 'Observation',       sortable: false},
                {field: 'montantFacture', header: 'Facturé (DH)',     sortable: false, num: true},
                {field: 'montantCalcule', header: 'Calculé (DH TTC)', sortable: false, num: true},
                {field: 'ecart',         header: 'Écart (DH)',        sortable: false, num: true},
                {field: 'dateOperation',header: 'D.OP',              sortable: true},
                {field: 'dateValeur',   header: 'D.V',               sortable: true},
-               {field: 'status',       header: 'Statut',            sortable: true}
+               {field: 'status',       header: 'Statut',            sortable: true},
+               {field: 'observation',  header: 'Observation',       sortable: false}
              ]"
              styleClass="agios-table p-datatable-sm text-sm" rowHover
              [showCurrentPageReport]="true"
@@ -172,7 +172,7 @@
               }
             </th>
           }
-          <th class="text-right" style="width: 10rem;">Actions</th>
+          <th class="text-center" style="width: 10rem;">Actions</th>
         </tr>
       </ng-template>
 
@@ -199,16 +199,13 @@
 
       <ng-template #cellules let-agios>
           <td>{{ agios.banqueNom }}</td>
-          <td class="white-space-nowrap">{{ agios.typeAgios === 'ESCOMPTE_LCN' ? 'Escompte LCN' : agios.typeAgios ?? '—' }}
+          <td class="white-space-nowrap" [pTooltip]="agios.individuel ? 'Calculé depuis l’opération liée : modifiez la transaction de cette opération pour recalculer cet agios.' : ''">{{ agios.typeAgios === 'ESCOMPTE_LCN' ? 'Escompte LCN' : agios.typeAgios ?? '—' }}
             @if (agios.individuel) {
-              <p-tag value="Auto" severity="secondary" class="ml-1"
-                     pTooltip="Calculé automatiquement depuis l'opération liée. Modifier la transaction de cette opération recalcule l'agios."></p-tag>
               <small class="block">Taux : {{ agios.tauxAnnuel | number:'1.2-4' }} %</small>
             }
           </td>
           <td class="white-space-nowrap" [pTooltip]="agios.dateEmission ? 'Émis le ' + (agios.dateEmission | date:'dd/MM/yyyy') : ''">{{ agios.periodicite === 'PAR_LCN' ? 'LCN ' + agios.lcnId : agios.periodicite === 'PAR_REMBOURSEMENT' ? 'Remboursement du ' + (agios.dateEmission | date:'dd/MM/yyyy') : agios.annee ? (agios.periodicite === 'MENSUEL' ? 'M' : 'T') + agios.periodeNumero + ' ' + agios.annee : '—' }}</td>
           <td class="agios-texte" [pTooltip]="agios.libelle" tooltipPosition="top">{{ agios.libelle || '—' }}</td>
-          <td class="agios-texte" [pTooltip]="agios.observation" tooltipPosition="top">{{ agios.observation || '—' }}</td>
           <td class="agios-num white-space-nowrap">{{ agios.montantFacture == null ? '—' : (agios.montantFacture | number:'1.2-2') }}
             @if (agios.agiosPrincipalId) { <small class="block">Complément de l'agios {{ agios.agiosPrincipalId }}</small> }
             @if (agios.montantComplements) { <small class="block">+ compléments : {{ agios.montantComplements | number:'1.2-2' }}</small> }
@@ -231,7 +228,8 @@
           <td>
             <p-tag [value]="agios.status" [severity]="getStatusSeverity(agios.status)"></p-tag>
           </td>
-          <td><div class="flex flex-row align-items-center justify-content-end gap-1">
+          <td class="agios-texte" [pTooltip]="agios.observation" tooltipPosition="top">{{ agios.observation || '—' }}</td>
+          <td><div class="flex flex-row align-items-center justify-content-center gap-1">
             @if (aDetailJournalier(agios)) {
               <button pButton pRipple type="button" icon="pi pi-calendar" severity="secondary" [rounded]="true" [text]="true"
                       [pTooltip]="agios.periodicite === 'PAR_LCN' || agios.periodicite === 'PAR_REMBOURSEMENT' ? 'Fiche de calcul' : 'Détail journalier'"

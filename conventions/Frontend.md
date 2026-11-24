@@ -283,11 +283,11 @@ Le projet ERP RH (`rh-erp-frontend`) est la **référence de style et d'ergonomi
 * Filtres : une seule barre. Le bouton « Réinitialiser » n'apparaît **que si un filtre est posé**. Aucune icône décorative sur une liste déroulante.
 * Tableau : lignes horizontales seulement (pas de grille), en-têtes en petites capitales teintées, survol de ligne teinté.
 * Montants : alignés à droite, chiffres de largeur fixe (`tabular-nums`), **unité dans l'en-tête** (jamais répétée dans chaque cellule) ; valeur absente = « — ».
-* Statut : `p-tag` avec sévérité. Une donnée calculée automatiquement porte une étiquette « Auto » dont l'infobulle explique comment la modifier.
+* Statut : `p-tag` avec sévérité. Pas d'étiquette technique (« Auto »…) : l'explication d'une donnée non modifiable passe par une infobulle.
 
 ## Boutons d'action de ligne
 
-* Boutons **plats et ronds** : `pButton [rounded]="true" [text]="true"` avec la sévérité sémantique (`secondary` neutre, `success` valider, `danger` supprimer). Jamais `outlined`.
+* Boutons **plats et ronds**, toujours centrés dans la colonne Actions (un ou plusieurs) : `pButton [rounded]="true" [text]="true"` avec la sévérité sémantique (`secondary` neutre, `success` valider, `danger` supprimer). Jamais `outlined`.
 * Chaque bouton icône porte un `pTooltip` **et** un `aria-label`.
 * Une action **non utilisable n'est pas affichée** (pas de bouton grisé) ; la raison est donnée par le statut ou une étiquette. Cette règle complète le contrôle du backend, qui reste l'autorité.
 * Pas de `ngModel` dans une ligne de tableau : un changement d'état se fait par un bouton d'action, pas par un `p-inputSwitch`.
