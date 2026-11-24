@@ -16,7 +16,9 @@ import staport.finance.gBanque.user.repositories.UserRepository;
 import java.sql.Statement;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -44,13 +46,24 @@ class CommissionImportationIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.operation").value("Importation"));
     }
 
+    @Test
+    @DisplayName("La liste paginée qui contient une commission « Importation » répond 200 (et non 500) et la retourne")
+    void listeAvecCommissionImportation_repond200() throws Exception {
+        insererCommissionImportation();
+
+        mockMvc.perform(post("/commissions/search").cookie(connexionAdmin())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"operation\":\"Importation\"")));
+    }
+
     /** Insère une banque et une commission minimales (les clés étrangères sont suspendues le temps de l'insertion). */
     private Long insererCommissionImportation() {
         return jdbcTemplate.execute((java.sql.Connection c) -> {
             try (Statement st = c.createStatement()) {
                 st.execute("SET session_replication_role = replica");
                 st.execute("INSERT INTO banque (id, date_creation, date_modification, numero_compte, agence, nom, address, devise, logo_data) "
-                        + "VALUES (900001, now(), now(), '900001', 'AGENCE', 'BANQUE ESSAI', 'ADRESSE', 'MAD', decode('00', 'hex'))");
+                        + "VALUES (900001, now(), now(), '900001', 'AGENCE', 'BANQUE ESSAI', 'ADRESSE', 'MAD', decode('00', 'hex')) ON CONFLICT (id) DO NOTHING");
                 try (var rs = st.executeQuery("INSERT INTO commission (banque_id, montant, operation, status, libelle, observation) "
                         + "VALUES (900001, 132.00, 'Importation', 'PAYE', 'FRAIS IMPORTATION', 'CREDOC') RETURNING id")) {
                     rs.next();
