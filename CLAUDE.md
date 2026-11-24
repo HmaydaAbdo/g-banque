@@ -35,6 +35,12 @@ Avant de commencer, lire `LECONS.md` : les règles de conduite tirées du travai
 
 ---
 
+# Référence UI/UX
+
+Pour tout travail frontend, la référence de style et d'ergonomie est le projet **ERP RH** (`rh-erp-frontend`) : tokens, listes, boutons d'action plats, états. Les règles détaillées sont dans `conventions/Frontend.md` (chapitre « Référence UI/UX : ERP RH »). Toute page créée ou retouchée les applique.
+
+---
+
 # Ordre de lecture
 
 1. conventions/architecture.md

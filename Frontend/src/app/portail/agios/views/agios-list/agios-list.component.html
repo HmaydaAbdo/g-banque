@@ -19,6 +19,7 @@
           }
         </ng-template>
       </p-breadcrumb>
+      <span class="text-color-secondary text-sm ml-2">{{ totalRecords }} agios</span>
     </div>
 
     <div class="flex gap-2">
@@ -28,27 +29,22 @@
       <button pButton pRipple icon="pi pi-refresh" class="h-fit mt-2" size="small" severity="secondary"
               pTooltip="Relance le calcul des agios : période en cours et périodes passées de l'année. Un agios payé ne change pas."
               [loading]="recalculating" (click)="recalculer()" label="Recalculer"></button>
-      <button pButton pRipple icon="pi pi-file-pdf" class="hidden md:block h-fit mt-2" size="small"
-              severity="secondary" [loading]="exporting" (click)="exporter('pdf')" label="Exporter PDF"></button>
-      <button pButton pRipple icon="pi pi-file-excel" class="hidden md:block h-fit mt-2" size="small"
-              severity="secondary" [loading]="exporting" (click)="exporter('excel')" label="Exporter Excel"></button>
-      <button pButton pRipple pTooltip="Exporter PDF" class="md:hidden h-fit mt-2" size="small"
-              icon="pi pi-file-pdf" severity="secondary" [loading]="exporting" (click)="exporter('pdf')"></button>
-      <button pButton pRipple pTooltip="Exporter Excel" class="md:hidden h-fit mt-2" size="small"
-              icon="pi pi-file-excel" severity="secondary" [loading]="exporting" (click)="exporter('excel')"></button>
+      <button pButton pRipple icon="pi pi-download" class="h-fit mt-2" size="small" severity="secondary"
+              label="Exporter" [loading]="exporting" aria-haspopup="true"
+              (click)="menuExport.toggle($event)"></button>
+      <p-menu #menuExport [popup]="true" [model]="exportItems" appendTo="body"></p-menu>
     </div>
   </div>
 
   <div class="pg-filters">
     <span class="pg-filters__label"><i class="pi pi-sliders-h" aria-hidden="true"></i> Filtres</span>
     <form [formGroup]="filterForm" class="flex flex-wrap gap-3 align-items-end">
-        <div class="p-input-icon-left">
-          <i class="pi pi-search"></i>
+        <div>
           <p-dropdown
             formControlName="banque"
             [options]="banques"
             optionLabel="nom"
-            placeholder="Sélectionner une banque"
+            placeholder="Toutes les banques"
             [virtualScroll]="true"
             [virtualScrollItemSize]="40"
             [lazy]="true"
@@ -57,12 +53,11 @@
             (onChange)="applyFilters()"
             appendTo="body"
             [showClear]="true"
-            [style]="{'min-width': '200px'}"
+            [style]="{'min-width': '240px'}"
           ></p-dropdown>
         </div>
 
-        <div class="p-input-icon-left">
-          <i class="pi pi-search"></i>
+        <div>
           <p-dropdown
             formControlName="status"
             [options]="statusOptions"
@@ -93,11 +88,12 @@
           </button>
         </div>
 
-        <div class="flex-shrink-0">
-          <p-button icon="pi pi-times" severity="secondary"
-                    (onClick)="clearFilters()" [style]="{'white-space': 'nowrap'}">
-          </p-button>
-        </div>
+        @if (hasActiveFilter) {
+          <div class="flex-shrink-0">
+            <button pButton pRipple type="button" icon="pi pi-filter-slash" label="Réinitialiser" size="small"
+                    [text]="true" severity="secondary" (click)="clearFilters()"></button>
+          </div>
+        }
     </form>
   </div>
 
@@ -152,14 +148,16 @@
                {field: 'banque.nom',    header: 'Banque',            sortable: true},
                {field: 'typeAgios',    header: 'Type',              sortable: false},
                {field: 'annee',        header: 'Période',           sortable: false},
-               {field: 'montantFacture', header: 'Facturé',          sortable: false},
-               {field: 'montantCalcule', header: 'Calculé',          sortable: false},
-               {field: 'ecart',         header: 'Écart',             sortable: false},
+               {field: 'libelle',      header: 'Libellé',           sortable: false},
+               {field: 'observation',  header: 'Observation',       sortable: false},
+               {field: 'montantFacture', header: 'Facturé (DH)',     sortable: false, num: true},
+               {field: 'montantCalcule', header: 'Calculé (DH TTC)', sortable: false, num: true},
+               {field: 'ecart',         header: 'Écart (DH)',        sortable: false, num: true},
                {field: 'dateOperation',header: 'D.OP',              sortable: true},
                {field: 'dateValeur',   header: 'D.V',               sortable: true},
                {field: 'status',       header: 'Statut',            sortable: true}
              ]"
-             styleClass="p-datatable-sm p-datatable-gridlines text-sm" rowHover
+             styleClass="agios-table p-datatable-sm text-sm" rowHover
              [showCurrentPageReport]="true"
              currentPageReportTemplate="{first}-{last} sur {totalRecords} | Page {currentPage} sur {totalPages}">
 
@@ -167,20 +165,20 @@
         <tr class="white-space-nowrap">
           <th style="width: 3rem;"></th>
           @for (col of columns; track col.field) {
-            <th [pSortableColumn]="col.sortable ? col.field : null">
+            <th [pSortableColumn]="col.sortable ? col.field : null" [class.agios-num]="col.num">
               {{ col.header }}
               @if (col.sortable) {
                 <p-sortIcon [field]="col.field"></p-sortIcon>
               }
             </th>
           }
-          <th class="text-center" style="width: 10rem;">Actions</th>
+          <th class="text-right" style="width: 10rem;">Actions</th>
         </tr>
       </ng-template>
 
       <ng-template pTemplate="body" let-agios>
-        <tr class="cursor-pointer" (click)="basculerDetail(agios.id)" [attr.aria-expanded]="!!lignesOuvertes[agios.id]" title="Cliquez pour afficher le libellé et l'observation">
-          <td (click)="$event.stopPropagation()">
+        <tr>
+          <td>
             @if (aDesComplements(agios)) {
               <button pButton pRipple type="button" class="p-button-rounded p-button-text p-button-secondary p-button-sm"
                       [icon]="complementsOuverts.has(agios.id) ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
@@ -191,25 +189,10 @@
           </td>
           <ng-container *ngTemplateOutlet="cellules; context: { $implicit: agios }"></ng-container>
         </tr>
-        <ng-container *ngTemplateOutlet="detail; context: { $implicit: agios }"></ng-container>
         @for (complement of complementsDe(agios.id); track complement.id) {
-          <tr class="surface-50 cursor-pointer" (click)="basculerDetail(complement.id)">
+          <tr class="surface-50">
             <td class="text-center"><i class="pi pi-arrow-right text-color-secondary"></i></td>
             <ng-container *ngTemplateOutlet="cellules; context: { $implicit: complement }"></ng-container>
-          </tr>
-          <ng-container *ngTemplateOutlet="detail; context: { $implicit: complement }"></ng-container>
-        }
-      </ng-template>
-
-      <ng-template #detail let-agios>
-        @if (lignesOuvertes[agios.id]) {
-          <tr class="detail-agios">
-            <td></td>
-            <td colspan="11">
-              <span class="font-semibold mr-2">Libellé</span>{{ agios.libelle || '—' }}
-              <span class="font-semibold ml-5 mr-2">Émission</span>{{ agios.dateEmission | date:'dd/MM/yyyy' }}
-              <span class="font-semibold ml-5 mr-2">Observation</span>{{ agios.observation || '—' }}
-            </td>
           </tr>
         }
       </ng-template>
@@ -217,76 +200,80 @@
       <ng-template #cellules let-agios>
           <td>{{ agios.banqueNom }}</td>
           <td class="white-space-nowrap">{{ agios.typeAgios === 'ESCOMPTE_LCN' ? 'Escompte LCN' : agios.typeAgios ?? '—' }}
-            @if (agios.individuel) { <small class="block">Taux : {{ agios.tauxAnnuel | number:'1.2-4' }} %</small> }
+            @if (agios.individuel) {
+              <p-tag value="Auto" severity="secondary" class="ml-1"
+                     pTooltip="Calculé automatiquement depuis l'opération liée. Modifier la transaction de cette opération recalcule l'agios."></p-tag>
+              <small class="block">Taux : {{ agios.tauxAnnuel | number:'1.2-4' }} %</small>
+            }
           </td>
-          <td class="white-space-nowrap">{{ agios.periodicite === 'PAR_LCN' ? 'LCN ' + agios.lcnId : agios.periodicite === 'PAR_REMBOURSEMENT' ? 'Remboursement du ' + (agios.dateEmission | date:'dd/MM/yyyy') : agios.annee ? (agios.periodicite === 'MENSUEL' ? 'M' : 'T') + agios.periodeNumero + ' ' + agios.annee : '—' }}</td>
-          <td class="white-space-nowrap">{{ agios.montantFacture == null ? '—' : (agios.montantFacture | number:'1.2-2') + ' DH' }}
+          <td class="white-space-nowrap" [pTooltip]="agios.dateEmission ? 'Émis le ' + (agios.dateEmission | date:'dd/MM/yyyy') : ''">{{ agios.periodicite === 'PAR_LCN' ? 'LCN ' + agios.lcnId : agios.periodicite === 'PAR_REMBOURSEMENT' ? 'Remboursement du ' + (agios.dateEmission | date:'dd/MM/yyyy') : agios.annee ? (agios.periodicite === 'MENSUEL' ? 'M' : 'T') + agios.periodeNumero + ' ' + agios.annee : '—' }}</td>
+          <td class="agios-texte" [pTooltip]="agios.libelle" tooltipPosition="top">{{ agios.libelle || '—' }}</td>
+          <td class="agios-texte" [pTooltip]="agios.observation" tooltipPosition="top">{{ agios.observation || '—' }}</td>
+          <td class="agios-num white-space-nowrap">{{ agios.montantFacture == null ? '—' : (agios.montantFacture | number:'1.2-2') }}
             @if (agios.agiosPrincipalId) { <small class="block">Complément de l'agios {{ agios.agiosPrincipalId }}</small> }
-            @if (agios.montantComplements) { <small class="block">+ compléments : {{ agios.montantComplements | number:'1.2-2' }} DH</small> }
+            @if (agios.montantComplements) { <small class="block">+ compléments : {{ agios.montantComplements | number:'1.2-2' }}</small> }
           </td>
-          <td class="white-space-nowrap">{{ agios.montantCalcule == null ? '—' : (agios.montantCalcule | number:'1.2-2') + ' DH TTC' }}</td>
-          <td class="white-space-nowrap">
+          <td class="agios-num white-space-nowrap">{{ agios.montantCalcule == null ? '—' : (agios.montantCalcule | number:'1.2-2') }}</td>
+          <td class="agios-num white-space-nowrap">
             @if (agios.ecart == null) {
               —
             } @else if (agios.natureEcart === 'AUCUN_ECART') {
               Aucun écart
             } @else {
               <span [ngClass]="agios.ecart > 0 ? 'text-red-600' : 'text-green-600'">
-                {{ agios.ecart > 0 ? '+' : '' }}{{ agios.ecart | number:'1.2-2' }} DH
+                {{ agios.ecart > 0 ? '+' : '' }}{{ agios.ecart | number:'1.2-2' }}
                 <small class="block">{{ agios.natureEcart === 'RECLAMATION' ? 'Réclamation' : 'Bénéfique' }}</small>
               </span>
             }
           </td>
-          <td class="white-space-nowrap">{{ agios.dateOperation ? (agios.dateOperation | date:'dd/MM/yyyy') : 'N/A' }}</td>
-          <td class="white-space-nowrap">{{ agios.dateValeur ? (agios.dateValeur | date:'dd/MM/yyyy') : 'N/A' }}</td>
+          <td class="white-space-nowrap">{{ agios.dateOperation ? (agios.dateOperation | date:'dd/MM/yyyy') : '—' }}</td>
+          <td class="white-space-nowrap">{{ agios.dateValeur ? (agios.dateValeur | date:'dd/MM/yyyy') : '—' }}</td>
           <td>
             <p-tag [value]="agios.status" [severity]="getStatusSeverity(agios.status)"></p-tag>
           </td>
-          <td (click)="$event.stopPropagation()"><div class="flex flex-row align-items-center justify-content-center gap-1">
+          <td><div class="flex flex-row align-items-center justify-content-end gap-1">
             @if (aDetailJournalier(agios)) {
-              <button pButton pRipple icon="pi pi-calendar"
-                      class="p-button-rounded p-button-outlined p-button-secondary"
+              <button pButton pRipple type="button" icon="pi pi-calendar" severity="secondary" [rounded]="true" [text]="true"
                       [pTooltip]="agios.periodicite === 'PAR_LCN' || agios.periodicite === 'PAR_REMBOURSEMENT' ? 'Fiche de calcul' : 'Détail journalier'"
+                      [attr.aria-label]="agios.periodicite === 'PAR_LCN' || agios.periodicite === 'PAR_REMBOURSEMENT' ? 'Fiche de calcul' : 'Détail journalier'"
                       [routerLink]="['/portail/agios', agios.id, 'journalier']"></button>
             }
             @if (peutAjouterComplement(agios)) {
-              <button pButton pRipple icon="pi pi-plus-circle"
-                      class="p-button-rounded p-button-outlined p-button-secondary"
-                      pTooltip="Ajouter un complément"
+              <button pButton pRipple type="button" icon="pi pi-plus-circle" severity="secondary" [rounded]="true" [text]="true"
+                      pTooltip="Ajouter un complément" aria-label="Ajouter un complément"
                       (click)="ajouterComplement(agios)"></button>
             }
-            <button pButton pRipple icon="pi pi-pencil"
-                    class="p-button-rounded p-button-outlined p-button-secondary"
-                    [disabled]="agios.individuel || agios.status === Status.PAYE"
-                    [pTooltip]="agios.status === Status.PAYE ? 'Agios payé : annulez d\'abord son rapprochement pour le modifier' : agios.individuel ? 'Modifier la transaction de l\'opération liée pour recalculer cet agios' : 'Modifier'"
-                    [routerLink]="['/portail/agios/edit', agios.id]"></button>
-
+            @if (peutModifier(agios)) {
+              <button pButton pRipple type="button" icon="pi pi-pencil" severity="secondary" [rounded]="true" [text]="true"
+                      pTooltip="Modifier" aria-label="Modifier"
+                      [routerLink]="['/portail/agios/edit', agios.id]"></button>
+            }
             @if (isSystemAdmin()) {
-              <button pButton pRipple
-                [icon]="agios.status === Status.PAYE ? 'pi pi-toggle-on' : 'pi pi-toggle-off'"
-                [severity]="agios.status === Status.PAYE ? 'success' : 'secondary'"
-                class="p-button-rounded p-button-sm p-button-outlined"
-                [disabled]="agios.individuel && agios.status !== Status.PAYE"
-                (click)="toggleAgiosStatus(agios)"
-                [pTooltip]="agios.status === Status.PAYE ? 'Marquer comme prévu' : 'Marquer comme payé'">
-              </button>
-              <button pButton pRipple icon="pi pi-trash"
-                      class="p-button-rounded p-button-outlined p-button-danger"
-                      [disabled]="agios.status === Status.PAYE || agios.individuel"
-                      (click)="deleteAgios(agios)"></button>
+              @if (peutBasculer(agios)) {
+                <button pButton pRipple type="button" [rounded]="true" [text]="true"
+                        [icon]="agios.status === Status.PAYE ? 'pi pi-undo' : 'pi pi-check-circle'"
+                        [severity]="agios.status === Status.PAYE ? 'secondary' : 'success'"
+                        [pTooltip]="agios.status === Status.PAYE ? 'Marquer comme prévu' : 'Marquer comme payé'"
+                        [attr.aria-label]="agios.status === Status.PAYE ? 'Marquer comme prévu' : 'Marquer comme payé'"
+                        (click)="toggleAgiosStatus(agios)"></button>
+              }
+              @if (peutSupprimer(agios)) {
+                <button pButton pRipple type="button" icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true"
+                        pTooltip="Supprimer" aria-label="Supprimer" (click)="deleteAgios(agios)"></button>
+              }
             }
           </div></td>
       </ng-template>
 
       <ng-template pTemplate="emptyMessage">
         <tr>
-          <td [attr.colspan]="12">Aucun agios trouvé.</td>
+          <td [attr.colspan]="13">Aucun agios trouvé.</td>
         </tr>
       </ng-template>
 
       <ng-template pTemplate="loadingbody">
         <tr>
-          <td [attr.colspan]="12">Chargement en cours...</td>
+          <td [attr.colspan]="13">Chargement en cours...</td>
         </tr>
       </ng-template>
     </p-table>

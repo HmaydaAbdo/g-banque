@@ -1710,20 +1710,20 @@ Les agios sont des charges facturées par la banque (pénalités de découvert, 
 
 ### Consulter la liste des agios
 
-La liste affiche tous les agios avec leur banque, leur type, leur période, leur facturé, leur calculé TTC et leur écart, leurs dates d'opération (**D.OP**) et de valeur (**D.V**), et leur statut. Elle tient à l'écran sans défilement horizontal. **Cliquez sur une ligne** pour afficher en dessous son libellé, sa date d'émission et son observation ; cliquez de nouveau pour les masquer (le clic sur un bouton d'action ou sur le chevron des compléments ne déplie pas la ligne). Les actions de la ligne sont des boutons-icônes alignés avec infobulle. La liste est paginée (10, 25 ou 50 lignes), triable (banque, D.OP, D.V, statut) et filtrable.
+La liste affiche tous les agios avec leur banque, leur type, leur période, leur **libellé** et leur **observation** (sur une ligne, tronqués par « … » s'ils sont longs : survolez la cellule pour lire le texte complet), leur facturé, leur calculé TTC et leur écart (les montants sont alignés à droite, l'unité DH est dans l'en-tête de colonne), leurs dates d'opération (**D.OP**) et de valeur (**D.V**), et leur statut. Elle tient à l'écran sans défilement horizontal. À côté du titre, le nombre d'agios correspondant aux filtres est affiché. Les actions de la ligne sont des boutons-icônes plats, alignés à droite, avec infobulle ; **une action qui n'est pas utilisable n'est pas affichée** (par exemple, pas de crayon sur un agios payé). Un agios calculé automatiquement depuis une opération (LCN, remboursement…) porte l'étiquette **Auto** à côté de son type : survolez-la pour savoir comment le modifier. La date d'émission s'affiche en survolant la colonne **Période**. La liste est paginée (10, 25 ou 50 lignes), triable (banque, D.OP, D.V, statut) et filtrable.
 
 **Filtrer les agios :**
 - Sélectionner une **banque** dans le premier menu déroulant.
 - Sélectionner un **statut** (À payer / Payé) dans le second menu déroulant.
 - Saisir un **libellé** dans le champ texte pour une recherche partielle.
-- Cliquer sur **Appliquer** pour lancer la recherche.
-- Cliquer sur **Effacer** pour réinitialiser tous les filtres.
+- La liste se met à jour dès que vous changez un filtre.
+- Le bouton **Réinitialiser** apparaît dès qu'un filtre est posé ; il remet tous les filtres à zéro.
 
 Le bouton **Période** ouvre un panneau de recherche par plage de dates, avec un filtre indépendant
 pour chacune des trois dates de l'agios : date d'émission (du/au), date d'opération (du/au) et date
 de valeur (du/au).
 
-**Exporter la liste.** Les boutons **Exporter PDF** et **Exporter Excel**, en haut à droite de l'écran, téléchargent
+**Exporter la liste.** Le bouton **Exporter**, en haut à droite de l'écran, propose **PDF** ou **Excel** et télécharge
 tous les agios correspondant aux filtres appliqués (pas seulement la page affichée). Chaque ligne reprend le libellé,
 la banque, le type, la période, le facturé, le calculé TTC, l'écart, la nature de l'écart (Réclamation, Bénéfique ou
 Aucun écart) et le statut ; une ligne de totaux clôt le document (facturé, calculé, écart). Le PDF est en format paysage ;
@@ -1785,7 +1785,7 @@ Le complément apparaît dans la liste, sous son agios, avec le statut **À paye
 2. Modifier les informations souhaitées.
 3. Confirmer la modification.
 
-> La modification n'est possible que si l'agios est encore **À payer (PREVU)**. Sur un agios **Payé**, le bouton **Modifier** est grisé et le serveur refuse la modification : annulez d'abord son rapprochement (il revient alors « À payer »), puis modifiez-le.
+> La modification n'est possible que si l'agios est encore **À payer (PREVU)**. Sur un agios **Payé**, le bouton **Modifier** n'est pas affiché et le serveur refuse la modification : annulez d'abord son rapprochement (il revient alors « À payer »), puis modifiez-le.
 
 ### Basculer le statut d'un agios (toggle)
 
@@ -1793,7 +1793,7 @@ Le complément apparaît dans la liste, sous son agios, avec le statut **À paye
 
 Il est possible de basculer manuellement un agios entre **À payer** et **Payé** sans passer par le rapprochement :
 
-1. Sur la ligne de l'agios, cliquer sur le bouton de statut (icône en forme de bascule).
+1. Sur la ligne de l'agios, cliquer sur le bouton de statut : la coche verte **Marquer comme payé** pour un agios à payer, la flèche **Marquer comme prévu** pour un agios payé (réservé à l'administrateur système). Il n'est pas affiché pour un agios calculé automatiquement qui n'est pas encore payé.
 2. Confirmer le changement.
 
 > Cette action est réservée aux corrections manuelles. Pour une validation normale, utiliser **États des encours → Récapitulatifs**, carte **Agios** (voir « Module États des encours » ci-dessous).
@@ -1802,7 +1802,7 @@ Il est possible de basculer manuellement un agios entre **À payer** et **Payé*
 
 ### Supprimer un agios
 
-> **Action réservée à l'administrateur système.** Le bouton "Supprimer" n'est visible que pour le profil SYSTEM_ADMIN. Le bouton est désactivé si l'agios est déjà Payé — un agios réglé ne peut plus être supprimé.
+> **Action réservée à l'administrateur système.** Le bouton "Supprimer" n'est visible que pour le profil SYSTEM_ADMIN. Le bouton n'est pas affiché si l'agios est déjà Payé ou calculé automatiquement — un agios réglé ne peut plus être supprimé.
 
 1. Cliquer sur l'icône **Supprimer** sur la ligne de l'agios.
 2. Confirmer la suppression dans la fenêtre d'avertissement.

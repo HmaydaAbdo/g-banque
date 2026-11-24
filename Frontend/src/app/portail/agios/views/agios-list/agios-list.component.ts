@@ -4,6 +4,7 @@ import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ConfirmationService, MenuItem, MessageService, PrimeTemplate } from 'primeng/api';
 import { DatePipe, DecimalPipe, NgClass, NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { MenuModule } from 'primeng/menu';
 import { DropdownModule } from 'primeng/dropdown';
 import { ButtonModule } from 'primeng/button';
 import { RippleModule } from 'primeng/ripple';
@@ -49,8 +50,25 @@ import { AuthService } from '../../../../auth/services/auth.service';
     TagModule,
     ToolbarModule,
     CalendarModule,
+    MenuModule,
   ],
   templateUrl: './agios-list.component.html',
+  styles: [`
+    /* Libellé et observation : une ligne tronquée par « … », texte complet dans l'infobulle. */
+    .agios-texte { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Tableau allégé : seules les lignes horizontales séparent (les styles globaux dessinent toute la grille). */
+    :host ::ng-deep .agios-table .p-datatable-thead > tr > th,
+    :host ::ng-deep .agios-table .p-datatable-tbody > tr > td { border-width: 0 0 1px 0; }
+    :host ::ng-deep .agios-table .p-datatable-tbody > tr:hover > td { background: var(--color-surface-2); }
+
+    /* Montants : alignés à droite, chiffres de largeur fixe, pour comparer d'une ligne à l'autre. */
+    :host ::ng-deep .agios-table .p-datatable-thead > tr > th.agios-num,
+    :host ::ng-deep .agios-table .p-datatable-tbody > tr > td.agios-num {
+      text-align: right !important; font-variant-numeric: tabular-nums;
+    }
+    :host ::ng-deep .agios-table .p-datatable-thead > tr > th.agios-num .p-column-header-content { justify-content: flex-end; }
+  `],
   providers: [MessageService, ConfirmationService]
 })
 export class AgiosListComponent implements OnInit {
@@ -85,10 +103,6 @@ export class AgiosListComponent implements OnInit {
 
   /** Compléments dépliés sous leur agios principal, par id du principal. */
   complementsOuverts = new Map<number, AgiosResponseDto[]>();
-  /** Lignes dépliées (libellé et observation affichés au clic sur la ligne). */
-  lignesOuvertes: Record<number, boolean> = {};
-  basculerDetail(id: number): void { if (this.lignesOuvertes[id]) delete this.lignesOuvertes[id]; else this.lignesOuvertes[id] = true; this.lignesOuvertes = { ...this.lignesOuvertes }; }
-
   /** Affiche/masque le panneau de recherche par période (fermé par défaut). */
   showDatePanel = false;
 
@@ -243,6 +257,31 @@ export class AgiosListComponent implements OnInit {
         });
       }
     });
+  }
+
+  /** Menu du bouton « Exporter ». */
+  readonly exportItems: MenuItem[] = [
+    { label: 'PDF', icon: 'pi pi-file-pdf', command: () => this.exporter('pdf') },
+    { label: 'Excel', icon: 'pi pi-file-excel', command: () => this.exporter('excel') },
+  ];
+
+  /** Un filtre est posé : le bouton de réinitialisation n'apparaît que dans ce cas. */
+  get hasActiveFilter(): boolean {
+    const f = this.filterForm.value;
+    return !!(f.banque || f.status || f.libelle) || this.activeDateFilterCount > 0;
+  }
+
+  /** Une action qui n'est pas utilisable n'est pas affichée (la raison est donnée par le badge « Auto » ou par le statut). */
+  peutModifier(agios: AgiosResponseDto): boolean {
+    return !agios.individuel && agios.status !== Status.PAYE;
+  }
+
+  peutBasculer(agios: AgiosResponseDto): boolean {
+    return !agios.individuel || agios.status === Status.PAYE;
+  }
+
+  peutSupprimer(agios: AgiosResponseDto): boolean {
+    return !agios.individuel && agios.status !== Status.PAYE;
   }
 
   toggleAgiosStatus(agios: AgiosResponseDto): void {

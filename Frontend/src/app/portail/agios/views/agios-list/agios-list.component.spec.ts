@@ -68,12 +68,12 @@ describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-2
     expect(fixture.nativeElement.textContent).toContain('Ajouter un complément');
   });
 
-  it('le crayon est désactivé sur un agios payé et actif sur un agios à payer', () => {
-    chargerLaListe([agios(1), agios(2, { status: 'PREVU' } as never)]);
+  it('le crayon n’est affiché que sur un agios modifiable : absent si payé ou calculé automatiquement', () => {
+    chargerLaListe([agios(1), agios(2, { status: 'PREVU' } as never), agios(3, { status: 'PREVU', individuel: true } as never)]);
 
-    const crayons = [...fixture.nativeElement.querySelectorAll('tbody span.pi-pencil')]
-      .map((icone: Element) => (icone.closest('button') as HTMLButtonElement).disabled);
-    expect(crayons).toEqual([true, false]);
+    const lignes = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
+    expect(lignes.map(l => !!l.querySelector('span.pi-pencil'))).toEqual([false, true, false]);
+    expect(lignes[2].textContent).toContain('Auto');
   });
 
   it('le bouton d\'en-tête ouvre la saisie sans principal, celui de la ligne avec le principal choisi', () => {
@@ -86,20 +86,54 @@ describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-2
     expect(navigate).toHaveBeenCalledWith(['/portail/agios/new'], { queryParams: { principalId: 7 } });
   });
 
-  it('le libellé et l’observation n’apparaissent qu’au clic sur la ligne, pas au clic sur une action', () => {
-    chargerLaListe([agios(1, { libelle: 'AGIOS LONG LIBELLE', observation: 'OBS LONGUE' })]);
+  it('le libellé et l’observation sont des colonnes du tableau, visibles sans cliquer', () => {
+    chargerLaListe([agios(1, { libelle: 'AGIOS LONG LIBELLE', observation: 'OBS LONGUE' }),
+      agios(2, { libelle: 'AUTRE', observation: null as never })]);
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).not.toContain('AGIOS LONG LIBELLE');
-    (el.querySelector('tbody tr td:last-child button') as HTMLElement | null)?.click();
+
+    const entetes = Array.from(el.querySelectorAll('thead th')).map(th => th.textContent?.trim());
+    expect(entetes).toContain('Libellé');
+    expect(entetes).toContain('Observation');
+
+    const cellules = Array.from(el.querySelectorAll('tbody tr:first-child td.agios-texte')).map(td => td.textContent?.trim());
+    expect(cellules).toEqual(['AGIOS LONG LIBELLE', 'OBS LONGUE']);
+    expect(Array.from(el.querySelectorAll('tbody tr:nth-child(2) td.agios-texte')).map(td => td.textContent?.trim())).toEqual(['AUTRE', '—']);
+  });
+
+  it('administrateur : bouton plat pour payer/rétablir, suppression seulement si possible ; aucune icône inexistante', () => {
+    spyOn(component, 'isSystemAdmin').and.returnValue(true);
+    chargerLaListe([agios(1, { status: 'PREVU' } as never), agios(2), agios(3, { status: 'PREVU', individuel: true } as never)]);
+    const el = fixture.nativeElement as HTMLElement;
+    const lignes = Array.from(el.querySelectorAll('tbody tr'));
+
+    expect(lignes.map(l => !!l.querySelector('span.pi-check-circle'))).toEqual([true, false, false]);
+    expect(lignes.map(l => !!l.querySelector('span.pi-undo'))).toEqual([false, true, false]);
+    expect(lignes.map(l => !!l.querySelector('span.pi-trash'))).toEqual([true, false, false]);
+    expect(el.querySelector('tbody span.pi-toggle-on, tbody span.pi-toggle-off')).toBeNull();
+    const sansNom = Array.from(el.querySelectorAll('tbody td:last-child button'))
+      .filter(b => !b.getAttribute('aria-label') && !b.textContent?.trim());
+    expect(sansNom.length).withContext('bouton d’action sans nom accessible').toBe(0);
+  });
+
+  it('les montants sont alignés à droite, avec l’unité dans l’en-tête', () => {
+    chargerLaListe([agios(1)]);
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(Array.from(el.querySelectorAll('thead th.agios-num')).map(th => th.textContent?.trim()))
+      .toEqual(['Facturé (DH)', 'Calculé (DH TTC)', 'Écart (DH)']);
+    expect(el.querySelectorAll('tbody tr:first-child td.agios-num').length).toBe(3);
+    expect(el.querySelector('tbody tr:first-child td.agios-num')!.textContent).not.toContain('DH');
+  });
+
+  it('le bouton de réinitialisation n’apparaît que lorsqu’un filtre est posé', () => {
+    chargerLaListe([agios(1)]);
+    const el = fixture.nativeElement as HTMLElement;
+    const present = () => Array.from(el.querySelectorAll('button')).some(b => b.textContent?.includes('Réinitialiser'));
+    expect(present()).toBeFalse();
+
+    component.filterForm.patchValue({ libelle: 'abc' });
     fixture.detectChanges();
-    expect(el.textContent).not.toContain('AGIOS LONG LIBELLE');
-    (el.querySelector('tbody tr') as HTMLElement).click();
-    fixture.detectChanges();
-    expect(el.textContent).toContain('AGIOS LONG LIBELLE');
-    expect(el.textContent).toContain('OBS LONGUE');
-    (el.querySelector('tbody tr') as HTMLElement).click();
-    fixture.detectChanges();
-    expect(el.textContent).not.toContain('AGIOS LONG LIBELLE');
+    expect(present()).toBeTrue();
   });
 
   it('le chevron n\'existe que pour un agios qui porte des compléments ; il déplie puis replie les compléments sous lui', () => {

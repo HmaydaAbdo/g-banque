@@ -271,3 +271,29 @@ Voir :
 * Toute fonctionnalité est documentée.
 * Aucun code mort ne doit être conservé.
 * Toute nouvelle fonctionnalité CRUD doit fournir une expérience utilisateur complète : liste paginée et triable, recherche, filtres si disponibles, création, consultation, modification, suppression (si autorisée), validations, gestion des erreurs, états de chargement et messages de succès.
+---
+
+# Référence UI/UX : ERP RH
+
+Le projet ERP RH (`rh-erp-frontend`) est la **référence de style et d'ergonomie** du frontend G-Banque : mêmes tokens, mêmes motifs d'écran, même vocabulaire visuel. Toute page créée ou retouchée l'adopte ; les pages existantes migrent au fil des modifications (jamais de refonte massive sans ticket).
+
+## Pages de liste
+
+* En-tête : titre (fil d'Ariane) suivi du **nombre d'éléments**, boutons d'action à droite. Un seul bouton primaire ; les exports (PDF, Excel) sont regroupés dans **un seul menu « Exporter »** (`p-menu` en popup).
+* Filtres : une seule barre. Le bouton « Réinitialiser » n'apparaît **que si un filtre est posé**. Aucune icône décorative sur une liste déroulante.
+* Tableau : lignes horizontales seulement (pas de grille), en-têtes en petites capitales teintées, survol de ligne teinté.
+* Montants : alignés à droite, chiffres de largeur fixe (`tabular-nums`), **unité dans l'en-tête** (jamais répétée dans chaque cellule) ; valeur absente = « — ».
+* Statut : `p-tag` avec sévérité. Une donnée calculée automatiquement porte une étiquette « Auto » dont l'infobulle explique comment la modifier.
+
+## Boutons d'action de ligne
+
+* Boutons **plats et ronds** : `pButton [rounded]="true" [text]="true"` avec la sévérité sémantique (`secondary` neutre, `success` valider, `danger` supprimer). Jamais `outlined`.
+* Chaque bouton icône porte un `pTooltip` **et** un `aria-label`.
+* Une action **non utilisable n'est pas affichée** (pas de bouton grisé) ; la raison est donnée par le statut ou une étiquette. Cette règle complète le contrôle du backend, qui reste l'autorité.
+* Pas de `ngModel` dans une ligne de tableau : un changement d'état se fait par un bouton d'action, pas par un `p-inputSwitch`.
+* N'utiliser que des icônes qui existent dans la version de PrimeIcons installée (vérifié par un test de spec).
+
+## Où vit le style
+
+* Les tokens (`_tokens.scss`) sont la seule source de couleurs, espacements, rayons.
+* Un style de tableau propre à une page reste dans ses `styles` de composant tant qu'une seule page l'utilise (budget `anyComponentStyle`). Dès que deux pages de liste partagent la même règle, elle est déplacée dans `styles.scss` (classe commune) — jamais copiée.
