@@ -35,6 +35,7 @@
   - [Chapitre 11 — Module Préfinancements](#chap11)
   - [Chapitre 12 — Module Factoring](#chap12)
   - [Chapitre 13 — Module Droits Constatés](#chap13)
+  - [Chapitre 13 bis — Module Crédit spot](#chap13bis)
 - **Moyens de paiement**
   - [Chapitre 14 — Module Chèques](#chap14)
   - [Chapitre 15 — Module LCN](#chap15)
@@ -2673,6 +2674,120 @@ Droit Constaté introuvable (ou absente/inactive) sont journalisées comme anoma
 ---
 
 Les marchés et les produits financiers rattachés aux comptes génèrent des flux financiers à régler concrètement — encaissements et décaissements. Les moyens de paiement sont les instruments par lesquels ces flux transitent effectivement sur les comptes bancaires.
+
+<a id="chap13bis"></a>
+
+## Chapitre 13 bis — Module Crédit spot
+
+> Source de vérité métier pour le module Crédit spot. Ce chapitre décrit l'**étape 1** du module : la ligne de crédit elle-même. Les déblocages, les remboursements et le calcul des agios viendront dans les étapes suivantes et compléteront ce chapitre.
+
+---
+
+### 1. Périmètre du module
+
+Un crédit spot est une ligne de crédit à court terme ouverte par une banque au profit de Staport : la banque accorde un **plafond** de financement, à un **taux annuel**, pendant une **période de validité**. Ce module enregistre ces lignes de crédit et les rend consultables, exportables et archivables. Il constitue le socle sur lequel s'appuieront les déblocages (sommes tirées sur la ligne) et les remboursements.
+
+---
+
+### 2. Définitions métier
+
+**Crédit spot** : une ligne de crédit rattachée à une banque, définie par son plafond, son taux annuel, sa date de début et sa date de fin.
+
+**Plafond** : montant maximum que Staport peut utiliser sur cette ligne, en dirhams (MAD). Toujours strictement supérieur à zéro.
+
+**Taux annuel** : taux d'intérêt de la ligne, exprimé en pourcentage par an, entre 0 % et 100 %. Il servira de base au calcul des agios lors des étapes suivantes.
+
+**Période de validité** : de la date de début à la date de fin, bornes comprises.
+
+**Statut** : l'un des deux suivants :
+- **Actif** : la ligne est en vigueur et peut être modifiée.
+- **Archivé** : la ligne est clôturée ; elle reste consultable mais ne peut plus être modifiée.
+
+Il n'y a ni référence, ni libellé, ni observation sur un crédit spot, et tous les montants sont en dirhams : il n'y a pas de choix de devise.
+
+---
+
+### 3. Cycle de vie d'un crédit spot
+
+```
+Création
+  ↓
+ACTIF ──→ Modification (autant de fois que nécessaire)
+  │
+  └──→ Archivage ──→ ARCHIVÉ (définitif)
+```
+
+---
+
+### 4. Règles métier
+
+#### Création
+
+1. La banque, le plafond, le taux annuel, la date de début et la date de fin sont obligatoires.
+2. Le plafond est strictement supérieur à zéro ; le taux annuel est compris entre 0 et 100 %.
+3. La date de fin ne peut pas précéder la date de début ; une date de fin égale à la date de début est acceptée.
+4. Le statut d'un crédit créé est toujours **Actif**.
+5. Une banque peut avoir **plusieurs crédits actifs en même temps** : il n'y a aucune limite ni contrôle de chevauchement.
+
+#### Modification
+
+6. Un crédit **actif** peut être modifié (banque, plafond, taux, dates), avec les mêmes contrôles qu'à la création.
+7. Un crédit **archivé** ne peut plus être modifié : toute tentative est refusée avec le message « le crédit est archivé ».
+
+#### Archivage
+
+8. L'archivage est **définitif** : un crédit archivé ne se réactive pas. Pour reprendre une activité avec la banque, on **crée une nouvelle ligne**.
+9. Archiver un crédit déjà archivé est refusé.
+
+#### Suppression
+
+10. La suppression d'un crédit est réservée à l'administrateur système. À ce stade, aucun déblocage n'existe encore : la suppression est libre. Lorsque les déblocages seront introduits, un crédit portant des déblocages ne pourra plus être supprimé (il s'archive).
+
+---
+
+### 5. Liste de choix
+
+Dans les écrans qui demanderont de choisir un crédit (déblocages, remboursements), seuls les **crédits actifs** sont proposés, avec une recherche paginée côté serveur : les crédits archivés n'apparaissent jamais dans ces choix, mais restent visibles dans la liste du module.
+
+---
+
+### 6. Export
+
+La liste des crédits spot s'exporte en **PDF** (paysage) et en **Excel**. L'export reprend l'ensemble des crédits correspondant aux filtres appliqués à l'écran (banque, statut ; statut Actif par défaut), pas seulement la page affichée. Colonnes : banque, plafond (DH), taux annuel (%), date de début, date de fin, statut.
+
+---
+
+### 7. Droits d'accès
+
+| Action | Qui peut faire |
+|--------|----------------|
+| Consulter, créer, modifier, archiver, exporter | Équipe Finance (membres et directeur), Administrateur système |
+| Supprimer un crédit | Administrateur système uniquement |
+
+Les autres départements n'ont aucun accès au module.
+
+---
+
+### 8. Audit
+
+Toute création, modification, archivage et suppression d'un crédit spot est historisée : auteur, date et valeurs avant/après restent consultables ultérieurement.
+
+---
+
+### 9. Logs et indicateurs
+
+Les accès au module génèrent des événements journalisés utiles au diagnostic. Deux indicateurs de suivi donnent le nombre de crédits spot actifs et le nombre de crédits archivés.
+
+---
+
+### 10. Dépendances fonctionnelles entre modules
+
+| Module | Nature de la dépendance |
+|--------|------------------------|
+| **Comptes bancaires** | Chaque crédit spot est rattaché à une banque. |
+| **Déblocages, remboursements, agios** | À venir dans les étapes suivantes : ils s'appuieront sur le plafond, le taux et la période de validité du crédit. |
+
+---
 
 # Moyens de paiement
 

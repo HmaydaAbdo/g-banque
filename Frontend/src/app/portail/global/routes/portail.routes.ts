@@ -128,6 +128,12 @@ export const PORTAIL_ROUTES: Routes = [
   },
 
   {
+    path: 'credits-spot',
+    canActivate: [departmentGuard('Finance')],
+    loadChildren: () => import('../../creditSpot/credit-spot.routes').then(m => m.CREDIT_SPOT_ROUTES)
+  },
+
+  {
     path: 'Mise-a-disposition',
     canActivate: [departmentGuard('Finance')],
     loadChildren: () => import('../../Mise-à-disposition/mise-a-disposition.routes').then(m => m.MISE_A_DISPOSITION_ROUTES)

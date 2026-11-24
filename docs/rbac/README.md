@@ -23,6 +23,7 @@
 8. [Préfinancements](#chap8)
 9. [Factoring](#chap9)
 10. [Droits Constatés](#chap10)
+    - [10 bis. Crédit spot](#chap10bis)
 11. [Chèque](#chap11)
 12. [LCN](#chap12)
 13. [Virement](#chap13)
@@ -1379,6 +1380,64 @@ pendant ce sweep (aucune modification demandée sur ce fichier), voir Jira (proj
 | Consulter les encours (déblocage/remboursement) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` | ✅ conforme (12/07/2026) |
 | Changer le statut PREVU/PAYE | `SYSTEM_ADMIN` uniquement | ✅ conforme (12/07/2026) |
 | Supprimer définitivement un droit constaté | `SYSTEM_ADMIN` uniquement | ✅ conforme (12/07/2026) |
+
+<a id="chap10bis"></a>
+## Chapitre 10 bis — Crédit spot
+
+---
+
+### Endpoints (`CreditSpotController`, base `/credits-spot`)
+
+| Méthode | URL | `@PreAuthorize` | Justification |
+|---|---|---|---|
+| POST | `/credits-spot` | `FINANCE_OR_ADMIN` (`SYSTEM_ADMIN`, `DEPT_Finance:MEMBER`, `DEPT_Finance:DIRECTOR`) | Création réservée à l'équipe Finance ou à l'admin système. |
+| GET | `/credits-spot/{id}` | `FINANCE_OR_ADMIN` | Consultation réservée à l'équipe Finance ou à l'admin système. |
+| POST | `/credits-spot/search` | `FINANCE_OR_ADMIN` | Recherche paginée (liste de l'écran ; avec `statut = ACTIF`, liste de choix des formulaires à venir). |
+| PUT | `/credits-spot/{id}` | `FINANCE_OR_ADMIN` | Modification réservée à Finance / admin ; refusée si le crédit est archivé (règle métier, pas une règle d'accès). |
+| PATCH | `/credits-spot/{id}/archiver` | `FINANCE_OR_ADMIN` | Archivage ouvert à Finance (décision métier) ; définitif. |
+| DELETE | `/credits-spot/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`, « Suppression ») : suppression toujours réservée à `SYSTEM_ADMIN`. |
+| GET | `/credits-spot/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de la liste filtrée (mêmes critères que `/search`, sans pagination). |
+| GET | `/credits-spot/export/excel` | `FINANCE_OR_ADMIN` | Export Excel de la liste filtrée (mêmes critères et colonnes que le PDF). |
+
+---
+
+### Guards Angular (`credit-spot.routes.ts`)
+
+| Route | Guard | Rôle vérifié |
+|---|---|---|
+| `/portail/credits-spot` | `departmentGuard('Finance')` | `DEPT_Finance:MEMBER` ou `DEPT_Finance:DIRECTOR`. `SYSTEM_ADMIN` passe toujours. |
+| `/portail/credits-spot/new` | `departmentGuard('Finance')` | Idem. |
+| `/portail/credits-spot/edit/:id` | `departmentGuard('Finance')` | Idem. |
+
+---
+
+### Visibilité sidebar (`sidebar.component.ts`)
+
+| Item | `requiredAuthority` |
+|---|---|
+| « Crédit spot » (premier niveau, regroupé avec CMT et Leasing) | `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR']` |
+
+---
+
+### Actions conditionnées dans l'UI
+
+| Action | Condition d'affichage | Composant |
+|---|---|---|
+| Bouton « Modifier » | `statut === 'ACTIF'` | `CreditSpotListComponent` |
+| Bouton « Archiver » | `statut === 'ACTIF'` | `CreditSpotListComponent` |
+| Bouton « Supprimer » | `isSystemAdmin()` | `CreditSpotListComponent` |
+| Bouton « Exporter » (PDF / Excel) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `CreditSpotListComponent` |
+
+Aucune divergence backend/frontend : la suppression est réservée à `SYSTEM_ADMIN` des deux côtés ; les actions masquées pour un crédit archivé reflètent une règle métier également appliquée par le serveur.
+
+---
+
+### Résumé
+
+| Action | Qui peut faire |
+|---|---|
+| Consulter / créer / modifier / archiver / exporter (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Supprimer un crédit | `SYSTEM_ADMIN` uniquement |
 
 *Les opérations liées aux comptes et aux marchés s'exécutent via les moyens de paiement suivants.*
 

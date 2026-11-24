@@ -30,6 +30,7 @@ protègent jusqu'aux rapports qui l'éclairent.
 - [Chapitre 11 — Préfinancements](#chapitre-11--préfinancements)
 - [Chapitre 12 — Factoring](#chapitre-12--factoring)
 - [Chapitre 13 — Droits Constatés](#chapitre-13--droits-constatés)
+- [Chapitre 13 bis — Crédit spot](#chapitre-13-bis--crédit-spot)
 
 **Moyens de paiement**
 - [Chapitre 14 — Chèques](#chapitre-14--chèques)
@@ -552,6 +553,23 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 
 
 ---
+
+## Chapitre 13 bis — Crédit spot
+
+### Ce que ce module résout
+
+G-Banque dispose désormais d'un registre fiable des lignes de crédit à court terme accordées par les banques à Staport : plafond, taux annuel et période de validité sont enregistrés une fois, consultables à tout moment, et serviront de base au suivi des déblocages, des remboursements et des agios.
+
+### Ce que le système apporte
+
+- **Une vue unique des lignes de crédit** : banque, plafond, taux, dates de début et de fin et statut, filtrables par banque et par statut.
+- **Plusieurs lignes par banque** : plusieurs crédits peuvent coexister chez une même banque, sans contrainte artificielle.
+- **Historique propre** : une ligne terminée s'archive au lieu de disparaître ; elle reste consultable mais ne peut plus être modifiée, et l'activité reprend sur une nouvelle ligne.
+- **Contrôles à la saisie** : plafond strictement positif, taux entre 0 et 100 %, dates cohérentes — les erreurs de saisie sont arrêtées avant enregistrement.
+- **Exports prêts à partager** : PDF et Excel de la liste filtrée, en un clic.
+- **Maîtrise des accès** : réservé à l'équipe Finance ; la suppression est réservée à l'administrateur système.
+- **Traçabilité complète** : chaque création, modification, archivage ou suppression est historisé (auteur, horodatage).
+- **Un socle pour la suite** : les déblocages, les remboursements et le calcul des agios du crédit spot s'appuieront sur ces lignes.
 
 Au-delà du suivi des marchés, G-Banque couvre également l'ensemble des moyens de paiement
 quotidiens de Staport — chèques, LCN, virements nationaux et internationaux, mises à disposition

@@ -53,10 +53,7 @@ export class ThemeService {
     const saved = localStorage.getItem(this.STORAGE_KEY) as Theme | null;
     if (saved === 'light' || saved === 'dark') return saved;
 
-    // 2. Préférence système
-    if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
-
-    // 3. Défaut
+    // 2. Défaut : toujours le mode clair (le thème du système d'exploitation n'est pas pris en compte)
     return 'light';
   }
 }

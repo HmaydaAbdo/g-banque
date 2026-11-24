@@ -16,6 +16,9 @@ Après connexion, vous êtes redirigé automatiquement vers le **tableau de bord
 
 > **Durée de la session.** Une fois connecté, vous restez connecté jusqu'à **8 heures** (une journée de travail), même si vous rechargez la page ou ouvrez G-Banque dans un autre onglet. Au-delà, le message **« Session expirée — Votre session a expiré, veuillez vous reconnecter. »** s'affiche et vous êtes renvoyé vers la page de connexion : reconnectez-vous pour continuer. Le même message apparaît si votre compte a été désactivé entre-temps.
 
+
+> **Mode clair ou sombre.** G-Banque s'ouvre toujours en **mode clair**. Le bouton lune/soleil de la barre du haut bascule en mode sombre ; votre choix est mémorisé sur votre navigateur.
+
 ---
 
 ## Tableau de bord Finance
@@ -1171,6 +1174,55 @@ Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les
 ### Remboursement supérieur aux déblocages
 
 Quand vous validez un remboursement, ou que vous modifiez le montant, le type ou le marché d'une ligne déjà payée, l'application compare, pour le marché, le total des remboursements payés au total des déblocages payés. S'il y a un dépassement, une fenêtre **Confirmation requise** affiche le montant en trop. Cliquez sur **Annuler** pour ne rien enregistrer et saisir d'abord le surplus comme agios ou frais, ou sur **Confirmer** pour poursuivre. Cette fenêtre ne s'affiche que s'il y a dépassement.
+
+## Module Crédit spot
+
+*Accès : sidebar → Crédit spot (rubrique de premier niveau, avec les Crédits Moyen Terme et le Leasing)*
+
+Un crédit spot est une ligne de crédit à court terme accordée par une banque : un plafond, un taux annuel et une période de validité. Cet écran sert à les enregistrer et à les suivre.
+
+### Consulter les crédits
+
+La liste affiche, pour chaque crédit : la banque, le plafond (DH), le taux annuel (%), la date de début, la date de fin et le statut (Actif / Archivé). À l'ouverture, le filtre **Statut** est sur **Actif** : seuls les crédits actifs sont affichés. Le nombre de crédits trouvés est rappelé à côté du titre.
+
+Filtres : **banque** et **statut**. Pour voir les crédits archivés, choisissez « Archivé » dans le filtre Statut ; pour tout voir, effacez le filtre Statut. Le bouton **Réinitialiser** n'apparaît que si un filtre s'écarte de l'affichage par défaut ; il remet le statut sur Actif.
+
+### Créer un crédit
+
+Bouton **Ajouter un crédit**. Champs obligatoires :
+- **Banque** : choisie dans la liste des banques.
+- **Plafond (DH)** : montant maximum du crédit, strictement supérieur à zéro.
+- **Taux annuel (%)** : entre 0 et 100.
+- **Date de début** et **Date de fin** : la date de fin ne peut pas être antérieure à la date de début.
+
+Une confirmation est demandée avant l'enregistrement. Le crédit créé est **Actif**. Une banque peut avoir plusieurs crédits actifs en même temps.
+
+Messages d'erreur courants : « La banque est obligatoire », « Le plafond doit être supérieur à zéro », « Le taux annuel doit être compris entre 0 et 100 % », « La date de fin ne peut pas précéder la date de début ».
+
+### Modifier un crédit
+
+Bouton crayon sur la ligne d'un crédit **actif**. Les mêmes champs et contrôles qu'à la création s'appliquent. Un crédit archivé n'a pas de bouton de modification.
+
+### Archiver un crédit
+
+Bouton boîte d'archive sur la ligne d'un crédit actif, puis confirmation. **L'archivage est définitif** : le crédit reste consultable mais ne peut plus être modifié ni réactivé. Pour reprendre une activité avec la banque, créez une nouvelle ligne.
+
+### Supprimer un crédit
+
+Bouton corbeille — **réservé à l'administrateur système**. Une confirmation est demandée.
+
+### Exporter
+
+Bouton **Exporter**, puis **PDF** ou **Excel**. Le fichier reprend tous les crédits correspondant aux filtres appliqués (banque, statut), pas seulement la page affichée.
+
+### Droits requis
+
+| Action | Qui peut faire |
+|--------|----------------|
+| Consulter, créer, modifier, archiver, exporter | Équipe Finance, administrateur |
+| Supprimer | Administrateur système |
+
+---
 
 ## Module Chèques
 

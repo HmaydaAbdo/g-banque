@@ -40,3 +40,23 @@ résultat réel de la commande ou sur la CI. Ce qui n'est pas prouvé est dit co
 
 Une règle métier, une valeur ou un choix d'architecture manquant se demandent (voir `CLAUDE.md`, « En cas de doute ») ;
 on propose l'option qui respecte le mieux les conventions et on attend la validation.
+
+## 5. Un écran se prouve dans le navigateur, états vides compris (24/11/2026)
+
+Les tests unitaires et le build ne suffisent pas pour un écran : il se vérifie dans le navigateur, sur de vraies données, dans
+tous ses états (chargement, vide, rempli, erreur), en largeur de bureau et étroite, en thème clair et sombre
+(`conventions/Frontend.md`, « Vérification visuelle d'un écran »).
+
+*Pourquoi :* la vérification de l'écran Crédit spot a révélé que le message de liste vide ne s'affichait pas : le gabarit
+`emptyMessage` (copié de la liste des agios) n'existe pas dans PrimeNG 17, il faut `emptymessage`. Le même défaut était présent
+dans 37 écrans du portail. Un motif copié est vérifié avant d'être reproduit, et un défaut trouvé se corrige **partout**, pas
+seulement dans la page en cours, puis se consigne ici.
+
+## 6. Ménager la machine pendant les vérifications lourdes (24/11/2026)
+
+Ne pas lancer en même temps la suite backend complète (Testcontainers), les serveurs de développement et un build Angular : la
+mémoire et le disque saturent et les serveurs plantent (« out of memory », « disque plein »). Enchaîner : suite backend d'abord,
+puis serveurs et vérification visuelle. Avant une longue séquence, vérifier l'espace disque libre ; ne supprimer que ses propres
+fichiers temporaires, et prévenir HMAYDA avant de supprimer quoi que ce soit pour faire de la place.
+
+*Pourquoi :* une vérification visuelle a été bloquée par un disque C: à 5 Mo libres et des serveurs tués par manque de mémoire. Le coupable était le cache de compilation `Frontend/.angular` (16 Go, régénérable, jamais versionné) : le surveiller (`du`/taille du dossier) après de nombreux builds, tests et serveurs, et proposer son nettoyage à HMAYDA avant que le disque ne sature.

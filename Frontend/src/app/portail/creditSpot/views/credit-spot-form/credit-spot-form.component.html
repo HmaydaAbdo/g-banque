@@ -1,0 +1,90 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="w-full h-full overflow-y-scroll p-2">
+  <div class="portail-section flex justify-content-center align-items-center">
+    <div class="flex justify-content-center w-full">
+      <p-breadcrumb [model]="items">
+        <ng-template pTemplate="item" let-item>
+          <a [routerLink]="item.route" class="p-menuitem-link" routerLinkActive="active-breadcrumb">
+            <span [ngClass]="[item.icon ? item.icon : '', 'text-color', 'text-2xl']"></span>
+            <span class="text-black-alpha-90 p-2 font-bold">{{ item.label }}</span>
+          </a>
+        </ng-template>
+      </p-breadcrumb>
+    </div>
+  </div>
+
+  <div class="card p-4 shadow-sm w-full lg:w-9 md:w-10 mx-auto">
+    <div class="card-header text-center">
+      <h2 class="text-2xl font-bold">{{ isEditMode ? 'Modifier le crédit spot' : 'Ajouter un crédit spot' }}</h2>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="p-fluid grid formgrid">
+        <div class="field col-12 md:col-6">
+          <label for="banque">Banque <span class="text-red-500">*</span></label>
+          <p-dropdown inputId="banque" formControlName="banqueId" [options]="banquesOptions" optionLabel="nom" optionValue="id"
+                      placeholder="Sélectionner une banque" [showClear]="true" [virtualScroll]="true" [lazy]="true"
+                      [virtualScrollItemSize]="38" (onLazyLoad)="loadBanques($event)" appendTo="body"
+                      [ngClass]="{'ng-invalid ng-dirty': f.banqueId.invalid && f.banqueId.touched}"></p-dropdown>
+          @if (f.banqueId.invalid && f.banqueId.touched) {
+            <small class="p-error">La banque est obligatoire</small>
+          } @else {
+            <small class="text-color-secondary">Banque qui accorde le crédit.</small>
+          }
+        </div>
+
+        <div class="field col-12 md:col-6">
+          <label for="plafond">Plafond (DH) <span class="text-red-500">*</span></label>
+          <p-inputNumber inputId="plafond" formControlName="plafond" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2"
+                         [min]="0" locale="fr-FR" placeholder="0,00"></p-inputNumber>
+          @if (f.plafond.invalid && f.plafond.touched) {
+            <small class="p-error">Le plafond doit être supérieur à zéro</small>
+          } @else {
+            <small class="text-color-secondary">Montant maximum du crédit, en dirhams.</small>
+          }
+        </div>
+
+        <div class="field col-12 md:col-6">
+          <label for="taux">Taux annuel (%) <span class="text-red-500">*</span></label>
+          <p-inputNumber inputId="taux" formControlName="tauxAnnuel" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="4"
+                         [min]="0" [max]="100" locale="fr-FR" placeholder="0,00"></p-inputNumber>
+          @if (f.tauxAnnuel.invalid && f.tauxAnnuel.touched) {
+            <small class="p-error">Le taux annuel doit être compris entre 0 et 100 %</small>
+          } @else {
+            <small class="text-color-secondary">Pourcentage par an, entre 0 et 100.</small>
+          }
+        </div>
+
+        <div class="field col-12 md:col-3">
+          <label for="debut">Date de début <span class="text-red-500">*</span></label>
+          <p-calendar inputId="debut" formControlName="dateDebut" dateFormat="dd/mm/yy" placeholder="jj/mm/aaaa"
+                      [showIcon]="true" appendTo="body"></p-calendar>
+          @if (f.dateDebut.invalid && f.dateDebut.touched) {
+            <small class="p-error">La date de début est obligatoire</small>
+          }
+        </div>
+
+        <div class="field col-12 md:col-3">
+          <label for="fin">Date de fin <span class="text-red-500">*</span></label>
+          <p-calendar inputId="fin" formControlName="dateFin" dateFormat="dd/mm/yy" placeholder="jj/mm/aaaa"
+                      [showIcon]="true" appendTo="body" [minDate]="debut"
+                      [defaultDate]="debut"></p-calendar>
+          @if (f.dateFin.invalid && f.dateFin.touched) {
+            <small class="p-error">La date de fin est obligatoire</small>
+          }
+        </div>
+
+        @if (form.errors?.['finAvantDebut']) {
+          <div class="col-12"><small class="p-error">La date de fin ne peut pas précéder la date de début.</small></div>
+        }
+      </div>
+
+      <div class="flex justify-content-end gap-2 mt-3">
+        <button pButton pRipple type="button" label="Annuler" severity="secondary" [outlined]="true" (click)="onCancel()"></button>
+        <button pButton pRipple type="submit" [label]="isEditMode ? 'Enregistrer' : 'Créer'" icon="pi pi-check" [loading]="loading"></button>
+      </div>
+    </form>
+  </div>
+</div>

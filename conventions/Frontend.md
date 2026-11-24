@@ -285,6 +285,27 @@ Le projet ERP RH (`rh-erp-frontend`) est la **référence de style et d'ergonomi
 * Montants : alignés à droite, chiffres de largeur fixe (`tabular-nums`), **unité dans l'en-tête** (jamais répétée dans chaque cellule) ; valeur absente = « — ».
 * Statut : `p-tag` avec sévérité. Pas d'étiquette technique (« Auto »…) : l'explication d'une donnée non modifiable passe par une infobulle.
 
+* États du tableau : une liste affiche toujours ses **quatre états** (chargement, vide, erreur, rempli). Les gabarits PrimeNG 17 s'écrivent `pTemplate="emptymessage"` et `pTemplate="loadingbody"` **en minuscules** : `emptyMessage` est silencieusement ignoré et la liste vide reste blanche. Un test de spec de chaque nouvelle liste vérifie que le message de liste vide s'affiche.
+* Formulaires : un champ date se choisit dans le calendrier (`p-calendar`) ; une date de fin reçoit `[minDate]` et `[defaultDate]` de la date de début. Sous chaque champ non évident, une aide courte (`small.text-color-secondary`) remplacée par le message d'erreur quand le champ est invalide.
+
+## Thème et navigation
+
+* Le **mode clair est le thème par défaut** ; le mode sombre n'est activé que par le choix explicite de l'utilisateur (conservé dans `localStorage`). Le thème du système d'exploitation n'est jamais pris en compte (`ThemeService`).
+* Les modules de **financement** (Lignes fonctionnelles, Crédits Moyen Terme, Leasing, Crédit spot) sont des rubriques de **premier niveau** de la barre latérale, regroupées ensemble.
+* Une liste qui distingue des états (actif / archivé) n'a **qu'une entrée de menu** et un **filtre de statut** dont la valeur par défaut est l'état courant (« Actif ») ; « Réinitialiser » rétablit ce défaut et n'apparaît que si un filtre s'en écarte.
+
+## Vérification visuelle d'un écran
+
+Un écran créé ou retouché n'est terminé qu'après une vérification **dans le navigateur**, sur de vraies données :
+
+* les quatre états du tableau (chargement, vide, rempli, erreur) et les messages de validation du formulaire ;
+* largeur de bureau **et** largeur étroite (la colonne Actions reste atteignable) ;
+* thème clair **et** sombre ;
+* le parcours complet (création → liste → modification → action de statut) et les exports (type et taille de fichier) ;
+* la console du navigateur sans erreur nouvelle.
+
+Un motif copié depuis une page existante est vérifié avant d'être reproduit : copier un motif, c'est aussi copier ses défauts.
+
 ## Boutons d'action de ligne
 
 * Boutons **plats et ronds**, toujours centrés dans la colonne Actions (un ou plusieurs) : `pButton [rounded]="true" [text]="true"` avec la sévérité sémantique (`secondary` neutre, `success` valider, `danger` supprimer). Jamais `outlined`.
