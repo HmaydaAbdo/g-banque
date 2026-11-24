@@ -52,7 +52,7 @@ class CommissionImportationIntegrationTest extends AbstractIntegrationTest {
         insererCommissionImportation();
 
         mockMvc.perform(post("/commissions/search").cookie(connexionAdmin())
-                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"banqueId\":900001,\"operation\":\"Importation\"}"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("\"operation\":\"Importation\"")));
     }
