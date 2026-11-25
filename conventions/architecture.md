@@ -76,7 +76,7 @@ XSpecification.searchByCriteria(XSearchCriteria)
 ### Exceptions
 
 * Un `@RestControllerAdvice(assignableTypes = XController.class)` par module.
-* `GlobalExceptionHandler` gère uniquement les erreurs imprévues.
+* `GlobalExceptionHandler` gère uniquement les erreurs imprévues et les erreurs transverses : URL inexistante (404) et corps de requête illisible (400, y compris la partie JSON d'un multipart). Pour un corps illisible, le message nomme le champ et la valeur en cause (et les valeurs admises d'une énumération), ou indique « Le contenu envoyé n'est pas un JSON valide. » pour une erreur de syntaxe. Il ne contient jamais de détail technique, et l'erreur est journalisée en WARN.
 * Le champ `error` d'un `ErrorResponse` sert de titre au message affiché à l'utilisateur : il est toujours en français et unique par code HTTP — 400 et 422 « Opération refusée », 401 « Authentification refusée », 403 « Accès refusé », 404 « Introuvable », 409 « Conflit », 413 « Fichier trop volumineux », 429 « Trop de requêtes », 500 « Erreur serveur ». Deux titres dérogent : « Confirmation requise » (409 à confirmer, reconnu par l'intercepteur Angular qui ouvre la boîte de confirmation) et « Annulation impossible » (422, refus d'annuler une validation). Le détail va dans `message`.
 
 ---

@@ -1,11 +1,15 @@
 package staport.finance.gBanque.exception;
 
+import com.fasterxml.jackson.core.JsonParseException;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -18,6 +22,7 @@ import staport.finance.gBanque.exception.customExceptions.FileStorageException;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
 import staport.finance.gBanque.exception.customExceptions.ValidationException;
 
+import java.util.Arrays;
 import java.util.stream.Collectors;
 
 /**
@@ -73,6 +78,56 @@ public class GlobalExceptionHandler {
         log.warn("Validation DTO échouée : {}", message);
         return build(HttpStatus.BAD_REQUEST, "Opération refusée",
                 message.isBlank() ? "Validation failed." : message);
+    }
+
+    /**
+     * Corps de requête (ou partie JSON d'un multipart) illisible : JSON mal formé, valeur d'énumération inconnue,
+     * date ou nombre mal écrit (GBAN-79). Le message nomme le champ et la valeur en cause, sans détail technique.
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleMessageIllisible(HttpMessageNotReadableException ex) {
+        String message = messageIllisible(ex);
+        log.warn("Requête illisible : {}", message);
+        return build(HttpStatus.BAD_REQUEST, "Opération refusée", message);
+    }
+
+    /** Une erreur de syntaxe prime sur le champ en cours de lecture : un JSON tronqué n'est pas une erreur de champ. */
+    private static String messageIllisible(Throwable ex) {
+        JsonMappingException cause = null;
+        for (Throwable c = ex; c != null; c = c.getCause()) {
+            if (c instanceof JsonParseException) {
+                return "Le contenu envoyé n'est pas un JSON valide.";
+            }
+            if (cause == null && c instanceof JsonMappingException mapping) {
+                cause = mapping;
+            }
+        }
+        if (cause instanceof InvalidFormatException format && !format.getPath().isEmpty()) {
+            String debut = "La valeur « " + format.getValue() + " » n'est pas valide pour le champ « " + chemin(format) + " »";
+            Class<?> type = format.getTargetType();
+            if (type != null && type.isEnum()) {
+                return debut + ". Valeurs admises : " + Arrays.stream(type.getEnumConstants()).map(Object::toString)
+                        .collect(Collectors.joining(", ")) + ".";
+            }
+            return debut + ".";
+        }
+        if (cause != null && !cause.getPath().isEmpty()) {
+            return "Le champ « " + chemin(cause) + " » n'a pas le format attendu.";
+        }
+        return "Le contenu envoyé n'est pas un JSON valide.";
+    }
+
+    /** Chemin lisible du champ en cause, par exemple {@code modeDepot} ou {@code demandeIds[1]}. */
+    private static String chemin(JsonMappingException ex) {
+        StringBuilder chemin = new StringBuilder();
+        for (JsonMappingException.Reference reference : ex.getPath()) {
+            if (reference.getFieldName() != null) {
+                chemin.append(chemin.isEmpty() ? "" : ".").append(reference.getFieldName());
+            } else {
+                chemin.append('[').append(reference.getIndex()).append(']');
+            }
+        }
+        return chemin.toString();
     }
 
     // ── 403 — Autorisation ────────────────────────────────────────────────────
