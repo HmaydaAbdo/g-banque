@@ -558,7 +558,7 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 
 ### Ce que ce module résout
 
-G-Banque dispose désormais d'un registre fiable des lignes de crédit à court terme accordées par les banques à Staport : plafond, taux annuel et période de validité sont enregistrés une fois, consultables à tout moment, et serviront de base au suivi des déblocages, des remboursements et des agios.
+G-Banque dispose désormais d'un registre fiable des lignes de crédit à court terme accordées par les banques à Staport : plafond, taux annuel et période de validité sont enregistrés une fois, consultables à tout moment, et portent le suivi complet des déblocages, des remboursements, des agios, de l'encours et de l'expiration de chaque ligne.
 
 ### Ce que le système apporte
 

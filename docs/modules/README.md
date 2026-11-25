@@ -2685,7 +2685,7 @@ Les marchés et les produits financiers rattachés aux comptes génèrent des fl
 
 ### 1. Périmètre du module
 
-Un crédit spot est une ligne de crédit à court terme ouverte par une banque au profit de Staport : la banque accorde un **plafond** de financement, à un **taux annuel**, pendant une **période de validité**. Ce module enregistre ces lignes de crédit et les rend consultables, exportables et archivables. Il constitue le socle sur lequel s'appuieront les déblocages (sommes tirées sur la ligne) et les remboursements.
+Un crédit spot est une ligne de crédit à court terme ouverte par une banque au profit de Staport : la banque accorde un **plafond** de financement, à un **taux annuel**, pendant une **période de validité**. Ce module enregistre ces lignes de crédit et les rend consultables, exportables et archivables. Il porte aussi les **déblocages** (sommes tirées sur la ligne, section 11) et les **remboursements** (section 12), avec leurs agios, et suit l'**encours** de chaque ligne (section 13) et son **expiration** (section 14).
 
 ---
 
@@ -2695,7 +2695,7 @@ Un crédit spot est une ligne de crédit à court terme ouverte par une banque a
 
 **Plafond** : montant maximum que Staport peut utiliser sur cette ligne, en dirhams (MAD). Toujours strictement supérieur à zéro.
 
-**Taux annuel** : taux d'intérêt de la ligne, exprimé en pourcentage par an, entre 0 % et 100 %. Il servira de base au calcul des agios lors des étapes suivantes.
+**Taux annuel** : taux d'intérêt de la ligne, exprimé en pourcentage par an, entre 0 % et 100 %. C'est le taux appliqué aux agios de chaque remboursement (section 12, « Agios du remboursement »).
 
 **Période de validité** : de la date de début à la date de fin, bornes comprises.
 

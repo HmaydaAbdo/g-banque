@@ -68,7 +68,7 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
     @Transactional
     @AuditableAction(operation = AuditOperation.CREATE, entity = RemboursementCreditSpot.class)
     public RemboursementCreditSpotResponseDto creer(RemboursementCreditSpotRequestDto dto) {
-        log.info("Création d'un remboursement — crédit spot {}, montant {}", dto.creditSpotId(), dto.montant());
+        log.info("Création d'un remboursement — crédit spot {}", dto.creditSpotId());
         RemboursementCreditSpot remboursement = new RemboursementCreditSpot();
         appliquer(remboursement, dto, null);
         return mapper.toResponseDto(repository.save(remboursement));

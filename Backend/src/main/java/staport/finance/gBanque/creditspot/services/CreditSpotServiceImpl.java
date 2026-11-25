@@ -80,7 +80,7 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
     @Transactional
     @AuditableAction(operation = AuditOperation.CREATE, entity = CreditSpot.class)
     public CreditSpotResponseDto creer(CreditSpotRequestDto dto) {
-        log.info("Création d'un crédit spot — banque {}, plafond {}", dto.banqueId(), dto.plafond());
+        log.info("Création d'un crédit spot — banque {}", dto.banqueId());
         CreditSpot credit = new CreditSpot();
         appliquer(credit, dto);
         return versDto(repository.save(credit));
@@ -204,7 +204,7 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
 
     /**
      * Garde de la modification d'un crédit qui a des mouvements : la banque ne change plus, le plafond couvre l'engagé
-     * (déblocages prévus et payés moins remboursements payés) et la période contient l'émission de chaque déblocage. Le taux
+     * (déblocages moins remboursements, prévus et payés) et la période contient l'émission de chaque déblocage. Le taux
      * reste libre.
      */
     private void verifierMouvements(CreditSpot credit, CreditSpotRequestDto dto) {

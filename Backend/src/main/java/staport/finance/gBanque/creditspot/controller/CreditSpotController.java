@@ -2,6 +2,8 @@ package staport.finance.gBanque.creditspot.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import org.springframework.format.annotation.DateTimeFormat;
 import staport.finance.gBanque.creditspot.dtos.response.CreditSpotEncoursResponseDto;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -38,6 +40,9 @@ public class CreditSpotController {
             "Date de consultation de l'encours et du disponible — aujourd'hui par défaut, pas de date future";
     private static final String PAYE_SEULEMENT =
             "Vrai : seuls les mouvements payés comptent ; faux (défaut) : vue prévisionnelle, payés + prévus";
+    private static final String DATE_HORS_LIMITES = "Date de consultation future ou antérieure à la date minimale";
+    private static final String INTROUVABLE = "Crédit spot introuvable";
+    private static final String EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     private final ICreditSpotService service;
 
@@ -46,6 +51,8 @@ public class CreditSpotController {
     }
 
     @Operation(summary = "Créer un crédit spot")
+    @ApiResponse(responseCode = "400", description = "Champ invalide ou date de fin avant la date de début")
+    @ApiResponse(responseCode = "404", description = "Banque introuvable")
     @PostMapping
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<CreditSpotResponseDto> creer(@Valid @RequestBody CreditSpotRequestDto dto) {
@@ -53,6 +60,7 @@ public class CreditSpotController {
     }
 
     @Operation(summary = "Récupérer un crédit spot")
+    @ApiResponse(responseCode = "404", description = INTROUVABLE)
     @GetMapping("/{id}")
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<CreditSpotResponseDto> getById(@PathVariable Long id) {
@@ -62,6 +70,7 @@ public class CreditSpotController {
     @Operation(summary = "Recherche paginée des crédits spot",
             description = "Filtres : banque, statut. Avec statut ACTIF, c'est la liste de choix des formulaires. "
                     + "Encours et disponible à la date de consultation.")
+    @ApiResponse(responseCode = "400", description = DATE_HORS_LIMITES)
     @PostMapping("/search")
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<Page<CreditSpotResponseDto>> rechercher(
@@ -74,6 +83,8 @@ public class CreditSpotController {
 
     @Operation(summary = "Détail de l'encours d'un crédit spot",
             description = "Le crédit, puis les déblocages et remboursements comptés dans son encours à la date de consultation.")
+    @ApiResponse(responseCode = "400", description = DATE_HORS_LIMITES)
+    @ApiResponse(responseCode = "404", description = INTROUVABLE)
     @GetMapping("/{id}/encours")
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<CreditSpotEncoursResponseDto> encours(
@@ -85,6 +96,9 @@ public class CreditSpotController {
     }
 
     @Operation(summary = "Modifier un crédit spot", description = "Refusé si le crédit est archivé.")
+    @ApiResponse(responseCode = "400",
+            description = "Crédit archivé, banque changée malgré des mouvements, plafond sous l'engagé ou période trop courte")
+    @ApiResponse(responseCode = "404", description = "Crédit spot ou banque introuvable")
     @PutMapping("/{id}")
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<CreditSpotResponseDto> modifier(@PathVariable Long id, @Valid @RequestBody CreditSpotRequestDto dto) {
@@ -92,6 +106,8 @@ public class CreditSpotController {
     }
 
     @Operation(summary = "Archiver un crédit spot", description = "Définitif : un crédit archivé ne se réactive pas.")
+    @ApiResponse(responseCode = "400", description = "Crédit déjà archivé ou déblocage / remboursement encore prévu")
+    @ApiResponse(responseCode = "404", description = INTROUVABLE)
     @PatchMapping("/{id}/archiver")
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<CreditSpotResponseDto> archiver(@PathVariable Long id) {
@@ -99,6 +115,9 @@ public class CreditSpotController {
     }
 
     @Operation(summary = "Supprimer un crédit spot", description = "Réservé SYSTEM_ADMIN.")
+    @ApiResponse(responseCode = "204", description = "Crédit supprimé", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Des déblocages ou remboursements sont rattachés au crédit")
+    @ApiResponse(responseCode = "404", description = INTROUVABLE)
     @DeleteMapping("/{id}")
     @PreAuthorize(SYSTEM_ADMIN)
     public ResponseEntity<Void> supprimer(@PathVariable Long id) {
@@ -107,6 +126,8 @@ public class CreditSpotController {
     }
 
     @Operation(summary = "Exporter les crédits spot en PDF", description = "Mêmes critères que /search, sans pagination.")
+    @ApiResponse(responseCode = "200", content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE))
+    @ApiResponse(responseCode = "400", description = DATE_HORS_LIMITES)
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<byte[]> exporterPdf(
@@ -121,6 +142,8 @@ public class CreditSpotController {
     }
 
     @Operation(summary = "Exporter les crédits spot en Excel", description = "Mêmes critères et mêmes colonnes que le PDF.")
+    @ApiResponse(responseCode = "200", content = @Content(mediaType = EXCEL))
+    @ApiResponse(responseCode = "400", description = DATE_HORS_LIMITES)
     @GetMapping("/export/excel")
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<byte[]> exporterExcel(
@@ -130,7 +153,7 @@ public class CreditSpotController {
             @Parameter(description = PAYE_SEULEMENT) @RequestParam(defaultValue = "false") boolean payeSeulement) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"credits_spot_" + LocalDate.now() + ".xlsx\"")
-                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .contentType(MediaType.parseMediaType(EXCEL))
                 .body(service.exporterExcel(criteres, dateReference, payeSeulement));
     }
 }

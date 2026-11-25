@@ -66,7 +66,7 @@ public class DeblocageCreditSpotServiceImpl implements IDeblocageCreditSpotServi
     @Transactional
     @AuditableAction(operation = AuditOperation.CREATE, entity = DeblocageCreditSpot.class)
     public DeblocageCreditSpotResponseDto creer(DeblocageCreditSpotRequestDto dto) {
-        log.info("Création d'un déblocage — crédit spot {}, montant {}", dto.creditSpotId(), dto.montant());
+        log.info("Création d'un déblocage — crédit spot {}", dto.creditSpotId());
         DeblocageCreditSpot deblocage = new DeblocageCreditSpot();
         appliquer(deblocage, dto, null);
         DeblocageCreditSpot enregistre = repository.save(deblocage);

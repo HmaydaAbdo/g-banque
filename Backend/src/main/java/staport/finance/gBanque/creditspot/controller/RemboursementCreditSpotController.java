@@ -1,6 +1,8 @@
 package staport.finance.gBanque.creditspot.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -30,6 +32,8 @@ public class RemboursementCreditSpotController {
     private static final String FINANCE_OR_ADMIN =
             "hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_Finance:MEMBER') or hasAuthority('DEPT_Finance:DIRECTOR')";
     private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
+    private static final String INTROUVABLE = "Remboursement introuvable";
+    private static final String EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     private final IRemboursementCreditSpotService service;
 
@@ -38,6 +42,8 @@ public class RemboursementCreditSpotController {
     }
 
     @Operation(summary = "Créer un remboursement de crédit spot", description = "Toujours créé au statut PREVU.")
+    @ApiResponse(responseCode = "400", description = "Crédit archivé ou remboursements au-delà des déblocages")
+    @ApiResponse(responseCode = "404", description = "Crédit spot introuvable")
     @PostMapping
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<RemboursementCreditSpotResponseDto> creer(@Valid @RequestBody RemboursementCreditSpotRequestDto dto) {
@@ -45,6 +51,7 @@ public class RemboursementCreditSpotController {
     }
 
     @Operation(summary = "Récupérer un remboursement de crédit spot")
+    @ApiResponse(responseCode = "404", description = INTROUVABLE)
     @GetMapping("/{id}")
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<RemboursementCreditSpotResponseDto> getById(@PathVariable Long id) {
@@ -60,6 +67,9 @@ public class RemboursementCreditSpotController {
     }
 
     @Operation(summary = "Modifier un remboursement de crédit spot", description = "Réservé à un remboursement PREVU ; le crédit peut changer.")
+    @ApiResponse(responseCode = "400",
+            description = "Remboursement payé, crédit archivé, remboursements au-delà des déblocages ou plafond dépassé")
+    @ApiResponse(responseCode = "404", description = "Remboursement ou crédit spot introuvable")
     @PutMapping("/{id}")
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<RemboursementCreditSpotResponseDto> modifier(@PathVariable Long id,
@@ -68,6 +78,9 @@ public class RemboursementCreditSpotController {
     }
 
     @Operation(summary = "Supprimer un remboursement de crédit spot", description = "Réservé SYSTEM_ADMIN ; PREVU et sans transaction liée.")
+    @ApiResponse(responseCode = "204", description = "Remboursement supprimé", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Remboursement payé, transaction liée ou plafond dépassé par le retrait")
+    @ApiResponse(responseCode = "404", description = INTROUVABLE)
     @DeleteMapping("/{id}")
     @PreAuthorize(SYSTEM_ADMIN)
     public ResponseEntity<Void> supprimer(@PathVariable Long id) {
@@ -76,6 +89,7 @@ public class RemboursementCreditSpotController {
     }
 
     @Operation(summary = "Exporter les remboursements en PDF", description = "Mêmes critères que /search, sans pagination.")
+    @ApiResponse(responseCode = "200", content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE))
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<byte[]> exporterPdf(RemboursementCreditSpotSearchDto criteres) {
@@ -86,12 +100,13 @@ public class RemboursementCreditSpotController {
     }
 
     @Operation(summary = "Exporter les remboursements en Excel", description = "Mêmes critères et mêmes colonnes que le PDF.")
+    @ApiResponse(responseCode = "200", content = @Content(mediaType = EXCEL))
     @GetMapping("/export/excel")
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<byte[]> exporterExcel(RemboursementCreditSpotSearchDto criteres) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"remboursements_credit_spot_" + LocalDate.now() + ".xlsx\"")
-                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .contentType(MediaType.parseMediaType(EXCEL))
                 .body(service.exporterExcel(criteres));
     }
 }
