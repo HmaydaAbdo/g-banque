@@ -27,6 +27,12 @@ import { ENCOURS_DATE_MINIMALE } from '../../../global/utils/encours-date-minima
     PrimeTemplate, RouterLink, DatePipe, DecimalPipe,
   ],
   templateUrl: './ligne-cautions.component.html',
+  styles: [`
+    /* Ligne « Total = encours » : suit le thème (clair ou sombre) comme le reste du tableau. */
+    :host ::ng-deep .p-datatable-tfoot > tr > td {
+      background: var(--color-surface-2); color: var(--color-text-primary); border-color: var(--color-border);
+    }
+  `],
 })
 export class LigneCautionsComponent implements OnInit {
 
