@@ -125,6 +125,24 @@ public class ImpayeeValidationService implements IImpayeeValidationService {
         log.info("Impayée id: {} synchronisée depuis transaction", impayeeId);
     }
 
+    @Override
+    @Transactional
+    public void syncImpayeeMontantFromTransaction(Long impayeeId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant impayée depuis transaction — id: {}", impayeeId);
+
+        Impayee impayee = impayeeRepository.findById(impayeeId)
+                .orElseThrow(() -> {
+                    log.warn("Impayée introuvable pour synchronisation — id: {}", impayeeId);
+                    return new ResourceNotFoundException("Impayée introuvable avec l'ID: " + impayeeId);
+                });
+
+        impayee.setMontant(montant);
+        if (dateEmission != null) {
+            impayee.setDateEmission(dateEmission);
+        }
+        impayeeRepository.save(impayee);
+    }
+
     private Transaction saveTransactionWithCascade(Transaction transaction, Long banqueId, Long rapprochementId) {
         if (rapprochementId == null) {
             throw new ValidationException(

@@ -5,6 +5,7 @@ import staport.finance.gBanque.provision.validation.services.interfaces.IProvisi
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.handlers.TransactionSyncHandler;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -29,5 +30,10 @@ public class ProvisionSyncHandler implements TransactionSyncHandler {
     @Override
     public void sync(Long referentId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation) {
         provisionValidationService.syncProvisionFromTransaction(referentId, dateValeur, dateOperation, libelle, observation);
+    }
+
+    @Override
+    public void syncMontant(Long referentId, BigDecimal montant, LocalDate dateEmission, boolean confirmerDepassement) {
+        provisionValidationService.syncProvisionMontantFromTransaction(referentId, montant, dateEmission);
     }
 }

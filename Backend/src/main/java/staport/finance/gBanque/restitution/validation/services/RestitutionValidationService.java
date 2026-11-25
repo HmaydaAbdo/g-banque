@@ -125,6 +125,24 @@ public class RestitutionValidationService implements IRestitutionValidationServi
         log.info("Restitution id: {} synchronisée depuis transaction", restitutionId);
     }
 
+    @Override
+    @Transactional
+    public void syncRestitutionMontantFromTransaction(Long restitutionId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant restitution depuis transaction — id: {}", restitutionId);
+
+        Restitution restitution = restitutionRepository.findById(restitutionId)
+                .orElseThrow(() -> {
+                    log.warn("Restitution introuvable pour synchronisation — id: {}", restitutionId);
+                    return new ResourceNotFoundException("Restitution introuvable avec l'ID: " + restitutionId);
+                });
+
+        restitution.setMontant(montant);
+        if (dateEmission != null) {
+            restitution.setDateEmission(dateEmission);
+        }
+        restitutionRepository.save(restitution);
+    }
+
     private Transaction saveTransactionWithCascade(Transaction transaction, Long banqueId, Long rapprochementId) {
         if (rapprochementId == null) {
             throw new ValidationException(

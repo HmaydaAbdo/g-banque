@@ -28,11 +28,14 @@ import { AuthService } from "../../../../auth/services/auth.service";
 import { Status } from "../../../prefinancements/enums/Status";
 import { Type } from "../../../prefinancements/enums/Type";
 
+import { DepassementComponent } from '../../../global/shared-components/depassement/depassement.component';
+
 @Component({
   selector: 'app-factoring-list',
   standalone: true,
   templateUrl: './factoring-list.component.html',
   imports: [
+    DepassementComponent,
     CommonModule, FormsModule, ReactiveFormsModule, RouterLink,
     TableModule, DropdownModule, BreadcrumbModule, ConfirmDialogModule,
     ToastModule, ButtonModule, RippleModule, TagModule, InputSwitchModule,

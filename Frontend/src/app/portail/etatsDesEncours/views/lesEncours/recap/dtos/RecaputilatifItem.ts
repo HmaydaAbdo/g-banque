@@ -16,6 +16,8 @@ export interface RecaputilatifItem {
   /** Banque de la ligne (renseignée par le backend ; utile quand une réponse réunit plusieurs banques). */
   banqueId?: number;
   /** Peut être vide sur d'anciennes lignes. */
+  /** Dépassement du cumul des remboursements sur les déblocages que provoquerait la validation de cette ligne PREVU (GBAN-40) ; absent = aucun. */
+  depassementPrevu?: number | null;
   libelle: string | null;
   /** Numéro de pièce porté par la source ; `null` quand la source n'en a pas. */
   numero: string | null;

@@ -13,4 +13,6 @@ export interface MarcheResponseDTO {
   actif: boolean;
   createdAt: Date;
   modifiedAt: Date;
+  /** Dépassement total des remboursements sur les déblocages du marché (GBAN-40), calculé à l'affichage ; absent = aucun. */
+  depassement?: number | null;
 }

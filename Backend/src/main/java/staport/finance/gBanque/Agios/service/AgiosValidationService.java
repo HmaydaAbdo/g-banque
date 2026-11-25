@@ -149,6 +149,31 @@ public class AgiosValidationService implements IAgiosValidationService {
         log.info("Agios ID: {} synchronisé depuis transaction", agiosId);
     }
 
+    @Override
+    @AuditableAction(operation = AuditOperation.UPDATE, entity = Agios.class)
+    @Transactional
+    public void syncAgiosMontantFromTransaction(Long agiosId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant agios depuis transaction — agiosId: {}", agiosId);
+
+        Agios agios = agiosRepository.findByIdForUpdate(agiosId)
+                .orElseThrow(() -> {
+                    log.warn("Agios introuvable pour synchronisation — ID: {}", agiosId);
+                    return new AgiosNotFoundException(agiosId);
+                });
+
+        if (agios.getStatus() != Status.PAYE) {
+            log.warn("Synchronisation du montant ignorée — agios ID: {} n'est pas PAYE", agiosId);
+            return;
+        }
+
+        // Le facturé suit la transaction ; le montant théorique calculé (montantCalcule) n'est jamais touché.
+        agios.setMontantFacture(montant.setScale(2, RoundingMode.HALF_UP));
+        if (dateEmission != null) {
+            agios.setDateEmission(dateEmission);
+        }
+        agiosRepository.save(agios);
+    }
+
     /**
      * {@inheritDoc}
      */

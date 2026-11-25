@@ -3,6 +3,7 @@ package staport.finance.gBanque.impot_taxes.validation.services.interfaces;
 import staport.finance.gBanque.impot_taxes.validation.dto.ImpotEtTaxeTransactionRequestDto;
 import staport.finance.gBanque.impot_taxes.validation.dto.ImpotEtTaxeTransactionResponseDto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -35,4 +36,10 @@ public interface IImpotEtTaxeValidationService {
      * @param dateOperation nouvelle date d'opération de la transaction
      */
     void syncImpotEtTaxeFromTransaction(Long impotEtTaxeId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation);
+
+    /**
+     * Propage le montant (et la date d'émission, si fournie) de la transaction modifiée vers la source :
+     * la transaction est la source de vérité d'une opération déjà payée.
+     */
+    void syncImpotEtTaxeMontantFromTransaction(Long impotEtTaxeId, BigDecimal montant, LocalDate dateEmission);
 }

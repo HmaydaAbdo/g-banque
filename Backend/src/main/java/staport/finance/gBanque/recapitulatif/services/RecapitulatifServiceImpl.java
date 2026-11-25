@@ -1,5 +1,7 @@
 package staport.finance.gBanque.recapitulatif.services;
 
+import staport.finance.gBanque.transactions.enums.TransactionSource;
+import staport.finance.gBanque.validation.services.cumul.DepassementRemboursementService;
 import com.lowagie.text.Chunk;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
@@ -66,16 +68,36 @@ public class RecapitulatifServiceImpl implements IRecapitulatifService {
     private final RecapitulatifEncoursMapper mapper;
     private final IBanqueService banqueService;
     private final StaportPdfReportService staportPdfReportService;
+    private final DepassementRemboursementService depassementRemboursementService;
 
     public RecapitulatifServiceImpl(
             RecapitulatifEncoursRepository encoursRepository,
             RecapitulatifEncoursMapper mapper,
             IBanqueService banqueService,
-            StaportPdfReportService staportPdfReportService) {
+            StaportPdfReportService staportPdfReportService,
+            DepassementRemboursementService depassementRemboursementService) {
+        this.depassementRemboursementService = depassementRemboursementService;
         this.encoursRepository = encoursRepository;
         this.mapper = mapper;
         this.banqueService = banqueService;
         this.staportPdfReportService = staportPdfReportService;
+    }
+
+    /**
+     * Ajoute à chaque remboursement PREVU des sources suivies par le contrôle GBAN-40 le dépassement que sa validation
+     * provoquerait (calculé à l'affichage, jamais stocké) : Finance le voit avant de valider.
+     */
+    private Page<RecaputilatifItem> avecDepassementsPrevus(Page<RecaputilatifItem> page) {
+        Map<TransactionSource, Map<Long, BigDecimal>> parSource = new EnumMap<>(TransactionSource.class);
+        for (TransactionSource source : depassementRemboursementService.sourcesSuivies()) {
+            List<Long> ids = page.getContent().stream()
+                    .filter(item -> item.source() == source).map(RecaputilatifItem::id).toList();
+            parSource.put(source, depassementRemboursementService.depassementsPrevus(source, ids));
+        }
+        return page.map(item -> {
+            Map<Long, BigDecimal> depassements = parSource.get(item.source());
+            return depassements == null ? item : item.avecDepassementPrevu(depassements.get(item.id()));
+        });
     }
 
     /**
@@ -93,8 +115,8 @@ public class RecapitulatifServiceImpl implements IRecapitulatifService {
 
         Specification<RecapitulatifEncoursView> spec = buildSearchSpecification(searchDto, banqueId);
 
-        Page<RecaputilatifItem> page = encoursRepository.findAll(spec, normalizeSort(pageable))
-                .map(mapper::toDto);
+        Page<RecaputilatifItem> page = avecDepassementsPrevus(encoursRepository.findAll(spec, normalizeSort(pageable))
+                .map(mapper::toDto));
 
         Map<Type, BigDecimal> totaux = encoursRepository.sumMontantParSens(spec);
 

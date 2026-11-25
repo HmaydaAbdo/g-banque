@@ -29,12 +29,15 @@ import { Status } from '../../enums/Status';
 import { PrefinancementResponseDTO } from '../../dtos/PrefinancementResponseDTO';
 import { PrefinancementSearchDTO } from '../../dtos/PrefinancementSearchDTO';
 
+import { DepassementComponent } from '../../../global/shared-components/depassement/depassement.component';
+
 @Component({
   selector: 'app-prefinancements-list',
   standalone: true,
   templateUrl: './prefinancements-list.component.html',
   styleUrls: ['./prefinancements-list.component.scss'],
   imports: [
+    DepassementComponent,
     CommonModule,
     TableModule,
     DropdownModule,

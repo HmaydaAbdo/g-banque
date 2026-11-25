@@ -1,5 +1,6 @@
 package staport.finance.gBanque.marches.service;
 
+import staport.finance.gBanque.validation.services.cumul.DepassementRemboursementService;
 import staport.finance.gBanque.Bank.entities.Banque;
 import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.audit.AuditableAction;
@@ -34,6 +35,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Façade publique du module Marches (architecture.md, "Encapsulation des domaines").
@@ -62,12 +64,15 @@ public class MarcheService implements IMarcheService {
     private final MarcheRepository marcheRepository;
     private final MarcheMapper marcheMapper;
     private final StaportPdfReportService staportPdfReportService;
+    private final DepassementRemboursementService depassementRemboursementService;
 
     public MarcheService(MarcheRepository marcheRepository, MarcheMapper marcheMapper,
-                          StaportPdfReportService staportPdfReportService) {
+                          StaportPdfReportService staportPdfReportService,
+                          DepassementRemboursementService depassementRemboursementService) {
         this.marcheRepository = marcheRepository;
         this.marcheMapper = marcheMapper;
         this.staportPdfReportService = staportPdfReportService;
+        this.depassementRemboursementService = depassementRemboursementService;
     }
 
     /**
@@ -133,7 +138,8 @@ public class MarcheService implements IMarcheService {
         log.info("Récupération du marché - id: {}", id);
         Marche marche = marcheRepository.findByIdAvecBanque(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Marché non trouvé avec l'ID: " + id));
-        return marcheMapper.toResponseDTO(marche);
+        return marcheMapper.toResponseDTO(marche)
+                .avecDepassement(depassementRemboursementService.depassementsMarches(List.of(marche)).get(marche.getId()));
     }
 
     /**
@@ -240,7 +246,8 @@ public class MarcheService implements IMarcheService {
                 pageable.getSort().isSorted() ? pageable
                         : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.ASC, "id")));
 
-        return marchePage.map(marcheMapper::toResponseDTO);
+        Map<Long, BigDecimal> depassements = depassementRemboursementService.depassementsMarches(marchePage.getContent());
+        return marchePage.map(m -> marcheMapper.toResponseDTO(m).avecDepassement(depassements.get(m.getId())));
     }
 
     // ── Export PDF ────────────────────────────────────────────────────────────

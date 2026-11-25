@@ -161,7 +161,7 @@
           <td>{{ f.id }}</td>
           <td class="font-bold">{{ f.marcheNumero }}</td>
           <td>{{ f.banqueName }}</td>
-          <td class="font-bold">{{ f.montant | number:'1.2-2' }}</td>
+          <td class="font-bold">{{ f.montant | number:'1.2-2' }}<div><app-depassement [montant]="f.depassement"></app-depassement></div></td>
           <td class="text-overflow-ellipsis">{{ f.observation }}</td>
           <td>{{ f.dateEmission ? (f.dateEmission | date:'dd/MM/yyyy') : '***' }}</td>
           <td>{{ f.dateOperation ? (f.dateOperation | date:'dd/MM/yyyy') : '***' }}</td>

@@ -28,10 +28,13 @@ import {BanqueService} from "../../../comptes-bancaire/services/BanqueService";
 import {AuthService} from "../../../../auth/services/auth.service";
 
 
+import { DepassementComponent } from '../../../global/shared-components/depassement/depassement.component';
+
 @Component({
   selector: 'app-marches-list',
   standalone: true,
   imports: [
+    DepassementComponent,
     CommonModule,
     ReactiveFormsModule,
     TableModule,

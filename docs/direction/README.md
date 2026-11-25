@@ -779,9 +779,15 @@ avoir à consulter chaque module séparément.
 - **Cohérence garantie** : toute correction ponctuelle (date de valeur, date d'opération, TVA) est
   automatiquement répercutée sur l'opération source — impossible que les deux divergent
   silencieusement.
-- **Verrouillage des montants** : une fois un rapprochement définitivement clôturé, le montant de ses
-  transactions ne change plus, garantissant l'intégrité des soldes arrêtés ; les dates, libellés et la
-  TVA restent corrigeables pour rattraper une erreur découverte après coup, avec historique complet.
+- **La transaction fait foi pour le montant** : tant que le rapprochement est en cours ou en clôture provisoire,
+  le montant et la date d'émission d'une opération payée se corrigent depuis sa transaction, et la correction
+  se répercute sur l'opération d'origine, les soldes et les agios concernés.
+- **Verrouillage après clôture définitive** : le montant et la date d'émission ne changent plus,
+  garantissant l'intégrité des soldes arrêtés ; les dates, libellés et la TVA restent corrigeables pour
+  rattraper une erreur découverte après coup, avec historique complet.
+- **Dépassement des remboursements visible** : quand les remboursements d'un marché excèdent ses déblocages,
+  un avertissement « Dépassement » le signale sur la ligne concernée, sur le marché et, par anticipation,
+  dans le récapitulatif avant validation.
 - **Recherche et filtrage transverses** : l'historique est consultable par banque, libellé,
   montant, source ou statut de rapprochement, tous modules confondus, sans naviguer module par
   module.

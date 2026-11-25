@@ -135,6 +135,22 @@ public class LeasingValidationService implements ILeasingValidationService {
         log.info("Échéance ID: {} synchronisée depuis transaction", echeanceId);
     }
 
+    @Override
+    @Transactional
+    public void syncEcheanceMontantFromTransaction(Long echeanceId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant échéance leasing depuis transaction — écheanceId: {}", echeanceId);
+
+        EcheanceLeasing echeance = echeanceLeasingRepository.findById(echeanceId)
+                .orElseThrow(() -> {
+                    log.warn("Échéance introuvable pour synchronisation — ID: {}", echeanceId);
+                    return new ResourceNotFoundException(
+                            "EcheanceLeasing introuvable avec l'ID: " + echeanceId);
+                });
+
+        echeance.setMontantTTC(montant);
+        echeanceLeasingRepository.save(echeance);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------

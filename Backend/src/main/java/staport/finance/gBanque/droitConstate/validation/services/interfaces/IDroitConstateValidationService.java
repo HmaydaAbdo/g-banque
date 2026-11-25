@@ -3,6 +3,7 @@ package staport.finance.gBanque.droitConstate.validation.services.interfaces;
 import staport.finance.gBanque.droitConstate.validation.dto.DroitConstateTransactionRequest;
 import staport.finance.gBanque.droitConstate.validation.dto.DroitConstateTransactionResponse;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -35,4 +36,10 @@ public interface IDroitConstateValidationService {
      * @param dateOperation   nouvelle date d'opération de la transaction
      */
     void syncDroitConstateFromTransaction(Long droitConstateId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation);
+
+    /**
+     * Propage le montant (et la date d'émission, si fournie) de la transaction modifiée vers la source :
+     * la transaction est la source de vérité d'une opération déjà payée. Un dépassement du cumul des remboursements demande la confirmation de l'utilisateur.
+     */
+    void syncDroitConstateMontantFromTransaction(Long droitConstateId, BigDecimal montant, LocalDate dateEmission, boolean confirmerDepassement);
 }

@@ -130,6 +130,24 @@ public class FraisBancaireValidationService implements IFraisBancaireValidationS
         log.info("Frais bancaire id: {} synchronisé depuis transaction", fraisBancaireId);
     }
 
+    @Override
+    @Transactional
+    public void syncFraisBancaireMontantFromTransaction(Long fraisBancaireId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant frais bancaire depuis transaction — id: {}", fraisBancaireId);
+
+        FraisBancaire fraisBancaire = fraisBancaireRepository.findById(fraisBancaireId)
+                .orElseThrow(() -> {
+                    log.warn("Frais bancaire introuvable pour synchronisation — id: {}", fraisBancaireId);
+                    return new ResourceNotFoundException("Frais bancaire introuvable avec l'ID: " + fraisBancaireId);
+                });
+
+        fraisBancaire.setMontant(montant);
+        if (dateEmission != null) {
+            fraisBancaire.setDateEmission(dateEmission);
+        }
+        fraisBancaireRepository.save(fraisBancaire);
+    }
+
     private Transaction saveTransactionWithCascade(Transaction transaction, Long banqueId, Long rapprochementId) {
         if (rapprochementId == null) {
             throw new ValidationException(

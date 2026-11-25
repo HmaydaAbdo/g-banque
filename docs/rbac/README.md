@@ -2028,7 +2028,7 @@ concerné (bouton "Exporter PDF" — pas de garde supplémentaire au-delà de l'
 |---|---|
 | Consulter l'historique et le détail d'une transaction | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Exporter l'historique en PDF | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Modifier une transaction (dates, TVA) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Modifier une transaction (dates, libellé, observation, TVA ; `montant` et `dateEmission` refusés par le service si le rapprochement est `CLOTURE_DEFINITIVE`, et `dateEmission` refusée pour CMT/Leasing) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` — autorisation inchangée ; le verrou est une règle métier du service, reprise en grisé par le frontend |
 | Annuler une transaction (`DELETE /rapprochement/annuler/{id}`) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` — dérogation assumée à `security.md`, bloquée si le rapprochement est `CLOTURE_DEFINITIVE` (voir section dédiée ci-dessus) |
 
 *Les transactions génèrent des charges associées : frais bancaires, agios, impôts et taxes, commissions.*

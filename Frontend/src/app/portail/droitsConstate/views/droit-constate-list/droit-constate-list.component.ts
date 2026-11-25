@@ -29,11 +29,14 @@ import { Status } from "../../../prefinancements/enums/Status";
 import { Type } from "../../../prefinancements/enums/Type";
 import {DroitConstateResponseDto} from "../../dtos/DroitConstateResponseDto";
 
+import { DepassementComponent } from '../../../global/shared-components/depassement/depassement.component';
+
 @Component({
   selector: 'app-droit-constate-list',
   standalone: true,
   templateUrl: './droit-constate-list.component.html',
   imports: [
+    DepassementComponent,
     CommonModule, FormsModule, ReactiveFormsModule, RouterLink,
     TableModule, ButtonModule, RippleModule, DropdownModule,
     BreadcrumbModule, ConfirmDialogModule, ToastModule,

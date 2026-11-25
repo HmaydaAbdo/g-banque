@@ -1058,7 +1058,7 @@ Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les
 
 ### Remboursement supérieur aux déblocages
 
-Quand vous validez un remboursement, ou que vous modifiez le montant, le type ou le marché d'une ligne déjà payée, l'application compare, pour le marché, le total des remboursements payés au total des déblocages payés. S'il y a un dépassement, une fenêtre **Confirmation requise** affiche le montant en trop. Cliquez sur **Annuler** pour ne rien enregistrer et saisir d'abord le surplus comme agios ou frais, ou sur **Confirmer** pour poursuivre. Cette fenêtre ne s'affiche que s'il y a dépassement.
+Quand vous validez un remboursement, ou que vous modifiez le montant, le type ou le marché d'une ligne déjà payée, l'application compare, pour le marché, le total des remboursements payés au total des déblocages payés. S'il y a un dépassement, une fenêtre **Confirmation requise** affiche le montant en trop. Cliquez sur **Annuler** pour ne rien enregistrer, ou sur **Confirmer** pour poursuivre ; le surplus n'est pas saisi ensuite comme agios ou frais. Cette fenêtre ne s'affiche que s'il y a dépassement. Tant qu'il subsiste, un avertissement orange **« Dépassement : X DH »** s'affiche sous le montant de la ligne de remboursement concernée (sa part du dépassement), sur la ligne du marché (dépassement total) et, dans le Récapitulatif, sous un remboursement prévu (**« Dépassement prévu »** : ce que sa validation provoquerait). Il est recalculé à chaque affichage et n'est jamais enregistré.
 
 ## Module Factoring
 
@@ -1114,7 +1114,7 @@ Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les
 
 ### Remboursement supérieur aux déblocages
 
-Quand vous validez un remboursement, ou que vous modifiez le montant, le type ou le marché d'une ligne déjà payée, l'application compare, pour le marché, le total des remboursements payés au total des déblocages payés. S'il y a un dépassement, une fenêtre **Confirmation requise** affiche le montant en trop. Cliquez sur **Annuler** pour ne rien enregistrer et saisir d'abord le surplus comme agios ou frais, ou sur **Confirmer** pour poursuivre. Cette fenêtre ne s'affiche que s'il y a dépassement.
+Quand vous validez un remboursement, ou que vous modifiez le montant, le type ou le marché d'une ligne déjà payée, l'application compare, pour le marché, le total des remboursements payés au total des déblocages payés. S'il y a un dépassement, une fenêtre **Confirmation requise** affiche le montant en trop. Cliquez sur **Annuler** pour ne rien enregistrer, ou sur **Confirmer** pour poursuivre ; le surplus n'est pas saisi ensuite comme agios ou frais. Cette fenêtre ne s'affiche que s'il y a dépassement. Tant qu'il subsiste, un avertissement orange **« Dépassement : X DH »** s'affiche sous le montant de la ligne de remboursement concernée (sa part du dépassement), sur la ligne du marché (dépassement total) et, dans le Récapitulatif, sous un remboursement prévu (**« Dépassement prévu »** : ce que sa validation provoquerait). Il est recalculé à chaque affichage et n'est jamais enregistré.
 
 ## Module Droits Constatés
 
@@ -1173,7 +1173,7 @@ Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les
 
 ### Remboursement supérieur aux déblocages
 
-Quand vous validez un remboursement, ou que vous modifiez le montant, le type ou le marché d'une ligne déjà payée, l'application compare, pour le marché, le total des remboursements payés au total des déblocages payés. S'il y a un dépassement, une fenêtre **Confirmation requise** affiche le montant en trop. Cliquez sur **Annuler** pour ne rien enregistrer et saisir d'abord le surplus comme agios ou frais, ou sur **Confirmer** pour poursuivre. Cette fenêtre ne s'affiche que s'il y a dépassement.
+Quand vous validez un remboursement, ou que vous modifiez le montant, le type ou le marché d'une ligne déjà payée, l'application compare, pour le marché, le total des remboursements payés au total des déblocages payés. S'il y a un dépassement, une fenêtre **Confirmation requise** affiche le montant en trop. Cliquez sur **Annuler** pour ne rien enregistrer, ou sur **Confirmer** pour poursuivre ; le surplus n'est pas saisi ensuite comme agios ou frais. Cette fenêtre ne s'affiche que s'il y a dépassement. Tant qu'il subsiste, un avertissement orange **« Dépassement : X DH »** s'affiche sous le montant de la ligne de remboursement concernée (sa part du dépassement), sur la ligne du marché (dépassement total) et, dans le Récapitulatif, sous un remboursement prévu (**« Dépassement prévu »** : ce que sa validation provoquerait). Il est recalculé à chaque affichage et n'est jamais enregistré.
 
 ## Module Crédit spot
 
@@ -1673,10 +1673,12 @@ sur l'écran).
 
 ### Modifier une transaction
 
-Depuis l'écran de détail d'un rapprochement (module Rapprochement) ou l'écran **Rapprochement** des États des encours, une transaction peut être corrigée avec les mêmes champs que lors de sa validation : date de valeur, date d'opération, libellé, observation et TVA (un taux ou un montant). La date d'émission, le montant et la banque ne sont pas modifiables. Cette correction est automatiquement répercutée sur l'opération source correspondante — pas d'action supplémentaire requise.
+Depuis l'écran de détail d'un rapprochement (module Rapprochement) ou l'écran **Rapprochement** des États des encours, une transaction peut être corrigée avec les mêmes champs que lors de sa validation : date de valeur, date d'opération, libellé, observation et TVA (un taux ou un montant). Le **montant TTC** et la **date d'émission** sont aussi modifiables, tant que le rapprochement est **en cours** ou en **clôture provisoire** ; la banque ne l'est jamais. La date d'émission d'une échéance de leasing ou de crédit moyen terme est sa date d'échéance : elle ne se modifie pas ici. Quand vous changez le montant, la TVA est recalculée avec le même taux effectif que l'opération ; vous pouvez la corriger avant d'enregistrer. Cette correction est automatiquement répercutée sur l'opération source correspondante — pas d'action supplémentaire requise.
 
 > **Rapprochement clôturé définitivement** : la correction reste possible (dates, libellé, observation,
-> TVA), le montant ne change jamais, les soldes restent identiques. Seule l'annulation est impossible.
+> TVA), mais le montant et la date d'émission ne changent plus (les champs sont grisés et un message l'explique), les soldes restent identiques. Seule l'annulation est impossible.
+>
+> **Montant modifié** : en clôture provisoire, les soldes des rapprochements suivants sont recalculés. Pour un remboursement de préfinancement, de droit constaté ou de factoring, si le nouveau montant fait dépasser les déblocages payés du marché, une fenêtre **Confirmation requise** affiche le montant en trop ; **Confirmer** enregistre quand même, **Annuler** ne change rien.
 >
 > **Correction d'une date de valeur** : les agios concernés (celui qui portait l'ancienne date et celui
 > qui porte la nouvelle) sont recalculés immédiatement. Si l'un d'eux est déjà payé, la modification est
@@ -2531,8 +2533,8 @@ période.
 Dans l'écran **Rapprochement**, deux boutons existent à la fin de chaque transaction :
 
 - **Modifier** (crayon) : ouvre la fenêtre **« Modifier une transaction »** avec les mêmes champs que
-  lors de la validation — date d'émission (non modifiable), TVA (taux ou montant), date de valeur,
-  date de l'opération, libellé, observation. Le montant et la banque ne peuvent pas être modifiés.
+  lors de la validation — montant TTC, date d'émission (grisés en clôture définitive ; date d'émission aussi grisée pour le leasing et le crédit moyen terme), TVA (taux ou montant), date de valeur,
+  date de l'opération, libellé, observation. La banque ne peut pas être modifiée.
   Cliquer sur **Enregistrer** : la correction est répercutée automatiquement sur l'opération d'origine.
   Si la date de valeur change, les agios concernés sont recalculés ; un message **« Agios à vérifier »**
   signale un agios déjà payé, non recalculé (voir « Modifier une transaction »).

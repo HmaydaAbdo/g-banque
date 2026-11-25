@@ -3,6 +3,7 @@ package staport.finance.gBanque.decomptes.validation.services.interfaces;
 import staport.finance.gBanque.decomptes.validation.dto.DecompteTransactionRequestDto;
 import staport.finance.gBanque.decomptes.validation.dto.DecompteTransactionResponseDto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -35,4 +36,10 @@ public interface IDecompteValidationService {
      * @param dateOperation nouvelle date d'opération de la transaction
      */
     void syncDecompteFromTransaction(Long decompteId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation);
+
+    /**
+     * Propage le montant (et la date d'émission, si fournie) de la transaction modifiée vers la source :
+     * la transaction est la source de vérité d'une opération déjà payée.
+     */
+    void syncDecompteMontantFromTransaction(Long decompteId, BigDecimal montant, LocalDate dateEmission);
 }

@@ -124,6 +124,24 @@ public class ChequeValidationService implements IChequeValidationService {
         log.info("Chèque id: {} synchronisé depuis transaction", chequeId);
     }
 
+    @Override
+    @Transactional
+    public void syncChequeMontantFromTransaction(Long chequeId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant chèque depuis transaction — id: {}", chequeId);
+
+        Cheque cheque = chequeRepository.findById(chequeId)
+                .orElseThrow(() -> {
+                    log.warn("Chèque introuvable pour synchronisation — id: {}", chequeId);
+                    return new ResourceNotFoundException("Cheque introuvable avec l'ID: " + chequeId);
+                });
+
+        cheque.setMontant(montant);
+        if (dateEmission != null) {
+            cheque.setDateEmission(dateEmission);
+        }
+        chequeRepository.save(cheque);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------

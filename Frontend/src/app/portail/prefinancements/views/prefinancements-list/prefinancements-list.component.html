@@ -172,7 +172,7 @@
           <td>{{ pref.id }}</td>
           <td>{{ pref.marcheNumero }}</td>
           <td>{{ pref.banqueName }}</td>
-          <td class="font-bold">{{ pref.montant | number:'1.2-2' }}</td>
+          <td class="font-bold">{{ pref.montant | number:'1.2-2' }}<div><app-depassement [montant]="pref.depassement"></app-depassement></div></td>
           <td>{{ pref.observation }}</td>
           <td>{{ pref.dateEmission | date:'dd/MM/yyyy' }}</td>
           <td>{{ pref.dateOperation | date:'dd/MM/yyyy' }}</td>

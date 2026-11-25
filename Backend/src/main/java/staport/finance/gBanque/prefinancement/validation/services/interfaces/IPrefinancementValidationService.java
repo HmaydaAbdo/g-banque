@@ -3,6 +3,7 @@ package staport.finance.gBanque.prefinancement.validation.services.interfaces;
 import staport.finance.gBanque.prefinancement.validation.dto.PrefinancementTransactionRequest;
 import staport.finance.gBanque.prefinancement.validation.dto.PrefinancementTransactionResponse;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -35,4 +36,10 @@ public interface IPrefinancementValidationService {
      * @param dateOperation    nouvelle date d'opération de la transaction
      */
     void syncPrefinancementFromTransaction(Long prefinancementId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation);
+
+    /**
+     * Propage le montant (et la date d'émission, si fournie) de la transaction modifiée vers la source :
+     * la transaction est la source de vérité d'une opération déjà payée. Un dépassement du cumul des remboursements demande la confirmation de l'utilisateur.
+     */
+    void syncPrefinancementMontantFromTransaction(Long prefinancementId, BigDecimal montant, LocalDate dateEmission, boolean confirmerDepassement);
 }

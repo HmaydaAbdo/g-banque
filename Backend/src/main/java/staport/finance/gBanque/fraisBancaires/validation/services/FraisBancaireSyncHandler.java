@@ -5,6 +5,7 @@ import staport.finance.gBanque.fraisBancaires.validation.services.interfaces.IFr
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.handlers.TransactionSyncHandler;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -29,5 +30,10 @@ public class FraisBancaireSyncHandler implements TransactionSyncHandler {
     @Override
     public void sync(Long referentId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation) {
         fraisBancaireValidationService.syncFraisBancaireFromTransaction(referentId, dateValeur, dateOperation, libelle, observation);
+    }
+
+    @Override
+    public void syncMontant(Long referentId, BigDecimal montant, LocalDate dateEmission, boolean confirmerDepassement) {
+        fraisBancaireValidationService.syncFraisBancaireMontantFromTransaction(referentId, montant, dateEmission);
     }
 }

@@ -19,5 +19,7 @@ export interface PrefinancementResponseDTO {
   dateOperation: string;
   dateValeur: string;
   status: Status;
-  libelle:string
+  libelle:string;
+  /** Part de dépassement du cumul des remboursements sur cette ligne payée (GBAN-40), calculée à l'affichage ; absente = aucun. */
+  depassement?: number | null;
 }

@@ -158,6 +158,28 @@ public class DroitConstateValidationService implements IDroitConstateValidationS
         log.info("Droit constaté id: {} synchronisé depuis transaction", droitConstateId);
     }
 
+    @Override
+    @Transactional
+    public void syncDroitConstateMontantFromTransaction(Long droitConstateId, BigDecimal montant, LocalDate dateEmission, boolean confirmerDepassement) {
+        log.info("Synchronisation du montant droit constaté depuis transaction — id: {}", droitConstateId);
+
+        DroitConstate droitConstate = droitConstateRepository.findById(droitConstateId)
+                .orElseThrow(() -> {
+                    log.warn("Droit constaté introuvable pour synchronisation — id: {}", droitConstateId);
+                    return new ResourceNotFoundException("Droit constaté introuvable avec l'ID: " + droitConstateId);
+                });
+
+        droitConstate.setMontant(montant);
+        if (dateEmission != null) {
+            droitConstate.setDateEmission(dateEmission);
+        }
+        droitConstateRepository.save(droitConstate);
+        controleCumulRemboursement.verifier(
+                droitConstateRepository.sumMontantPayeTotal(droitConstate.getMarche(), Type.DEBLOCAGE),
+                droitConstateRepository.sumMontantPayeTotal(droitConstate.getMarche(), Type.REMBOURSEMENT),
+                confirmerDepassement);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------

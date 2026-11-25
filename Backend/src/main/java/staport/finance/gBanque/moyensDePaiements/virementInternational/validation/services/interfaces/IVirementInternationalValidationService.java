@@ -3,6 +3,7 @@ package staport.finance.gBanque.moyensDePaiements.virementInternational.validati
 import staport.finance.gBanque.moyensDePaiements.virementInternational.validation.dto.VirementInternationalTransactionRequestDto;
 import staport.finance.gBanque.moyensDePaiements.virementInternational.validation.dto.VirementInternationalTransactionResponseDto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -37,4 +38,10 @@ public interface IVirementInternationalValidationService {
      * @param dateOperation            nouvelle date d'opération de la transaction
      */
     void syncVirementInternationalFromTransaction(Long virementInternationalId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation);
+
+    /**
+     * Propage le montant (et la date d'émission, si fournie) de la transaction modifiée vers la source :
+     * la transaction est la source de vérité d'une opération déjà payée.
+     */
+    void syncVirementInternationalMontantFromTransaction(Long virementInternationalId, BigDecimal montant, LocalDate dateEmission);
 }

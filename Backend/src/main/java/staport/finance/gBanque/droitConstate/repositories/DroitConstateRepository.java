@@ -56,6 +56,9 @@ public interface DroitConstateRepository extends JpaRepository<DroitConstate, Lo
     """)
     BigDecimal sumMontantPayeTotal(@Param("marche") Marche marche, @Param("type") Type type);
 
+    /** Remboursements payés d'un marché, du plus ancien au plus récent (date de valeur, puis numéro) — dépassement GBAN-40. */
+    List<DroitConstate> findByMarcheAndTypeAndStatusOrderByDateValeurAscIdAsc(Marche marche, Type type, Status status);
+
     @Override
     @NonNull
     @EntityGraph(value = "DroitConstate.avecAssociations")

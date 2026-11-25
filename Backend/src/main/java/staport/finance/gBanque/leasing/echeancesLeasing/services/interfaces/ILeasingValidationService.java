@@ -4,6 +4,7 @@ import staport.finance.gBanque.leasing.contratLeasing.entities.ContratLeasing;
 import staport.finance.gBanque.leasing.echeancesLeasing.dto.LeasingTransactionRequestDTO;
 import staport.finance.gBanque.leasing.echeancesLeasing.dto.LeasingTransactionResponseDTO;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -37,4 +38,10 @@ public interface ILeasingValidationService {
      * @param dateOperation nouvelle date d'opération de la transaction
      */
     void syncEcheanceFromTransaction(Long echeanceId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation);
+
+    /**
+     * Propage le montant (et la date d'émission, si fournie ; ignorée ici) de la transaction modifiée vers la source :
+     * la transaction est la source de vérité d'une opération déjà payée.
+     */
+    void syncEcheanceMontantFromTransaction(Long echeanceId, BigDecimal montant, LocalDate dateEmission);
 }

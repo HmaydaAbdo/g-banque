@@ -130,6 +130,21 @@ public class CmtValidationService implements ICmtValidationService {
         log.info("Échéance ID: {} synchronisée depuis transaction", echeanceId);
     }
 
+    @Override
+    @Transactional
+    public void syncEcheanceMontantFromTransaction(Long echeanceId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant échéance CMT depuis transaction — écheanceId: {}", echeanceId);
+
+        EcheanceCMT echeance = echeanceCMTRepository.findById(echeanceId)
+                .orElseThrow(() -> {
+                    log.warn("Échéance introuvable pour synchronisation — ID: {}", echeanceId);
+                    return new ResourceNotFoundException("EcheanceCMT introuvable avec l'ID: " + echeanceId);
+                });
+
+        echeance.setMontant(montant);
+        echeanceCMTRepository.save(echeance);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------

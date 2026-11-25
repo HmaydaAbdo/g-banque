@@ -34,6 +34,12 @@ public interface IAgiosValidationService {
     void syncAgiosFromTransaction(Long agiosId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation);
 
     /**
+     * Propage le montant facturé (et la date d'émission, si fournie) de la transaction modifiée vers l'agios payé ;
+     * le montant théorique calculé reste inchangé.
+     */
+    void syncAgiosMontantFromTransaction(Long agiosId, BigDecimal montant, LocalDate dateEmission);
+
+    /**
      * Met à jour le calcul théorique TTC d'un agios d'escompte LCN déjà rapproché lorsque la TVA de sa
      * transaction est modifiée. Sans effet pour les autres agios.
      *

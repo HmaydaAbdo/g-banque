@@ -136,6 +136,24 @@ public class DecompteValidationService implements IDecompteValidationService {
         log.info("Décompte id: {} synchronisé depuis transaction", decompteId);
     }
 
+    @Override
+    @Transactional
+    public void syncDecompteMontantFromTransaction(Long decompteId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant décompte depuis transaction — id: {}", decompteId);
+
+        Decompte decompte = decompteRepository.findById(decompteId)
+                .orElseThrow(() -> {
+                    log.warn("Décompte introuvable pour synchronisation — id: {}", decompteId);
+                    return new ResourceNotFoundException("Décompte introuvable avec l'ID: " + decompteId);
+                });
+
+        decompte.setMontant(montant);
+        if (dateEmission != null) {
+            decompte.setDateEmission(dateEmission);
+        }
+        decompteRepository.save(decompte);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------

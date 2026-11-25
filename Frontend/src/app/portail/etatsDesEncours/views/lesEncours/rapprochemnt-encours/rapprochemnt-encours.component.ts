@@ -28,6 +28,8 @@ import {RapprochementService} from "../../../../rapprochement/service/rapprochem
 import { InputTextareaModule } from 'primeng/inputtextarea';
 import { DividerModule } from 'primeng/divider';
 import { TvaInputComponent } from '../shared/tva-input/tva-input.component';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { dateEmissionModifiable, montantEtDateEmissionModifiables, montantTransaction, tvaProportionnelle } from '../../../../transactions/utils/edition-transaction';
 import { SaisieTva, saisieTvaParDefaut, messageErreurTva } from '../shared/tva-input/saisie-tva.model';
 
 
@@ -51,6 +53,7 @@ import { SaisieTva, saisieTvaParDefaut, messageErreurTva } from '../shared/tva-i
     RippleModule,
     InputTextareaModule,
     DividerModule,
+    InputNumberModule,
     TvaInputComponent,
   ],
   templateUrl: './rapprochemnt-encours.component.html',
@@ -84,6 +87,13 @@ export class RapprochemntEncoursComponent implements OnInit, OnDestroy {
   /** Libellé du champ TVA — « TVA Déductible » en décaissement, « TVA Collectée » en encaissement. */
   editTvaLabel = 'TVA Déductible';
   editEstAgios = false;
+  /** Montant TTC et TVA de l'opération à l'ouverture du dialogue : base du recalcul proportionnel de la TVA. */
+  private editMontantInitial = 0;
+  private editTvaInitiale = 0;
+  /** Montant et date d'émission sont verrouillés quand le rapprochement est clôturé définitivement. */
+  editMontantModifiable = true;
+  /** La date d'émission est en plus verrouillée pour certaines sources (CMT, Leasing). */
+  editDateEmissionModifiable = true;
   /** Montant TTC de l'opération éditée (debit ou credit) — borne haute du champ TVA. */
   editMontantMaxTva: number | null = null;
   readonly messageErreurTva = messageErreurTva;
@@ -171,19 +181,32 @@ export class RapprochemntEncoursComponent implements OnInit, OnDestroy {
     this.subscriptions.push(formValueChangesSub);
   }
   /**
-   * Mêmes champs, et la même politique TVA, que le dialogue de validation générique du récap
-   * (architecture.md, Règle 2) : dateEmission verrouillée (informative), pas de banque.
+   * Mêmes champs que le dialogue de validation générique du récap, plus le montant (GBAN-66) ; même politique TVA
+   * (architecture.md, Règle 2). Montant et date d'émission sont verrouillés selon le rapprochement et la source ; pas de banque.
    */
   initEditDialogForm(): void {
     this.editDateForm = this.fb.group({
       id: [null],
-      dateEmission: [{ value: null, disabled: true }],
+      montant: [null, [Validators.required, Validators.min(0.01)]],
+      dateEmission: [null],
       dateValeur: [null, Validators.required],
       dateOperation: [null, Validators.required],
       libelle: ['', Validators.required],
       observation: ['', Validators.required],
       tva: [saisieTvaParDefaut()],
       tauxTvaCalcul: [null, [Validators.min(0), Validators.max(100)]],
+    });
+
+    // Le montant change : la TVA garde le taux effectif de l'opération, tant que l'utilisateur ne l'a pas saisie lui-même.
+    this.editDateForm.get('montant')!.valueChanges.subscribe((montant: number | null) => {
+      if (!this.editDateForm.get('montant')!.dirty || montant == null) return;
+      this.editMontantMaxTva = montant;
+      if (this.editTvaInitiale > 0 && !this.editDateForm.get('tva')!.dirty) {
+        this.editDateForm.get('tva')!.setValue({
+          tauxTva: null,
+          montantTva: tvaProportionnelle(this.editMontantInitial, this.editTvaInitiale, montant),
+        });
+      }
     });
   }
 
@@ -296,12 +319,16 @@ export class RapprochemntEncoursComponent implements OnInit, OnDestroy {
     const estDecaissement = Number(transaction.debit) > 0;
     this.editTvaLabel = estDecaissement ? 'TVA Déductible' : 'TVA Collectée';
     this.editEstAgios = transaction.transactionSource === TransactionSource.AGIOS;
-    this.editMontantMaxTva = estDecaissement ? Number(transaction.debit) : Number(transaction.credit);
+    this.editMontantInitial = montantTransaction(transaction);
+    this.editMontantMaxTva = this.editMontantInitial;
+    this.editMontantModifiable = montantEtDateEmissionModifiables(transaction);
+    this.editDateEmissionModifiable = dateEmissionModifiable(transaction);
 
     // La TVA stockée n'est qu'un montant déjà résolu (pas le taux d'origine) : préremplie comme
     // 0 % si nulle/nulle, sinon comme une saisie libre de ce montant — la seule représentation
     // fidèle de l'état actuel sans inventer un taux qui n'a pas été conservé.
     const tvaActuelle = estDecaissement ? Number(transaction.tvaDeductible) : Number(transaction.tvaCollectee);
+    this.editTvaInitiale = tvaActuelle;
     const tvaInitiale: SaisieTva = tvaActuelle > 0
       ? { tauxTva: null, montantTva: tvaActuelle }
       : { tauxTva: 0, montantTva: null };
@@ -309,6 +336,7 @@ export class RapprochemntEncoursComponent implements OnInit, OnDestroy {
     this.editDateForm.reset();
     this.editDateForm.patchValue({
       id: transaction.id,
+      montant: this.editMontantInitial,
       dateEmission: parseLocalDate(transaction.dateEmission),
       dateValeur: parseLocalDate(transaction.dateValeur),
       dateOperation: parseLocalDate(transaction.dateOperations),
@@ -316,6 +344,8 @@ export class RapprochemntEncoursComponent implements OnInit, OnDestroy {
       observation: transaction.observation,
       tva: tvaInitiale,
     });
+    this.editDateForm.get('montant')![this.editMontantModifiable ? 'enable' : 'disable']();
+    this.editDateForm.get('dateEmission')![this.editDateEmissionModifiable ? 'enable' : 'disable']();
     this.displayEditDialog = true;
   }
 
@@ -338,6 +368,13 @@ export class RapprochemntEncoursComponent implements OnInit, OnDestroy {
       montantTva: saisieTva.montantTva,
       tauxTvaCalcul: this.editEstAgios && saisieTva.montantTva != null ? formValue.tauxTvaCalcul : null,
     };
+    // Montant et date d'émission ne partent que s'ils sont modifiables ET changés (absent = inchangé côté serveur).
+    if (this.editMontantModifiable && formValue.montant != null && Number(formValue.montant) !== this.editMontantInitial) {
+      updateDto.montant = Number(formValue.montant);
+    }
+    if (this.editDateEmissionModifiable && formValue.dateEmission) {
+      updateDto.dateEmission = toLocalDateString(formValue.dateEmission);
+    }
 
     const transactionId = formValue.id;
     this.transactionService.updateTransactionById(transactionId, updateDto)
@@ -356,6 +393,12 @@ export class RapprochemntEncoursComponent implements OnInit, OnDestroy {
           updatedTransaction.avertissements?.forEach(detail =>
             this.messageService.add({ severity: 'warn', summary: 'Agios à vérifier', detail, sticky: true }));
           this.closeEditDialog();
+          // Un nouveau montant change les soldes et totaux du rapprochement : ils sont rechargés avec la page courante.
+          if (updateDto.montant != null && this.dt) {
+            this.loadTransactions(this.dt.createLazyLoadMetadata());
+            this.bankStateService.refreshBankInfo(this.banqueIdFromRoute);
+            this.bankStateService.notifyValidation();
+          }
         }
       });
   }

@@ -188,10 +188,13 @@ interface RecapGlobalView {
   echues: number;
 }
 
+import { DepassementComponent } from '../../../../../../global/shared-components/depassement/depassement.component';
+
 @Component({
   selector: 'app-recapitulatif',
   standalone: true,
   imports: [
+    DepassementComponent,
     CommonModule,
     TableModule,
     TooltipModule,

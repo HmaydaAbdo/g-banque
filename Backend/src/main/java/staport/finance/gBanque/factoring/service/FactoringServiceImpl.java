@@ -1,5 +1,7 @@
 package staport.finance.gBanque.factoring.service;
 
+import java.util.Map;
+import java.math.BigDecimal;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
@@ -7,6 +9,7 @@ import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import staport.finance.gBanque.validation.services.ControleCumulRemboursementService;
+import staport.finance.gBanque.validation.services.cumul.DepassementRemboursementService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -82,6 +85,7 @@ public class FactoringServiceImpl implements IFactoringService {
     private final EtatParMarchePdfService etatParMarchePdfService;
     private final ReverseTransactionService reverseTransactionService;
     private final ControleCumulRemboursementService controleCumulRemboursement;
+    private final DepassementRemboursementService depassementRemboursementService;
 
     public FactoringServiceImpl(FactoringRepository factoringRepository,
                                  IMarcheService marcheService,
@@ -93,10 +97,12 @@ public class FactoringServiceImpl implements IFactoringService {
                                  EtatParMarchePdfService etatParMarchePdfService,
                                  ReverseTransactionService reverseTransactionService,
             ControleCumulRemboursementService controleCumulRemboursement,
+            DepassementRemboursementService depassementRemboursementService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.controleCumulRemboursement = controleCumulRemboursement;
+        this.depassementRemboursementService = depassementRemboursementService;
         this.factoringRepository = factoringRepository;
         this.marcheService = marcheService;
         this.banqueService = banqueService;
@@ -234,7 +240,10 @@ public class FactoringServiceImpl implements IFactoringService {
         log.info("Recherche terminée - {} résultat(s) trouvé(s) sur {} élément(s) au total",
                 factoringPage.getNumberOfElements(), factoringPage.getTotalElements());
 
-        return factoringPage.map(factoringMapper::toDto);
+        Map<Long, BigDecimal> depassements = depassementRemboursementService.partsParLigne(TransactionSource.FACTORING,
+                factoringPage.getContent().stream().filter(l -> l.getType() == Type.REMBOURSEMENT && l.getStatus() == Status.PAYE)
+                        .map(Factoring::getMarche).toList());
+        return factoringPage.map(l -> factoringMapper.toDto(l).avecDepassement(depassements.get(l.getId())));
     }
 
     @Override

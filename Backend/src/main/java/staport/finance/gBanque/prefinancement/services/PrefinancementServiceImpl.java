@@ -1,5 +1,7 @@
 package staport.finance.gBanque.prefinancement.services;
 
+import java.util.Map;
+import java.math.BigDecimal;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
@@ -7,6 +9,7 @@ import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import staport.finance.gBanque.validation.services.ControleCumulRemboursementService;
+import staport.finance.gBanque.validation.services.cumul.DepassementRemboursementService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -86,6 +89,7 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
     private final EtatParMarchePdfService etatParMarchePdfService;
     private final ReverseTransactionService reverseTransactionService;
     private final ControleCumulRemboursementService controleCumulRemboursement;
+    private final DepassementRemboursementService depassementRemboursementService;
 
     public PrefinancementServiceImpl(
             PrefinancementRepository prefinancementRepository,
@@ -98,10 +102,12 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
             EtatParMarchePdfService etatParMarchePdfService,
             ReverseTransactionService reverseTransactionService,
             ControleCumulRemboursementService controleCumulRemboursement,
+            DepassementRemboursementService depassementRemboursementService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.controleCumulRemboursement = controleCumulRemboursement;
+        this.depassementRemboursementService = depassementRemboursementService;
         this.prefinancementRepository = prefinancementRepository;
         this.marcheService = marcheService;
         this.banqueService = banqueService;
@@ -241,7 +247,10 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
         log.info("Recherche terminée - {} enregistrement(s) trouvé(s) sur {} page(s)",
                 prefinancementPage.getTotalElements(), prefinancementPage.getTotalPages());
 
-        return prefinancementPage.map(prefinancementMapper::toDto);
+        Map<Long, BigDecimal> depassements = depassementRemboursementService.partsParLigne(TransactionSource.PREFINANCEMENT,
+                prefinancementPage.getContent().stream().filter(l -> l.getType() == Type.REMBOURSEMENT && l.getStatus() == Status.PAYE)
+                        .map(Prefinancement::getMarche).toList());
+        return prefinancementPage.map(l -> prefinancementMapper.toDto(l).avecDepassement(depassements.get(l.getId())));
     }
 
     @Override

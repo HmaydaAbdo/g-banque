@@ -125,6 +125,24 @@ public class MiseADispositionValidationService implements IMiseADispositionValid
         log.info("Mise à disposition id: {} synchronisée depuis transaction", miseADispositionId);
     }
 
+    @Override
+    @Transactional
+    public void syncMiseADispositionMontantFromTransaction(Long miseADispositionId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant mise à disposition depuis transaction — id: {}", miseADispositionId);
+
+        MiseADisposition miseADisposition = miseADispositionRepository.findById(miseADispositionId)
+                .orElseThrow(() -> {
+                    log.warn("Mise à disposition introuvable pour synchronisation — id: {}", miseADispositionId);
+                    return new ResourceNotFoundException("Mise à disposition introuvable avec l'ID: " + miseADispositionId);
+                });
+
+        miseADisposition.setMontant(montant);
+        if (dateEmission != null) {
+            miseADisposition.setDateEmission(dateEmission);
+        }
+        miseADispositionRepository.save(miseADisposition);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------

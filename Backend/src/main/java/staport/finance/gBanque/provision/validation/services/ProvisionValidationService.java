@@ -130,6 +130,24 @@ public class ProvisionValidationService implements IProvisionValidationService {
         log.info("Provision id: {} synchronisée depuis transaction", provisionId);
     }
 
+    @Override
+    @Transactional
+    public void syncProvisionMontantFromTransaction(Long provisionId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant provision depuis transaction — id: {}", provisionId);
+
+        Provision provision = provisionRepository.findById(provisionId)
+                .orElseThrow(() -> {
+                    log.warn("Provision introuvable pour synchronisation — id: {}", provisionId);
+                    return new ResourceNotFoundException("Provision introuvable avec l'ID: " + provisionId);
+                });
+
+        provision.setMontant(montant);
+        if (dateEmission != null) {
+            provision.setDateEmission(dateEmission);
+        }
+        provisionRepository.save(provision);
+    }
+
     private Transaction saveTransactionWithCascade(Transaction transaction, Long banqueId, Long rapprochementId) {
         if (rapprochementId == null) {
             throw new ValidationException(

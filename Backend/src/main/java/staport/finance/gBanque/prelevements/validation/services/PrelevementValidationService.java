@@ -136,6 +136,24 @@ public class PrelevementValidationService implements IPrelevementValidationServi
         log.info("Prélèvement id: {} synchronisé depuis transaction", prelevementId);
     }
 
+    @Override
+    @Transactional
+    public void syncPrelevementMontantFromTransaction(Long prelevementId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant prélèvement depuis transaction — id: {}", prelevementId);
+
+        Prelevement prelevement = prelevementRepository.findById(prelevementId)
+                .orElseThrow(() -> {
+                    log.warn("Prélèvement introuvable pour synchronisation — id: {}", prelevementId);
+                    return new ResourceNotFoundException("Prélèvement introuvable avec l'ID: " + prelevementId);
+                });
+
+        prelevement.setMontant(montant);
+        if (dateEmission != null) {
+            prelevement.setDateEmission(dateEmission);
+        }
+        prelevementRepository.save(prelevement);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------

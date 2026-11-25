@@ -163,7 +163,7 @@
           <td>{{ dc.id }}</td>
           <td >{{ dc.marcheNumero }}</td>
           <td>{{ dc.banqueName }}</td>
-          <td>{{ dc.montant | number:'1.2-2' }}</td>
+          <td>{{ dc.montant | number:'1.2-2' }}<div><app-depassement [montant]="dc.depassement"></app-depassement></div></td>
           <td class="text-overflow-ellipsis">{{ dc.observation }}</td>
           <td>{{ dc.dateEmission ? (dc.dateEmission | date:'dd/MM/yyyy') : 'NA' }}</td>
           <td>{{ dc.dateOperation ? (dc.dateOperation | date:'dd/MM/yyyy') : 'NA' }}</td>

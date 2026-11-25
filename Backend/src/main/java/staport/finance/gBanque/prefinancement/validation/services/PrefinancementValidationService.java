@@ -164,6 +164,29 @@ public class PrefinancementValidationService implements IPrefinancementValidatio
         log.info("Préfinancement id: {} synchronisé depuis transaction", prefinancementId);
     }
 
+    @Override
+    @Transactional
+    public void syncPrefinancementMontantFromTransaction(Long prefinancementId, BigDecimal montant, LocalDate dateEmission, boolean confirmerDepassement) {
+        log.info("Synchronisation du montant préfinancement depuis transaction — id: {}", prefinancementId);
+
+        Prefinancement prefinancement = prefinancementRepository.findById(prefinancementId)
+                .orElseThrow(() -> {
+                    log.warn("Préfinancement introuvable pour synchronisation — id: {}", prefinancementId);
+                    return new ResourceNotFoundException("Préfinancement introuvable avec l'ID: " + prefinancementId);
+                });
+
+        prefinancement.setMontant(montant);
+        if (dateEmission != null) {
+            prefinancement.setDateEmission(dateEmission);
+        }
+        prefinancementRepository.save(prefinancement);
+        controleCumulRemboursement.verifier(
+                prefinancementRepository.sumMontantPayeTotal(prefinancement.getMarche(), Type.DEBLOCAGE),
+                prefinancementRepository.sumMontantPayeTotal(prefinancement.getMarche(), Type.REMBOURSEMENT),
+                confirmerDepassement);
+        agiosStrategies.pour(prefinancement.getMarche().getBanque()).remboursementModifie(prefinancement);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------

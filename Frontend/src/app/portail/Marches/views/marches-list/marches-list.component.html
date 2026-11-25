@@ -162,7 +162,7 @@
             <small>ID {{ marche.id }}</small>
           </td>
           <td class="market-cell--nom" [pTooltip]="marche.nom" tooltipPosition="top">{{ marche.nom }}</td>
-          <td class="market-cell--montant"><span>{{ marche.montant | number:'1.2-2' }}</span></td>
+          <td class="market-cell--montant"><span>{{ marche.montant | number:'1.2-2' }}</span><div><app-depassement [montant]="marche.depassement"></app-depassement></div></td>
           <td class="market-cell--maitre" [pTooltip]="marche.maitreDouvrage" tooltipPosition="top">{{ marche.maitreDouvrage }}</td>
           <td class="market-cell--banque">{{ marche.banqueNom }}</td>
           <td class="market-cell--date">{{ marche.dateDebutDesTravaux ? (marche.dateDebutDesTravaux | date:'dd/MM/yyyy') : '—' }}</td>

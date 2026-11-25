@@ -365,6 +365,7 @@
           </td>
           <td>
             <span class="font-medium text-900">{{ item.libelle }}</span>
+            <div><app-depassement [montant]="item.depassementPrevu" [prevu]="true"></app-depassement></div>
           </td>
           <td>
             <span class="text-700">{{ item.observations }}</span>

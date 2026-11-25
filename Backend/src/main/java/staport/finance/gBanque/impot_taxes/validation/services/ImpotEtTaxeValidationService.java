@@ -132,6 +132,24 @@ public class ImpotEtTaxeValidationService implements IImpotEtTaxeValidationServi
         log.info("Impôt/taxe id: {} synchronisé depuis transaction", impotEtTaxeId);
     }
 
+    @Override
+    @Transactional
+    public void syncImpotEtTaxeMontantFromTransaction(Long impotEtTaxeId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant impôt/taxe depuis transaction — id: {}", impotEtTaxeId);
+
+        ImpotEtTaxe impotEtTaxe = impotEtTaxeRepository.findById(impotEtTaxeId)
+                .orElseThrow(() -> {
+                    log.warn("Impôt/taxe introuvable pour synchronisation — id: {}", impotEtTaxeId);
+                    return new ResourceNotFoundException("Impôt/taxe introuvable avec l'ID: " + impotEtTaxeId);
+                });
+
+        impotEtTaxe.setMontant(montant);
+        if (dateEmission != null) {
+            impotEtTaxe.setDateEmission(dateEmission);
+        }
+        impotEtTaxeRepository.save(impotEtTaxe);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------

@@ -3,6 +3,7 @@ package staport.finance.gBanque.moyensDePaiements.lcn.validation.services.interf
 import staport.finance.gBanque.moyensDePaiements.lcn.validation.dto.LcnTransactionRequest;
 import staport.finance.gBanque.moyensDePaiements.lcn.validation.dto.LcnTransactionResponseDto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -39,4 +40,10 @@ public interface ILcnValidationService {
      * @param dateOperation nouvelle date d'opération de la transaction
      */
     void syncLcnFromTransaction(Long lcnId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation);
+
+    /**
+     * Propage le montant (et la date d'émission, si fournie) de la transaction modifiée vers la source :
+     * la transaction est la source de vérité d'une opération déjà payée.
+     */
+    void syncLcnMontantFromTransaction(Long lcnId, BigDecimal montant, LocalDate dateEmission);
 }

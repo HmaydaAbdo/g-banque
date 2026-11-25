@@ -56,6 +56,9 @@ public interface FactoringRepository extends JpaRepository<Factoring, Long>, Jpa
     """)
     BigDecimal sumMontantPayeTotal(@Param("marche") Marche marche, @Param("type") Type type);
 
+    /** Remboursements payés d'un marché, du plus ancien au plus récent (date de valeur, puis numéro) — dépassement GBAN-40. */
+    List<Factoring> findByMarcheAndTypeAndStatusOrderByDateValeurAscIdAsc(Marche marche, Type type, Status status);
+
     @Override
     @NonNull
     @EntityGraph(value = "Factoring.avecAssociations")

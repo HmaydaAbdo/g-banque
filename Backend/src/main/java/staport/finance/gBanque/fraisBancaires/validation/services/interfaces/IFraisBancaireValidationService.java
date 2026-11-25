@@ -3,6 +3,7 @@ package staport.finance.gBanque.fraisBancaires.validation.services.interfaces;
 import staport.finance.gBanque.fraisBancaires.validation.dto.FraisBancaireTransactionRequestDto;
 import staport.finance.gBanque.fraisBancaires.validation.dto.FraisBancaireTransactionResponseDto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -17,4 +18,10 @@ public interface IFraisBancaireValidationService {
      * modification de sa transaction (architecture.md, Règle 2).
      */
     void syncFraisBancaireFromTransaction(Long fraisBancaireId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation);
+
+    /**
+     * Propage le montant (et la date d'émission, si fournie) de la transaction modifiée vers la source :
+     * la transaction est la source de vérité d'une opération déjà payée.
+     */
+    void syncFraisBancaireMontantFromTransaction(Long fraisBancaireId, BigDecimal montant, LocalDate dateEmission);
 }

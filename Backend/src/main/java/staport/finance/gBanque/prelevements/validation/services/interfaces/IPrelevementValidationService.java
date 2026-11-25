@@ -3,6 +3,7 @@ package staport.finance.gBanque.prelevements.validation.services.interfaces;
 import staport.finance.gBanque.prelevements.validation.dto.PrelevementTransactionResponse;
 import staport.finance.gBanque.prelevements.validation.dto.PrelevementValidationRequest;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -35,4 +36,10 @@ public interface IPrelevementValidationService {
      * @param dateOperation nouvelle date d'opération de la transaction
      */
     void syncPrelevementFromTransaction(Long prelevementId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation);
+
+    /**
+     * Propage le montant (et la date d'émission, si fournie) de la transaction modifiée vers la source :
+     * la transaction est la source de vérité d'une opération déjà payée.
+     */
+    void syncPrelevementMontantFromTransaction(Long prelevementId, BigDecimal montant, LocalDate dateEmission);
 }

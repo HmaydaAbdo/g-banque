@@ -3,6 +3,7 @@ package staport.finance.gBanque.moyensDePaiements.miseADisposition.validation.se
 import staport.finance.gBanque.moyensDePaiements.miseADisposition.validation.dto.MiseAdispositionTransactionRequestDto;
 import staport.finance.gBanque.moyensDePaiements.miseADisposition.validation.dto.MiseAdispositionTransactionResponseDto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -34,4 +35,10 @@ public interface IMiseADispositionValidationService {
      * @param dateOperation       nouvelle date d'opération de la transaction
      */
     void syncMiseADispositionFromTransaction(Long miseADispositionId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation);
+
+    /**
+     * Propage le montant (et la date d'émission, si fournie) de la transaction modifiée vers la source :
+     * la transaction est la source de vérité d'une opération déjà payée.
+     */
+    void syncMiseADispositionMontantFromTransaction(Long miseADispositionId, BigDecimal montant, LocalDate dateEmission);
 }

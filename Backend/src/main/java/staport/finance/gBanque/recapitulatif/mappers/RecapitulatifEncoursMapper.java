@@ -27,6 +27,7 @@ import staport.finance.gBanque.transactions.enums.SensOperation;
 public interface RecapitulatifEncoursMapper {
 
     @Mapping(target = "id", source = "entityId")
+    @Mapping(target = "depassementPrevu", ignore = true)
     @Mapping(target = "dateEcheance", source = "dateEcheanceAffichage")
     @Mapping(target = "observations", source = "observation")
     @Mapping(target = "source", source = "sourceType")

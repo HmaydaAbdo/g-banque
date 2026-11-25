@@ -1,5 +1,7 @@
 package staport.finance.gBanque.droitConstate.service;
 
+import java.util.Map;
+import java.math.BigDecimal;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
@@ -7,6 +9,7 @@ import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import staport.finance.gBanque.validation.services.ControleCumulRemboursementService;
+import staport.finance.gBanque.validation.services.cumul.DepassementRemboursementService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -81,6 +84,7 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
     private final EtatParMarchePdfService etatParMarchePdfService;
     private final ReverseTransactionService reverseTransactionService;
     private final ControleCumulRemboursementService controleCumulRemboursement;
+    private final DepassementRemboursementService depassementRemboursementService;
 
     public DroitConstateServiceImpl(DroitConstateRepository droitConstateRepository,
                                      DroitConstateMapper droitConstateMapper,
@@ -92,10 +96,12 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
                                      EtatParMarchePdfService etatParMarchePdfService,
                                      ReverseTransactionService reverseTransactionService,
             ControleCumulRemboursementService controleCumulRemboursement,
+            DepassementRemboursementService depassementRemboursementService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
         this.reverseTransactionService = reverseTransactionService;
         this.controleCumulRemboursement = controleCumulRemboursement;
+        this.depassementRemboursementService = depassementRemboursementService;
         this.droitConstateRepository = droitConstateRepository;
         this.droitConstateMapper = droitConstateMapper;
         this.marcheService = marcheService;
@@ -238,7 +244,10 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
         log.info("Recherche terminée - {} résultat(s) trouvé(s) sur {} élément(s) au total",
                 droitConstatePage.getNumberOfElements(), droitConstatePage.getTotalElements());
 
-        return droitConstatePage.map(droitConstateMapper::toDto);
+        Map<Long, BigDecimal> depassements = depassementRemboursementService.partsParLigne(TransactionSource.DROIT_CONSTATE,
+                droitConstatePage.getContent().stream().filter(l -> l.getType() == Type.REMBOURSEMENT && l.getStatus() == Status.PAYE)
+                        .map(DroitConstate::getMarche).toList());
+        return droitConstatePage.map(l -> droitConstateMapper.toDto(l).avecDepassement(depassements.get(l.getId())));
     }
 
     @Override

@@ -143,6 +143,27 @@ public class LcnValidationService implements ILcnValidationService {
         log.info("LCN id: {} synchronisé depuis transaction", lcnId);
     }
 
+    @Override
+    @Transactional
+    public void syncLcnMontantFromTransaction(Long lcnId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant LCN depuis transaction — id: {}", lcnId);
+
+        Lcn lcn = lcnRepository.findByIdForUpdate(lcnId)
+                .orElseThrow(() -> {
+                    log.warn("LCN introuvable pour synchronisation — id: {}", lcnId);
+                    return new ResourceNotFoundException("Lcn introuvable avec l'ID: " + lcnId);
+                });
+
+        lcn.setMontant(montant);
+        if (dateEmission != null) {
+            lcn.setDateEmission(dateEmission);
+        }
+        lcnRepository.save(lcn);
+        if (lcn.getNatureLcn() == NatureLcn.ESCOMPTE) {
+            agiosEscompteLcnService.synchroniser(donneesEscompte(lcn));
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------

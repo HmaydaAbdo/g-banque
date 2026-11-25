@@ -26,7 +26,9 @@ import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
 import staport.finance.gBanque.exception.customExceptions.ValidationException;
+import staport.finance.gBanque.rapprochement.entities.Rapprochement;
 import staport.finance.gBanque.rapprochement.enums.StatutRapprochement;
+import staport.finance.gBanque.rapprochement.services.SoldeCascadeService;
 import staport.finance.gBanque.validation.services.handlers.TransactionSyncHandler;
 import staport.finance.gBanque.validation.utils.TvaResolver;
 import staport.finance.gBanque.transactions.dtos.AgreratedTransactionResponseDto;
@@ -42,6 +44,7 @@ import staport.finance.gBanque.reports.utils.MontantFormatter;
 
 import java.awt.Color;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -70,6 +73,7 @@ public class TransactionServiceImpl implements ITransactionService {
     private final StaportPdfReportService staportPdfReportService;
     /** {@code @Lazy} : l'orchestrateur d'agios ferme sinon un cycle de beans via les calculateurs et les lignes fonctionnelles. */
     private final AgiosOrchestrateurService agiosOrchestrateurService;
+    private final SoldeCascadeService soldeCascadeService;
 
     /** Un handler par {@link TransactionSource} — voir Javadoc de {@link TransactionSyncHandler}. */
     private final Map<TransactionSource, TransactionSyncHandler> syncHandlerRegistry;
@@ -78,11 +82,13 @@ public class TransactionServiceImpl implements ITransactionService {
                               TransactionMapper transactionMapper,
                               StaportPdfReportService staportPdfReportService,
                               @Lazy AgiosOrchestrateurService agiosOrchestrateurService,
+                              SoldeCascadeService soldeCascadeService,
                               List<TransactionSyncHandler> syncHandlers) {
         this.transactionRepository = transactionRepository;
         this.transactionMapper = transactionMapper;
         this.staportPdfReportService = staportPdfReportService;
         this.agiosOrchestrateurService = agiosOrchestrateurService;
+        this.soldeCascadeService = soldeCascadeService;
         this.syncHandlerRegistry = syncHandlers.stream()
                 .collect(Collectors.toMap(TransactionSyncHandler::source, h -> h, (a, b) -> {
                     throw new IllegalStateException(
@@ -337,19 +343,36 @@ public class TransactionServiceImpl implements ITransactionService {
         Transaction transaction = transactionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction with id " + id + " not found"));
 
-        // Aucun verrou sur CLOTURE_DEFINITIVE (décision HMAYDA, 17/10/2026) : corriger a posteriori les dates,
-        // libellé, observation et TVA d'un rapprochement clos est voulu. Le montant, la banque, le rapprochement
-        // et la source restent hors du DTO — c'est ce qui protège les soldes. L'annulation reste, elle, bloquée
-        // (ReverseTransactionService).
+        // Dates, libellé, observation et TVA restent modifiables même sur un rapprochement clôturé définitivement
+        // (décision HMAYDA, 17/10/2026). Le montant et la date d'émission, eux, ne le sont que tant que le rapprochement
+        // est EN_COURS ou CLOTURE_PROVISOIRE (décision du 24/11/2026) : c'est ce qui protège les soldes clos.
+        // L'annulation reste bloquée en clôture définitive (ReverseTransactionService).
         LocalDate ancienneDateValeur = transaction.getDateValeur();
 
-        // Le montant (débit ou crédit) n'est pas éditable ici — seule la TVA portée dessus l'est.
-        // Le sens (quel côté est non nul) ne change jamais après validation, donc le côté qui
-        // portait la TVA reste le même ; TvaResolver refait la même conversion/les mêmes bornes
-        // qu'à la validation initiale, jamais un montant de TVA fourni tel quel par le client.
         boolean estDecaissement = transaction.getDebit() != null && transaction.getDebit().signum() > 0;
-        BigDecimal montantTtc = estDecaissement ? transaction.getDebit() : transaction.getCredit();
-        BigDecimal tvaResolue = TvaResolver.resoudre(montantTtc, updateRequestDto.tauxTva(), updateRequestDto.montantTva());
+        BigDecimal montantActuel = estDecaissement ? transaction.getDebit() : transaction.getCredit();
+        boolean montantModifie = updateRequestDto.montant() != null
+                && updateRequestDto.montant().compareTo(montantActuel) != 0;
+        boolean dateEmissionModifiee = updateRequestDto.dateEmission() != null
+                && !updateRequestDto.dateEmission().equals(transaction.getDateEmission());
+
+        Rapprochement rapprochement = transaction.getRapprochement();
+        TransactionSyncHandler handler = transaction.getReferent() != null
+                ? syncHandlerRegistry.get(transaction.getTransactionSource()) : null;
+        verifierModificationAutorisee(rapprochement, handler, montantModifie, dateEmissionModifiee);
+
+        BigDecimal nouveauMontant = montantActuel;
+        if (montantModifie) {
+            if (updateRequestDto.montant().stripTrailingZeros().scale() > 2) {
+                throw new ValidationException("Le montant ne peut pas avoir plus de deux décimales.");
+            }
+            nouveauMontant = updateRequestDto.montant().setScale(2, RoundingMode.HALF_UP);
+        }
+
+        // Le sens (quel côté est non nul) ne change jamais après validation, donc le côté qui portait la TVA reste le
+        // même ; TvaResolver refait la même conversion/les mêmes bornes qu'à la validation initiale, sur le montant
+        // (éventuellement nouveau) de la transaction, jamais un montant de TVA fourni tel quel par le client.
+        BigDecimal tvaResolue = TvaResolver.resoudre(nouveauMontant, updateRequestDto.tauxTva(), updateRequestDto.montantTva());
 
         BigDecimal ancienneTva = estDecaissement ? transaction.getTvaDeductible() : transaction.getTvaCollectee();
         boolean tvaModifiee = ancienneTva == null || ancienneTva.compareTo(tvaResolue) != 0;
@@ -358,10 +381,15 @@ public class TransactionServiceImpl implements ITransactionService {
         transaction.setDateOperations(updateRequestDto.dateOperation());
         transaction.setLibelle(updateRequestDto.libelle());
         transaction.setObservation(updateRequestDto.observation());
+        if (dateEmissionModifiee) {
+            transaction.setDateEmission(updateRequestDto.dateEmission());
+        }
         if (estDecaissement) {
+            transaction.setDebit(nouveauMontant);
             transaction.setTvaDeductible(tvaResolue);
             transaction.setTvaCollectee(BigDecimal.ZERO);
         } else {
+            transaction.setCredit(nouveauMontant);
             transaction.setTvaCollectee(tvaResolue);
             transaction.setTvaDeductible(BigDecimal.ZERO);
         }
@@ -372,22 +400,30 @@ public class TransactionServiceImpl implements ITransactionService {
         // de TransactionSyncHandler, jamais un switch central. Un handler manquant (LCN legacy,
         // CAUTION, Importation — sources sans entité à synchroniser) ne fait rien, comme l'ancien
         // if-chain qui ne couvrait déjà pas ces valeurs.
-        if (saved.getReferent() != null) {
-            TransactionSyncHandler handler = syncHandlerRegistry.get(saved.getTransactionSource());
-            if (handler != null) {
-                log.info("Transaction {} ID: {} mise à jour — synchronisation de l'entité source ID: {}",
-                        saved.getTransactionSource(), saved.getId(), saved.getReferent());
-                handler.sync(saved.getReferent(), saved.getDateValeur(), saved.getDateOperations(),
-                        saved.getLibelle(), saved.getObservation());
-                handler.syncTva(saved.getReferent(), updateRequestDto.tauxTva(),
-                        updateRequestDto.tauxTvaCalcul(), tvaModifiee);
+        if (handler != null) {
+            log.info("Transaction {} ID: {} mise à jour — synchronisation de l'entité source ID: {}",
+                    saved.getTransactionSource(), saved.getId(), saved.getReferent());
+            handler.sync(saved.getReferent(), saved.getDateValeur(), saved.getDateOperations(),
+                    saved.getLibelle(), saved.getObservation());
+            if (montantModifie || dateEmissionModifiee) {
+                handler.syncMontant(saved.getReferent(), nouveauMontant,
+                        dateEmissionModifiee ? saved.getDateEmission() : null,
+                        Boolean.TRUE.equals(updateRequestDto.confirmerDepassement()));
             }
+            handler.syncTva(saved.getReferent(), updateRequestDto.tauxTva(),
+                    updateRequestDto.tauxTvaCalcul(), tvaModifiee);
         }
 
-        // La date de valeur alimente le calcul des agios : les agios qui portaient l'ancienne ou portent la nouvelle
-        // date sont recalculés tout de suite ; un agios déjà payé n'est pas recalculé et est signalé.
+        // Un montant modifié change le solde du rapprochement : sur une clôture provisoire, la cascade des soldes
+        // d'ouverture est refaite, comme à la validation d'une opération.
+        if (montantModifie && rapprochement != null && rapprochement.getStatut() == StatutRapprochement.CLOTURE_PROVISOIRE) {
+            soldeCascadeService.recalculerCascade(saved.getBanqueDePrelevement().getId());
+        }
+
+        // La date de valeur et le montant alimentent le calcul des agios : les agios qui portaient l'ancienne ou portent la
+        // nouvelle date sont recalculés tout de suite ; un agios déjà payé n'est pas recalculé et est signalé.
         List<String> avertissements = List.of();
-        if (!Objects.equals(ancienneDateValeur, saved.getDateValeur())) {
+        if (montantModifie || !Objects.equals(ancienneDateValeur, saved.getDateValeur())) {
             avertissements = agiosOrchestrateurService.recalculerPeriodesDesDates(
                     saved.getBanqueDePrelevement(), Arrays.asList(ancienneDateValeur, saved.getDateValeur()));
         }
@@ -395,6 +431,23 @@ public class TransactionServiceImpl implements ITransactionService {
         return transactionMapper.toDto(saved).avecAvertissements(avertissements);
     }
 
+
+    /**
+     * Garde-fous d'une modification de montant ou de date d'émission : refusée sur un rapprochement clôturé
+     * définitivement, et sur la date d'émission des sources où elle reprend la date d'échéance contractuelle.
+     */
+    private void verifierModificationAutorisee(Rapprochement rapprochement, TransactionSyncHandler handler,
+                                               boolean montantModifie, boolean dateEmissionModifiee) {
+        if ((montantModifie || dateEmissionModifiee) && rapprochement != null
+                && rapprochement.getStatut() == StatutRapprochement.CLOTURE_DEFINITIVE) {
+            throw new ValidationException("Le montant et la date d'émission ne sont plus modifiables : le rapprochement de cette "
+                    + "transaction est clôturé définitivement. Seuls les dates, le libellé, l'observation et la TVA peuvent l'être.");
+        }
+        if (dateEmissionModifiee && handler != null && !handler.dateEmissionEditable()) {
+            throw new ValidationException("La date d'émission de cette opération est sa date d'échéance contractuelle : "
+                    + "elle n'est pas modifiable depuis la transaction.");
+        }
+    }
 
     /**
      * Compute live balance of a banque.

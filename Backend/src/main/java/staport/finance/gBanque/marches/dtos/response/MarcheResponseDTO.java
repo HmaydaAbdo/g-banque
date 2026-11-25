@@ -15,6 +15,14 @@ public record MarcheResponseDTO(
         String banqueNom,
         boolean actif,
         LocalDate createdAt,
-        LocalDate modifiedAt
+        LocalDate modifiedAt,
+        /** Dépassement total des remboursements sur les déblocages de ce marché (GBAN-40), calculé à l'affichage ; {@code null} = aucun. */
+        BigDecimal depassement
 ) {
+
+    /** Copie de ce DTO avec son dépassement. */
+    public MarcheResponseDTO avecDepassement(BigDecimal depassement) {
+        return new MarcheResponseDTO(id, numero, nom, montant, maitreDouvrage, dateDebutDesTravaux, dateDAchievementDesTravaux,
+                banqueId, banqueNom, actif, createdAt, modifiedAt, depassement);
+    }
 }

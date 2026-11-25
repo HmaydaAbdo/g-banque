@@ -132,6 +132,24 @@ public class CommissionValidationService implements ICommissionValidationService
         log.info("Commission id: {} synchronisée depuis transaction", commissionId);
     }
 
+    @Override
+    @Transactional
+    public void syncCommissionMontantFromTransaction(Long commissionId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant commission depuis transaction — id: {}", commissionId);
+
+        Commission commission = commisionRepository.findById(commissionId)
+                .orElseThrow(() -> {
+                    log.warn("Commission introuvable pour synchronisation — id: {}", commissionId);
+                    return new ResourceNotFoundException("Commission introuvable avec l'ID: " + commissionId);
+                });
+
+        commission.setMontant(montant);
+        if (dateEmission != null) {
+            commission.setDateEmission(dateEmission);
+        }
+        commisionRepository.save(commission);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------

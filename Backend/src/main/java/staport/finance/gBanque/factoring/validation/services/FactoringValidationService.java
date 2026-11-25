@@ -156,6 +156,28 @@ public class FactoringValidationService implements IFactoringValidationService {
         log.info("Factoring id: {} synchronisé depuis transaction", factoringId);
     }
 
+    @Override
+    @Transactional
+    public void syncFactoringMontantFromTransaction(Long factoringId, BigDecimal montant, LocalDate dateEmission, boolean confirmerDepassement) {
+        log.info("Synchronisation du montant factoring depuis transaction — id: {}", factoringId);
+
+        Factoring factoring = factoringRepository.findById(factoringId)
+                .orElseThrow(() -> {
+                    log.warn("Factoring introuvable pour synchronisation — id: {}", factoringId);
+                    return new ResourceNotFoundException("Factoring introuvable avec l'ID: " + factoringId);
+                });
+
+        factoring.setMontant(montant);
+        if (dateEmission != null) {
+            factoring.setDateEmission(dateEmission);
+        }
+        factoringRepository.save(factoring);
+        controleCumulRemboursement.verifier(
+                factoringRepository.sumMontantPayeTotal(factoring.getMarche(), Type.DEBLOCAGE),
+                factoringRepository.sumMontantPayeTotal(factoring.getMarche(), Type.REMBOURSEMENT),
+                confirmerDepassement);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------

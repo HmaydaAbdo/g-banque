@@ -72,6 +72,9 @@ public interface PrefinancementRepository extends JpaRepository<Prefinancement, 
     """)
     BigDecimal sumMontantPayeTotal(@Param("marche") Marche marche, @Param("type") Type type);
 
+    /** Remboursements payés d'un marché, du plus ancien au plus récent (date de valeur, puis numéro) — dépassement GBAN-40. */
+    List<Prefinancement> findByMarcheAndTypeAndStatusOrderByDateValeurAscIdAsc(Marche marche, Type type, Status status);
+
     @Override
     @NonNull
     @EntityGraph(value = "Prefinancement.avecAssociations")

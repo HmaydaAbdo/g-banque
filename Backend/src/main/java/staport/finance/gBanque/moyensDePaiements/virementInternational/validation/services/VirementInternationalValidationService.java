@@ -126,6 +126,24 @@ public class VirementInternationalValidationService implements IVirementInternat
         log.info("Virement international id: {} synchronisé depuis transaction", virementInternationalId);
     }
 
+    @Override
+    @Transactional
+    public void syncVirementInternationalMontantFromTransaction(Long virementInternationalId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant virement international depuis transaction — id: {}", virementInternationalId);
+
+        VirementInternational virementInternational = virementInternationalRepository.findById(virementInternationalId)
+                .orElseThrow(() -> {
+                    log.warn("Virement international introuvable pour synchronisation — id: {}", virementInternationalId);
+                    return new ResourceNotFoundException("Virement international introuvable avec l'ID: " + virementInternationalId);
+                });
+
+        virementInternational.setMontant(montant);
+        if (dateEmission != null) {
+            virementInternational.setDateEmission(dateEmission);
+        }
+        virementInternationalRepository.save(virementInternational);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------

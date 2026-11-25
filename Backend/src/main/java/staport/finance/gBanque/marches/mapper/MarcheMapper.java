@@ -60,5 +60,6 @@ public interface MarcheMapper {
 
     @Mapping(target = "banqueId", source = "banque.id")
     @Mapping(target = "banqueNom", source = "banque.nom")
+    @Mapping(target = "depassement", ignore = true)
     MarcheResponseDTO toResponseDTO(Marche entity);
 }

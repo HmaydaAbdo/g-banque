@@ -1455,6 +1455,9 @@ Finance.
    Dans ce cas, utiliser l'archivage à la place.
 7. L'archivage n'a aucun effet rétroactif : les calculs déjà effectués avant l'archivage ne sont
    jamais recalculés ou modifiés.
+8. La liste des marchés affiche, sous le montant d'un marché, un avertissement « Dépassement : X DH »
+   quand les remboursements payés de ses préfinancements, droits constatés et factorings excèdent leurs
+   déblocages payés (somme des excédents source par source, GBAN-40). Il est calculé à l'affichage, jamais stocké.
 
 ---
 
@@ -2282,7 +2285,7 @@ re-résolue pour le nouveau marché.
 
 ---
 
-**Cumul des remboursements (GBAN-40).** Pour un marché, le cumul des remboursements payés ne doit pas dépasser le cumul des déblocages payés (seuls les déblocages payés comptent ; le cumul est propre à chaque marché). Quand une validation de remboursement, ou la modification d'une ligne payée (montant, sens ou marché), ferait dépasser ce cumul, l'application affiche le montant du dépassement et demande confirmation : « Saisissez ce surplus comme agios ou frais. Confirmer quand même ? ». Sans confirmation, rien n'est enregistré ; avec confirmation, l'opération passe. Sur une validation en lot, le contrôle porte sur le cumul de tout le lot et la confirmation vaut pour l'ensemble. Une ligne seulement prévue se modifie librement (elle ne compte pas encore), et une modification qui ne change ni montant, ni sens, ni marché ne déclenche aucune question.
+**Cumul des remboursements (GBAN-40).** Pour un marché, le cumul des remboursements payés ne doit pas dépasser le cumul des déblocages payés (seuls les déblocages payés comptent ; le cumul est propre à chaque marché). Quand une validation de remboursement, ou la modification d'une ligne payée (montant, sens ou marché), ferait dépasser ce cumul, l'application affiche le montant du dépassement et demande confirmation : « Confirmer quand même ? ». Le surplus n'est pas saisi ensuite comme agios ou frais : il reste visible par un avertissement « Dépassement : X DH » calculé à l'affichage (jamais stocké) sur la ligne de remboursement concernée (sa part, remboursements pris dans l'ordre chronologique de leur date de valeur), sur la ligne du marché (somme, sur les trois sources, de l'excédent des remboursements payés sur les déblocages payés) et, dans le récapitulatif, sur un remboursement prévu (« Dépassement prévu » : celui que sa validation provoquerait). Modifier le montant depuis la transaction déclenche le même contrôle. Sans confirmation, rien n'est enregistré ; avec confirmation, l'opération passe. Sur une validation en lot, le contrôle porte sur le cumul de tout le lot et la confirmation vaut pour l'ensemble. Une ligne seulement prévue se modifie librement (elle ne compte pas encore), et une modification qui ne change ni montant, ni sens, ni marché ne déclenche aucune question.
 
 ### 6. Sécurité
 
@@ -2445,7 +2448,7 @@ pour le nouveau marché.
 
 ---
 
-**Cumul des remboursements (GBAN-40).** Pour un marché, le cumul des remboursements payés ne doit pas dépasser le cumul des déblocages payés (seuls les déblocages payés comptent ; le cumul est propre à chaque marché). Quand une validation de remboursement, ou la modification d'une ligne payée (montant, sens ou marché), ferait dépasser ce cumul, l'application affiche le montant du dépassement et demande confirmation : « Saisissez ce surplus comme agios ou frais. Confirmer quand même ? ». Sans confirmation, rien n'est enregistré ; avec confirmation, l'opération passe. Sur une validation en lot, le contrôle porte sur le cumul de tout le lot et la confirmation vaut pour l'ensemble. Une ligne seulement prévue se modifie librement (elle ne compte pas encore), et une modification qui ne change ni montant, ni sens, ni marché ne déclenche aucune question.
+**Cumul des remboursements (GBAN-40).** Pour un marché, le cumul des remboursements payés ne doit pas dépasser le cumul des déblocages payés (seuls les déblocages payés comptent ; le cumul est propre à chaque marché). Quand une validation de remboursement, ou la modification d'une ligne payée (montant, sens ou marché), ferait dépasser ce cumul, l'application affiche le montant du dépassement et demande confirmation : « Confirmer quand même ? ». Le surplus n'est pas saisi ensuite comme agios ou frais : il reste visible par un avertissement « Dépassement : X DH » calculé à l'affichage (jamais stocké) sur la ligne de remboursement concernée (sa part, remboursements pris dans l'ordre chronologique de leur date de valeur), sur la ligne du marché (somme, sur les trois sources, de l'excédent des remboursements payés sur les déblocages payés) et, dans le récapitulatif, sur un remboursement prévu (« Dépassement prévu » : celui que sa validation provoquerait). Modifier le montant depuis la transaction déclenche le même contrôle. Sans confirmation, rien n'est enregistré ; avec confirmation, l'opération passe. Sur une validation en lot, le contrôle porte sur le cumul de tout le lot et la confirmation vaut pour l'ensemble. Une ligne seulement prévue se modifie librement (elle ne compte pas encore), et une modification qui ne change ni montant, ni sens, ni marché ne déclenche aucune question.
 
 ### 6. Sécurité
 
@@ -2625,7 +2628,7 @@ choisie sur le formulaire, qu'il y ait ou non changement de marché.
 
 ---
 
-**Cumul des remboursements (GBAN-40).** Pour un marché, le cumul des remboursements payés ne doit pas dépasser le cumul des déblocages payés (seuls les déblocages payés comptent ; le cumul est propre à chaque marché). Quand une validation de remboursement, ou la modification d'une ligne payée (montant, sens ou marché), ferait dépasser ce cumul, l'application affiche le montant du dépassement et demande confirmation : « Saisissez ce surplus comme agios ou frais. Confirmer quand même ? ». Sans confirmation, rien n'est enregistré ; avec confirmation, l'opération passe. Sur une validation en lot, le contrôle porte sur le cumul de tout le lot et la confirmation vaut pour l'ensemble. Une ligne seulement prévue se modifie librement (elle ne compte pas encore), et une modification qui ne change ni montant, ni sens, ni marché ne déclenche aucune question.
+**Cumul des remboursements (GBAN-40).** Pour un marché, le cumul des remboursements payés ne doit pas dépasser le cumul des déblocages payés (seuls les déblocages payés comptent ; le cumul est propre à chaque marché). Quand une validation de remboursement, ou la modification d'une ligne payée (montant, sens ou marché), ferait dépasser ce cumul, l'application affiche le montant du dépassement et demande confirmation : « Confirmer quand même ? ». Le surplus n'est pas saisi ensuite comme agios ou frais : il reste visible par un avertissement « Dépassement : X DH » calculé à l'affichage (jamais stocké) sur la ligne de remboursement concernée (sa part, remboursements pris dans l'ordre chronologique de leur date de valeur), sur la ligne du marché (somme, sur les trois sources, de l'excédent des remboursements payés sur les déblocages payés) et, dans le récapitulatif, sur un remboursement prévu (« Dépassement prévu » : celui que sa validation provoquerait). Modifier le montant depuis la transaction déclenche le même contrôle. Sans confirmation, rien n'est enregistré ; avec confirmation, l'opération passe. Sur une validation en lot, le contrôle porte sur le cumul de tout le lot et la confirmation vaut pour l'ensemble. Une ligne seulement prévue se modifie librement (elle ne compte pas encore), et une modification qui ne change ni montant, ni sens, ni marché ne déclenche aucune question.
 
 ### 6. Sécurité
 
@@ -3716,7 +3719,7 @@ origine.
 
 **Statut du rapprochement** : hérité du rapprochement auquel la transaction appartient — en cours,
 clôture provisoire ou clôture définitive. Une transaction d'un rapprochement clôturé définitivement
-reste corrigeable (dates, libellé, observation, TVA) mais jamais son montant ; elle ne peut pas être annulée.
+reste corrigeable (dates, libellé, observation, TVA) mais ni son montant ni sa date d'émission ; elle ne peut pas être annulée.
 
 ---
 
@@ -3737,7 +3740,7 @@ reste corrigeable (dates, libellé, observation, TVA) mais jamais son montant ; 
     → Répercutée automatiquement sur l'opération source correspondante
         ↓
 [4] Le rapprochement passe en clôture provisoire puis définitive
-    → Après clôture définitive, la transaction reste corrigeable (sauf son montant) mais ne peut plus être annulée
+    → Après clôture définitive, la transaction reste corrigeable (sauf son montant et sa date d'émission) mais ne peut plus être annulée
 ```
 
 ---
@@ -3777,8 +3780,8 @@ produite par la validation d'une opération dans son module source.
 
 1. Une transaction est toujours rattachée à un rapprochement.
 2. Le débit et le crédit ne sont jamais négatifs ; l'un des deux est nécessairement à zéro.
-3. La modification d'une transaction reste possible quand son rapprochement est en clôture définitive (décision du 17/10/2026, pour rattraper les erreurs découvertes lors de la vérification du calcul des agios) : seuls la date de valeur, la date d'opération, le libellé, l'observation et la TVA sont corrigeables ; le montant, la banque, la date d'émission, le rapprochement et l'opération d'origine ne changent jamais, donc les soldes du rapprochement restent identiques. Seule l'annulation est interdite sur un rapprochement clôturé définitivement.
-4. Une transaction peut être corrigée avec les mêmes champs que lors de sa validation : date de valeur, date d'opération, libellé, observation et TVA (un taux ou un montant, jamais les deux). Le montant, la banque et la date d'émission ne sont jamais modifiables. Chaque correction est répercutée automatiquement sur l'opération source dont elle provient (échéance, moyen de paiement, etc.), afin que les deux restent toujours cohérentes ; la TVA est recalculée sur le montant, inchangé, de la transaction. La TVA nette d'un rapprochement clos est donc susceptible de changer : à signaler à la comptabilité si elle a déjà été déclarée. Si la date de valeur est corrigée, les agios sont recalculés immédiatement pour les périodes encore ouvertes (celle de l'ancienne date et celle de la nouvelle) ; une période d'agios déjà clôturée n'est jamais recalculée : la modification est acceptée et un avertissement signale que l'agios définitif de cette période est à vérifier.
+3. La modification d'une transaction reste possible quand son rapprochement est en clôture définitive (décision du 17/10/2026, pour rattraper les erreurs découvertes lors de la vérification du calcul des agios) : seuls la date de valeur, la date d'opération, le libellé, l'observation et la TVA sont corrigeables ; le montant et la date d'émission ne sont plus modifiables (décision du 24/11/2026) ; la banque, le rapprochement et l'opération d'origine ne changent jamais, donc les soldes du rapprochement restent identiques. Seule l'annulation est interdite sur un rapprochement clôturé définitivement.
+4. Une transaction peut être corrigée avec les mêmes champs que lors de sa validation : date de valeur, date d'opération, libellé, observation et TVA (un taux ou un montant, jamais les deux). Le **montant TTC** et la **date d'émission** sont également modifiables (GBAN-66), uniquement tant que le rapprochement est en cours ou en clôture provisoire, et seulement si la source l'autorise (la date d'émission d'une échéance de leasing ou de crédit moyen terme est sa date d'échéance : non modifiable) ; la banque ne l'est jamais. La transaction est la source de vérité d'une opération payée : le montant (TVA comprise, 1 pour 1 avec la source) et la date d'émission sont recopiés dans l'opération source, pour toutes les sources ; pour un agios, c'est le montant facturé qui suit la transaction (le montant calculé n'est pas touché). Le formulaire recalcule la TVA avec le même taux effectif que l'opération quand le montant change ; l'utilisateur peut la corriger, et le serveur en vérifie les bornes. Un montant modifié en clôture provisoire recalcule les soldes d'ouverture des rapprochements suivants, et les agios concernés. Un remboursement de préfinancement, de droit constaté ou de factoring dont le nouveau montant fait dépasser les déblocages payés demande confirmation (contrôle du cumul, voir les chapitres 11, 12 et 13). Chaque correction est répercutée automatiquement sur l'opération source dont elle provient (échéance, moyen de paiement, etc.), afin que les deux restent toujours cohérentes ; la TVA est recalculée sur le montant (éventuellement nouveau) de la transaction. La TVA nette d'un rapprochement clos est donc susceptible de changer : à signaler à la comptabilité si elle a déjà été déclarée. Si la date de valeur est corrigée, les agios sont recalculés immédiatement pour les périodes encore ouvertes (celle de l'ancienne date et celle de la nouvelle) ; une période d'agios déjà clôturée n'est jamais recalculée : la modification est acceptée et un avertissement signale que l'agios définitif de cette période est à vérifier.
 5. Une transaction sans opération source synchronisable (pas de référent) peut être modifiée sans
    répercussion — seule la transaction elle-même est mise à jour.
 5 bis. **La transaction fait foi pour les dates.** Les dates de valeur et d'opération d'une opération rapprochée sont toujours celles de sa transaction : chaque modification des dates d'une transaction les recopie dans l'opération d'origine, pour tous les types d'opération, et le retour « en cours » les efface. Une correction unique a aligné sur leur transaction toutes les opérations rapprochées dont les dates divergeaient (un jour d'écart, essentiellement de janvier à avril 2026) ; montants, statuts et soldes de rapprochement n'ont pas bougé.
@@ -3815,7 +3818,7 @@ produite par la validation d'une opération dans son module source.
 | Action | Admin système | Directeur Finance | Membre Finance |
 |---|:---:|:---:|:---:|
 | Consulter l'historique et le détail d'une transaction | ✅ | ✅ | ✅ |
-| Modifier une transaction (dates, libellé, observation, TVA) | ✅ | ✅ | ✅ |
+| Modifier une transaction (dates, libellé, observation, TVA ; montant et date d'émission hors clôture définitive) | ✅ | ✅ | ✅ |
 
 ---
 
@@ -5899,7 +5902,7 @@ filtrées, filtres du type compris ; l'en-tête du PDF rappelle l'horizon et sa 
 
 *Actions sur une ligne.*
 - **Valider** (coche verte) : ouvre la fenêtre « Passage au rapprochement bancaire », qui reprend la
-  date d'émission (non modifiable) et demande la TVA, la date de valeur, la date de l'opération, le
+  date d'émission (non modifiable à la validation) et demande la TVA, la date de valeur, la date de l'opération, le
   libellé et l'observation (tous obligatoires, la TVA pouvant valoir 0). La validation crée la
   transaction dans le rapprochement affiché et retire l'opération de l'écran.
 - **Éditer** (crayon) : ouvre l'écran de modification du module d'origine ; le bouton est grisé, avec une
@@ -6190,7 +6193,7 @@ besoin et le nombre de jours à solde négatif.
 | Ajouter / Éditer une opération depuis le Récapitulatif | ✅ | ✅ | ✅ |
 | Éditer une échéance de leasing ou de CMT | ✅ | ❌ | ❌ |
 | Basculer à la main le statut d'une opération (y compris son retour « en cours », qui supprime la transaction liée) | ✅ | ❌ | ❌ |
-| Modifier une transaction validée (dates, libellé, observation, TVA — même si le rapprochement est clôturé définitivement) | ✅ | ✅ | ✅ |
+| Modifier une transaction validée (dates, libellé, observation, TVA — même si le rapprochement est clôturé définitivement ; montant et date d'émission seulement hors clôture définitive) | ✅ | ✅ | ✅ |
 | Annuler une transaction validée (rapprochement non clôturé définitivement) | ✅ | ✅ | ✅ |
 | Télécharger un récapitulatif ou un récapitulatif général détaillé (PDF) | ✅ | ✅ | ✅ |
 | Choisir l'horizon (fin de mois / fin de trimestre) du tableau de bord, du Récapitulatif et des rapports | ✅ | ✅ | ✅ |

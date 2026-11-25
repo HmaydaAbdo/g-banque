@@ -37,6 +37,7 @@ public interface DroitConstateMapper {
     @Mapping(target = "observation", source = "marche.numero")
     DroitConstate toEntity(DroitConstateRequestDto dto, Marche marche, Banque banque);
 
+    @Mapping(target = "depassement", ignore = true)
     @Mapping(target = "marcheId", source = "marche.id")
     @Mapping(target = "marcheName", source = "marche.nom")
     @Mapping(target = "marcheNumero", source = "marche.numero")

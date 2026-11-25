@@ -33,6 +33,11 @@ public class AgiosSyncHandler implements TransactionSyncHandler {
     }
 
     @Override
+    public void syncMontant(Long referentId, BigDecimal montant, LocalDate dateEmission, boolean confirmerDepassement) {
+        agiosValidationService.syncAgiosMontantFromTransaction(referentId, montant, dateEmission);
+    }
+
+    @Override
     public void syncTva(Long referentId, Double tauxTva, BigDecimal tauxTvaCalcul, boolean tvaModifiee) {
         agiosValidationService.syncTvaTheoriqueFromTransaction(referentId, tauxTva, tauxTvaCalcul, tvaModifiee);
     }

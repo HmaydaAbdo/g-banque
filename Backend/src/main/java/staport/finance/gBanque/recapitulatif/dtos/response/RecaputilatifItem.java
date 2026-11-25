@@ -41,6 +41,14 @@ public record RecaputilatifItem(
         String observations,
         TransactionSource source,
         LocalDate dateReference,
-        Long banqueId
+        Long banqueId,
+        /** Dépassement du cumul des remboursements sur les déblocages que provoquerait la validation de cette ligne PREVU (GBAN-40) ; {@code null} = aucun. */
+        BigDecimal depassementPrevu
 ) {
+
+    /** Copie de cette ligne avec son dépassement prévu, calculé à l'affichage. */
+    public RecaputilatifItem avecDepassementPrevu(BigDecimal depassementPrevu) {
+        return new RecaputilatifItem(id, dateEmission, dateEcheance, libelle, numero, sens, debit, credit, observations,
+                source, dateReference, banqueId, depassementPrevu);
+    }
 }

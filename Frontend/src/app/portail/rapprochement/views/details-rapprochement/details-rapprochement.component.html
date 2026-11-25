@@ -480,10 +480,28 @@
     <div class="grid p-fluid mt-3">
       <div class="col-12 md:col-6 mb-3">
         <span class="p-float-label">
-          <p-calendar id="detailsEditDateEmission" formControlName="dateEmission" [showOnFocus]="false" [disabled]="true" [iconDisplay]="'input'" [showIcon]="true" dateFormat="dd/mm/yy"></p-calendar>
+          <p-inputNumber inputId="detailsEditMontant" formControlName="montant" mode="decimal" locale="fr-FR" [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0.01" suffix=" MAD"></p-inputNumber>
+          <label for="detailsEditMontant">Montant TTC</label>
+        </span>
+        @if (isEditInvalid('montant')) {
+          <small class="p-error">Le montant doit être supérieur à 0</small>
+        }
+      </div>
+      <div class="col-12 md:col-6 mb-3">
+        <span class="p-float-label">
+          <p-calendar id="detailsEditDateEmission" formControlName="dateEmission" [showOnFocus]="false" [iconDisplay]="'input'" [showIcon]="true" dateFormat="dd/mm/yy" appendTo="body"></p-calendar>
           <label for="detailsEditDateEmission">Date d'émission</label>
         </span>
       </div>
+      @if (!editMontantModifiable) {
+        <div class="col-12 mb-3">
+          <small>Rapprochement clôturé définitivement : le montant et la date d'émission ne sont plus modifiables.</small>
+        </div>
+      } @else if (!editDateEmissionModifiable) {
+        <div class="col-12 mb-3">
+          <small>La date d'émission de cette opération est celle de son échéance : elle ne se modifie pas ici.</small>
+        </div>
+      }
       <div class="col-12 md:col-6 mb-3">
         <app-tva-input formControlName="tva" [label]="editTvaLabel"
                        inputId="detailsEditTva"

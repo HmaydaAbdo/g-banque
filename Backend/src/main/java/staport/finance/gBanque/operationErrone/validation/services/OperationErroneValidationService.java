@@ -125,6 +125,24 @@ public class OperationErroneValidationService implements IOperationErroneValidat
         log.info("Opération erronée id: {} synchronisée depuis transaction", operationErroneId);
     }
 
+    @Override
+    @Transactional
+    public void syncOperationErroneMontantFromTransaction(Long operationErroneId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant opération erronée depuis transaction — id: {}", operationErroneId);
+
+        OperationErrone operationErrone = operationErroneRepository.findById(operationErroneId)
+                .orElseThrow(() -> {
+                    log.warn("Opération erronée introuvable pour synchronisation — id: {}", operationErroneId);
+                    return new ResourceNotFoundException("Opération erronée introuvable avec l'ID: " + operationErroneId);
+                });
+
+        operationErrone.setMontant(montant);
+        if (dateEmission != null) {
+            operationErrone.setDateEmission(dateEmission);
+        }
+        operationErroneRepository.save(operationErrone);
+    }
+
     private Transaction saveTransactionWithCascade(Transaction transaction, Long banqueId, Long rapprochementId) {
         if (rapprochementId == null) {
             throw new ValidationException(

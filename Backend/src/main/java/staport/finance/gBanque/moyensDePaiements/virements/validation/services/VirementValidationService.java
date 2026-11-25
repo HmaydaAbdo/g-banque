@@ -129,6 +129,24 @@ public class VirementValidationService implements IVirementValidationService {
         log.info("Virement id: {} synchronisé depuis transaction", virementId);
     }
 
+    @Override
+    @Transactional
+    public void syncVirementMontantFromTransaction(Long virementId, BigDecimal montant, LocalDate dateEmission) {
+        log.info("Synchronisation du montant virement depuis transaction — id: {}", virementId);
+
+        Virement virement = virementRepository.findById(virementId)
+                .orElseThrow(() -> {
+                    log.warn("Virement introuvable pour synchronisation — id: {}", virementId);
+                    return new ResourceNotFoundException("Virement introuvable avec l'ID: " + virementId);
+                });
+
+        virement.setMontant(montant);
+        if (dateEmission != null) {
+            virement.setDateEmission(dateEmission);
+        }
+        virementRepository.save(virement);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------
