@@ -11,7 +11,7 @@ import {SensOperation} from "../../../transactions/dtos/SensOperation";
  * - Cas particulier LCN : pas de champ sens — utiliser directement transactionSource =
  *   LCN_DECAISSEMENT ou LCN_ENCAISSEMENT (TransactionSource.LCN n'existe que pour d'anciens
  *   enregistrements en base et n'est pas utilisé pour la validation).
- * - banqueId : obligatoire pour DECOMPTES, DROIT_CONSTATE, FACTORING, PREFINANCEMENT ;
+ * - banqueId : obligatoire pour DECOMPTES, DROIT_CONSTATE, FACTORING, PREFINANCEMENT, CREDIT_SPOT_DEBLOCAGE ;
  *   ignoré pour les autres types.
  * - montantTva, observation, libelle : propres à une opération — n'autorisés que si `ids` a un
  *   seul élément (le backend refuse sinon). Sur un vrai lot, laisser ces trois champs undefined :

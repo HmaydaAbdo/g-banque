@@ -1432,6 +1432,36 @@ Aucune divergence backend/frontend : la suppression est réservée à `SYSTEM_AD
 
 ---
 
+### Déblocages (`DeblocageCreditSpotController`, base `/deblocages-credit-spot`)
+
+| Méthode | URL | `@PreAuthorize` | Justification |
+|---|---|---|---|
+| POST | `/deblocages-credit-spot` | `FINANCE_OR_ADMIN` | Création réservée à Finance / admin. |
+| GET | `/deblocages-credit-spot/{id}` | `FINANCE_OR_ADMIN` | Consultation. |
+| POST | `/deblocages-credit-spot/search` | `FINANCE_OR_ADMIN` | Recherche paginée de la liste. |
+| PUT | `/deblocages-credit-spot/{id}` | `FINANCE_OR_ADMIN` | Modification d'un déblocage **prévu** uniquement (règle métier). |
+| DELETE | `/deblocages-credit-spot/{id}` | `SYSTEM_ADMIN` | Règle transverse : suppression réservée à `SYSTEM_ADMIN` ; seulement si prévu et sans transaction. |
+| PATCH | `/deblocages-credit-spot/{id}/remettre-prevu` | `SYSTEM_ADMIN` | Annule la transaction : comme les autres sources, réservé à `SYSTEM_ADMIN`. |
+| GET | `/deblocages-credit-spot/export/pdf` · `/export/excel` | `FINANCE_OR_ADMIN` | Exports de la liste filtrée. |
+
+La validation d'un déblocage (passage au rapprochement) et la modification de sa transaction passent par les endpoints génériques du rapprochement et du récapitulatif (voir leurs chapitres) ; aucune route supplémentaire n'est exposée.
+
+**Guards Angular** (`credit-spot.routes.ts`) : `/portail/credits-spot/deblocages`, `/deblocages/new` et `/deblocages/edit/:id` sont protégées par `departmentGuard('Finance')` (`SYSTEM_ADMIN` passe toujours).
+
+**Sidebar** : le premier niveau « Crédit spot » devient un groupe (« Les crédits », « Les déblocages ») avec le même `requiredAuthority` : `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR']`.
+
+**Actions conditionnées dans l'UI** (`DeblocageListComponent`) :
+
+| Action | Condition d'affichage |
+|---|---|
+| « Modifier » | `statut === 'PREVU'` |
+| « Remettre à prévu » | `isSystemAdmin()` et `statut === 'PAYE'` |
+| « Supprimer » | `isSystemAdmin()` et `statut === 'PREVU'` |
+
+Aucune divergence backend/frontend : les boutons masqués reflètent des règles également appliquées par le serveur.
+
+---
+
 ### Résumé
 
 | Action | Qui peut faire |

@@ -121,8 +121,11 @@ export class SidebarComponent implements OnInit {
     {
       label: 'Crédit spot',
       icon: 'pi pi-money-bill',
-      routerLink: '/portail/credits-spot',
       requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'],
+      items: [
+        { label: 'Les crédits', icon: 'pi pi-list', routerLink: '/portail/credits-spot', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
+        { label: 'Les déblocages', icon: 'pi pi-list', routerLink: '/portail/credits-spot/deblocages', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
+      ]
     },
     {
       label: 'Les moyens de paiement',

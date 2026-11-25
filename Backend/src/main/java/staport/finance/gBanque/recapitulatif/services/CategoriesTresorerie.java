@@ -29,7 +29,7 @@ final class CategoriesTresorerie {
     /** Ordre d'affichage des catégories d'encaissement. */
     static final List<String> ENCAISSEMENT_ORDER = List.of(
             "REGLEMENT FRNS", "Virement International", "Préfinancement", "Factoring",
-            "Droit Constaté", "Décompte", "Restitution", "Impayée", "Provision"
+            "Droit Constaté", "Crédit spot – Déblocage", "Décompte", "Restitution", "Impayée", "Provision"
     );
 
     private static final Map<TransactionSource, String> DECAISSEMENT = new EnumMap<>(TransactionSource.class);
@@ -64,6 +64,7 @@ final class CategoriesTresorerie {
         ENCAISSEMENT.put(PREFINANCEMENT, "Préfinancement");
         ENCAISSEMENT.put(FACTORING, "Factoring");
         ENCAISSEMENT.put(DROIT_CONSTATE, "Droit Constaté");
+        ENCAISSEMENT.put(CREDIT_SPOT_DEBLOCAGE, "Crédit spot – Déblocage");
         ENCAISSEMENT.put(DECOMPTES, "Décompte");
         ENCAISSEMENT.put(RESTITUTION, "Restitution");
         ENCAISSEMENT.put(IMPAYEE, "Impayée");
@@ -83,6 +84,7 @@ final class CategoriesTresorerie {
             Map.entry("Préfinancement", FAMILLE_FINANCEMENTS),
             Map.entry("Factoring", FAMILLE_FINANCEMENTS),
             Map.entry("Droit Constaté", FAMILLE_FINANCEMENTS),
+            Map.entry("Crédit spot – Déblocage", FAMILLE_FINANCEMENTS),
             Map.entry("Agios", FAMILLE_FINANCEMENTS),
             Map.entry("Commission", FAMILLE_CHARGES),
             Map.entry("Prélèvement", FAMILLE_CHARGES),

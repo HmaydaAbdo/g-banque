@@ -16,8 +16,10 @@ import staport.finance.gBanque.creditspot.dtos.request.CreditSpotSearchDto;
 import staport.finance.gBanque.creditspot.dtos.response.CreditSpotResponseDto;
 import staport.finance.gBanque.creditspot.entities.CreditSpot;
 import staport.finance.gBanque.creditspot.enums.StatutCreditSpot;
+import staport.finance.gBanque.creditspot.enums.StatutDeblocageCreditSpot;
 import staport.finance.gBanque.creditspot.mappers.CreditSpotMapper;
 import staport.finance.gBanque.creditspot.repositories.CreditSpotRepository;
+import staport.finance.gBanque.creditspot.repositories.DeblocageCreditSpotRepository;
 import staport.finance.gBanque.creditspot.spec.CreditSpotSpecification;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
 import staport.finance.gBanque.exception.customExceptions.ValidationException;
@@ -25,9 +27,8 @@ import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import java.util.List;
 
 /**
- * Crédit spot, étape 1 : la ligne de crédit. La banque est résolue par {@link IBanqueService} (encapsulation des
- * domaines). La suppression est libre tant qu'aucun mouvement n'existe : la garde correspondante est ajoutée avec les
- * déblocages (étape 2).
+ * Crédit spot : la ligne de crédit. La banque est résolue par {@link IBanqueService} (encapsulation des domaines).
+ * Un crédit qui a reçu un déblocage ne se supprime pas, et ne s'archive pas tant qu'un déblocage reste prévu (GBAN-67).
  */
 @Service
 public class CreditSpotServiceImpl implements ICreditSpotService {
@@ -38,13 +39,16 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
     private final IBanqueService banqueService;
     private final CreditSpotMapper mapper;
     private final CreditSpotExportService exportService;
+    private final DeblocageCreditSpotRepository deblocageRepository;
 
     public CreditSpotServiceImpl(CreditSpotRepository repository, IBanqueService banqueService,
-                                 CreditSpotMapper mapper, CreditSpotExportService exportService) {
+                                 CreditSpotMapper mapper, CreditSpotExportService exportService,
+                                 DeblocageCreditSpotRepository deblocageRepository) {
         this.repository = repository;
         this.banqueService = banqueService;
         this.mapper = mapper;
         this.exportService = exportService;
+        this.deblocageRepository = deblocageRepository;
     }
 
     @Override
@@ -88,6 +92,9 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
         log.info("Archivage du crédit spot {}", id);
         CreditSpot credit = trouver(id);
         exigerActif(credit, "archivé");
+        if (deblocageRepository.existsByCreditSpotIdAndStatut(id, StatutDeblocageCreditSpot.PREVU)) {
+            throw new ValidationException("Le crédit spot " + id + " ne peut pas être archivé : au moins un déblocage est encore prévu.");
+        }
         credit.setStatut(StatutCreditSpot.ARCHIVE);
         return mapper.toResponseDto(repository.save(credit));
     }
@@ -97,7 +104,11 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
     @AuditableAction(operation = AuditOperation.DELETE, entity = CreditSpot.class)
     public void supprimer(Long id) {
         log.info("Suppression du crédit spot {}", id);
-        repository.delete(trouver(id));
+        CreditSpot credit = trouver(id);
+        if (deblocageRepository.existsByCreditSpotId(id)) {
+            throw new ValidationException("Le crédit spot " + id + " ne peut pas être supprimé : des déblocages lui sont rattachés.");
+        }
+        repository.delete(credit);
     }
 
     @Override

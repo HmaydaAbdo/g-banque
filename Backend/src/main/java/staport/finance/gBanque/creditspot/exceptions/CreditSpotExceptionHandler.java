@@ -6,6 +6,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import staport.finance.gBanque.creditspot.controller.CreditSpotController;
+import staport.finance.gBanque.creditspot.controller.DeblocageCreditSpotController;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
 import staport.finance.gBanque.exception.ErrorResponse;
 
@@ -13,7 +14,7 @@ import java.time.Instant;
 import java.util.stream.Collectors;
 
 /** 404 pour un crédit ou une banque introuvable, 400 pour une validation de champ ; le reste est géré globalement. */
-@RestControllerAdvice(assignableTypes = CreditSpotController.class)
+@RestControllerAdvice(assignableTypes = {CreditSpotController.class, DeblocageCreditSpotController.class})
 public class CreditSpotExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)

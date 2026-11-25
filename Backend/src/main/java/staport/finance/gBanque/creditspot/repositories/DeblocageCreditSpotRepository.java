@@ -1,0 +1,45 @@
+package staport.finance.gBanque.creditspot.repositories;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import staport.finance.gBanque.creditspot.entities.DeblocageCreditSpot;
+import staport.finance.gBanque.creditspot.enums.StatutDeblocageCreditSpot;
+
+@Repository
+public interface DeblocageCreditSpotRepository
+        extends JpaRepository<DeblocageCreditSpot, Long>, JpaSpecificationExecutor<DeblocageCreditSpot> {
+
+    @Override
+    @EntityGraph(attributePaths = {"creditSpot", "creditSpot.banque"})
+    Optional<DeblocageCreditSpot> findById(Long id);
+
+    @Override
+    @EntityGraph(attributePaths = {"creditSpot", "creditSpot.banque"})
+    Page<DeblocageCreditSpot> findAll(Specification<DeblocageCreditSpot> spec, Pageable pageable);
+
+    @Override
+    @EntityGraph(attributePaths = {"creditSpot", "creditSpot.banque"})
+    List<DeblocageCreditSpot> findAll(Specification<DeblocageCreditSpot> spec, Sort sort);
+
+    long countByStatut(StatutDeblocageCreditSpot statut);
+
+    boolean existsByCreditSpotId(Long creditSpotId);
+
+    boolean existsByCreditSpotIdAndStatut(Long creditSpotId, StatutDeblocageCreditSpot statut);
+
+    /** Total débloqué sur le crédit (prévus et payés), hors le déblocage {@code exclureId} s'il est fourni. */
+    @Query("select coalesce(sum(d.montant), 0) from DeblocageCreditSpot d "
+            + "where d.creditSpot.id = :creditId and (:exclureId is null or d.id <> :exclureId)")
+    BigDecimal totalDebloque(@Param("creditId") Long creditId, @Param("exclureId") Long exclureId);
+}

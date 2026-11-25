@@ -8,6 +8,7 @@ const SOURCE_COLOR: Record<TransactionSource, string> = {
   [TransactionSource.LEASING]:                'var(--color-primary)',
   [TransactionSource.PREFINANCEMENT]:         'var(--color-primary)',
   [TransactionSource.FACTORING]:              'var(--color-primary)',
+  [TransactionSource.CREDIT_SPOT_DEBLOCAGE]:  'var(--color-primary)',
 
   [TransactionSource.CHEQUE]:                 'var(--color-info)',
   [TransactionSource.LCN]:                    'var(--color-info)',

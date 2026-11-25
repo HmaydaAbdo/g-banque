@@ -64,6 +64,8 @@ import { DecompteResponseDto } from "../../../../../../decomptes/dtos/DecompteRe
 import { RestitutionService } from "../../../../../../restitution/service/restitution.service";
 import { RestitutionResponseDto } from "../../../../../../restitution/dtos/RestitutionResponseDto";
 import { ProvisionService } from "../../../../../../provision/service/provision.service";
+import { DeblocageCreditSpotService } from "../../../../../../creditSpot/service/deblocage-credit-spot.service";
+import { DeblocageCreditSpotResponseDto } from "../../../../../../creditSpot/dtos/deblocage-credit-spot.dtos";
 import { ProvisionResponseDto } from "../../../../../../provision/dtos/ProvisionResponseDto";
 import { ImpayeeService } from "../../../../../../impayees/service/ImpayeeService";
 import { ImpayeeResponseDto } from "../../../../../../impayees/dtos/ImpayeeResponseDto";
@@ -381,6 +383,7 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
   private readonly decompteService = inject(DecompteService);
   private readonly restitutionService = inject(RestitutionService);
   private readonly provisionService = inject(ProvisionService);
+  private readonly deblocageCreditSpotService = inject(DeblocageCreditSpotService);
   private readonly impayeeService = inject(ImpayeeService);
   private readonly virementInternationalService = inject(VirementInternationalService);
   private readonly miseADispositionService = inject(MiseADispositionService);
@@ -918,6 +921,26 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
       fetchErrorDetail: 'Impossible de récupérer le détail de cette restitution.',
       toRoutingFields: () => ({ transactionSource: TransactionSource.RESTITUTION }),
     }],
+    [TransactionSource.CREDIT_SPOT_DEBLOCAGE, {
+      fetchDetail: (id: number) => this.deblocageCreditSpotService.getById(id),
+      toCommonDetail: (d: DeblocageCreditSpotResponseDto): UnitValidationDetail => ({
+        dateEcheance: d.dateEmission,
+        observation: d.observation,
+        libelle: d.libelle,
+        montantTTC: d.montant,
+        recapLabel: 'ID Déblocage',
+        recapValue: d.id,
+      }),
+      tvaInitialValue: saisieTvaParDefaut(),
+      tvaLocked: false,
+      confirmHeader: 'Confirmation de Rapprochement Déblocage de crédit spot',
+      successDetail: 'Déblocage de crédit spot validé et rapproché avec succès.',
+      fetchErrorDetail: 'Impossible de récupérer le détail de ce déblocage.',
+      toRoutingFields: (d: DeblocageCreditSpotResponseDto) => ({
+        transactionSource: TransactionSource.CREDIT_SPOT_DEBLOCAGE,
+        banqueId: d.banqueId,
+      }),
+    }],
     [TransactionSource.PROVISION, {
       fetchDetail: (id: number) => this.provisionService.getById(id),
       toCommonDetail: (d: ProvisionResponseDto): UnitValidationDetail => ({
@@ -1134,6 +1157,7 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
     [TransactionSource.RESTITUTION]: 'always',
     [TransactionSource.IMPAYEE]: 'always',
     [TransactionSource.PROVISION]: 'always',
+    [TransactionSource.CREDIT_SPOT_DEBLOCAGE]: 'always',
     [TransactionSource.COMMISSION]: 'always',
     [TransactionSource.PRELEVEMENT]: 'always',
     [TransactionSource.FRAIS_BANCAIRE]: 'always',
@@ -1165,6 +1189,7 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
     [TransactionSource.RESTITUTION]: id => ['/portail/restitutions/edit', id],
     [TransactionSource.IMPAYEE]: id => ['/portail/impayees/edit', id],
     [TransactionSource.PROVISION]: id => ['/portail/provisions/edit', id],
+    [TransactionSource.CREDIT_SPOT_DEBLOCAGE]: id => ['/portail/credits-spot/deblocages/edit', id],
     [TransactionSource.COMMISSION]: id => ['/portail/commissions/edit', id],
     [TransactionSource.PRELEVEMENT]: id => ['/portail/prelevements/edit', id],
     [TransactionSource.FRAIS_BANCAIRE]: id => ['/portail/frais-bancaire/edit', id],
@@ -1189,6 +1214,7 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
     [TransactionSource.RESTITUTION]: ['/portail/restitutions/new'],
     [TransactionSource.IMPAYEE]: ['/portail/impayees/new'],
     [TransactionSource.PROVISION]: ['/portail/provisions/new'],
+    [TransactionSource.CREDIT_SPOT_DEBLOCAGE]: ['/portail/credits-spot/deblocages/new'],
     [TransactionSource.COMMISSION]: ['/portail/commissions/new'],
     [TransactionSource.PRELEVEMENT]: ['/portail/prelevements/new'],
     [TransactionSource.FRAIS_BANCAIRE]: ['/portail/frais-bancaire/new'],
@@ -1225,6 +1251,7 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
     [TransactionSource.RESTITUTION]: 'pi pi-replay',
     [TransactionSource.IMPAYEE]: 'pi pi-exclamation-triangle',
     [TransactionSource.PROVISION]: 'pi pi-shield',
+    [TransactionSource.CREDIT_SPOT_DEBLOCAGE]: 'pi pi-money-bill',
     [TransactionSource.COMMISSION]: 'pi pi-percentage',
     [TransactionSource.PRELEVEMENT]: 'pi pi-credit-card',
     [TransactionSource.FRAIS_BANCAIRE]: 'pi pi-wallet',

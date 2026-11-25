@@ -8,11 +8,11 @@
 -- Migration Flyway RÉPÉTABLE (R__) : ré-appliquée automatiquement au démarrage du backend
 -- dès que ce fichier change. Ne plus l'exécuter à la main. Modifier la vue = modifier ce fichier.
 --
--- Consolide en une seule requête paginable/triable/agrégeable les 20 sources
+-- Consolide en une seule requête paginable/triable/agrégeable les 21 sources
 -- d'encours (Leasing, CMT, Cheque, Lcn, Virement, VirementInternational,
 -- MiseADisposition, Prefinancement, Factoring, DroitConstate, Decompte,
 -- Restitution, Commission, Agios, Prelevement, FraisBancaire, ImpotEtTaxe,
--- Impayee, OperationErrone, Provision) qui composent l'écran "Récapitulatifs" (workspace
+-- Impayee, OperationErrone, Provision, CreditSpotDeblocage) qui composent l'écran "Récapitulatifs" (workspace
 -- États des encours) et le tableau de bord "Récapitulatif global".
 --
 -- Mappée en lecture seule par staport.finance.gBanque.recapitulatif.entities
@@ -633,4 +633,27 @@ SELECT
     NULL AS commission_operation,
     NULL AS impot_taxe_motif
 FROM provision pv
-WHERE pv.status = 'PREVU';
+WHERE pv.status = 'PREVU'
+
+UNION ALL
+
+-- 21. CREDIT_SPOT_DEBLOCAGE (GBAN-67) : encaissement tiré sur un crédit spot ; la date de référence est la date d'émission,
+--     l'échéance n'apparaît que dans sa colonne ; la banque est celle du crédit ; pas de numéro de pièce.
+SELECT
+    'CREDIT_SPOT_DEBLOCAGE' COLLATE ci_ai AS source_type,
+    d.id AS entity_id,
+    cs.banque_id AS banque_id,
+    'ENCAISSEMENT' COLLATE ci_ai AS sens,
+    d.date_emission AS date_reference,
+    d.date_emission AS date_emission,
+    d.date_echeance AS date_echeance_affichage,
+    CAST(d.montant AS DECIMAL(19,2)) AS montant,
+    d.libelle COLLATE ci_ai AS libelle,
+    d.observation COLLATE ci_ai AS observation,
+    NULL AS numero,
+    NULL AS recherche_complementaire,
+    NULL AS commission_operation,
+    NULL AS impot_taxe_motif
+FROM deblocage_credit_spot d
+JOIN credit_spot cs ON cs.id = d.credit_spot_id
+WHERE d.statut = 'PREVU';

@@ -1222,6 +1222,31 @@ Bouton **Exporter**, puis **PDF** ou **Excel**. Le fichier reprend tous les cré
 | Consulter, créer, modifier, archiver, exporter | Équipe Finance, administrateur |
 | Supprimer | Administrateur système |
 
+Un crédit qui porte un déblocage ne peut pas être supprimé. Tant qu'il porte un déblocage **prévu**, il ne peut pas être archivé : payez ou supprimez d'abord ce déblocage.
+
+### Les déblocages
+
+*Accès : sidebar → Crédit spot → Les déblocages*
+
+Un déblocage est une somme que la banque verse à Staport sur un crédit. La liste affiche : banque, crédit (plafond et période), libellé, montant, date d'émission, date d'échéance, statut (**Prévu** / **Payé**), date d'opération, date de valeur, observation. Filtres : banque, libellé, observation, statut, montant min./max. et une plage pour chaque date ; **Réinitialiser** les efface. Bouton **Exporter** : PDF ou Excel de tous les déblocages filtrés.
+
+**Ajouter un déblocage** (bouton en haut de la liste). Champs obligatoires : crédit (seuls les crédits actifs sont proposés, la liste se complète en défilant), libellé, observation, montant (supérieur à zéro), date d'émission (dans la période du crédit) et date d'échéance (après l'émission). Le formulaire rappelle le plafond du crédit et ce qui reste disponible. Une confirmation est demandée avant l'enregistrement.
+
+Messages d'erreur courants : « Le crédit spot … est archivé : il ne reçoit plus de déblocage », « La date d'échéance doit être postérieure à la date d'émission », message de **plafond** indiquant le plafond, le montant déjà débloqué et le reste disponible. Un dépassement du plafond est toujours refusé.
+
+**Modifier** : crayon sur un déblocage **prévu** (tous les champs, crédit compris). Un déblocage **payé** n'a pas de crayon : modifiez sa transaction dans le rapprochement (montant, date d'émission) ; le déblocage suit.
+
+**Payer un déblocage** : dans **États des encours → Récapitulatif**, source « Crédit spot – Déblocage », bouton vert de validation sur la ligne. Renseignez la date de valeur, la date d'opération et la TVA déductible, puis confirmez : une transaction d'encaissement est créée et le déblocage passe à **Payé**.
+
+**Remettre à « prévu »** (icône flèche arrière, **administrateur système**) : annule la transaction du rapprochement et efface les dates d'opération et de valeur. Impossible si le crédit est archivé ou si le rapprochement est définitivement clôturé.
+
+**Supprimer** (corbeille, **administrateur système**) : seulement un déblocage prévu.
+
+| Action | Qui peut faire |
+|--------|----------------|
+| Consulter, ajouter, modifier un déblocage prévu, payer, exporter | Équipe Finance, administrateur |
+| Remettre à prévu, supprimer | Administrateur système |
+
 ---
 
 ## Module Chèques

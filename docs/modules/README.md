@@ -2682,7 +2682,7 @@ Les marchés et les produits financiers rattachés aux comptes génèrent des fl
 
 ## Chapitre 13 bis — Module Crédit spot
 
-> Source de vérité métier pour le module Crédit spot. Ce chapitre décrit l'**étape 1** du module : la ligne de crédit elle-même. Les déblocages, les remboursements et le calcul des agios viendront dans les étapes suivantes et compléteront ce chapitre.
+> Source de vérité métier pour le module Crédit spot. Ce chapitre décrit la ligne de crédit elle-même (**étape 1**) et ses **déblocages** (**étape 2b**, section 11). Les remboursements et le calcul des agios viendront dans les étapes suivantes et compléteront ce chapitre.
 
 ---
 
@@ -2744,13 +2744,14 @@ ACTIF ──→ Modification (autant de fois que nécessaire)
 
 #### Suppression
 
-10. La suppression d'un crédit est réservée à l'administrateur système. À ce stade, aucun déblocage n'existe encore : la suppression est libre. Lorsque les déblocages seront introduits, un crédit portant des déblocages ne pourra plus être supprimé (il s'archive).
+10. La suppression d'un crédit est réservée à l'administrateur système. Un crédit qui porte au moins un déblocage (prévu ou payé) ne peut pas être supprimé : il s'archive.
+11. L'archivage d'un crédit est refusé tant qu'il porte un déblocage **prévu** : il faut d'abord le payer ou le supprimer.
 
 ---
 
 ### 5. Liste de choix
 
-Dans les écrans qui demanderont de choisir un crédit (déblocages, remboursements), seuls les **crédits actifs** sont proposés, avec une recherche paginée côté serveur : les crédits archivés n'apparaissent jamais dans ces choix, mais restent visibles dans la liste du module.
+Dans les écrans qui demandent de choisir un crédit (déblocages ; plus tard remboursements), seuls les **crédits actifs** sont proposés, avec une recherche paginée côté serveur : les crédits archivés n'apparaissent jamais dans ces choix, mais restent visibles dans la liste du module.
 
 ---
 
@@ -2788,7 +2789,63 @@ Les accès au module génèrent des événements journalisés utiles au diagnost
 | Module | Nature de la dépendance |
 |--------|------------------------|
 | **Comptes bancaires** | Chaque crédit spot est rattaché à une banque. |
-| **Déblocages, remboursements, agios** | À venir dans les étapes suivantes : ils s'appuieront sur le plafond, le taux et la période de validité du crédit. |
+| **Déblocages** | Chaque déblocage est tiré sur un crédit actif ; le plafond et la période de validité du crédit le bornent (section 11). |
+| **Transactions et rapprochement** | Le paiement d'un déblocage crée une transaction d'encaissement dans le rapprochement de sa banque. |
+| **États des encours (Récapitulatif)** | Les déblocages prévus apparaissent dans le récapitulatif sous « Crédit spot – Déblocage ». |
+| **Remboursements, agios** | À venir dans les étapes suivantes : ils s'appuieront sur le taux et la période de validité du crédit. |
+
+---
+
+### 11. Déblocages de crédit spot
+
+#### Définition
+
+Un **déblocage** est une somme tirée sur un crédit spot : la banque verse à Staport tout ou partie du plafond. C'est un **encaissement**. Il comporte : le crédit, un libellé, une observation, un montant (strictement positif, deux décimales), une date d'émission (jour du versement attendu) et une date d'échéance (jour où la somme est due à la banque), toutes deux obligatoires.
+
+**Statuts** : **Prévu** (annoncé, pas encore versé) puis **Payé** (versé : une transaction existe dans le rapprochement, avec date d'opération et date de valeur).
+
+#### Règles à la saisie
+
+1. Le crédit choisi doit être **actif**.
+2. Le montant est strictement supérieur à zéro, avec au plus deux décimales.
+3. La date d'échéance est **postérieure** à la date d'émission.
+4. La date d'émission est comprise dans la **période de validité du crédit** (bornes incluses).
+5. **Plafond** : la somme de tous les déblocages du crédit (prévus et payés) y compris celui qu'on enregistre ne peut pas dépasser le plafond. Le dépassement est **refusé** avec un message indiquant le plafond, le montant déjà débloqué et le reste disponible. Aucune confirmation ni contournement n'est proposé.
+6. Libellé et observation sont obligatoires (255 caractères au plus).
+
+#### Modification
+
+7. Un déblocage **prévu** est entièrement modifiable, crédit compris, avec les mêmes contrôles qu'à la création (le plafond est recalculé sans compter le déblocage lui-même).
+8. Un déblocage **payé** ne se modifie **jamais** depuis l'écran des déblocages : on modifie la **transaction** correspondante dans le rapprochement (montant, date d'émission), et le déblocage se met à jour automatiquement. Le plafond est contrôlé de la même façon et un dépassement est refusé.
+
+#### Paiement (passage au rapprochement)
+
+9. Un déblocage prévu se valide depuis le **Récapitulatif** (source « Crédit spot – Déblocage »), dans le rapprochement de la banque du crédit : l'utilisateur renseigne la date de valeur, la date d'opération et la TVA déductible. Une transaction d'**encaissement** est créée, le déblocage passe à **Payé** et quitte le récapitulatif des prévus.
+10. Dans le récapitulatif, un déblocage prévu est daté de sa **date d'émission** ; la date d'échéance figure dans sa propre colonne.
+
+#### Retour à « Prévu »
+
+11. Remettre un déblocage payé à « prévu » est réservé à l'**administrateur système** : la transaction de rapprochement est annulée et les dates d'opération et de valeur sont effacées.
+12. Ce retour est refusé si le **crédit est archivé** (un crédit archivé ne reçoit plus de déblocage prévu) ou si le rapprochement est définitivement clôturé.
+
+#### Suppression
+
+13. La suppression est réservée à l'administrateur système, uniquement pour un déblocage **prévu** sans transaction. Un déblocage payé ne se supprime pas : on le remet d'abord à « prévu ».
+
+#### Liste, filtres et export
+
+La liste présente : banque, crédit (plafond et période), libellé, montant, date d'émission, date d'échéance, statut, date d'opération, date de valeur, observation. Filtres : banque, libellé, observation, statut, montant min./max., et une plage pour chacune des quatre dates. L'export **PDF** (paysage) et **Excel** reprend tous les déblocages correspondant aux filtres, pas seulement la page affichée.
+
+#### Droits d'accès
+
+| Action | Qui peut faire |
+|--------|----------------|
+| Consulter, créer, modifier un déblocage prévu, exporter, valider dans le rapprochement | Équipe Finance (membres et directeur), Administrateur système |
+| Supprimer un déblocage, remettre un déblocage payé à « prévu » | Administrateur système uniquement |
+
+#### Audit
+
+Création, modification, validation, retour à « prévu » et suppression sont historisés (auteur, date, valeurs avant/après).
 
 ---
 

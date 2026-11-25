@@ -569,7 +569,10 @@ G-Banque dispose désormais d'un registre fiable des lignes de crédit à court 
 - **Exports prêts à partager** : PDF et Excel de la liste filtrée, en un clic.
 - **Maîtrise des accès** : réservé à l'équipe Finance ; la suppression est réservée à l'administrateur système.
 - **Traçabilité complète** : chaque création, modification, archivage ou suppression est historisé (auteur, horodatage).
-- **Un socle pour la suite** : les déblocages, les remboursements et le calcul des agios du crédit spot s'appuieront sur ces lignes.
+- **Les déblocages suivis ligne par ligne** : chaque somme tirée sur un crédit est enregistrée (montant, date d'émission, échéance), prévue puis payée, et apparaît dans le récapitulatif des encours comme dans le rapprochement bancaire.
+- **Plafond garanti** : le total débloqué ne peut jamais dépasser le plafond du crédit, à la saisie comme après paiement ; la dérive est impossible, pas seulement signalée.
+- **Une seule vérité chiffrée** : une fois payé, le déblocage suit la transaction du rapprochement ; corriger la transaction met le déblocage à jour.
+- **Un socle pour la suite** : les remboursements et le calcul des agios du crédit spot s'appuieront sur ces lignes et ces déblocages.
 
 Au-delà du suivi des marchés, G-Banque couvre également l'ensemble des moyens de paiement
 quotidiens de Staport — chèques, LCN, virements nationaux et internationaux, mises à disposition
