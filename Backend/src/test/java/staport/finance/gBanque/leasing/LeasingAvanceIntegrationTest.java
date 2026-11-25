@@ -264,13 +264,15 @@ class LeasingAvanceIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Une avance rattachée ne se bascule pas à la main comme une échéance")
+    @DisplayName("GBAN-70 : aucune échéance, avance comprise, ne se bascule à la main (la route n'existe plus)")
     void avanceRattachee_bascule_refusee() throws Exception {
         long cheque = cheque("3000.00", "DECAISSEMENT", "ENCOURS");
         long contrat = creerContrat("AV-TOG", "10000.00", 4, "CHEQUE", cheque, 3, "2500.00");
 
         mockMvc.perform(put("/echeances-leasing/{id}/toggle-status", idAvance(contrat)).cookie(admin))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("SELECT statut_paiement FROM echeance_leasing WHERE id = " + idAvance(contrat), String.class))
+                .isEqualTo("PREVU");
     }
 
     // ── Liste déroulante paginée ───────────────────────────────────────────────
