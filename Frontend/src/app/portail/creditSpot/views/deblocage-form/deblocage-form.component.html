@@ -60,7 +60,7 @@
           @if (f.montant.invalid && f.montant.touched) {
             <small class="p-error">Le montant doit être supérieur à zéro</small>
           } @else if (creditChoisi) {
-            <small class="text-color-secondary">Plafond du crédit : {{ creditChoisi.plafond | number:'1.2-2':'fr-FR' }} DH, déblocages moins remboursements payés.</small>
+            <small class="text-color-secondary">Plafond du crédit : {{ creditChoisi.plafond | number:'1.2-2':'fr-FR' }} DH, contrôlé sur les déblocages moins les remboursements, prévus et payés.</small>
           } @else {
             <small class="text-color-secondary">Montant débloqué, en dirhams.</small>
           }

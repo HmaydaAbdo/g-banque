@@ -1,19 +1,28 @@
 package staport.finance.gBanque.creditspot.services;
 
+import java.time.LocalDate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.creditspot.dtos.request.CreditSpotRequestDto;
 import staport.finance.gBanque.creditspot.dtos.request.CreditSpotSearchDto;
+import staport.finance.gBanque.creditspot.dtos.response.CreditSpotEncoursResponseDto;
 import staport.finance.gBanque.creditspot.dtos.response.CreditSpotResponseDto;
 
-/** Façade publique du domaine Crédit spot. */
+/**
+ * Façade publique du domaine Crédit spot. Encours et disponible sont calculés à la date {@code dateReference}
+ * (aujourd'hui si absente, jamais future) ; {@code payeSeulement} ignore les mouvements prévus (GBAN-71).
+ */
 public interface ICreditSpotService {
 
     CreditSpotResponseDto creer(CreditSpotRequestDto dto);
 
     CreditSpotResponseDto getById(Long id);
 
-    Page<CreditSpotResponseDto> rechercher(CreditSpotSearchDto criteres, Pageable pageable);
+    Page<CreditSpotResponseDto> rechercher(CreditSpotSearchDto criteres, Pageable pageable, LocalDate dateReference,
+                                           boolean payeSeulement);
+
+    /** Détail de l'encours : le crédit et les déblocages et remboursements comptés à la date. */
+    CreditSpotEncoursResponseDto encours(Long id, LocalDate dateReference, boolean payeSeulement);
 
     /** Refusée sur un crédit archivé. */
     CreditSpotResponseDto modifier(Long id, CreditSpotRequestDto dto);
@@ -23,7 +32,7 @@ public interface ICreditSpotService {
 
     void supprimer(Long id);
 
-    byte[] exporterPdf(CreditSpotSearchDto criteres);
+    byte[] exporterPdf(CreditSpotSearchDto criteres, LocalDate dateReference, boolean payeSeulement);
 
-    byte[] exporterExcel(CreditSpotSearchDto criteres);
+    byte[] exporterExcel(CreditSpotSearchDto criteres, LocalDate dateReference, boolean payeSeulement);
 }

@@ -13,6 +13,7 @@ import staport.finance.gBanque.creditspot.entities.RemboursementCreditSpot;
 import staport.finance.gBanque.creditspot.enums.StatutRemboursementCreditSpot;
 import staport.finance.gBanque.creditspot.repositories.RemboursementCreditSpotRepository;
 import staport.finance.gBanque.creditspot.services.AgiosCreditSpotSynchronisation;
+import staport.finance.gBanque.creditspot.services.ReglesDeblocageCreditSpot;
 import staport.finance.gBanque.creditspot.services.ReglesRemboursementCreditSpot;
 import staport.finance.gBanque.creditspot.validation.dto.RemboursementCreditSpotTransactionRequest;
 import staport.finance.gBanque.creditspot.validation.mapper.RemboursementCreditSpotTransactionMapper;
@@ -43,6 +44,7 @@ public class RemboursementCreditSpotValidationService implements IRemboursementC
     private final SoldeCascadeService soldeCascadeService;
     private final ReglesRemboursementCreditSpot regles;
     private final AgiosCreditSpotSynchronisation agios;
+    private final ReglesDeblocageCreditSpot reglesDeblocage;
 
     public RemboursementCreditSpotValidationService(RemboursementCreditSpotRepository repository,
                                                 RemboursementCreditSpotTransactionMapper mapper,
@@ -50,7 +52,9 @@ public class RemboursementCreditSpotValidationService implements IRemboursementC
                                                 RapprochementRepository rapprochementRepository,
                                                 SoldeCascadeService soldeCascadeService,
                                                 ReglesRemboursementCreditSpot regles,
-                                                AgiosCreditSpotSynchronisation agios) {
+                                                AgiosCreditSpotSynchronisation agios,
+                                                ReglesDeblocageCreditSpot reglesDeblocage) {
+        this.reglesDeblocage = reglesDeblocage;
         this.repository = repository;
         this.mapper = mapper;
         this.transactionRepository = transactionRepository;
@@ -110,6 +114,9 @@ public class RemboursementCreditSpotValidationService implements IRemboursementC
         LocalDate emission = dateEmission != null ? dateEmission : remboursement.getDateEmission();
         regles.verifierSaisie(remboursement.getCreditSpot(), montant, remboursement.getId());
         regles.verifierPaiement(remboursement.getCreditSpot(), montant, remboursement.getId());
+        if (montant.compareTo(remboursement.getMontant()) < 0) {
+            reglesDeblocage.verifierPlafondApresRetraitRemboursement(remboursement.getCreditSpot(), remboursement.getId(), montant);
+        }
         remboursement.setMontant(montant);
         remboursement.setDateEmission(emission);
         repository.save(remboursement);

@@ -61,6 +61,43 @@
         ></p-dropdown>
       </div>
 
+      <div class="flex flex-column gap-1">
+        <label for="filtreDateReference" class="text-color-secondary text-xs font-medium"
+               pTooltip="Encours et disponible à cette date (aujourd'hui si vide, jamais dans le futur)." tooltipPosition="top">
+          Encours au
+        </label>
+        <p-calendar
+          inputId="filtreDateReference"
+          formControlName="dateReference"
+          dateFormat="dd/mm/yy"
+          [showIcon]="true"
+          [showClear]="true"
+          [minDate]="dateMinimale" [maxDate]="today"
+          (onSelect)="applyFilters()"
+          (onClear)="applyFilters()"
+          appendTo="body"
+          placeholder="Aujourd'hui"
+          [style]="{'min-width': '180px'}"
+        ></p-calendar>
+      </div>
+
+      <div class="flex flex-column gap-1">
+        <label for="filtreVue" class="text-color-secondary text-xs font-medium"
+               pTooltip="Prévisionnel compte les déblocages et remboursements payés et prévus ; Payé uniquement ignore les prévus." tooltipPosition="top">
+          Opérations
+        </label>
+        <p-dropdown
+          inputId="filtreVue"
+          formControlName="payeSeulement"
+          [options]="vueOptions"
+          optionLabel="label"
+          optionValue="value"
+          (onChange)="applyFilters()"
+          appendTo="body"
+          [style]="{'width': '240px'}"
+        ></p-dropdown>
+      </div>
+
       @if (hasActiveFilter) {
         <div class="flex-shrink-0">
           <button pButton pRipple type="button" icon="pi pi-filter-slash" label="Réinitialiser" size="small"
@@ -82,6 +119,8 @@
         <tr class="white-space-nowrap">
           <th>Banque</th>
           <th class="credit-num" pSortableColumn="plafond">Plafond (DH) <p-sortIcon field="plafond"></p-sortIcon></th>
+          <th class="credit-num" pTooltip="Déblocages moins remboursements comptés à la date consultée." tooltipPosition="top">Encours (DH)</th>
+          <th class="credit-num" pTooltip="Disponible = plafond − encours. Une valeur négative signale un dépassement du plafond." tooltipPosition="top">Disponible (DH)</th>
           <th class="credit-num" pSortableColumn="tauxAnnuel">Taux annuel (%) <p-sortIcon field="tauxAnnuel"></p-sortIcon></th>
           <th pSortableColumn="dateDebut">Début <p-sortIcon field="dateDebut"></p-sortIcon></th>
           <th pSortableColumn="dateFin">Fin <p-sortIcon field="dateFin"></p-sortIcon></th>
@@ -94,6 +133,8 @@
         <tr>
           <td>{{ credit.banqueNom }}</td>
           <td class="credit-num white-space-nowrap">{{ credit.plafond | number:'1.2-2' }}</td>
+          <td class="credit-num white-space-nowrap">{{ credit.encours | number:'1.2-2' }}</td>
+          <td class="credit-num white-space-nowrap" [class.credit-depassement]="credit.disponible < 0">{{ credit.disponible | number:'1.2-2' }}</td>
           <td class="credit-num white-space-nowrap">{{ credit.tauxAnnuel | number:'1.2-4' }}</td>
           <td class="white-space-nowrap">{{ credit.dateDebut | date:'dd/MM/yyyy' }}</td>
           <td class="white-space-nowrap">{{ credit.dateFin | date:'dd/MM/yyyy' }}</td>
@@ -103,6 +144,8 @@
           </td>
           <td>
             <div class="flex flex-row align-items-center justify-content-center gap-1">
+              <button pButton pRipple type="button" icon="pi pi-eye" severity="secondary" [rounded]="true" [text]="true"
+                      pTooltip="Détail de l'encours" aria-label="Détail de l'encours" (click)="voirEncours(credit)"></button>
               @if (peutModifier(credit)) {
                 <button pButton pRipple type="button" icon="pi pi-pencil" severity="secondary" [rounded]="true" [text]="true"
                         pTooltip="Modifier" aria-label="Modifier"
@@ -122,11 +165,11 @@
       </ng-template>
 
       <ng-template pTemplate="emptymessage">
-        <tr><td colspan="7">Aucun crédit spot trouvé.</td></tr>
+        <tr><td colspan="9">Aucun crédit spot trouvé.</td></tr>
       </ng-template>
 
       <ng-template pTemplate="loadingbody">
-        <tr><td colspan="7">Chargement en cours...</td></tr>
+        <tr><td colspan="9">Chargement en cours...</td></tr>
       </ng-template>
     </p-table>
   </div>

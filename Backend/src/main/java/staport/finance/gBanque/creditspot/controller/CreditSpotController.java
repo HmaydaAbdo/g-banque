@@ -1,6 +1,9 @@
 package staport.finance.gBanque.creditspot.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import org.springframework.format.annotation.DateTimeFormat;
+import staport.finance.gBanque.creditspot.dtos.response.CreditSpotEncoursResponseDto;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -31,6 +34,10 @@ public class CreditSpotController {
     private static final String FINANCE_OR_ADMIN =
             "hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_Finance:MEMBER') or hasAuthority('DEPT_Finance:DIRECTOR')";
     private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
+    private static final String DATE_REFERENCE =
+            "Date de consultation de l'encours et du disponible — aujourd'hui par défaut, pas de date future";
+    private static final String PAYE_SEULEMENT =
+            "Vrai : seuls les mouvements payés comptent ; faux (défaut) : vue prévisionnelle, payés + prévus";
 
     private final ICreditSpotService service;
 
@@ -53,11 +60,28 @@ public class CreditSpotController {
     }
 
     @Operation(summary = "Recherche paginée des crédits spot",
-            description = "Filtres : banque, statut. Avec statut ACTIF, c'est la liste de choix des formulaires.")
+            description = "Filtres : banque, statut. Avec statut ACTIF, c'est la liste de choix des formulaires. "
+                    + "Encours et disponible à la date de consultation.")
     @PostMapping("/search")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<Page<CreditSpotResponseDto>> rechercher(@RequestBody CreditSpotSearchDto criteres, Pageable pageable) {
-        return ResponseEntity.ok(service.rechercher(criteres, pageable));
+    public ResponseEntity<Page<CreditSpotResponseDto>> rechercher(
+            @RequestBody CreditSpotSearchDto criteres, Pageable pageable,
+            @Parameter(description = DATE_REFERENCE)
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference,
+            @Parameter(description = PAYE_SEULEMENT) @RequestParam(defaultValue = "false") boolean payeSeulement) {
+        return ResponseEntity.ok(service.rechercher(criteres, pageable, dateReference, payeSeulement));
+    }
+
+    @Operation(summary = "Détail de l'encours d'un crédit spot",
+            description = "Le crédit, puis les déblocages et remboursements comptés dans son encours à la date de consultation.")
+    @GetMapping("/{id}/encours")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<CreditSpotEncoursResponseDto> encours(
+            @PathVariable Long id,
+            @Parameter(description = DATE_REFERENCE)
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference,
+            @Parameter(description = PAYE_SEULEMENT) @RequestParam(defaultValue = "false") boolean payeSeulement) {
+        return ResponseEntity.ok(service.encours(id, dateReference, payeSeulement));
     }
 
     @Operation(summary = "Modifier un crédit spot", description = "Refusé si le crédit est archivé.")
@@ -85,20 +109,28 @@ public class CreditSpotController {
     @Operation(summary = "Exporter les crédits spot en PDF", description = "Mêmes critères que /search, sans pagination.")
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exporterPdf(CreditSpotSearchDto criteres) {
+    public ResponseEntity<byte[]> exporterPdf(
+            CreditSpotSearchDto criteres,
+            @Parameter(description = DATE_REFERENCE)
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference,
+            @Parameter(description = PAYE_SEULEMENT) @RequestParam(defaultValue = "false") boolean payeSeulement) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"credits_spot_" + LocalDate.now() + ".pdf\"")
                 .contentType(MediaType.APPLICATION_PDF)
-                .body(service.exporterPdf(criteres));
+                .body(service.exporterPdf(criteres, dateReference, payeSeulement));
     }
 
     @Operation(summary = "Exporter les crédits spot en Excel", description = "Mêmes critères et mêmes colonnes que le PDF.")
     @GetMapping("/export/excel")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exporterExcel(CreditSpotSearchDto criteres) {
+    public ResponseEntity<byte[]> exporterExcel(
+            CreditSpotSearchDto criteres,
+            @Parameter(description = DATE_REFERENCE)
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference,
+            @Parameter(description = PAYE_SEULEMENT) @RequestParam(defaultValue = "false") boolean payeSeulement) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"credits_spot_" + LocalDate.now() + ".xlsx\"")
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                .body(service.exporterExcel(criteres));
+                .body(service.exporterExcel(criteres, dateReference, payeSeulement));
     }
 }

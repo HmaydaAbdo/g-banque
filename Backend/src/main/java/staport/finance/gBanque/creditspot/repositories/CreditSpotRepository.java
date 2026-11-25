@@ -30,4 +30,8 @@ public interface CreditSpotRepository extends JpaRepository<CreditSpot, Long>, J
     List<CreditSpot> findAll(Specification<CreditSpot> spec, Sort sort);
 
     long countByStatut(StatutCreditSpot statut);
+
+    /** Crédits au statut donné, les plus proches de leur fin d'abord (surveillance de l'expiration, GBAN-71). */
+    @EntityGraph(attributePaths = "banque")
+    List<CreditSpot> findByStatutOrderByDateFinAsc(StatutCreditSpot statut);
 }

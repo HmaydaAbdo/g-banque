@@ -19,6 +19,8 @@ import staport.finance.gBanque.reports.utils.MontantFormatter;
 @Component
 public class ReglesDeblocageCreditSpot {
 
+    private static final String DEFINITION_ENGAGE = "déblocages moins remboursements, prévus et payés";
+
     private final DeblocageCreditSpotRepository repository;
     private final RemboursementCreditSpotRepository remboursementRepository;
 
@@ -47,25 +49,44 @@ public class ReglesDeblocageCreditSpot {
     }
 
     /**
-     * Refus net du dépassement du plafond (contrôle B, GBAN-68) : l'engagé du crédit (déblocages prévus et payés moins
-     * remboursements payés), avec ce montant, ne dépasse pas son plafond. {@code exclureId} écarte le déblocage lui-même
+     * Refus net du dépassement du plafond : l'engagé du crédit (déblocages moins remboursements, prévus et payés des deux
+     * côtés — GBAN-71), avec ce montant, ne dépasse pas son plafond. {@code exclureId} écarte le déblocage lui-même
      * (modification) pour qu'il ne se compte pas deux fois.
      */
     public void verifierPlafond(CreditSpot credit, BigDecimal montant, Long exclureId) {
-        BigDecimal engage = engage(credit.getId(), exclureId);
+        BigDecimal engage = engage(credit.getId(), exclureId, null);
         BigDecimal total = engage.add(montant);
         if (total.compareTo(credit.getPlafond()) > 0) {
             throw new ValidationException("Le plafond du crédit spot (" + MontantFormatter.format(credit.getPlafond())
-                    + " DH) serait dépassé : " + MontantFormatter.format(engage) + " DH déjà engagés (déblocages moins "
-                    + "remboursements payés), ce déblocage de " + MontantFormatter.format(montant) + " DH porterait le total à "
+                    + " DH) serait dépassé : " + MontantFormatter.format(engage) + " DH déjà engagés (" + DEFINITION_ENGAGE
+                    + "), ce déblocage de " + MontantFormatter.format(montant) + " DH porterait le total à "
                     + MontantFormatter.format(total) + " DH.");
         }
     }
 
-    /** Engagé du crédit : déblocages prévus et payés (hors {@code exclureId}) moins remboursements payés. */
-    public BigDecimal engage(Long creditId, Long exclureId) {
-        return repository.totalDebloque(creditId, exclureId)
-                .subtract(remboursementRepository.totalRembourseParStatut(creditId, StatutRemboursementCreditSpot.PAYE, null));
+    /**
+     * Un remboursement qui baisse ou quitte le crédit (suppression, baisse du montant, changement de crédit, baisse du
+     * montant de sa transaction) fait remonter l'engagé : refus net s'il dépasserait alors le plafond (GBAN-71).
+     * {@code montantApres} est le montant du remboursement {@code remboursementId} sur ce crédit après l'opération
+     * ({@code null} s'il le quitte).
+     */
+    public void verifierPlafondApresRetraitRemboursement(CreditSpot credit, Long remboursementId, BigDecimal montantApres) {
+        BigDecimal apport = montantApres != null ? montantApres : BigDecimal.ZERO;
+        BigDecimal engage = engage(credit.getId(), null, remboursementId).subtract(apport);
+        if (engage.compareTo(credit.getPlafond()) > 0) {
+            throw new ValidationException("Opération impossible : l'engagé du crédit spot (" + DEFINITION_ENGAGE
+                    + ") passerait à " + MontantFormatter.format(engage) + " DH, au-delà de son plafond de "
+                    + MontantFormatter.format(credit.getPlafond()) + " DH. Réduisez ou supprimez d'abord un déblocage prévu.");
+        }
+    }
+
+    /**
+     * Engagé du crédit : déblocages (hors {@code exclureDeblocageId}) moins remboursements (hors
+     * {@code exclureRemboursementId}), prévus et payés des deux côtés.
+     */
+    public BigDecimal engage(Long creditId, Long exclureDeblocageId, Long exclureRemboursementId) {
+        return repository.totalDebloque(creditId, exclureDeblocageId)
+                .subtract(remboursementRepository.totalRembourse(creditId, exclureRemboursementId));
     }
 
     /**

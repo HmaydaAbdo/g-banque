@@ -1383,6 +1383,13 @@ pendant ce sweep (aucune modification demandée sur ce fichier), voir Jira (proj
 | DELETE | `/credits-spot/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`, « Suppression ») : suppression toujours réservée à `SYSTEM_ADMIN`. |
 | GET | `/credits-spot/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de la liste filtrée (mêmes critères que `/search`, sans pagination). |
 | GET | `/credits-spot/export/excel` | `FINANCE_OR_ADMIN` | Export Excel de la liste filtrée (mêmes critères et colonnes que le PDF). |
+| GET | `/credits-spot/{id}/encours` | `FINANCE_OR_ADMIN` | Détail de l'encours d'un crédit à une date (paramètres `dateReference`, `payeSeulement`, comme `/search` et les exports) : mêmes données que la liste, mêmes droits. |
+
+### Batch (`CreditSpotBatchController`, base `/batch/credits-spot`)
+
+| Méthode | URL | `@PreAuthorize` | Justification |
+|---|---|---|---|
+| POST | `/batch/credits-spot/run-expiration` | `hasAuthority('SYSTEM_ADMIN')` | Déclenchement manuel de la surveillance d'expiration (notifications publiques) : réservé à l'admin système, comme les déclenchements manuels des lignes fonctionnelles, du CMT et du leasing. Le traitement planifié du dimanche ne passe par aucun endpoint. |
 
 ---
 
@@ -1393,6 +1400,7 @@ pendant ce sweep (aucune modification demandée sur ce fichier), voir Jira (proj
 | `/portail/credits-spot` | `departmentGuard('Finance')` | `DEPT_Finance:MEMBER` ou `DEPT_Finance:DIRECTOR`. `SYSTEM_ADMIN` passe toujours. |
 | `/portail/credits-spot/new` | `departmentGuard('Finance')` | Idem. |
 | `/portail/credits-spot/edit/:id` | `departmentGuard('Finance')` | Idem. |
+| `/portail/credits-spot/encours/:id` | `departmentGuard('Finance')` | Idem (détail de l'encours, GBAN-71). |
 
 ---
 
@@ -1412,6 +1420,7 @@ pendant ce sweep (aucune modification demandée sur ce fichier), voir Jira (proj
 | Bouton « Archiver » | `statut === 'ACTIF'` | `CreditSpotListComponent` |
 | Bouton « Supprimer » | `isSystemAdmin()` | `CreditSpotListComponent` |
 | Bouton « Exporter » (PDF / Excel) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `CreditSpotListComponent` |
+| Bouton « Détail de l'encours » | Aucune condition — tout crédit, actif ou archivé | `CreditSpotListComponent` |
 
 Aucune divergence backend/frontend : la suppression est réservée à `SYSTEM_ADMIN` des deux côtés ; les actions masquées pour un crédit archivé reflètent une règle métier également appliquée par le serveur.
 
@@ -1481,6 +1490,8 @@ Aucune divergence backend/frontend : les boutons masqués reflètent des règles
 | Supprimer un crédit | `SYSTEM_ADMIN` uniquement |
 | Consulter / créer / modifier (prévu) / exporter des déblocages et des remboursements | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer un déblocage ou un remboursement | `SYSTEM_ADMIN` uniquement |
+| Consulter l'encours et son détail | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Déclencher manuellement la surveillance d'expiration | `SYSTEM_ADMIN` uniquement (API seule, sans écran) |
 
 *Les opérations liées aux comptes et aux marchés s'exécutent via les moyens de paiement suivants.*
 

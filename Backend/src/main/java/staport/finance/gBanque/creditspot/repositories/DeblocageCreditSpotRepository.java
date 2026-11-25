@@ -40,6 +40,10 @@ public interface DeblocageCreditSpotRepository
 
     boolean existsByCreditSpotIdAndStatut(Long creditSpotId, StatutDeblocageCreditSpot statut);
 
+    /** Tous les déblocages des crédits donnés (encours et disponible, GBAN-71). */
+    @Query("select d from DeblocageCreditSpot d where d.creditSpot.id in :creditIds")
+    List<DeblocageCreditSpot> deCredits(@Param("creditIds") java.util.Collection<Long> creditIds);
+
     /** Total débloqué sur le crédit (prévus et payés), hors le déblocage {@code exclureId} s'il est fourni. */
     @Query("select coalesce(sum(d.montant), 0) from DeblocageCreditSpot d "
             + "where d.creditSpot.id = :creditId and (:exclureId is null or d.id <> :exclureId)")

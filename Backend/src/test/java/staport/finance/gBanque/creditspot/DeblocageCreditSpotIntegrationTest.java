@@ -163,10 +163,15 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
         connecter(FINANCE);
         CreditSpotResponseDto credit = credit(banque(), "1000000.00");
         DeblocageCreditSpotResponseDto premier = deblocage(credit.id(), "600000.00");
+        // Un remboursement prévu se déduit de l'engagé (GBAN-71) : on retire le remboursement automatique.
+        supprimerRemboursements(credit.id());
+        connecter(FINANCE);
 
-        assertThatThrownBy(() -> deblocage(credit.id(), "500000.00"))
+        assertThatThrownBy(() -> deblocage(credit.id(), "400000.01"))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
         assertThat(deblocage(credit.id(), "400000.00").montant()).isEqualByComparingTo("400000.00");
+        supprimerRemboursements(credit.id());
+        connecter(FINANCE);
 
         // Le premier passe de 600 000 à 600 000 : à plafond atteint, il ne se compte pas lui-même en double.
         assertThat(controller.modifier(premier.id(), demande(credit.id(), "600000.00")).getBody().montant()).isEqualByComparingTo("600000.00");
@@ -301,7 +306,8 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
         assertThat(relu.dateEmission()).isEqualTo(LocalDate.of(2026, 12, 15));
         assertThat(relu.libelle()).isEqualTo("Libellé");
 
-        assertThatThrownBy(() -> transactionService.updateTransactionById(transactionId, correction("1000000.01", null)))
+        // Le remboursement automatique (250 000, prévu) se déduit de l'engagé (GBAN-71) : 1 250 000,01 − 250 000 dépasse.
+        assertThatThrownBy(() -> transactionService.updateTransactionById(transactionId, correction("1250000.01", null)))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
         assertThatThrownBy(() -> transactionService.updateTransactionById(transactionId, correction(null, FIN.plusDays(1))))
                 .isInstanceOf(ValidationException.class);

@@ -1,0 +1,130 @@
+<div class="flex flex-column gap-3 p-3 pb-6 w-full h-full overflow-y-auto">
+
+  <div class="flex align-items-start justify-content-between gap-2">
+    <div class="flex flex-column gap-1">
+      <h2 class="text-900 font-bold m-0" style="font-size:1.15rem;letter-spacing:-0.01em">
+        Encours du crédit spot
+        @if (detail) {
+          <span class="ml-2 font-normal text-500 text-base">{{ detail.credit.banqueNom }}</span>
+        }
+      </h2>
+      <p-breadcrumb [model]="items" styleClass="border-none p-0"
+                    [style]="{'background':'transparent','padding':'0','font-size':'0.78rem'}">
+        <ng-template pTemplate="item" let-item>
+          @if (item.route) {
+            <a [routerLink]="item.route" class="p-menuitem-link">
+              <span [class]="(item.icon ? item.icon : '') + ' text-400 text-xs'"></span>
+              <span class="text-400 text-xs ml-1">{{ item.label }}</span>
+            </a>
+          } @else {
+            <span class="text-500 text-xs font-semibold">{{ item.label }}</span>
+          }
+        </ng-template>
+      </p-breadcrumb>
+    </div>
+    <button pButton pRipple icon="pi pi-arrow-left" label="Retour" class="p-button-text p-button-secondary" size="small"
+            (click)="retour()"></button>
+  </div>
+
+  <div class="surface-card border-round-xl border-1 surface-border px-4 py-3 flex flex-wrap align-items-end gap-5"
+       style="box-shadow:0 1px 10px rgba(0,0,0,0.06)">
+    <div class="flex flex-column gap-1" style="min-width: 180px;">
+      <label for="dateReference" class="text-400 text-xs font-medium" style="letter-spacing:0.04em">ENCOURS AU</label>
+      <p-calendar inputId="dateReference" [(ngModel)]="dateReference"
+                  (onSelect)="onConsultationChange()" (onClear)="onConsultationChange()"
+                  dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" [minDate]="dateMinimale" [maxDate]="today"
+                  appendTo="body" placeholder="Aujourd'hui" styleClass="w-full"></p-calendar>
+    </div>
+    <div class="flex flex-column gap-1">
+      <label for="vue" class="text-400 text-xs font-medium" style="letter-spacing:0.04em">OPÉRATIONS</label>
+      <p-dropdown inputId="vue" [(ngModel)]="payeSeulement" [options]="vueOptions" optionLabel="label" optionValue="value"
+                  (onChange)="onConsultationChange()" appendTo="body" [style]="{'width': '240px'}"></p-dropdown>
+    </div>
+    @if (detail) {
+      <div class="flex flex-column gap-0">
+        <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">PÉRIODE</span>
+        <span class="font-bold text-800 text-base white-space-nowrap">
+          {{ detail.credit.dateDebut | date:'dd/MM/yyyy' }} → {{ detail.credit.dateFin | date:'dd/MM/yyyy' }}
+        </span>
+      </div>
+      <div class="flex flex-column gap-0">
+        <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">PLAFOND</span>
+        <span class="font-bold text-800 text-base white-space-nowrap">{{ detail.credit.plafond | number:'1.2-2' }} DH</span>
+      </div>
+      <div class="flex flex-column gap-0">
+        <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">ENCOURS</span>
+        <span class="font-bold text-800 text-base white-space-nowrap">{{ detail.credit.encours | number:'1.2-2' }} DH</span>
+      </div>
+      <div class="flex flex-column gap-0">
+        <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">DISPONIBLE</span>
+        <span class="font-bold text-800 text-base white-space-nowrap"
+              [class.encours-depassement]="detail.credit.disponible < 0">{{ detail.credit.disponible | number:'1.2-2' }} DH</span>
+      </div>
+    }
+  </div>
+
+  <div class="surface-card border-round-xl border-1 surface-border" style="box-shadow:0 1px 10px rgba(0,0,0,0.06)">
+    <div class="px-3 py-2 border-bottom-1 surface-border flex align-items-center justify-content-between">
+      <span class="font-semibold text-700 text-sm">
+        Opérations comptées
+        @if (detail) {
+          <span class="text-400 text-xs ml-2">au {{ detail.dateReference | date:'dd/MM/yyyy' }}</span>
+        }
+      </span>
+      <span class="text-400 text-xs">{{ detail?.mouvements?.length ?? 0 }} opération{{ (detail?.mouvements?.length ?? 0) > 1 ? 's' : '' }}</span>
+    </div>
+
+    @if (erreur) {
+      <div class="p-3 flex align-items-center gap-2 text-sm">
+        <span class="encours-depassement"><i class="pi pi-exclamation-circle" aria-hidden="true"></i></span>
+        <span class="text-700">Impossible de charger l'encours de ce crédit.</span>
+        <button pButton pRipple type="button" label="Réessayer" size="small" [text]="true" (click)="charger()"></button>
+      </div>
+    } @else {
+      <p-table [value]="detail?.mouvements ?? []" [loading]="loading" responsiveLayout="scroll"
+               styleClass="p-datatable-sm" rowHover>
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="min-width:130px">Opération</th>
+            <th style="min-width:200px">Libellé</th>
+            <th style="min-width:90px">Statut</th>
+            <th style="min-width:110px">Émission</th>
+            <th style="min-width:110px">Valeur</th>
+            <th style="min-width:120px" pTooltip="Date à partir de laquelle l'opération compte : valeur si payée, émission sinon.">Comptée le</th>
+            <th class="text-right" style="min-width:140px">Montant (DH)</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-m>
+          <tr>
+            <td class="font-semibold text-800">{{ m.nature === 'DEBLOCAGE' ? 'Déblocage' : 'Remboursement' }}</td>
+            <td class="text-700">{{ m.libelle || '—' }}</td>
+            <td>
+              <p-tag [value]="m.statut === 'PAYE' ? 'Payé' : 'Prévu'" [severity]="m.statut === 'PAYE' ? 'success' : 'warning'"></p-tag>
+            </td>
+            <td class="white-space-nowrap">{{ m.dateEmission | date:'dd/MM/yyyy' }}</td>
+            <td class="white-space-nowrap">{{ m.dateValeur ? (m.dateValeur | date:'dd/MM/yyyy') : '—' }}</td>
+            <td class="white-space-nowrap">{{ m.dateComptee | date:'dd/MM/yyyy' }}</td>
+            <td class="text-right font-semibold white-space-nowrap" style="font-variant-numeric:tabular-nums">
+              {{ montantSigne(m) > 0 ? '+' : '' }}{{ montantSigne(m) | number:'1.2-2' }}
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="footer">
+          @if (detail) {
+            <tr>
+              <td colspan="6" class="font-semibold text-700">Total = encours</td>
+              <td class="text-right font-bold white-space-nowrap" style="font-variant-numeric:tabular-nums">
+                {{ detail.credit.encours | number:'1.2-2' }}
+              </td>
+            </tr>
+          }
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="7">Aucun déblocage ni remboursement ne compte dans l'encours{{ aUneDatePassee ? ' à cette date' : '' }}.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  </div>
+</div>

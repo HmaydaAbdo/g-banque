@@ -14,7 +14,7 @@ import { RippleModule } from 'primeng/ripple';
 import { ToastModule } from 'primeng/toast';
 
 import { parseLocalDate, toLocalDateString } from '../../../global/types/date.utils';
-import { CreditOption, CreditSpotResponseDto } from '../../dtos/credit-spot.dtos';
+import { CreditOption, CreditSpotIdentite } from '../../dtos/credit-spot.dtos';
 import { DeblocageCreditSpotRequestDto, DeblocageCreditSpotResponseDto } from '../../dtos/deblocage-credit-spot.dtos';
 import { CreditSpotService } from '../../service/credit-spot.service';
 import { DeblocageCreditSpotService } from '../../service/deblocage-credit-spot.service';
@@ -79,7 +79,7 @@ export class DeblocageFormComponent implements OnInit, OnDestroy {
   }
 
   /** Crédit choisi : il borne la date d'émission (sa période) et fixe le plafond rappelé sous le montant. */
-  get creditChoisi(): CreditSpotResponseDto | null {
+  get creditChoisi(): CreditSpotIdentite | null {
     return this.creditOptions.find(o => o.id === this.f.creditSpotId.value)?.credit ?? null;
   }
 
@@ -155,14 +155,14 @@ export class DeblocageFormComponent implements OnInit, OnDestroy {
     });
   }
 
-  private ajouterOptions(credits: CreditSpotResponseDto[], enTete: boolean): void {
+  private ajouterOptions(credits: CreditSpotIdentite[], enTete: boolean): void {
     const nouvelles = credits
       .filter(c => !this.creditOptions.some(o => o.id === c.id))
       .map(c => ({ id: c.id, label: this.libelleCredit(c), credit: c }));
     this.creditOptions = enTete ? [...nouvelles, ...this.creditOptions] : [...this.creditOptions, ...nouvelles];
   }
 
-  libelleCredit(c: CreditSpotResponseDto): string {
+  libelleCredit(c: CreditSpotIdentite): string {
     const montant = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(c.plafond);
     return `${c.banqueNom} — ${montant} DH — ${this.dateCourte(c.dateDebut)} → ${this.dateCourte(c.dateFin)}`;
   }

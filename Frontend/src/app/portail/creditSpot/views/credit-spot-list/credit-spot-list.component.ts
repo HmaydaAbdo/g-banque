@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MenuItem, MessageService, PrimeTemplate } from 'primeng/api';
 import { BreadcrumbModule } from 'primeng/breadcrumb';
 import { ButtonModule } from 'primeng/button';
+import { CalendarModule } from 'primeng/calendar';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DropdownModule } from 'primeng/dropdown';
 import { MenuModule } from 'primeng/menu';
@@ -17,7 +18,11 @@ import { TooltipModule } from 'primeng/tooltip';
 import { AuthService } from '../../../../auth/services/auth.service';
 import { BanqueResponse } from '../../../comptes-bancaire/dtos/BanqueResponse';
 import { BanqueService } from '../../../comptes-bancaire/services/BanqueService';
-import { CreditSpotResponseDto, CreditSpotSearchDto, StatutCreditSpot } from '../../dtos/credit-spot.dtos';
+import { toLocalDateString } from '../../../global/types/date.utils';
+import { ENCOURS_DATE_MINIMALE } from '../../../global/utils/encours-date-minimale';
+import {
+  ConsultationEncours, CreditSpotResponseDto, CreditSpotSearchDto, StatutCreditSpot,
+} from '../../dtos/credit-spot.dtos';
 import { CreditSpotService } from '../../service/credit-spot.service';
 
 @Component({
@@ -26,7 +31,7 @@ import { CreditSpotService } from '../../service/credit-spot.service';
   imports: [
     ReactiveFormsModule, TableModule, DropdownModule, ButtonModule, RippleModule, BreadcrumbModule,
     ConfirmDialogModule, ToastModule, TooltipModule, RouterLink, PrimeTemplate, DatePipe, DecimalPipe,
-    NgClass, TagModule, MenuModule,
+    NgClass, TagModule, MenuModule, CalendarModule,
   ],
   templateUrl: './credit-spot-list.component.html',
   styles: [`
@@ -41,6 +46,9 @@ import { CreditSpotService } from '../../service/credit-spot.service';
       text-align: right !important; font-variant-numeric: tabular-nums;
     }
     :host ::ng-deep .credit-table .p-datatable-thead > tr > th.credit-num .p-column-header-content { justify-content: flex-end; }
+
+    /* Disponible négatif : le plafond est dépassé à la date consultée. */
+    .credit-depassement { color: var(--color-danger); font-weight: 600; }
   `],
   providers: [MessageService, ConfirmationService],
 })
@@ -65,12 +73,24 @@ export class CreditSpotListComponent {
     { label: 'Archivé', value: 'ARCHIVE' },
   ];
 
+  /** Vue des opérations comptées dans l'encours (même choix que les lignes fonctionnelles). */
+  readonly vueOptions: { label: string; value: boolean }[] = [
+    { label: 'Prévisionnel (Payé + Prévu)', value: false },
+    { label: 'Payé uniquement', value: true },
+  ];
+
+  readonly today = new Date();
+  readonly dateMinimale = ENCOURS_DATE_MINIMALE;
+
   /** Les crédits actifs sont affichés par défaut. */
   private static readonly STATUT_PAR_DEFAUT: StatutCreditSpot = 'ACTIF';
 
   filterForm = this.fb.group({
     banque: [null as BanqueResponse | null],
     statut: [CreditSpotListComponent.STATUT_PAR_DEFAUT as StatutCreditSpot | null],
+    /** Date de l'encours : vide = aujourd'hui. */
+    dateReference: [null as Date | null],
+    payeSeulement: [false],
   });
 
   banques: BanqueResponse[] = [];
@@ -92,6 +112,12 @@ export class CreditSpotListComponent {
     return { banqueId: banque?.id, statut: statut ?? undefined };
   }
 
+  /** Date et vue de l'encours : reprises par l'export et par l'écran de détail. */
+  consultation(): ConsultationEncours {
+    const { dateReference, payeSeulement } = this.filterForm.getRawValue();
+    return { dateReference: toLocalDateString(dateReference) ?? null, payeSeulement: !!payeSeulement };
+  }
+
   loadCredits(event: TableLazyLoadEvent): void {
     this.loading = true;
     const size = event.rows ?? 10;
@@ -99,7 +125,7 @@ export class CreditSpotListComponent {
     const sortField = (event.sortField as string) ?? 'id';
     const sortOrder = event.sortOrder === 1 ? 'asc' : 'desc';
 
-    this.service.rechercher(this.criteres(), page, size, `${sortField},${sortOrder}`).subscribe({
+    this.service.rechercher(this.criteres(), page, size, `${sortField},${sortOrder}`, this.consultation()).subscribe({
       next: res => {
         this.credits = res.content;
         this.totalRecords = res.page.totalElements;
@@ -128,17 +154,19 @@ export class CreditSpotListComponent {
   /** Un filtre s'écarte de l'affichage par défaut : le bouton de réinitialisation n'apparaît que dans ce cas. */
   get hasActiveFilter(): boolean {
     const f = this.filterForm.value;
-    return !!f.banque || f.statut !== CreditSpotListComponent.STATUT_PAR_DEFAUT;
+    return !!f.banque || f.statut !== CreditSpotListComponent.STATUT_PAR_DEFAUT || !!f.dateReference || !!f.payeSeulement;
   }
 
   clearFilters(): void {
-    this.filterForm.reset({ banque: null, statut: CreditSpotListComponent.STATUT_PAR_DEFAUT });
+    this.filterForm.reset({
+      banque: null, statut: CreditSpotListComponent.STATUT_PAR_DEFAUT, dateReference: null, payeSeulement: false,
+    });
     this.applyFilters();
   }
 
   exporter(format: 'pdf' | 'excel'): void {
     this.exporting = true;
-    this.service.exporter(format, this.criteres()).subscribe({
+    this.service.exporter(format, this.criteres(), this.consultation()).subscribe({
       next: (blob: Blob) => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -170,6 +198,14 @@ export class CreditSpotListComponent {
 
   ajouter(): void {
     this.router.navigate(['/portail/credits-spot/new']);
+  }
+
+  /** Ouvre le détail de l'encours à la date et dans la vue choisies dans la liste. */
+  voirEncours(credit: CreditSpotResponseDto): void {
+    const { dateReference, payeSeulement } = this.consultation();
+    this.router.navigate(['/portail/credits-spot/encours', credit.id], {
+      queryParams: { dateReference: dateReference ?? undefined, payeSeulement: payeSeulement || undefined },
+    });
   }
 
   archiver(credit: CreditSpotResponseDto): void {

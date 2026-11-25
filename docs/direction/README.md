@@ -570,7 +570,7 @@ G-Banque dispose désormais d'un registre fiable des lignes de crédit à court 
 - **Maîtrise des accès** : réservé à l'équipe Finance ; la suppression est réservée à l'administrateur système.
 - **Traçabilité complète** : chaque création, modification, archivage ou suppression est historisé (auteur, horodatage).
 - **Les déblocages suivis ligne par ligne** : chaque somme tirée sur un crédit est enregistrée (montant, date d'émission, échéance), prévue puis payée, et apparaît dans le récapitulatif des encours comme dans le rapprochement bancaire.
-- **Plafond garanti** : l'engagé du crédit (déblocages moins remboursements payés) ne peut jamais dépasser le plafond, à la saisie comme après paiement ; la dérive est impossible, pas seulement signalée, et chaque remboursement payé rend aussitôt de la capacité de tirage.
+- **Plafond garanti** : l'engagé du crédit (déblocages moins remboursements, prévus comme payés) ne peut jamais dépasser le plafond, à la saisie comme après paiement ; réduire ou supprimer un remboursement qui le ferait dépasser est refusé, si bien que la dérive est impossible, pas seulement signalée.
 - **Les remboursements suivis au même niveau** : chaque somme rendue à la banque est enregistrée sur le crédit, prévue puis payée, et apparaît en décaissement dans le récapitulatif des encours comme dans le rapprochement bancaire.
 - **Aucun oubli d'échéance** : chaque déblocage crée de lui-même son remboursement prévu à l'échéance ; la trésorerie à venir montre dès la saisie la sortie de fonds correspondante.
 - **Remboursements jamais supérieurs aux déblocages** : la règle est tenue à la saisie comme au paiement, et dans les deux sens (un déblocage ne peut pas être réduit ou supprimé sous ses remboursements).
@@ -580,6 +580,10 @@ G-Banque dispose désormais d'un registre fiable des lignes de crédit à court 
 - **Toujours à jour, jamais réécrit après coup** : toute correction d'un déblocage, d'un remboursement ou du taux recalcule les agios non encore rapprochés ; un agios rapproché reste figé sur le montant facturé par la banque.
 - **Chronologie impossible arrêtée** : un remboursement qui dépasserait ce qui était débloqué à sa date de valeur est refusé, ce qui protège la justesse des agios.
 - **Fiche de calcul lisible** : pour chaque agios, la part de chaque déblocage remboursé et son nombre de jours sont détaillés, pour contrôler la facture de la banque.
+- **Encours et disponible en un coup d'œil** : la liste des crédits montre, pour chacun, ce qui est utilisé et ce qui reste disponible, aujourd'hui ou à toute date passée, en prévisionnel (payé + prévu) ou sur le seul payé ; un dépassement ressort en rouge.
+- **Un détail qui se justifie** : pour chaque crédit, une page liste les déblocages et remboursements qui composent l'encours à la date choisie, et leur total retombe exactement sur l'encours affiché.
+- **Exports alignés sur l'écran** : les exports PDF et Excel reprennent l'encours et le disponible à la date et dans la vue choisies, mentionnées en sous-titre.
+- **Aucune échéance de ligne manquée** : chaque dimanche, G-Banque signale les crédits actifs qui arrivent à leur terme ou l'ont dépassé, avec les mêmes seuils que les lignes fonctionnelles, pour anticiper le renouvellement ou l'archivage.
 
 Au-delà du suivi des marchés, G-Banque couvre également l'ensemble des moyens de paiement
 quotidiens de Staport — chèques, LCN, virements nationaux et internationaux, mises à disposition

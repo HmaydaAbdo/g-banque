@@ -2679,7 +2679,7 @@ Les marchés et les produits financiers rattachés aux comptes génèrent des fl
 
 ## Chapitre 13 bis — Module Crédit spot
 
-> Source de vérité métier pour le module Crédit spot. Ce chapitre décrit la ligne de crédit elle-même (**étape 1**), ses **déblocages** (**étape 2b**, section 11) et ses **remboursements** (**étape 3**, section 12), y compris les agios dus à chaque remboursement (section 12, « Agios du remboursement »).
+> Source de vérité métier pour le module Crédit spot. Ce chapitre décrit la ligne de crédit elle-même (**étape 1**), ses **déblocages** (**étape 2b**, section 11) et ses **remboursements** (**étape 3**, section 12), y compris les agios dus à chaque remboursement (section 12, « Agios du remboursement »), puis l'**encours et le disponible** de chaque crédit à une date choisie (section 13) et l'**alerte d'expiration** (section 14).
 
 ---
 
@@ -2735,7 +2735,7 @@ ACTIF ──→ Modification (autant de fois que nécessaire)
 7. Un crédit **archivé** ne peut plus être modifié : toute tentative est refusée avec le message « le crédit est archivé ».
 7 bis. Dès qu'un crédit porte au moins un déblocage ou un remboursement (prévu ou payé), sa modification est encadrée ; chaque refus est net, avec un message explicite :
    - la **banque** ne peut plus changer ;
-   - le **plafond** ne peut pas descendre sous l'**engagé** du crédit (somme des déblocages prévus et payés, moins la somme des remboursements payés) ; le message rappelle l'engagé ;
+   - le **plafond** ne peut pas descendre sous l'**engagé** du crédit (somme des déblocages prévus et payés, moins la somme des remboursements prévus et payés, section 11, règle 5) ; le message rappelle l'engagé ;
    - la **période** (date de début, date de fin) doit continuer de contenir la date d'émission de **chaque** déblocage ; le message nomme le premier déblocage qui en sortirait et sa date ;
    - le **taux annuel** reste librement modifiable.
 
@@ -2759,7 +2759,7 @@ Dans les écrans qui demandent de choisir un crédit (déblocages, remboursement
 
 ### 6. Export
 
-La liste des crédits spot s'exporte en **PDF** (paysage) et en **Excel**. L'export reprend l'ensemble des crédits correspondant aux filtres appliqués à l'écran (banque, statut ; statut Actif par défaut), pas seulement la page affichée. Colonnes : banque, plafond (DH), taux annuel (%), date de début, date de fin, statut.
+La liste des crédits spot s'exporte en **PDF** (paysage) et en **Excel**. L'export reprend l'ensemble des crédits correspondant aux filtres appliqués à l'écran (banque, statut ; statut Actif par défaut), pas seulement la page affichée, ainsi que la **date de l'encours** et la **vue des opérations** choisies (section 13). Colonnes : banque, plafond (DH), encours (DH), disponible (DH), taux annuel (%), date de début, date de fin, statut. Le sous-titre indique la date d'export, la date de l'encours lorsqu'elle est passée (« Encours au jj/mm/aaaa »), la mention « Opérations payées uniquement » lorsque cette vue est choisie, et le nombre de crédits.
 
 ---
 
@@ -2796,6 +2796,7 @@ Les accès au module génèrent des événements journalisés utiles au diagnost
 | **Transactions et rapprochement** | Le paiement d'un déblocage crée une transaction d'encaissement, celui d'un remboursement une transaction de décaissement, dans le rapprochement de la banque du crédit. |
 | **États des encours (Récapitulatif)** | Les déblocages prévus apparaissent sous « Crédit spot – Déblocage » (encaissements), les remboursements prévus sous « Crédit spot – Remboursement » (décaissements). |
 | **Agios** | Chaque remboursement payé porte un agios « Crédit spot », calculé au taux du crédit (section 12, « Agios du remboursement ») et rapproché dans le module Agios (chapitre 23). |
+| **Notifications** | Chaque dimanche, les crédits actifs proches de leur date de fin, ou déjà expirés, font l'objet d'une notification (section 14). |
 
 ---
 
@@ -2813,7 +2814,7 @@ Un **déblocage** est une somme tirée sur un crédit spot : la banque verse à 
 2. Le montant est strictement supérieur à zéro, avec au plus deux décimales.
 3. La date d'échéance est **postérieure** à la date d'émission.
 4. La date d'émission est comprise dans la **période de validité du crédit** (bornes incluses).
-5. **Plafond** : l'**engagé** du crédit — somme de ses déblocages (prévus et payés) moins la somme de ses remboursements **payés** — augmenté du déblocage qu'on enregistre ne peut pas dépasser le plafond. Un remboursement payé libère donc du plafond ; un remboursement seulement prévu n'en libère pas. Le dépassement est **refusé** avec un message indiquant le plafond, l'engagé et le total qu'atteindrait le crédit. Aucune confirmation ni contournement n'est proposé.
+5. **Plafond** : l'**engagé** du crédit — somme de ses déblocages (prévus et payés) moins la somme de ses remboursements (**prévus et payés**) — augmenté du déblocage qu'on enregistre ne peut pas dépasser le plafond. Le contrôle est **global** : il ne tient pas compte des dates des opérations. Un remboursement, prévu comme payé, libère donc du plafond. Le dépassement est **refusé** avec un message indiquant le plafond, l'engagé et le total qu'atteindrait le crédit. Aucune confirmation ni contournement n'est proposé. Comme chaque déblocage crée son remboursement prévu (règle 5 bis), un nouveau déblocage ne consomme durablement du plafond que si ce remboursement est ensuite réduit ou supprimé ; c'est alors le contrôle de la section 12 (règle 7 bis) qui protège le plafond.
 5 bis. **Remboursement automatique** : créer un déblocage crée en même temps un **remboursement prévu** sur le même crédit, du même montant, émis à la **date d'échéance** du déblocage, avec le libellé « Remboursement – » suivi du libellé du déblocage (coupé à 255 caractères) et la même observation. Ce remboursement n'est lié au déblocage par aucun lien : c'est aussitôt un remboursement ordinaire (section 12), que l'on modifie, complète ou supprime librement ; il n'est créé **qu'à la création** du déblocage, jamais à sa modification.
 6. Libellé et observation sont obligatoires (255 caractères au plus).
 
@@ -2885,12 +2886,13 @@ Côté déblocages, la même règle empêche de baisser, déplacer, supprimer ou
 
 6. Un remboursement **prévu** est entièrement modifiable, crédit compris, avec les mêmes contrôles qu'à la création.
 7. Un remboursement **payé** ne se modifie jamais depuis l'écran des remboursements : on modifie la **transaction** correspondante dans le rapprochement (montant, dates, libellé, observation, TVA) et le remboursement se met à jour automatiquement. Un nouveau montant qui ferait dépasser les déblocages (tous statuts, ou payés contre payés) est refusé.
+7 bis. **Protection du plafond** : comme un remboursement libère du plafond (règle 10), le **réduire**, le **déplacer** vers un autre crédit, le **supprimer** ou réduire le montant de sa **transaction** est **refusé** si l'engagé du crédit d'origine (section 11, règle 5) dépassait alors son plafond. Le message donne l'engagé qu'atteindrait le crédit et son plafond, et indique le remède : réduire ou supprimer d'abord un déblocage prévu. Augmenter un remboursement n'est jamais refusé pour cette raison.
 
 #### Paiement (passage au rapprochement)
 
 8. Un remboursement prévu se valide depuis le **Récapitulatif** (source « Crédit spot – Remboursement »), dans le rapprochement de la banque du crédit : l'utilisateur renseigne la date de valeur, la date d'opération et la TVA déductible. Une transaction de **décaissement** du montant du remboursement est créée, le remboursement passe à **Payé** et reprend les dates, le libellé et l'observation de la transaction ; il quitte le récapitulatif des prévus.
 9. Dans le récapitulatif, un remboursement prévu est daté de sa **date d'émission** et classé dans la famille des financements.
-10. Un remboursement payé libère du plafond du crédit (section 11, règle 5).
+10. Un remboursement, prévu ou payé, libère du plafond du crédit (section 11, règle 5).
 
 #### Retour à « Prévu »
 
@@ -2926,6 +2928,70 @@ La liste présente : banque, crédit (plafond et période), libellé, montant, a
 #### Audit
 
 Création (y compris le remboursement automatique), modification, validation, annulation de la transaction et suppression sont historisées (auteur, date, valeurs avant/après), ainsi que la création, le recalcul et la suppression de l'agios du remboursement.
+
+---
+
+### 13. Encours et disponible d'un crédit spot
+
+#### Définitions
+
+**Encours à une date D** : somme des déblocages du crédit comptés à la date D, moins la somme de ses remboursements comptés à la date D. L'encours est toujours calculé à la demande ; il n'est jamais enregistré.
+
+**Disponible** : plafond du crédit moins son encours. Un disponible **négatif** signale que l'encours dépasse le plafond à cette date ; il est affiché tel quel, en rouge.
+
+#### Quand une opération compte-t-elle ?
+
+1. Un déblocage ou un remboursement **payé** compte à partir de sa **date de valeur** (incluse).
+2. Un déblocage ou un remboursement **prévu** compte à partir de sa **date d'émission** (incluse).
+3. Une opération dont cette date est postérieure à D ne compte pas à la date D.
+
+C'est la même règle que pour les lignes fonctionnelles (préfinancement, droit constaté, factoring).
+
+#### Vue des opérations
+
+4. **Prévisionnel (Payé + Prévu)** — vue par défaut : les opérations payées et prévues comptent.
+5. **Payé uniquement** : seules les opérations payées comptent ; les opérations prévues sont ignorées.
+
+#### Date de consultation (« Encours au »)
+
+6. Par défaut, l'encours est calculé à **aujourd'hui**.
+7. Une date passée peut être choisie, à partir du 1er janvier 2026 ; une date **future** est refusée avec le message « La date de consultation (…) ne peut pas être postérieure à aujourd'hui. Choisissez la date du jour ou une date passée. »
+
+#### Où l'encours apparaît
+
+8. **Liste des crédits spot** : deux colonnes, **Encours** et **Disponible**, calculées à la date et dans la vue choisies dans les filtres « Encours au » et « Opérations ». « Réinitialiser » ramène la date à aujourd'hui et la vue à « Prévisionnel ».
+9. **Détail de l'encours** (une page par crédit) : la banque, la période, le plafond, l'encours et le disponible, puis la liste des opérations comptées — nature (déblocage ou remboursement), libellé, statut, date d'émission, date de valeur, date à partir de laquelle l'opération compte, montant signé (+ pour un déblocage, − pour un remboursement). Les opérations sont classées par date de comptage, déblocages avant remboursements à date égale. Le total de la colonne Montant est égal à l'encours. La page reprend la date et la vue de la liste d'où l'on vient, et permet de les changer.
+10. **Exports PDF et Excel** de la liste : colonnes Encours et Disponible, à la date et dans la vue choisies (section 6).
+11. L'encours d'un crédit spot n'apparaît **pas** dans le Récapitulatif des états des encours.
+
+#### Encours et plafond
+
+12. L'encours (daté) et l'engagé utilisé par les contrôles de plafond (section 11, règle 5 : tous les déblocages moins tous les remboursements, sans tenir compte des dates) sont deux mesures distinctes : l'encours sert au suivi, l'engagé au contrôle à la saisie.
+
+#### Exemple
+
+Crédit de 1 000 000 DH du 01/01/2026 au 31/12/2026. Déblocage n° 1 de 300 000 DH émis le 01/03/2026, payé avec une date de valeur au 05/03/2026 ; déblocage n° 2 de 200 000 DH émis le 01/04/2026, prévu.
+- Au 03/03/2026 : encours 0 (le déblocage n° 1 ne compte qu'à partir du 05/03).
+- Au 05/03/2026 : encours 300 000 DH.
+- Au 15/04/2026, vue prévisionnelle : encours 500 000 DH, disponible 500 000 DH ; vue « Payé uniquement » : encours 300 000 DH.
+
+#### Droits d'accès
+
+Consultation de l'encours, du détail et des exports : équipe Finance (membres et directeur) et administrateur système, comme le reste du module.
+
+---
+
+### 14. Alerte d'expiration d'un crédit spot
+
+1. Chaque **dimanche**, en même temps que la surveillance des lignes fonctionnelles et avec les **mêmes seuils** (paramétrés dans la configuration des lignes fonctionnelles : seuil d'alerte, 1 mois par défaut ; seuil d'avertissement, 3 mois par défaut), chaque crédit spot **actif** est examiné, qu'il soit utilisé ou non, et même entièrement remboursé.
+2. Selon le temps restant jusqu'à sa date de fin, une notification visible de tous est émise :
+   - date de fin dépassée : « Crédit spot expiré » (alerte), invitant à l'archiver une fois ses mouvements soldés ;
+   - nombre de mois entiers restants inférieur ou égal au seuil d'alerte : « Crédit spot - Expiration imminente » (alerte, message « URGENT … Action immédiate requise ») ;
+   - inférieur ou égal au seuil d'avertissement : « Crédit spot - Expiration prochaine » (avertissement, invitant à planifier son renouvellement) ;
+   - au-delà : aucune notification.
+3. Le message rappelle le numéro du crédit, la banque, le plafond, la date de fin et, avant expiration, le nombre de mois entiers restants (0 lorsqu'il reste moins d'un mois).
+4. Un crédit **archivé** n'est jamais signalé : l'archiver arrête les alertes.
+5. L'administrateur système peut déclencher la surveillance à la demande (hors du planning du dimanche) ; le résultat indique le nombre de notifications émises.
 
 ---
 

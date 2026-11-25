@@ -3,7 +3,12 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { PageResponse } from '../../global/types/PageResponse';
-import { CreditSpotRequestDto, CreditSpotResponseDto, CreditSpotSearchDto } from '../dtos/credit-spot.dtos';
+import {
+  ConsultationEncours, CreditSpotEncoursResponseDto, CreditSpotRequestDto, CreditSpotResponseDto, CreditSpotSearchDto,
+} from '../dtos/credit-spot.dtos';
+
+/** Vue prévisionnelle à aujourd'hui : la consultation par défaut (listes de choix des formulaires). */
+const AUJOURDHUI_PREVISIONNEL: ConsultationEncours = { dateReference: null, payeSeulement: false };
 
 @Injectable({ providedIn: 'root' })
 export class CreditSpotService {
@@ -18,9 +23,17 @@ export class CreditSpotService {
     return this.http.get<CreditSpotResponseDto>(`${this.apiUrl}/${id}`);
   }
 
-  rechercher(criteres: CreditSpotSearchDto, page = 0, size = 10, sort = 'id,desc'): Observable<PageResponse<CreditSpotResponseDto>> {
-    const params = new HttpParams().set('page', page).set('size', size).set('sort', sort);
+  rechercher(criteres: CreditSpotSearchDto, page = 0, size = 10, sort = 'id,desc',
+             consultation: ConsultationEncours = AUJOURDHUI_PREVISIONNEL): Observable<PageResponse<CreditSpotResponseDto>> {
+    const params = CreditSpotService.avecConsultation(
+      new HttpParams().set('page', page).set('size', size).set('sort', sort), consultation);
     return this.http.post<PageResponse<CreditSpotResponseDto>>(`${this.apiUrl}/search`, criteres, { params });
+  }
+
+  /** Détail de l'encours : le crédit et les mouvements comptés à la date. */
+  encours(id: number, consultation: ConsultationEncours): Observable<CreditSpotEncoursResponseDto> {
+    const params = CreditSpotService.avecConsultation(new HttpParams(), consultation);
+    return this.http.get<CreditSpotEncoursResponseDto>(`${this.apiUrl}/${id}/encours`, { params });
   }
 
   modifier(id: number, dto: CreditSpotRequestDto): Observable<CreditSpotResponseDto> {
@@ -35,10 +48,17 @@ export class CreditSpotService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  exporter(format: 'pdf' | 'excel', criteres: CreditSpotSearchDto): Observable<Blob> {
-    let params = new HttpParams();
+  exporter(format: 'pdf' | 'excel', criteres: CreditSpotSearchDto,
+           consultation: ConsultationEncours = AUJOURDHUI_PREVISIONNEL): Observable<Blob> {
+    let params = CreditSpotService.avecConsultation(new HttpParams(), consultation);
     if (criteres.banqueId != null) params = params.set('banqueId', criteres.banqueId);
     if (criteres.statut) params = params.set('statut', criteres.statut);
     return this.http.get(`${this.apiUrl}/export/${format}`, { params, responseType: 'blob' });
+  }
+
+  private static avecConsultation(params: HttpParams, consultation: ConsultationEncours): HttpParams {
+    let p = params.set('payeSeulement', consultation.payeSeulement);
+    if (consultation.dateReference) p = p.set('dateReference', consultation.dateReference);
+    return p;
   }
 }

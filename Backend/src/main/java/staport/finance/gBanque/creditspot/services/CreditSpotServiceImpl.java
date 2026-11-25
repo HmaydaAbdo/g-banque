@@ -29,8 +29,11 @@ import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
+import staport.finance.gBanque.creditspot.dtos.response.CreditSpotEncoursResponseDto;
 import org.springframework.data.domain.PageRequest;
 
 /**
@@ -53,13 +56,16 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
     private final RemboursementCreditSpotRepository remboursementRepository;
     private final ReglesDeblocageCreditSpot reglesDeblocage;
     private final AgiosCreditSpotSynchronisation agios;
+    private final EncoursCreditSpotCalculateur encoursCalculateur;
 
     public CreditSpotServiceImpl(CreditSpotRepository repository, IBanqueService banqueService,
                                  CreditSpotMapper mapper, CreditSpotExportService exportService,
                                  DeblocageCreditSpotRepository deblocageRepository,
                                  RemboursementCreditSpotRepository remboursementRepository,
                                  ReglesDeblocageCreditSpot reglesDeblocage,
-                                 AgiosCreditSpotSynchronisation agios) {
+                                 AgiosCreditSpotSynchronisation agios,
+                                 EncoursCreditSpotCalculateur encoursCalculateur) {
+        this.encoursCalculateur = encoursCalculateur;
         this.repository = repository;
         this.banqueService = banqueService;
         this.mapper = mapper;
@@ -77,20 +83,34 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
         log.info("Création d'un crédit spot — banque {}, plafond {}", dto.banqueId(), dto.plafond());
         CreditSpot credit = new CreditSpot();
         appliquer(credit, dto);
-        return mapper.toResponseDto(repository.save(credit));
+        return versDto(repository.save(credit));
     }
 
     @Override
     @Transactional(readOnly = true)
     public CreditSpotResponseDto getById(Long id) {
-        return mapper.toResponseDto(trouver(id));
+        return versDto(trouver(id));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<CreditSpotResponseDto> rechercher(CreditSpotSearchDto criteres, Pageable pageable) {
-        return repository.findAll(CreditSpotSpecification.searchByCriteria(criteres), pageable)
-                .map(mapper::toResponseDto);
+    public Page<CreditSpotResponseDto> rechercher(CreditSpotSearchDto criteres, Pageable pageable, LocalDate dateReference,
+                                                  boolean payeSeulement) {
+        LocalDate date = encoursCalculateur.resoudreDate(dateReference);
+        Page<CreditSpot> page = repository.findAll(CreditSpotSpecification.searchByCriteria(criteres), pageable);
+        Map<Long, BigDecimal> encours =
+                encoursCalculateur.encours(page.getContent().stream().map(CreditSpot::getId).toList(), date, payeSeulement);
+        return page.map(c -> mapper.toResponseDto(c, encours.get(c.getId())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CreditSpotEncoursResponseDto encours(Long id, LocalDate dateReference, boolean payeSeulement) {
+        LocalDate date = encoursCalculateur.resoudreDate(dateReference);
+        CreditSpot credit = trouver(id);
+        BigDecimal encours = encoursCalculateur.encours(List.of(id), date, payeSeulement).get(id);
+        return new CreditSpotEncoursResponseDto(mapper.toResponseDto(credit, encours), date, payeSeulement,
+                encoursCalculateur.mouvementsComptes(id, date, payeSeulement));
     }
 
     @Override
@@ -108,7 +128,7 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
             // Les agios non rapprochés suivent le nouveau taux ; les rapprochés restent figés (GBAN-70).
             agios.recalculer(enregistre);
         }
-        return mapper.toResponseDto(enregistre);
+        return versDto(enregistre);
     }
 
     @Override
@@ -125,7 +145,7 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
             throw new ValidationException("Le crédit spot " + id + " ne peut pas être archivé : au moins un remboursement est encore prévu.");
         }
         credit.setStatut(StatutCreditSpot.ARCHIVE);
-        return mapper.toResponseDto(repository.save(credit));
+        return versDto(repository.save(credit));
     }
 
     @Override
@@ -145,19 +165,30 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
 
     @Override
     @Transactional(readOnly = true)
-    public byte[] exporterPdf(CreditSpotSearchDto criteres) {
-        return exportService.pdf(chargerPourExport(criteres));
+    public byte[] exporterPdf(CreditSpotSearchDto criteres, LocalDate dateReference, boolean payeSeulement) {
+        LocalDate date = encoursCalculateur.resoudreDate(dateReference);
+        return exportService.pdf(chargerPourExport(criteres, date, payeSeulement), date, payeSeulement);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public byte[] exporterExcel(CreditSpotSearchDto criteres) {
-        return exportService.excel(chargerPourExport(criteres));
+    public byte[] exporterExcel(CreditSpotSearchDto criteres, LocalDate dateReference, boolean payeSeulement) {
+        LocalDate date = encoursCalculateur.resoudreDate(dateReference);
+        return exportService.excel(chargerPourExport(criteres, date, payeSeulement), date, payeSeulement);
     }
 
-    private List<CreditSpotResponseDto> chargerPourExport(CreditSpotSearchDto criteres) {
-        return repository.findAll(CreditSpotSpecification.searchByCriteria(criteres), Sort.by(Sort.Direction.DESC, "id"))
-                .stream().map(mapper::toResponseDto).toList();
+    private List<CreditSpotResponseDto> chargerPourExport(CreditSpotSearchDto criteres, LocalDate date, boolean payeSeulement) {
+        List<CreditSpot> credits =
+                repository.findAll(CreditSpotSpecification.searchByCriteria(criteres), Sort.by(Sort.Direction.DESC, "id"));
+        Map<Long, BigDecimal> encours =
+                encoursCalculateur.encours(credits.stream().map(CreditSpot::getId).toList(), date, payeSeulement);
+        return credits.stream().map(c -> mapper.toResponseDto(c, encours.get(c.getId()))).toList();
+    }
+
+    /** Un crédit seul (création, consultation, modification, archivage) : encours du jour, vue prévisionnelle. */
+    private CreditSpotResponseDto versDto(CreditSpot credit) {
+        BigDecimal encours = encoursCalculateur.encours(List.of(credit.getId()), LocalDate.now(), false).get(credit.getId());
+        return mapper.toResponseDto(credit, encours);
     }
 
     private CreditSpot trouver(Long id) {
@@ -186,10 +217,10 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
             throw new ValidationException("La banque du crédit spot " + id
                     + " ne peut plus changer : des déblocages ou des remboursements lui sont rattachés.");
         }
-        BigDecimal engage = reglesDeblocage.engage(id, null);
+        BigDecimal engage = reglesDeblocage.engage(id, null, null);
         if (dto.plafond().compareTo(engage) < 0) {
             throw new ValidationException("Le plafond ne peut pas descendre sous l'engagé du crédit spot ("
-                    + MontantFormatter.format(engage) + " DH : déblocages moins remboursements payés).");
+                    + MontantFormatter.format(engage) + " DH : déblocages moins remboursements, prévus et payés).");
         }
         List<DeblocageCreditSpot> horsPeriode = deblocageRepository.horsPeriode(id, dto.dateDebut(), dto.dateFin(),
                 PageRequest.of(0, 1));

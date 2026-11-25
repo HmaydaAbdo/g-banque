@@ -364,8 +364,8 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
     // --- Effets sur les déblocages ------------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("Plafond B : un remboursement payé libère le plafond ; un remboursement prévu ne le libère pas")
-    void plafondB() {
+    @DisplayName("Plafond (GBAN-71) : un remboursement prévu ou payé libère le plafond, et le retirer est refusé au-delà")
+    void plafondAvecLesPrevus() {
         connecter(FINANCE);
         long banqueId = banque();
         CreditSpotResponseDto credit = credit(banqueId, "1000000.00");
@@ -373,14 +373,37 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
         RemboursementCreditSpotResponseDto r = remboursementAuto(credit.id());
         controller.modifier(r.id(), demande(credit.id(), "400000.00"));
 
-        assertThatThrownBy(() -> deblocage(credit.id(), "1.00")).isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
+        // Engagé = 1 000 000 − 400 000 prévus = 600 000 : il reste 400 000.
+        assertThatThrownBy(() -> deblocage(credit.id(), "400000.01")).isInstanceOf(ValidationException.class)
+                .hasMessageContaining("plafond").hasMessageContaining("prévus et payés");
+        deblocage(credit.id(), "400000.00");
+        connecter(ADMIN);
+        Long autoDuSecond = jdbc.queryForObject("SELECT max(id) FROM remboursement_credit_spot WHERE credit_spot_id = ?",
+                Long.class, credit.id());
+        controller.supprimer(autoDuSecond);
+        connecter(FINANCE);
 
+        // Engagé = 1 400 000 − 400 000 = plafond atteint : baisser, supprimer ou déplacer le remboursement est refusé.
+        assertThatThrownBy(() -> controller.modifier(r.id(), demande(credit.id(), "399999.99")))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
+        long autreCredit = credit(banqueId, "1000000.00").id();
+        deblocage(autreCredit, "500000.00");
+        assertThatThrownBy(() -> controller.modifier(r.id(), demande(autreCredit, "400000.00")))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
+        connecter(ADMIN);
+        assertThatThrownBy(() -> controller.supprimer(r.id())).isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
+        connecter(FINANCE);
+        // Hausse permise : l'engagé baisse.
+        assertThat(controller.modifier(r.id(), demande(credit.id(), "450000.00")).getBody().montant()).isEqualByComparingTo("450000.00");
+
+        // Payé, il libère toujours le plafond ; baisser le montant de sa transaction au-delà est refusé.
         long rapprochement = rapprochement(banqueId);
         valider(TransactionSource.CREDIT_SPOT_DEBLOCAGE, d.id(), banqueId, rapprochement);
-        valider(TransactionSource.CREDIT_SPOT_REMBOURSEMENT, r.id(), banqueId, rapprochement);
-
-        assertThat(deblocage(credit.id(), "400000.00").montant()).isEqualByComparingTo("400000.00");
-        assertThatThrownBy(() -> deblocage(credit.id(), "0.01")).isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
+        long transactionRemboursement = valider(TransactionSource.CREDIT_SPOT_REMBOURSEMENT, r.id(), banqueId, rapprochement);
+        assertThatThrownBy(() -> transactionService.updateTransactionById(transactionRemboursement, correction("399999.99")))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
+        transactionService.updateTransactionById(transactionRemboursement, correction("420000.00"));
+        assertThat(controller.getById(r.id()).getBody().montant()).isEqualByComparingTo("420000.00");
     }
 
     @Test
@@ -416,9 +439,13 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
         long banqueId = banque();
         CreditSpotResponseDto credit = credit(banqueId, "1000000.00");
         deblocage(credit.id(), "600000.00");
+        // Sans son remboursement automatique (prévu, il se déduirait), l'engagé vaut 600 000.
+        connecter(ADMIN);
+        controller.supprimer(remboursementAuto(credit.id()).id());
+        connecter(FINANCE);
 
         assertThatThrownBy(() -> creditController.modifier(credit.id(),
-                new CreditSpotRequestDto(banque(), new BigDecimal("1000000.00"), new BigDecimal("5.5"), DEBUT, FIN)))
+                new CreditSpotRequestDto(banque(),new BigDecimal("1000000.00"), new BigDecimal("5.5"), DEBUT, FIN)))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("banque");
         assertThatThrownBy(() -> creditController.modifier(credit.id(),
                 new CreditSpotRequestDto(banqueId, new BigDecimal("599999.99"), new BigDecimal("5.5"), DEBUT, FIN)))

@@ -14,6 +14,10 @@ export const CREDIT_SPOT_ROUTES: Routes = [
     loadComponent: () => import('./views/credit-spot-form/credit-spot-form.component').then(m => m.CreditSpotFormComponent)
   },
   {
+    path: 'encours/:id',
+    loadComponent: () => import('./views/credit-spot-encours/credit-spot-encours.component').then(m => m.CreditSpotEncoursComponent)
+  },
+  {
     path: 'deblocages',
     loadComponent: () => import('./views/deblocage-list/deblocage-list.component').then(m => m.DeblocageListComponent)
   },

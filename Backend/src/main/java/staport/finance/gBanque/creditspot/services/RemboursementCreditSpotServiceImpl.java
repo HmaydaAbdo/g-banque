@@ -45,13 +45,15 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
     private final GardeLienTransactionService gardeLienTransaction;
     private final RemboursementCreditSpotExportService exportService;
     private final AgiosCreditSpotService agiosService;
+    private final ReglesDeblocageCreditSpot reglesDeblocage;
 
     public RemboursementCreditSpotServiceImpl(RemboursementCreditSpotRepository repository,
                                               CreditSpotRepository creditRepository,
                                               RemboursementCreditSpotMapper mapper, ReglesRemboursementCreditSpot regles,
                                               GardeLienTransactionService gardeLienTransaction,
                                               RemboursementCreditSpotExportService exportService,
-                                              AgiosCreditSpotService agiosService) {
+                                              AgiosCreditSpotService agiosService,
+                                              ReglesDeblocageCreditSpot reglesDeblocage) {
         this.repository = repository;
         this.creditRepository = creditRepository;
         this.mapper = mapper;
@@ -59,6 +61,7 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
         this.gardeLienTransaction = gardeLienTransaction;
         this.exportService = exportService;
         this.agiosService = agiosService;
+        this.reglesDeblocage = reglesDeblocage;
     }
 
     @Override
@@ -97,6 +100,12 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
         if (remboursement.getStatut() != StatutRemboursementCreditSpot.PREVU) {
             throw new ValidationException("Le remboursement " + id + " est payé : modifiez sa transaction depuis le rapprochement.");
         }
+        // Le crédit quitté (ou le même crédit, montant baissé) voit son engagé remonter : il reste sous le plafond.
+        CreditSpot ancienCredit = remboursement.getCreditSpot();
+        boolean memeCredit = ancienCredit.getId().equals(dto.creditSpotId());
+        if (!memeCredit || dto.montant().compareTo(remboursement.getMontant()) < 0) {
+            reglesDeblocage.verifierPlafondApresRetraitRemboursement(ancienCredit, id, memeCredit ? dto.montant() : null);
+        }
         appliquer(remboursement, dto, id);
         return mapper.toResponseDto(repository.save(remboursement));
     }
@@ -111,6 +120,7 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
             throw new ValidationException("Le remboursement " + id + " est payé et ne peut plus être supprimé.");
         }
         gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.CREDIT_SPOT_REMBOURSEMENT), id);
+        reglesDeblocage.verifierPlafondApresRetraitRemboursement(remboursement.getCreditSpot(), id, null);
         repository.delete(remboursement);
     }
 

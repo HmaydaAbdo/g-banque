@@ -39,6 +39,10 @@ public interface RemboursementCreditSpotRepository
 
     boolean existsByCreditSpotIdAndStatut(Long creditSpotId, StatutRemboursementCreditSpot statut);
 
+    /** Tous les remboursements des crédits donnés (encours et disponible, GBAN-71). */
+    @Query("select r from RemboursementCreditSpot r where r.creditSpot.id in :creditIds")
+    List<RemboursementCreditSpot> deCredits(@Param("creditIds") java.util.Collection<Long> creditIds);
+
     /** Total remboursé sur le crédit, tous statuts confondus, hors le remboursement {@code exclureId} s'il est fourni. */
     @Query("select coalesce(sum(r.montant), 0) from RemboursementCreditSpot r "
             + "where r.creditSpot.id = :creditId and (:exclureId is null or r.id <> :exclureId)")

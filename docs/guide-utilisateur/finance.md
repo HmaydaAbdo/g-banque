@@ -1171,9 +1171,24 @@ Un crédit spot est une ligne de crédit à court terme accordée par une banque
 
 ### Consulter les crédits
 
-La liste affiche, pour chaque crédit : la banque, le plafond (DH), le taux annuel (%), la date de début, la date de fin et le statut (Actif / Archivé). À l'ouverture, le filtre **Statut** est sur **Actif** : seuls les crédits actifs sont affichés. Le nombre de crédits trouvés est rappelé à côté du titre.
+La liste affiche, pour chaque crédit : la banque, le plafond (DH), l'**encours (DH)**, le **disponible (DH)**, le taux annuel (%), la date de début, la date de fin et le statut (Actif / Archivé). À l'ouverture, le filtre **Statut** est sur **Actif** : seuls les crédits actifs sont affichés. Le nombre de crédits trouvés est rappelé à côté du titre.
 
-Filtres : **banque** et **statut**. Pour voir les crédits archivés, choisissez « Archivé » dans le filtre Statut ; pour tout voir, effacez le filtre Statut. Le bouton **Réinitialiser** n'apparaît que si un filtre s'écarte de l'affichage par défaut ; il remet le statut sur Actif.
+L'**encours** est ce qui est utilisé sur le crédit à la date consultée : les déblocages moins les remboursements. Un déblocage ou un remboursement **payé** compte à partir de sa date de valeur ; un **prévu**, à partir de sa date d'émission. Le **disponible** est le plafond moins l'encours ; s'il est **négatif** (affiché en rouge), l'encours dépasse le plafond à cette date. Survolez les en-têtes de colonnes pour revoir ces définitions.
+
+Filtres :
+- **Banque** et **Statut**. Pour voir les crédits archivés, choisissez « Archivé » dans le filtre Statut ; pour tout voir, effacez le filtre Statut.
+- **Encours au** : la date à laquelle l'encours et le disponible sont calculés. Vide, c'est aujourd'hui. Seules les dates passées (depuis le 1er janvier 2026) et la date du jour peuvent être choisies ; la croix vide le champ et revient à aujourd'hui.
+- **Opérations** : **Prévisionnel (Payé + Prévu)** (par défaut) compte les déblocages et remboursements payés et prévus ; **Payé uniquement** ignore les prévus.
+
+Le bouton **Réinitialiser** n'apparaît que si un filtre s'écarte de l'affichage par défaut ; il remet le statut sur Actif, la date de l'encours à aujourd'hui et les opérations sur Prévisionnel.
+
+### Détail de l'encours d'un crédit
+
+Bouton **œil** (« Détail de l'encours ») sur la ligne d'un crédit, actif ou archivé. La page s'ouvre à la date et dans la vue choisies dans la liste ; vous pouvez les changer en haut de la page (**Encours au**, **Opérations**), la page se recharge aussitôt et l'adresse les garde (un rafraîchissement conserve la consultation).
+
+En haut : la banque, la période, le plafond, l'encours et le disponible du crédit. Dessous, le tableau **Opérations comptées** liste les déblocages et remboursements qui forment l'encours : opération (Déblocage / Remboursement), libellé, statut (Payé / Prévu), date d'émission, date de valeur, date à partir de laquelle l'opération compte (« Comptée le »), montant (+ pour un déblocage, − pour un remboursement). La ligne **Total = encours** fait la somme : elle est égale à l'encours affiché en haut. Les opérations datées après la date consultée n'apparaissent pas.
+
+Liste vide : « Aucun déblocage ni remboursement ne compte dans l'encours » (suivi de « à cette date » pour une date passée). Si la page ne peut pas se charger, le message « Impossible de charger l'encours de ce crédit. » s'affiche avec un bouton **Réessayer**. Bouton **Retour** (ou le fil d'Ariane « Crédit spot ») pour revenir à la liste.
 
 ### Créer un crédit
 
@@ -1193,7 +1208,7 @@ Bouton crayon sur la ligne d'un crédit **actif**. Les mêmes champs et contrôl
 
 Dès que le crédit porte un déblocage ou un remboursement (prévu ou payé), l'enregistrement est refusé, avec un message, dans les cas suivants :
 - la **banque** a été changée : elle est figée dès la première opération ;
-- le **plafond** passe sous l'**engagé** du crédit (déblocages moins remboursements payés) : le message rappelle l'engagé ;
+- le **plafond** passe sous l'**engagé** du crédit (déblocages moins remboursements, prévus et payés) : le message rappelle l'engagé ;
 - la **période** ne contient plus la date d'émission d'un déblocage : le message nomme le déblocage et sa date (« La période doit contenir la date d'émission de chaque déblocage… »).
 
 Le taux annuel reste modifiable à tout moment.
@@ -1208,13 +1223,22 @@ Bouton corbeille — **réservé à l'administrateur système**. Une confirmatio
 
 ### Exporter
 
-Bouton **Exporter**, puis **PDF** ou **Excel**. Le fichier reprend tous les crédits correspondant aux filtres appliqués (banque, statut), pas seulement la page affichée.
+Bouton **Exporter**, puis **PDF** ou **Excel**. Le fichier reprend tous les crédits correspondant aux filtres appliqués (banque, statut), pas seulement la page affichée, avec l'encours et le disponible calculés à la date et dans la vue des filtres **Encours au** et **Opérations**. Le sous-titre du fichier le rappelle : « Encours au … » pour une date passée, « Opérations payées uniquement » pour cette vue.
+
+### Alertes d'expiration
+
+Chaque dimanche, G-Banque examine les crédits **actifs** et publie une notification (cloche de notifications) pour ceux qui arrivent à leur date de fin, avec les mêmes seuils que les lignes fonctionnelles (réglés dans la configuration des lignes fonctionnelles : 1 mois et 3 mois par défaut) :
+- « **Crédit spot - Expiration prochaine** » (avertissement) quand il reste peu de mois : planifiez le renouvellement ;
+- « **Crédit spot - Expiration imminente** » (alerte) quand l'échéance est très proche ;
+- « **Crédit spot expiré** » (alerte) quand la date de fin est passée : archivez le crédit une fois ses mouvements soldés.
+
+Le message rappelle le numéro du crédit, la banque, le plafond et la date de fin. Un crédit archivé n'est plus signalé : l'archiver arrête les alertes.
 
 ### Droits requis
 
 | Action | Qui peut faire |
 |--------|----------------|
-| Consulter, créer, modifier, archiver, exporter | Équipe Finance, administrateur |
+| Consulter (y compris l'encours et son détail), créer, modifier, archiver, exporter | Équipe Finance, administrateur |
 | Supprimer | Administrateur système |
 
 Un crédit qui porte un déblocage ou un remboursement ne peut pas être supprimé. Tant qu'il porte un déblocage ou un remboursement **prévu**, il ne peut pas être archivé : payez ou supprimez d'abord cette opération.
@@ -1225,11 +1249,11 @@ Un crédit qui porte un déblocage ou un remboursement ne peut pas être supprim
 
 Un déblocage est une somme que la banque verse à Staport sur un crédit. La liste affiche : banque, crédit (plafond et période), libellé, montant, date d'émission, date d'échéance, statut (**Prévu** / **Payé**), date d'opération, date de valeur, observation. Filtres : banque, libellé, observation, statut, montant min./max. et une plage pour chaque date ; **Réinitialiser** les efface. Bouton **Exporter** : PDF ou Excel de tous les déblocages filtrés.
 
-**Ajouter un déblocage** (bouton en haut de la liste). Champs obligatoires : crédit (seuls les crédits actifs sont proposés, la liste se complète en défilant), libellé, observation, montant (supérieur à zéro), date d'émission (dans la période du crédit) et date d'échéance (après l'émission). Le formulaire rappelle le plafond du crédit et ce qui reste disponible (déblocages moins remboursements payés). Une confirmation est demandée avant l'enregistrement.
+**Ajouter un déblocage** (bouton en haut de la liste). Champs obligatoires : crédit (seuls les crédits actifs sont proposés, la liste se complète en défilant), libellé, observation, montant (supérieur à zéro), date d'émission (dans la période du crédit) et date d'échéance (après l'émission). Le formulaire rappelle le plafond du crédit, contrôlé sur les déblocages moins les remboursements, prévus et payés. Une confirmation est demandée avant l'enregistrement.
 
 À l'enregistrement, un **remboursement prévu** du même montant est créé automatiquement à la date d'échéance, avec le libellé « Remboursement – » suivi du libellé du déblocage (le formulaire le rappelle sous la date d'échéance). Retrouvez-le dans **Les remboursements** pour l'ajuster si besoin.
 
-Messages d'erreur courants : « Le crédit spot … est archivé : il ne reçoit plus de déblocage », « La date d'échéance doit être postérieure à la date d'émission », message de **plafond** indiquant le plafond, l'engagé du crédit et le total qu'il atteindrait. Un dépassement du plafond est toujours refusé.
+Messages d'erreur courants : « Le crédit spot … est archivé : il ne reçoit plus de déblocage », « La date d'échéance doit être postérieure à la date d'émission », message de **plafond** indiquant le plafond, l'engagé du crédit (déblocages moins remboursements, prévus et payés) et le total qu'il atteindrait. Un dépassement du plafond est toujours refusé. Comme chaque déblocage crée son remboursement prévu, le plafond est surtout protégé lorsqu'on réduit ou supprime un remboursement (voir « Les remboursements »).
 
 **Modifier** : crayon sur un déblocage **prévu** (tous les champs, crédit compris). Le remboursement créé avec lui n'est **pas** modifié : le formulaire le rappelle sous la date d'échéance ; ajustez-le dans « Les remboursements ». Un déblocage **payé** n'a pas de crayon : modifiez sa transaction dans le rapprochement (montant, date d'émission) ; le déblocage suit.
 
@@ -1261,7 +1285,9 @@ Règle : le total des remboursements d'un crédit ne peut jamais dépasser le to
 
 **Modifier** : crayon sur un remboursement **prévu** (tous les champs, crédit compris). Un remboursement **payé** n'a pas de crayon : modifiez sa transaction dans le rapprochement ; le remboursement suit.
 
-**Payer un remboursement** : dans **États des encours → Récapitulatif**, source « Crédit spot – Remboursement », bouton vert de validation sur la ligne. Renseignez la date de valeur, la date d'opération et la TVA déductible, puis confirmez : une transaction de **décaissement** est créée et le remboursement passe à **Payé**. Le paiement est refusé si les remboursements payés du crédit dépasseraient ses déblocages payés (« Les remboursements payés du crédit spot atteindraient … ») : payez d'abord le déblocage. Un remboursement payé libère du plafond du crédit.
+**Plafond** : un remboursement, prévu ou payé, libère du plafond du crédit. Le réduire, le changer de crédit, le supprimer ou réduire le montant de sa transaction est donc refusé si les déblocages du crédit dépasseraient alors son plafond : « Opération impossible : l'engagé du crédit spot (…) passerait à … DH, au-delà de son plafond de … DH. Réduisez ou supprimez d'abord un déblocage prévu. » Augmenter un remboursement est toujours possible.
+
+**Payer un remboursement** : dans **États des encours → Récapitulatif**, source « Crédit spot – Remboursement », bouton vert de validation sur la ligne. Renseignez la date de valeur, la date d'opération et la TVA déductible, puis confirmez : une transaction de **décaissement** est créée et le remboursement passe à **Payé**. Le paiement est refusé si les remboursements payés du crédit dépasseraient ses déblocages payés (« Les remboursements payés du crédit spot atteindraient … ») : payez d'abord le déblocage.
 
 **Agios du remboursement** : dès qu'un remboursement est payé, son agios est créé automatiquement dans **Agios** (type **Crédit spot**, statut **À payer**), au taux annuel du crédit. Le remboursement solde les déblocages payés du crédit du plus ancien au plus récent, d'après leurs dates de valeur ; chaque part compte ses jours de la date de valeur du déblocage (non comptée) à celle du remboursement (comptée) : intérêts HT = somme des (part × jours) × taux ÷ 36 000, arrondis au centime, plus la TVA (10 % par défaut, modifiable au rapprochement de l'agios). La colonne **Agios TTC (DH)** de la liste affiche ce montant, suivi de « calculé » tant que l'agios n'est pas rapproché ; une fois rapproché, elle affiche le montant facturé par la banque. Elle affiche « — » pour un remboursement prévu.
 

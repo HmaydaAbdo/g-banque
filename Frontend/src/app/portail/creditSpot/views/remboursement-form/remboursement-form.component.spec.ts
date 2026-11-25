@@ -12,6 +12,7 @@ describe('RemboursementFormComponent (GBAN-68)', () => {
 
   const credit = (id: number): CreditSpotResponseDto => ({
     id, banqueId: 1, banqueNom: 'AWB', plafond: 2000000, tauxAnnuel: 5.5, dateDebut: '2026-12-01', dateFin: '2027-03-01', statut: 'ACTIF',
+    encours: 0, disponible: 2000000,
   });
 
   const page = (lignes: CreditSpotResponseDto[], totalPages = 1) =>
