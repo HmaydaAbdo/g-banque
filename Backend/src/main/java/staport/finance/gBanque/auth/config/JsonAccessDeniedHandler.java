@@ -44,7 +44,7 @@ public class JsonAccessDeniedHandler implements AccessDeniedHandler {
 
         ErrorResponse body = ErrorResponse.of(
                 HttpStatus.FORBIDDEN.value(),
-                "Forbidden",
+                "Accès refusé",
                 "Vous n'avez pas les droits nécessaires pour effectuer cette action."
         );
 

@@ -1203,6 +1203,13 @@ Messages d'erreur courants : « La banque est obligatoire », « Le plafond doit
 
 Bouton crayon sur la ligne d'un crédit **actif**. Les mêmes champs et contrôles qu'à la création s'appliquent. Un crédit archivé n'a pas de bouton de modification.
 
+Dès que le crédit porte un déblocage ou un remboursement (prévu ou payé), l'enregistrement est refusé, avec un message, dans les cas suivants :
+- la **banque** a été changée : elle est figée dès la première opération ;
+- le **plafond** passe sous l'**engagé** du crédit (déblocages moins remboursements payés) : le message rappelle l'engagé ;
+- la **période** ne contient plus la date d'émission d'un déblocage : le message nomme le déblocage et sa date (« La période doit contenir la date d'émission de chaque déblocage… »).
+
+Le taux annuel reste modifiable à tout moment.
+
 ### Archiver un crédit
 
 Bouton boîte d'archive sur la ligne d'un crédit actif, puis confirmation. **L'archivage est définitif** : le crédit reste consultable mais ne peut plus être modifié ni réactivé. Pour reprendre une activité avec la banque, créez une nouvelle ligne.
@@ -1222,7 +1229,7 @@ Bouton **Exporter**, puis **PDF** ou **Excel**. Le fichier reprend tous les cré
 | Consulter, créer, modifier, archiver, exporter | Équipe Finance, administrateur |
 | Supprimer | Administrateur système |
 
-Un crédit qui porte un déblocage ne peut pas être supprimé. Tant qu'il porte un déblocage **prévu**, il ne peut pas être archivé : payez ou supprimez d'abord ce déblocage.
+Un crédit qui porte un déblocage ou un remboursement ne peut pas être supprimé. Tant qu'il porte un déblocage ou un remboursement **prévu**, il ne peut pas être archivé : payez ou supprimez d'abord cette opération.
 
 ### Les déblocages
 
@@ -1230,11 +1237,15 @@ Un crédit qui porte un déblocage ne peut pas être supprimé. Tant qu'il porte
 
 Un déblocage est une somme que la banque verse à Staport sur un crédit. La liste affiche : banque, crédit (plafond et période), libellé, montant, date d'émission, date d'échéance, statut (**Prévu** / **Payé**), date d'opération, date de valeur, observation. Filtres : banque, libellé, observation, statut, montant min./max. et une plage pour chaque date ; **Réinitialiser** les efface. Bouton **Exporter** : PDF ou Excel de tous les déblocages filtrés.
 
-**Ajouter un déblocage** (bouton en haut de la liste). Champs obligatoires : crédit (seuls les crédits actifs sont proposés, la liste se complète en défilant), libellé, observation, montant (supérieur à zéro), date d'émission (dans la période du crédit) et date d'échéance (après l'émission). Le formulaire rappelle le plafond du crédit et ce qui reste disponible. Une confirmation est demandée avant l'enregistrement.
+**Ajouter un déblocage** (bouton en haut de la liste). Champs obligatoires : crédit (seuls les crédits actifs sont proposés, la liste se complète en défilant), libellé, observation, montant (supérieur à zéro), date d'émission (dans la période du crédit) et date d'échéance (après l'émission). Le formulaire rappelle le plafond du crédit et ce qui reste disponible (déblocages moins remboursements payés). Une confirmation est demandée avant l'enregistrement.
 
-Messages d'erreur courants : « Le crédit spot … est archivé : il ne reçoit plus de déblocage », « La date d'échéance doit être postérieure à la date d'émission », message de **plafond** indiquant le plafond, le montant déjà débloqué et le reste disponible. Un dépassement du plafond est toujours refusé.
+À l'enregistrement, un **remboursement prévu** du même montant est créé automatiquement à la date d'échéance, avec le libellé « Remboursement – » suivi du libellé du déblocage (le formulaire le rappelle sous la date d'échéance). Retrouvez-le dans **Les remboursements** pour l'ajuster si besoin.
 
-**Modifier** : crayon sur un déblocage **prévu** (tous les champs, crédit compris). Un déblocage **payé** n'a pas de crayon : modifiez sa transaction dans le rapprochement (montant, date d'émission) ; le déblocage suit.
+Messages d'erreur courants : « Le crédit spot … est archivé : il ne reçoit plus de déblocage », « La date d'échéance doit être postérieure à la date d'émission », message de **plafond** indiquant le plafond, l'engagé du crédit et le total qu'il atteindrait. Un dépassement du plafond est toujours refusé.
+
+**Modifier** : crayon sur un déblocage **prévu** (tous les champs, crédit compris). Le remboursement créé avec lui n'est **pas** modifié : le formulaire le rappelle sous la date d'échéance ; ajustez-le dans « Les remboursements ». Un déblocage **payé** n'a pas de crayon : modifiez sa transaction dans le rapprochement (montant, date d'émission) ; le déblocage suit.
+
+Baisser le montant d'un déblocage, le changer de crédit, le supprimer ou le remettre à « prévu » est refusé si les remboursements du crédit dépasseraient alors ses déblocages : « Opération impossible : les remboursements du crédit spot (…) dépasseraient ses déblocages (…). Réduisez ou supprimez d'abord un remboursement prévu. » Pour supprimer un déblocage, supprimez ou réduisez donc d'abord son remboursement prévu.
 
 **Payer un déblocage** : dans **États des encours → Récapitulatif**, source « Crédit spot – Déblocage », bouton vert de validation sur la ligne. Renseignez la date de valeur, la date d'opération et la TVA déductible, puis confirmez : une transaction d'encaissement est créée et le déblocage passe à **Payé**.
 
@@ -1245,6 +1256,31 @@ Messages d'erreur courants : « Le crédit spot … est archivé : il ne reçoit
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter, ajouter, modifier un déblocage prévu, payer, exporter | Équipe Finance, administrateur |
+| Remettre à prévu, supprimer | Administrateur système |
+
+### Les remboursements
+
+*Accès : sidebar → Crédit spot → Les remboursements*
+
+Un remboursement est une somme que Staport rend à la banque sur un crédit. Il est rattaché au **crédit**, pas à un déblocage : un remboursement peut couvrir plusieurs déblocages. La liste affiche : banque, crédit (plafond et période), libellé, montant, date d'émission, statut (**Prévu** / **Payé**), date d'opération, date de valeur, observation. Filtres : banque, libellé, observation, statut, montant min./max. et une plage pour chaque date ; **Réinitialiser** les efface. Bouton **Exporter** : PDF ou Excel de tous les remboursements filtrés. Liste vide : « Aucun remboursement de crédit spot trouvé ».
+
+Les remboursements créés automatiquement avec un déblocage figurent dans cette liste comme les autres.
+
+**Ajouter un remboursement** (bouton en haut de la liste). Champs obligatoires : crédit (seuls les crédits actifs sont proposés), libellé, observation, montant (supérieur à zéro) et date d'émission (jour prévu du remboursement). Il n'y a pas de date d'échéance. Une confirmation est demandée avant l'enregistrement.
+
+Règle : le total des remboursements d'un crédit ne peut jamais dépasser le total de ses déblocages. Un dépassement est refusé : « Les remboursements du crédit spot atteindraient … DH, au-delà de ses déblocages (… DH). » Autre message courant : « Le crédit spot … est archivé : il ne reçoit plus de remboursement. »
+
+**Modifier** : crayon sur un remboursement **prévu** (tous les champs, crédit compris). Un remboursement **payé** n'a pas de crayon : modifiez sa transaction dans le rapprochement ; le remboursement suit.
+
+**Payer un remboursement** : dans **États des encours → Récapitulatif**, source « Crédit spot – Remboursement », bouton vert de validation sur la ligne. Renseignez la date de valeur, la date d'opération et la TVA déductible, puis confirmez : une transaction de **décaissement** est créée et le remboursement passe à **Payé**. Le paiement est refusé si les remboursements payés du crédit dépasseraient ses déblocages payés (« Les remboursements payés du crédit spot atteindraient … ») : payez d'abord le déblocage. Un remboursement payé libère du plafond du crédit.
+
+**Remettre à « prévu »** (icône flèche arrière, **administrateur système**) : annule la transaction du rapprochement et efface les dates d'opération et de valeur. Impossible si le crédit est archivé ou si le rapprochement est définitivement clôturé.
+
+**Supprimer** (corbeille, **administrateur système**) : seulement un remboursement prévu.
+
+| Action | Qui peut faire |
+|--------|----------------|
+| Consulter, ajouter, modifier un remboursement prévu, payer, exporter | Équipe Finance, administrateur |
 | Remettre à prévu, supprimer | Administrateur système |
 
 ---

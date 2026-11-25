@@ -77,6 +77,7 @@ XSpecification.searchByCriteria(XSearchCriteria)
 
 * Un `@RestControllerAdvice(assignableTypes = XController.class)` par module.
 * `GlobalExceptionHandler` gère uniquement les erreurs imprévues.
+* Le champ `error` d'un `ErrorResponse` sert de titre au message affiché à l'utilisateur : il est toujours en français et unique par code HTTP — 400 et 422 « Opération refusée », 401 « Authentification refusée », 403 « Accès refusé », 404 « Introuvable », 409 « Conflit », 413 « Fichier trop volumineux », 429 « Trop de requêtes », 500 « Erreur serveur ». Deux titres dérogent : « Confirmation requise » (409 à confirmer, reconnu par l'intercepteur Angular qui ouvre la boîte de confirmation) et « Annulation impossible » (422, refus d'annuler une validation). Le détail va dans `message`.
 
 ---
 

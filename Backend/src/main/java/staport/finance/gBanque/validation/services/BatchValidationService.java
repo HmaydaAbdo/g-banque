@@ -143,7 +143,7 @@ public class BatchValidationService {
      */
     private void requireBanqueIdIfNeeded(BatchValidationRequestDto requestDto) {
         boolean banqueIdRequis = switch (requestDto.transactionSource()) {
-            case DECOMPTES, DROIT_CONSTATE, FACTORING, PREFINANCEMENT, CREDIT_SPOT_DEBLOCAGE -> true;
+            case DECOMPTES, DROIT_CONSTATE, FACTORING, PREFINANCEMENT, CREDIT_SPOT_DEBLOCAGE, CREDIT_SPOT_REMBOURSEMENT -> true;
             default -> false;
         };
         if (banqueIdRequis && requestDto.banqueId() == null) {

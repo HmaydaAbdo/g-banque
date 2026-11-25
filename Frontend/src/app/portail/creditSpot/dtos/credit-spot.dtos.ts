@@ -25,3 +25,10 @@ export interface CreditSpotResponseDto {
   dateFin: string;
   statut: StatutCreditSpot;
 }
+
+/** Un crédit proposé dans la liste de choix : la banque, le plafond et la période suffisent à le reconnaître. */
+export interface CreditOption {
+  id: number;
+  label: string;
+  credit: CreditSpotResponseDto;
+}

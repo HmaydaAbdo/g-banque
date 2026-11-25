@@ -82,7 +82,7 @@ describe('appHttpInterceptorInterceptor', () => {
   it('identifiants incorrects : message d\'erreur du backend, sans tentative de renouvellement', () => {
     authService.login({ username: 'alice', password: 'faux' }).subscribe({ error: () => undefined });
     backend.expectOne(r => r.url.endsWith('auth/login'))
-      .flush({ error: 'Unauthorized', message: 'Identifiant ou mot de passe incorrect.' }, unauthorized);
+      .flush({ error: 'Authentification refusée', message: 'Identifiant ou mot de passe incorrect.' }, unauthorized);
 
     backend.expectNone(r => r.url.endsWith('auth/refresh'));
     expect(messageService.add).toHaveBeenCalledWith(jasmine.objectContaining({ detail: 'Identifiant ou mot de passe incorrect.' }));
@@ -92,9 +92,9 @@ describe('appHttpInterceptorInterceptor', () => {
     openSession();
     http.get('/gbanque/api/banques').subscribe({ error: () => undefined });
     backend.expectOne('/gbanque/api/banques')
-      .flush({ error: 'Forbidden', message: 'Accès refusé.' }, { status: 403, statusText: 'Forbidden' });
+      .flush({ error: 'Accès refusé', message: 'Accès refusé.' }, { status: 403, statusText: 'Forbidden' });
 
-    expect(messageService.add).toHaveBeenCalledWith(jasmine.objectContaining({ summary: 'Forbidden', detail: 'Accès refusé.' }));
+    expect(messageService.add).toHaveBeenCalledWith(jasmine.objectContaining({ summary: 'Accès refusé', detail: 'Accès refusé.' }));
     expect(authService.isAuthenticated()).toBeTrue();
   });
 

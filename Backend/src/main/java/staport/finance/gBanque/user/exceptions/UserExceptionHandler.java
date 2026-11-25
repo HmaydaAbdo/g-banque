@@ -32,13 +32,13 @@ public class UserExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex) {
         log.warn("Ressource introuvable [User module] : {}", ex.getMessage());
-        return build(HttpStatus.NOT_FOUND, "Not Found", ex.getMessage());
+        return build(HttpStatus.NOT_FOUND, "Introuvable", ex.getMessage());
     }
 
     @ExceptionHandler(DuplicateEntryException.class)
     public ResponseEntity<ErrorResponse> handleDuplicate(DuplicateEntryException ex) {
         log.warn("Doublon détecté [User module] : {}", ex.getMessage());
-        return build(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
+        return build(HttpStatus.CONFLICT, "Conflit", ex.getMessage());
     }
 
     // ── Helper ────────────────────────────────────────────────────────────────

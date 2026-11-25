@@ -251,6 +251,8 @@ div.flex.flex-column.gap-1.px-2 {
   align-items: center;
   gap        : 0.5rem;
   min-height : 2.5rem;
+  /* Dans une page en colonne à hauteur fixe, l'en-tête ne se tasse jamais sous les filtres (écran étroit). */
+  flex-shrink: 0;
 }
 
 // Page header row — title + breadcrumb left, actions right

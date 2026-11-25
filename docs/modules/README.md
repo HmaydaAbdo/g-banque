@@ -2682,7 +2682,7 @@ Les marchés et les produits financiers rattachés aux comptes génèrent des fl
 
 ## Chapitre 13 bis — Module Crédit spot
 
-> Source de vérité métier pour le module Crédit spot. Ce chapitre décrit la ligne de crédit elle-même (**étape 1**) et ses **déblocages** (**étape 2b**, section 11). Les remboursements et le calcul des agios viendront dans les étapes suivantes et compléteront ce chapitre.
+> Source de vérité métier pour le module Crédit spot. Ce chapitre décrit la ligne de crédit elle-même (**étape 1**), ses **déblocages** (**étape 2b**, section 11) et ses **remboursements** (**étape 3**, section 12). Le calcul des agios viendra dans une étape suivante et complétera ce chapitre.
 
 ---
 
@@ -2736,6 +2736,11 @@ ACTIF ──→ Modification (autant de fois que nécessaire)
 
 6. Un crédit **actif** peut être modifié (banque, plafond, taux, dates), avec les mêmes contrôles qu'à la création.
 7. Un crédit **archivé** ne peut plus être modifié : toute tentative est refusée avec le message « le crédit est archivé ».
+7 bis. Dès qu'un crédit porte au moins un déblocage ou un remboursement (prévu ou payé), sa modification est encadrée ; chaque refus est net, avec un message explicite :
+   - la **banque** ne peut plus changer ;
+   - le **plafond** ne peut pas descendre sous l'**engagé** du crédit (somme des déblocages prévus et payés, moins la somme des remboursements payés) ; le message rappelle l'engagé ;
+   - la **période** (date de début, date de fin) doit continuer de contenir la date d'émission de **chaque** déblocage ; le message nomme le premier déblocage qui en sortirait et sa date ;
+   - le **taux annuel** reste librement modifiable.
 
 #### Archivage
 
@@ -2744,14 +2749,14 @@ ACTIF ──→ Modification (autant de fois que nécessaire)
 
 #### Suppression
 
-10. La suppression d'un crédit est réservée à l'administrateur système. Un crédit qui porte au moins un déblocage (prévu ou payé) ne peut pas être supprimé : il s'archive.
-11. L'archivage d'un crédit est refusé tant qu'il porte un déblocage **prévu** : il faut d'abord le payer ou le supprimer.
+10. La suppression d'un crédit est réservée à l'administrateur système. Un crédit qui porte au moins un déblocage ou un remboursement (prévu ou payé) ne peut pas être supprimé : il s'archive.
+11. L'archivage d'un crédit est refusé tant qu'il porte un déblocage **prévu** ou un remboursement **prévu** : il faut d'abord le payer ou le supprimer.
 
 ---
 
 ### 5. Liste de choix
 
-Dans les écrans qui demandent de choisir un crédit (déblocages ; plus tard remboursements), seuls les **crédits actifs** sont proposés, avec une recherche paginée côté serveur : les crédits archivés n'apparaissent jamais dans ces choix, mais restent visibles dans la liste du module.
+Dans les écrans qui demandent de choisir un crédit (déblocages, remboursements), seuls les **crédits actifs** sont proposés, avec une recherche paginée côté serveur : les crédits archivés n'apparaissent jamais dans ces choix, mais restent visibles dans la liste du module.
 
 ---
 
@@ -2790,9 +2795,10 @@ Les accès au module génèrent des événements journalisés utiles au diagnost
 |--------|------------------------|
 | **Comptes bancaires** | Chaque crédit spot est rattaché à une banque. |
 | **Déblocages** | Chaque déblocage est tiré sur un crédit actif ; le plafond et la période de validité du crédit le bornent (section 11). |
-| **Transactions et rapprochement** | Le paiement d'un déblocage crée une transaction d'encaissement dans le rapprochement de sa banque. |
-| **États des encours (Récapitulatif)** | Les déblocages prévus apparaissent dans le récapitulatif sous « Crédit spot – Déblocage ». |
-| **Remboursements, agios** | À venir dans les étapes suivantes : ils s'appuieront sur le taux et la période de validité du crédit. |
+| **Remboursements** | Chaque remboursement est rattaché à un crédit (jamais à un déblocage) ; le total des remboursements d'un crédit ne dépasse jamais celui de ses déblocages (section 12). |
+| **Transactions et rapprochement** | Le paiement d'un déblocage crée une transaction d'encaissement, celui d'un remboursement une transaction de décaissement, dans le rapprochement de la banque du crédit. |
+| **États des encours (Récapitulatif)** | Les déblocages prévus apparaissent sous « Crédit spot – Déblocage » (encaissements), les remboursements prévus sous « Crédit spot – Remboursement » (décaissements). |
+| **Agios** | À venir dans une étape suivante : ils s'appuieront sur le taux du crédit et seront payés au remboursement. |
 
 ---
 
@@ -2810,13 +2816,15 @@ Un **déblocage** est une somme tirée sur un crédit spot : la banque verse à 
 2. Le montant est strictement supérieur à zéro, avec au plus deux décimales.
 3. La date d'échéance est **postérieure** à la date d'émission.
 4. La date d'émission est comprise dans la **période de validité du crédit** (bornes incluses).
-5. **Plafond** : la somme de tous les déblocages du crédit (prévus et payés) y compris celui qu'on enregistre ne peut pas dépasser le plafond. Le dépassement est **refusé** avec un message indiquant le plafond, le montant déjà débloqué et le reste disponible. Aucune confirmation ni contournement n'est proposé.
+5. **Plafond** : l'**engagé** du crédit — somme de ses déblocages (prévus et payés) moins la somme de ses remboursements **payés** — augmenté du déblocage qu'on enregistre ne peut pas dépasser le plafond. Un remboursement payé libère donc du plafond ; un remboursement seulement prévu n'en libère pas. Le dépassement est **refusé** avec un message indiquant le plafond, l'engagé et le total qu'atteindrait le crédit. Aucune confirmation ni contournement n'est proposé.
+5 bis. **Remboursement automatique** : créer un déblocage crée en même temps un **remboursement prévu** sur le même crédit, du même montant, émis à la **date d'échéance** du déblocage, avec le libellé « Remboursement – » suivi du libellé du déblocage (coupé à 255 caractères) et la même observation. Ce remboursement n'est lié au déblocage par aucun lien : c'est aussitôt un remboursement ordinaire (section 12), que l'on modifie, complète ou supprime librement ; il n'est créé **qu'à la création** du déblocage, jamais à sa modification.
 6. Libellé et observation sont obligatoires (255 caractères au plus).
 
 #### Modification
 
-7. Un déblocage **prévu** est entièrement modifiable, crédit compris, avec les mêmes contrôles qu'à la création (le plafond est recalculé sans compter le déblocage lui-même).
+7. Un déblocage **prévu** est entièrement modifiable, crédit compris, avec les mêmes contrôles qu'à la création (le plafond est recalculé sans compter le déblocage lui-même). Le remboursement créé avec lui **ne suit pas** la modification : l'écran le rappelle sous la date d'échéance.
 8. Un déblocage **payé** ne se modifie **jamais** depuis l'écran des déblocages : on modifie la **transaction** correspondante dans le rapprochement (montant, date d'émission), et le déblocage se met à jour automatiquement. Le plafond est contrôlé de la même façon et un dépassement est refusé.
+8 bis. **Couverture des remboursements** : baisser le montant d'un déblocage, le déplacer vers un autre crédit, le supprimer ou le remettre à « prévu » est **refusé** si, après l'opération, les remboursements du crédit dépasseraient ses déblocages — tous statuts confondus d'une part, payés contre payés d'autre part. Le message donne les deux totaux et le remède : réduire ou supprimer d'abord un remboursement prévu (ou, pour les payés, remettre d'abord un remboursement payé à « prévu »). En pratique, supprimer un déblocage suppose d'abord de supprimer ou réduire le remboursement prévu créé avec lui.
 
 #### Paiement (passage au rapprochement)
 
@@ -2826,11 +2834,11 @@ Un **déblocage** est une somme tirée sur un crédit spot : la banque verse à 
 #### Retour à « Prévu »
 
 11. Remettre un déblocage payé à « prévu » est réservé à l'**administrateur système** : la transaction de rapprochement est annulée et les dates d'opération et de valeur sont effacées.
-12. Ce retour est refusé si le **crédit est archivé** (un crédit archivé ne reçoit plus de déblocage prévu) ou si le rapprochement est définitivement clôturé.
+12. Ce retour est refusé si le **crédit est archivé** (un crédit archivé ne reçoit plus de déblocage prévu), si le rapprochement est définitivement clôturé, ou si les remboursements payés du crédit dépasseraient alors ses déblocages payés (règle 8 bis).
 
 #### Suppression
 
-13. La suppression est réservée à l'administrateur système, uniquement pour un déblocage **prévu** sans transaction. Un déblocage payé ne se supprime pas : on le remet d'abord à « prévu ».
+13. La suppression est réservée à l'administrateur système, uniquement pour un déblocage **prévu** sans transaction, et sous réserve de la règle 8 bis. Un déblocage payé ne se supprime pas : on le remet d'abord à « prévu ».
 
 #### Liste, filtres et export
 
@@ -2846,6 +2854,68 @@ La liste présente : banque, crédit (plafond et période), libellé, montant, d
 #### Audit
 
 Création, modification, validation, retour à « prévu » et suppression sont historisés (auteur, date, valeurs avant/après).
+
+---
+
+### 12. Remboursements de crédit spot
+
+#### Définition
+
+Un **remboursement** est une somme rendue par Staport à la banque sur un crédit spot. C'est un **décaissement**. Il est rattaché au **crédit seulement**, jamais à un déblocage : un remboursement peut couvrir plusieurs déblocages, et l'utilisateur n'a pas à dire lequel il rembourse. Il comporte : le crédit, un libellé, une observation, un montant (strictement positif, deux décimales) et une date d'émission (jour prévu du remboursement), obligatoires. Il n'a **pas** de date d'échéance. La banque est celle du crédit.
+
+**Statuts** : **Prévu** puis **Payé** (une transaction existe dans le rapprochement, avec date d'opération et date de valeur).
+
+**Origine** : un remboursement est soit créé à la main, soit créé automatiquement avec un déblocage (section 11, règle 5 bis). Les deux se traitent exactement de la même façon.
+
+#### Règle « remboursements ≤ déblocages »
+
+Le total des remboursements d'un crédit ne dépasse **jamais** le total de ses déblocages. Le contrôle est fait deux fois, et chaque dépassement est **refusé net**, sans confirmation, avec un message donnant les deux totaux :
+- **à la saisie** (création, modification d'un remboursement prévu, modification du montant de sa transaction) : remboursements **prévus et payés** contre déblocages **prévus et payés** ;
+- **au paiement** (validation dans le rapprochement, modification du montant de sa transaction) : remboursements **payés** contre déblocages **payés**. Un remboursement ne se paie donc qu'une fois des déblocages payés suffisants enregistrés.
+
+Côté déblocages, la même règle empêche de baisser, déplacer, supprimer ou remettre à « prévu » un déblocage si elle cessait d'être vraie (section 11, règle 8 bis).
+
+#### Règles à la saisie
+
+1. Le crédit choisi doit être **actif** ; un crédit archivé ne reçoit plus de remboursement.
+2. Le montant est strictement supérieur à zéro, avec au plus deux décimales.
+3. La date d'émission est libre (elle n'est pas bornée par la période du crédit).
+4. Libellé et observation sont obligatoires (255 caractères au plus).
+5. La règle « remboursements ≤ déblocages » (saisie) s'applique ; à la modification, le remboursement ne se compte pas deux fois.
+
+#### Modification
+
+6. Un remboursement **prévu** est entièrement modifiable, crédit compris, avec les mêmes contrôles qu'à la création.
+7. Un remboursement **payé** ne se modifie jamais depuis l'écran des remboursements : on modifie la **transaction** correspondante dans le rapprochement (montant, dates, libellé, observation, TVA) et le remboursement se met à jour automatiquement. Un nouveau montant qui ferait dépasser les déblocages (tous statuts, ou payés contre payés) est refusé.
+
+#### Paiement (passage au rapprochement)
+
+8. Un remboursement prévu se valide depuis le **Récapitulatif** (source « Crédit spot – Remboursement »), dans le rapprochement de la banque du crédit : l'utilisateur renseigne la date de valeur, la date d'opération et la TVA déductible. Une transaction de **décaissement** du montant du remboursement est créée, le remboursement passe à **Payé** et reprend les dates, le libellé et l'observation de la transaction ; il quitte le récapitulatif des prévus.
+9. Dans le récapitulatif, un remboursement prévu est daté de sa **date d'émission** et classé dans la famille des financements.
+10. Un remboursement payé libère du plafond du crédit (section 11, règle 5).
+
+#### Retour à « Prévu »
+
+11. Remettre un remboursement payé à « prévu » est réservé à l'**administrateur système** : la transaction de rapprochement est annulée et les dates d'opération et de valeur sont effacées. Ce retour est refusé si le **crédit est archivé** ou si le rapprochement est définitivement clôturé.
+
+#### Suppression
+
+12. La suppression est réservée à l'administrateur système, uniquement pour un remboursement **prévu** sans transaction. Un remboursement payé ne se supprime pas : on le remet d'abord à « prévu ».
+
+#### Liste, filtres et export
+
+La liste présente : banque, crédit (plafond et période), libellé, montant, date d'émission, statut, date d'opération, date de valeur, observation. Filtres : banque, libellé, observation, statut, montant min./max., et une plage pour chacune des trois dates. L'export **PDF** (paysage) et **Excel** reprend tous les remboursements correspondant aux filtres, pas seulement la page affichée.
+
+#### Droits d'accès
+
+| Action | Qui peut faire |
+|--------|----------------|
+| Consulter, créer, modifier un remboursement prévu, exporter, valider dans le rapprochement | Équipe Finance (membres et directeur), Administrateur système |
+| Supprimer un remboursement, remettre un remboursement payé à « prévu » | Administrateur système uniquement |
+
+#### Audit
+
+Création (y compris le remboursement automatique), modification, validation, retour à « prévu » et suppression sont historisés (auteur, date, valeurs avant/après).
 
 ---
 

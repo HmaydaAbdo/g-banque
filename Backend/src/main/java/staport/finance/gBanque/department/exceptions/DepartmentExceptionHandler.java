@@ -33,19 +33,19 @@ public class DepartmentExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex) {
         log.warn("Département introuvable : {}", ex.getMessage());
-        return build(HttpStatus.NOT_FOUND, "Not Found", ex.getMessage());
+        return build(HttpStatus.NOT_FOUND, "Introuvable", ex.getMessage());
     }
 
     @ExceptionHandler(DuplicateEntryException.class)
     public ResponseEntity<ErrorResponse> handleDuplicate(DuplicateEntryException ex) {
         log.warn("Doublon détecté [Department module] : {}", ex.getMessage());
-        return build(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
+        return build(HttpStatus.CONFLICT, "Conflit", ex.getMessage());
     }
 
     @ExceptionHandler(DepartmentInUseException.class)
     public ResponseEntity<ErrorResponse> handleInUse(DepartmentInUseException ex) {
         log.warn("Suppression de département bloquée : {}", ex.getMessage());
-        return build(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
+        return build(HttpStatus.CONFLICT, "Conflit", ex.getMessage());
     }
 
     // ── Helper ────────────────────────────────────────────────────────────────

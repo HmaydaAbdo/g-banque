@@ -1,6 +1,7 @@
 package staport.finance.gBanque.creditspot.repositories;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -32,8 +33,6 @@ public interface DeblocageCreditSpotRepository
     @EntityGraph(attributePaths = {"creditSpot", "creditSpot.banque"})
     List<DeblocageCreditSpot> findAll(Specification<DeblocageCreditSpot> spec, Sort sort);
 
-    long countByStatut(StatutDeblocageCreditSpot statut);
-
     boolean existsByCreditSpotId(Long creditSpotId);
 
     boolean existsByCreditSpotIdAndStatut(Long creditSpotId, StatutDeblocageCreditSpot statut);
@@ -42,4 +41,16 @@ public interface DeblocageCreditSpotRepository
     @Query("select coalesce(sum(d.montant), 0) from DeblocageCreditSpot d "
             + "where d.creditSpot.id = :creditId and (:exclureId is null or d.id <> :exclureId)")
     BigDecimal totalDebloque(@Param("creditId") Long creditId, @Param("exclureId") Long exclureId);
+
+    /** Total débloqué au statut donné, hors le déblocage {@code exclureId} s'il est fourni. */
+    @Query("select coalesce(sum(d.montant), 0) from DeblocageCreditSpot d "
+            + "where d.creditSpot.id = :creditId and d.statut = :statut and (:exclureId is null or d.id <> :exclureId)")
+    BigDecimal totalDebloqueParStatut(@Param("creditId") Long creditId, @Param("statut") StatutDeblocageCreditSpot statut,
+                                      @Param("exclureId") Long exclureId);
+
+    /** Premier déblocage du crédit dont l'émission sort de la période donnée (garde de la modification du crédit). */
+    @Query("select d from DeblocageCreditSpot d where d.creditSpot.id = :creditId "
+            + "and (d.dateEmission < :debut or d.dateEmission > :fin) order by d.dateEmission asc, d.id asc")
+    List<DeblocageCreditSpot> horsPeriode(@Param("creditId") Long creditId, @Param("debut") LocalDate debut,
+                                          @Param("fin") LocalDate fin, Pageable pageable);
 }

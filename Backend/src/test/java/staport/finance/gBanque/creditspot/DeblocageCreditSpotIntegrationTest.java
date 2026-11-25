@@ -14,6 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import staport.finance.gBanque.AbstractIntegrationTest;
 import staport.finance.gBanque.creditspot.controller.CreditSpotController;
 import staport.finance.gBanque.creditspot.controller.DeblocageCreditSpotController;
+import staport.finance.gBanque.creditspot.controller.RemboursementCreditSpotController;
 import staport.finance.gBanque.creditspot.dtos.request.CreditSpotRequestDto;
 import staport.finance.gBanque.creditspot.dtos.request.DeblocageCreditSpotRequestDto;
 import staport.finance.gBanque.creditspot.dtos.request.DeblocageCreditSpotSearchDto;
@@ -51,6 +52,7 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private CreditSpotController creditController;
     @Autowired private DeblocageCreditSpotController controller;
+    @Autowired private RemboursementCreditSpotController remboursementController;
     @Autowired private BatchValidationService batchValidation;
     @Autowired private ITransactionService transactionService;
     @Autowired private JdbcTemplate jdbc;
@@ -154,7 +156,7 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Plafond refusé net : prévus et payés comptent, et la modification ne se compte pas deux fois")
+    @DisplayName("Plafond refusé net : déblocages prévus et payés comptent, et la modification ne se compte pas deux fois")
     void plafondRefuseNet() {
         connecter(FINANCE);
         CreditSpotResponseDto credit = credit(banque(), "1000000.00");
@@ -199,6 +201,13 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
         creditController.supprimer(sans.id());
     }
 
+    /** Supprime (administrateur) les remboursements du crédit, dont le remboursement automatique créé avec le déblocage. */
+    private void supprimerRemboursements(long creditId) {
+        connecter(ADMIN);
+        jdbc.queryForList("SELECT id FROM remboursement_credit_spot WHERE credit_spot_id = ?", Long.class, creditId)
+                .forEach(id -> remboursementController.supprimer(id));
+    }
+
     @Test
     @DisplayName("Un déblocage prévu se modifie en entier, crédit compris : les contrôles portent sur le nouveau crédit")
     void modificationDuCredit() {
@@ -207,6 +216,12 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
         CreditSpotResponseDto petit = credit(banqueId, "100000.00");
         CreditSpotResponseDto grand = credit(banqueId, "1000000.00");
         DeblocageCreditSpotResponseDto d = deblocage(grand.id(), "300000.00");
+
+        // Le crédit quitté garderait un remboursement de 300 000 sans déblocage : refusé.
+        assertThatThrownBy(() -> controller.modifier(d.id(), demande(petit.id(), "90000.00")))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("remboursements");
+        supprimerRemboursements(grand.id());
+        connecter(FINANCE);
 
         assertThatThrownBy(() -> controller.modifier(d.id(), demande(petit.id(), "300000.00")))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
@@ -321,6 +336,7 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
         CreditSpotResponseDto credit = credit(banqueId, "1000000.00");
         DeblocageCreditSpotResponseDto d = deblocage(credit.id(), "250000.00");
         long transactionId = valider(d, rapprochement(banqueId));
+        supprimerRemboursements(credit.id());
         creditController.archiver(credit.id());
 
         assertThatThrownBy(() -> controller.remettrePrevu(d.id())).isInstanceOf(ValidationException.class).hasMessageContaining("archivé");
@@ -338,6 +354,9 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
         assertThatThrownBy(() -> controller.supprimer(d.id())).isInstanceOf(AccessDeniedException.class);
 
         connecter(ADMIN);
+        // Son remboursement automatique dépasserait les déblocages restants : refusé tant qu'il existe.
+        assertThatThrownBy(() -> controller.supprimer(d.id())).isInstanceOf(ValidationException.class).hasMessageContaining("remboursements");
+        supprimerRemboursements(d.creditSpotId());
         controller.supprimer(d.id());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM deblocage_credit_spot WHERE id = ?", Integer.class, d.id())).isZero();
     }

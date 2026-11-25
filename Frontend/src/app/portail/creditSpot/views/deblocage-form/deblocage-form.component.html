@@ -60,7 +60,7 @@
           @if (f.montant.invalid && f.montant.touched) {
             <small class="p-error">Le montant doit être supérieur à zéro</small>
           } @else if (creditChoisi) {
-            <small class="text-color-secondary">Plafond du crédit : {{ creditChoisi.plafond | number:'1.2-2':'fr-FR' }} DH, tous déblocages confondus.</small>
+            <small class="text-color-secondary">Plafond du crédit : {{ creditChoisi.plafond | number:'1.2-2':'fr-FR' }} DH, déblocages moins remboursements payés.</small>
           } @else {
             <small class="text-color-secondary">Montant débloqué, en dirhams.</small>
           }
@@ -84,6 +84,10 @@
                       [showIcon]="true" appendTo="body" [minDate]="echeanceMin"></p-calendar>
           @if (f.dateEcheance.invalid && f.dateEcheance.touched) {
             <small class="p-error">La date d'échéance est obligatoire</small>
+          } @else if (isEditMode) {
+            <small class="text-color-secondary">Le remboursement prévu créé avec ce déblocage n'est pas modifié : ajustez-le dans « Les remboursements ».</small>
+          } @else {
+            <small class="text-color-secondary">Un remboursement prévu du même montant est créé à cette date.</small>
           }
         </div>
 

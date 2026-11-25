@@ -30,7 +30,7 @@ public class NatureLFExceptionHandler {
         log.warn("NatureLF not found: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(ErrorResponse.of(404, "Not Found", ex.getMessage(), ex));
+                .body(ErrorResponse.of(404, "Introuvable", ex.getMessage(), ex));
     }
 
     @ExceptionHandler(DuplicateEntryException.class)
@@ -38,7 +38,7 @@ public class NatureLFExceptionHandler {
         log.warn("Duplicate NatureLF entry: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
-                .body(ErrorResponse.of(409, "Conflict", ex.getMessage(), ex));
+                .body(ErrorResponse.of(409, "Conflit", ex.getMessage(), ex));
     }
 
     @ExceptionHandler(NatureLFDeletionException.class)
@@ -46,7 +46,7 @@ public class NatureLFExceptionHandler {
         log.warn("NatureLF deletion blocked: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
-                .body(ErrorResponse.of(409, "Conflict", ex.getMessage(), ex));
+                .body(ErrorResponse.of(409, "Conflit", ex.getMessage(), ex));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -58,6 +58,6 @@ public class NatureLFExceptionHandler {
         log.warn("Validation error on NatureLFController: {}", message);
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse(400, "Bad Request", message, null, Instant.now()));
+                .body(new ErrorResponse(400, "Opération refusée", message, null, Instant.now()));
     }
 }

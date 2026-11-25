@@ -11,7 +11,8 @@ import staport.finance.gBanque.validation.services.handlers.TransactionReversalH
 
 /**
  * Annulation de la transaction d'un déblocage : il redevient PREVU, dates d'opération et de valeur effacées. Refusé si le
- * crédit est archivé (un crédit archivé ne reçoit plus de déblocage prévu).
+ * crédit est archivé (un crédit archivé ne reçoit plus de déblocage prévu), ou si les remboursements payés du crédit
+ * dépasseraient alors ses déblocages payés.
  */
 @Component
 public class DeblocageCreditSpotReversalHandler implements TransactionReversalHandler {
@@ -34,6 +35,7 @@ public class DeblocageCreditSpotReversalHandler implements TransactionReversalHa
         DeblocageCreditSpot deblocage = repository.findById(referentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Déblocage de crédit spot introuvable: " + referentId));
         regles.exigerCreditActif(deblocage.getCreditSpot());
+        regles.verifierCouvertureRemboursements(deblocage.getCreditSpot().getId(), referentId, deblocage.getMontant(), false);
         deblocage.setStatut(StatutDeblocageCreditSpot.PREVU);
         deblocage.setDateOperation(null);
         deblocage.setDateValeur(null);

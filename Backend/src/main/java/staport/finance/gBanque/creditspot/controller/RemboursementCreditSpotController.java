@@ -1,0 +1,105 @@
+package staport.finance.gBanque.creditspot.controller;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.time.LocalDate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+import staport.finance.gBanque.creditspot.dtos.request.RemboursementCreditSpotRequestDto;
+import staport.finance.gBanque.creditspot.dtos.request.RemboursementCreditSpotSearchDto;
+import staport.finance.gBanque.creditspot.dtos.response.RemboursementCreditSpotResponseDto;
+import staport.finance.gBanque.creditspot.services.IRemboursementCreditSpotService;
+
+/**
+ * Autorisations (cf. {@code docs/rbac/README.md}, chapitre Crédit spot) : Finance ou administrateur pour créer, lire,
+ * modifier et exporter ; suppression et retour à « prévu » réservés à l'administrateur système.
+ */
+@Tag(name = "Remboursements de crédit spot", description = "Décaissements rendus à la banque sur un crédit spot")
+@SecurityRequirement(name = "bearerAuth")
+@RestController
+@RequestMapping("/remboursements-credit-spot")
+public class RemboursementCreditSpotController {
+
+    private static final String FINANCE_OR_ADMIN =
+            "hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_Finance:MEMBER') or hasAuthority('DEPT_Finance:DIRECTOR')";
+    private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
+
+    private final IRemboursementCreditSpotService service;
+
+    public RemboursementCreditSpotController(IRemboursementCreditSpotService service) {
+        this.service = service;
+    }
+
+    @Operation(summary = "Créer un remboursement de crédit spot", description = "Toujours créé au statut PREVU.")
+    @PostMapping
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<RemboursementCreditSpotResponseDto> creer(@Valid @RequestBody RemboursementCreditSpotRequestDto dto) {
+        return ResponseEntity.ok(service.creer(dto));
+    }
+
+    @Operation(summary = "Récupérer un remboursement de crédit spot")
+    @GetMapping("/{id}")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<RemboursementCreditSpotResponseDto> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getById(id));
+    }
+
+    @Operation(summary = "Recherche paginée des remboursements de crédit spot", description = "Filtres sur tous les champs de la liste.")
+    @PostMapping("/search")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<Page<RemboursementCreditSpotResponseDto>> rechercher(@RequestBody RemboursementCreditSpotSearchDto criteres,
+                                                                           Pageable pageable) {
+        return ResponseEntity.ok(service.rechercher(criteres, pageable));
+    }
+
+    @Operation(summary = "Modifier un remboursement de crédit spot", description = "Réservé à un remboursement PREVU ; le crédit peut changer.")
+    @PutMapping("/{id}")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<RemboursementCreditSpotResponseDto> modifier(@PathVariable Long id,
+                                                                   @Valid @RequestBody RemboursementCreditSpotRequestDto dto) {
+        return ResponseEntity.ok(service.modifier(id, dto));
+    }
+
+    @Operation(summary = "Supprimer un remboursement de crédit spot", description = "Réservé SYSTEM_ADMIN ; PREVU et sans transaction liée.")
+    @DeleteMapping("/{id}")
+    @PreAuthorize(SYSTEM_ADMIN)
+    public ResponseEntity<Void> supprimer(@PathVariable Long id) {
+        service.supprimer(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Remettre un remboursement payé à « prévu »",
+            description = "Réservé SYSTEM_ADMIN ; annule la transaction liée. Refusé si le crédit est archivé.")
+    @PatchMapping("/{id}/remettre-prevu")
+    @PreAuthorize(SYSTEM_ADMIN)
+    public ResponseEntity<RemboursementCreditSpotResponseDto> remettrePrevu(@PathVariable Long id) {
+        return ResponseEntity.ok(service.remettrePrevu(id));
+    }
+
+    @Operation(summary = "Exporter les remboursements en PDF", description = "Mêmes critères que /search, sans pagination.")
+    @GetMapping("/export/pdf")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterPdf(RemboursementCreditSpotSearchDto criteres) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"remboursements_credit_spot_" + LocalDate.now() + ".pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(service.exporterPdf(criteres));
+    }
+
+    @Operation(summary = "Exporter les remboursements en Excel", description = "Mêmes critères et mêmes colonnes que le PDF.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterExcel(RemboursementCreditSpotSearchDto criteres) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"remboursements_credit_spot_" + LocalDate.now() + ".xlsx\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(service.exporterExcel(criteres));
+    }
+}

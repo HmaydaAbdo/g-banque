@@ -45,7 +45,7 @@ public class CautionExceptionHandler {
         log.warn("Ressource introuvable [Caution module]: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(ErrorResponse.of(404, "Non trouvé", ex.getMessage(), ex));
+                .body(ErrorResponse.of(404, "Introuvable", ex.getMessage(), ex));
     }
 
     // ── 409 Conflict ──────────────────────────────────────────────────────────
@@ -65,7 +65,7 @@ public class CautionExceptionHandler {
         log.warn("Violation règle métier [Caution module]: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.UNPROCESSABLE_ENTITY)
-                .body(ErrorResponse.of(422, "Règle métier violée", ex.getMessage(), ex));
+                .body(ErrorResponse.of(422, "Opération refusée", ex.getMessage(), ex));
     }
 
     // ── 400 Bad Request ───────────────────────────────────────────────────────
@@ -81,6 +81,6 @@ public class CautionExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse(400, "Requête invalide", message, null, Instant.now()));
+                .body(new ErrorResponse(400, "Opération refusée", message, null, Instant.now()));
     }
 }

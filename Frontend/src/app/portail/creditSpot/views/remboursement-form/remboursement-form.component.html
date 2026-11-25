@@ -1,0 +1,86 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="w-full h-full overflow-y-scroll p-2">
+  <div class="portail-section flex justify-content-center align-items-center">
+    <div class="flex justify-content-center w-full">
+      <p-breadcrumb [model]="items">
+        <ng-template pTemplate="item" let-item>
+          <a [routerLink]="item.route" class="p-menuitem-link" routerLinkActive="active-breadcrumb">
+            <span [ngClass]="[item.icon ? item.icon : '', 'text-color', 'text-2xl']"></span>
+            <span class="text-black-alpha-90 p-2 font-bold">{{ item.label }}</span>
+          </a>
+        </ng-template>
+      </p-breadcrumb>
+    </div>
+  </div>
+
+  <div class="card p-4 shadow-sm w-full lg:w-9 md:w-10 mx-auto">
+    <div class="card-header text-center">
+      <h2 class="text-2xl font-bold">{{ isEditMode ? 'Modifier le remboursement' : 'Ajouter un remboursement de crédit spot' }}</h2>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="p-fluid grid formgrid">
+        <div class="field col-12">
+          <label for="credit">Crédit spot <span class="text-red-500">*</span></label>
+          <p-dropdown inputId="credit" formControlName="creditSpotId" [options]="creditOptions" optionLabel="label" optionValue="id"
+                      placeholder="Sélectionner un crédit actif" [showClear]="false" [loading]="creditsLoading"
+                      (onShow)="surOuvertureListe()" appendTo="body"
+                      [ngClass]="{'ng-invalid ng-dirty': f.creditSpotId.invalid && f.creditSpotId.touched}"></p-dropdown>
+          @if (f.creditSpotId.invalid && f.creditSpotId.touched) {
+            <small class="p-error">Le crédit spot est obligatoire</small>
+          } @else {
+            <small class="text-color-secondary">Seuls les crédits actifs sont proposés ; la banque est celle du crédit.</small>
+          }
+        </div>
+
+        <div class="field col-12 md:col-6">
+          <label for="libelle">Libellé <span class="text-red-500">*</span></label>
+          <input pInputText id="libelle" type="text" formControlName="libelle" maxlength="255"
+                 [ngClass]="{'ng-invalid ng-dirty': f.libelle.invalid && f.libelle.touched}" />
+          @if (f.libelle.invalid && f.libelle.touched) {
+            <small class="p-error">Le libellé est obligatoire</small>
+          }
+        </div>
+
+        <div class="field col-12 md:col-6">
+          <label for="observation">Observation <span class="text-red-500">*</span></label>
+          <input pInputText id="observation" type="text" formControlName="observation" maxlength="255"
+                 [ngClass]="{'ng-invalid ng-dirty': f.observation.invalid && f.observation.touched}" />
+          @if (f.observation.invalid && f.observation.touched) {
+            <small class="p-error">L'observation est obligatoire</small>
+          }
+        </div>
+
+        <div class="field col-12 md:col-6">
+          <label for="montant">Montant (DH) <span class="text-red-500">*</span></label>
+          <p-inputNumber inputId="montant" formControlName="montant" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2"
+                         [min]="0" locale="fr-FR" placeholder="0,00"></p-inputNumber>
+          @if (f.montant.invalid && f.montant.touched) {
+            <small class="p-error">Le montant doit être supérieur à zéro</small>
+          } @else {
+            <small class="text-color-secondary">Les remboursements du crédit ne dépassent jamais ses déblocages.</small>
+          }
+        </div>
+
+        <div class="field col-12 md:col-6">
+          <label for="emission">Date d'émission <span class="text-red-500">*</span></label>
+          <p-calendar inputId="emission" formControlName="dateEmission" dateFormat="dd/mm/yy" placeholder="jj/mm/aaaa"
+                      [showIcon]="true" appendTo="body"></p-calendar>
+          @if (f.dateEmission.invalid && f.dateEmission.touched) {
+            <small class="p-error">La date d'émission est obligatoire</small>
+          } @else {
+            <small class="text-color-secondary">Date prévue du remboursement.</small>
+          }
+        </div>
+
+      </div>
+
+      <div class="flex justify-content-end gap-2 mt-3">
+        <button pButton pRipple type="button" label="Annuler" severity="secondary" [outlined]="true" (click)="onCancel()"></button>
+        <button pButton pRipple type="submit" [label]="isEditMode ? 'Enregistrer' : 'Créer'" icon="pi pi-check" [loading]="loading"></button>
+      </div>
+    </form>
+  </div>
+</div>

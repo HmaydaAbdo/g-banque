@@ -24,5 +24,17 @@ export const CREDIT_SPOT_ROUTES: Routes = [
   {
     path: 'deblocages/edit/:id',
     loadComponent: () => import('./views/deblocage-form/deblocage-form.component').then(m => m.DeblocageFormComponent)
+  },
+  {
+    path: 'remboursements',
+    loadComponent: () => import('./views/remboursement-list/remboursement-list.component').then(m => m.RemboursementListComponent)
+  },
+  {
+    path: 'remboursements/new',
+    loadComponent: () => import('./views/remboursement-form/remboursement-form.component').then(m => m.RemboursementFormComponent)
+  },
+  {
+    path: 'remboursements/edit/:id',
+    loadComponent: () => import('./views/remboursement-form/remboursement-form.component').then(m => m.RemboursementFormComponent)
   }
 ];

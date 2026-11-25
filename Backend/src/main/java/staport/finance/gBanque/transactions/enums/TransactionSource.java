@@ -54,8 +54,10 @@ public enum TransactionSource {
     VIREMENT_INTERNATIONAL,
     IMPAYEE,
     PROVISION,
-    /** Déblocage d'un crédit spot (GBAN-67) ; le remboursement aura sa propre valeur à l'étape suivante. */
+    /** Déblocage d'un crédit spot (GBAN-67) : encaissement. */
     CREDIT_SPOT_DEBLOCAGE,
+    /** Remboursement d'un crédit spot (GBAN-68) : décaissement, rattaché au crédit et non à un déblocage. */
+    CREDIT_SPOT_REMBOURSEMENT,
     /** Frais d'importation (crédit documentaire, domiciliation…) : valeur de la colonne « opération » d'une commission. */
     Importation
 }

@@ -22,7 +22,7 @@ final class CategoriesTresorerie {
     /** Ordre d'affichage des catégories de décaissement. */
     static final List<String> DECAISSEMENT_ORDER = List.of(
             "Leasing", "CMT", "REGLEMENT FRNS", "Virement International", "Préfinancement",
-            "Factoring", "Droit Constaté", "Commission", "Agios", "Prélèvement",
+            "Factoring", "Droit Constaté", "Crédit spot – Remboursement", "Commission", "Agios", "Prélèvement",
             "Frais Bancaires", "Impôts & Taxes", "Impayée", "Opération Erronée", "Provision"
     );
 
@@ -46,6 +46,7 @@ final class CategoriesTresorerie {
         DECAISSEMENT.put(PREFINANCEMENT, "Préfinancement");
         DECAISSEMENT.put(FACTORING, "Factoring");
         DECAISSEMENT.put(DROIT_CONSTATE, "Droit Constaté");
+        DECAISSEMENT.put(CREDIT_SPOT_REMBOURSEMENT, "Crédit spot – Remboursement");
         DECAISSEMENT.put(COMMISSION, "Commission");
         DECAISSEMENT.put(AGIOS, "Agios");
         DECAISSEMENT.put(PRELEVEMENT, "Prélèvement");
@@ -85,6 +86,7 @@ final class CategoriesTresorerie {
             Map.entry("Factoring", FAMILLE_FINANCEMENTS),
             Map.entry("Droit Constaté", FAMILLE_FINANCEMENTS),
             Map.entry("Crédit spot – Déblocage", FAMILLE_FINANCEMENTS),
+            Map.entry("Crédit spot – Remboursement", FAMILLE_FINANCEMENTS),
             Map.entry("Agios", FAMILLE_FINANCEMENTS),
             Map.entry("Commission", FAMILLE_CHARGES),
             Map.entry("Prélèvement", FAMILLE_CHARGES),

@@ -14,7 +14,7 @@ import { RippleModule } from 'primeng/ripple';
 import { ToastModule } from 'primeng/toast';
 
 import { parseLocalDate, toLocalDateString } from '../../../global/types/date.utils';
-import { CreditSpotResponseDto } from '../../dtos/credit-spot.dtos';
+import { CreditOption, CreditSpotResponseDto } from '../../dtos/credit-spot.dtos';
 import { DeblocageCreditSpotRequestDto, DeblocageCreditSpotResponseDto } from '../../dtos/deblocage-credit-spot.dtos';
 import { CreditSpotService } from '../../service/credit-spot.service';
 import { DeblocageCreditSpotService } from '../../service/deblocage-credit-spot.service';
@@ -24,13 +24,6 @@ export function echeanceApresEmission(group: AbstractControl): ValidationErrors 
   const emission: Date | null = group.get('dateEmission')?.value;
   const echeance: Date | null = group.get('dateEcheance')?.value;
   return emission && echeance && echeance <= emission ? { echeanceAvantEmission: true } : null;
-}
-
-/** Un crédit proposé dans la liste de choix : la banque, le plafond et la période suffisent à le reconnaître. */
-export interface CreditOption {
-  id: number;
-  label: string;
-  credit: CreditSpotResponseDto;
 }
 
 const TAILLE_PAGE = 20;

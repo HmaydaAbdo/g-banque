@@ -39,7 +39,7 @@ public class TransactionExceptionHandler {
         log.warn("Ressource introuvable [Transactions module]: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(ErrorResponse.of(404, "Non trouvé", ex.getMessage(), ex));
+                .body(ErrorResponse.of(404, "Introuvable", ex.getMessage(), ex));
     }
 
     @ExceptionHandler(ValidationException.class)
@@ -47,7 +47,7 @@ public class TransactionExceptionHandler {
         log.warn("Violation règle métier [Transactions module]: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.UNPROCESSABLE_ENTITY)
-                .body(ErrorResponse.of(422, "Règle métier violée", ex.getMessage(), ex));
+                .body(ErrorResponse.of(422, "Opération refusée", ex.getMessage(), ex));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -61,6 +61,6 @@ public class TransactionExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(ErrorResponse.of(400, "Requête invalide", message, ex));
+                .body(ErrorResponse.of(400, "Opération refusée", message, ex));
     }
 }

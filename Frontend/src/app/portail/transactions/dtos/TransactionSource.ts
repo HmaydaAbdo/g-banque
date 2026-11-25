@@ -27,6 +27,7 @@ export enum TransactionSource {
   IMPAYEE="IMPAYEE",
   PROVISION="PROVISION",
   CREDIT_SPOT_DEBLOCAGE = "CREDIT_SPOT_DEBLOCAGE",
+  CREDIT_SPOT_REMBOURSEMENT = "CREDIT_SPOT_REMBOURSEMENT",
   Importation = "Importation",
 }
 
@@ -57,6 +58,7 @@ export const TransactionSourceLabels: Record<TransactionSource, string> = {
   [TransactionSource.IMPAYEE]: "Impayé",
   [TransactionSource.PROVISION]: "Provision",
   [TransactionSource.CREDIT_SPOT_DEBLOCAGE]: "Crédit spot – Déblocage",
+  [TransactionSource.CREDIT_SPOT_REMBOURSEMENT]: "Crédit spot – Remboursement",
   [TransactionSource.Importation]: "Importation",
 };
 

@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
  * <pre>
  * {
  *   "status"    : 400,
- *   "error"     : "Bad Request",
+ *   "error"     : "Opération refusée",
  *   "message"   : "...",
  *   "traces"    : null,        ← null en production
  *   "timestamp" : "2025-09-17T10:30:00Z"
@@ -44,7 +44,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
         log.warn("Règle métier violée : {}", ex.getMessage());
-        return build(HttpStatus.BAD_REQUEST, "Bad Request",
+        return build(HttpStatus.BAD_REQUEST, "Opération refusée",
                 ex.getMessage() != null ? ex.getMessage() : "Argument invalide.");
     }
 
@@ -58,7 +58,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ValidationException.class)
     public ResponseEntity<ErrorResponse> handleValidation(ValidationException ex) {
         log.warn("Erreur de validation : {}", ex.getMessage());
-        return build(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage());
+        return build(HttpStatus.BAD_REQUEST, "Opération refusée", ex.getMessage());
     }
 
     /**
@@ -71,7 +71,7 @@ public class GlobalExceptionHandler {
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining(" | "));
         log.warn("Validation DTO échouée : {}", message);
-        return build(HttpStatus.BAD_REQUEST, "Bad Request",
+        return build(HttpStatus.BAD_REQUEST, "Opération refusée",
                 message.isBlank() ? "Validation failed." : message);
     }
 
@@ -80,7 +80,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AuthorizationDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAuthorizationDenied(AuthorizationDeniedException ex) {
         log.warn("Accès refusé : {}", ex.getMessage());
-        return build(HttpStatus.FORBIDDEN, "Forbidden",
+        return build(HttpStatus.FORBIDDEN, "Accès refusé",
                 "Vous n'avez pas les droits nécessaires pour effectuer cette action.");
     }
 
@@ -89,14 +89,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleResourceNotFound(ResourceNotFoundException ex) {
         log.warn("Ressource introuvable : {}", ex.getMessage());
-        return build(HttpStatus.NOT_FOUND, "Not Found", ex.getMessage());
+        return build(HttpStatus.NOT_FOUND, "Introuvable", ex.getMessage());
     }
 
     /** URL qui ne correspond à aucun endpoint (sans cela, le filet de sécurité la renverrait en 500). */
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNoResourceFound(NoResourceFoundException ex) {
         log.warn("URL inexistante : {}", ex.getResourcePath());
-        return build(HttpStatus.NOT_FOUND, "Not Found", "Ressource introuvable.");
+        return build(HttpStatus.NOT_FOUND, "Introuvable", "Ressource introuvable.");
     }
 
     // ── 409 — Doublon ─────────────────────────────────────────────────────────
@@ -104,7 +104,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DuplicateEntryException.class)
     public ResponseEntity<ErrorResponse> handleDuplicateEntry(DuplicateEntryException ex) {
         log.warn("Entrée dupliquée : {}", ex.getMessage());
-        return build(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
+        return build(HttpStatus.CONFLICT, "Conflit", ex.getMessage());
     }
 
     // ── 413 — Fichier envoyé trop volumineux ──────────────────────────────────
@@ -112,7 +112,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleTailleFichier(MaxUploadSizeExceededException ex) {
         log.warn("Fichier trop volumineux : {}", ex.getMessage());
-        return build(HttpStatus.PAYLOAD_TOO_LARGE, "Payload Too Large",
+        return build(HttpStatus.PAYLOAD_TOO_LARGE, "Fichier trop volumineux",
                 "Le fichier envoyé est trop volumineux (taille maximale : 30 Mo).");
     }
 
@@ -134,7 +134,7 @@ public class GlobalExceptionHandler {
         if (ex.getMostSpecificCause().getMessage() != null
                 && ex.getMostSpecificCause().getMessage().contains("ux_transaction_source_referent")) {
             log.warn("Opération déjà rattachée à une transaction : {}", ex.getMostSpecificCause().getMessage());
-            return build(HttpStatus.CONFLICT, "Conflict",
+            return build(HttpStatus.CONFLICT, "Conflit",
                     "Cette opération vient d'être validée : une transaction de rapprochement lui est déjà rattachée.");
         }
         return handleGeneral(ex);
@@ -147,7 +147,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneral(Exception ex) {
         log.error("Exception non gérée : {}", ex.getMessage(), ex);
-        return buildWithTraces(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error",
+        return buildWithTraces(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur serveur",
                 "Une erreur inattendue s'est produite. Veuillez réessayer plus tard.", ex);
     }
 

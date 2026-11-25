@@ -42,7 +42,7 @@ public class JsonAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
         ErrorResponse body = ErrorResponse.of(
                 HttpStatus.UNAUTHORIZED.value(),
-                "Unauthorized",
+                "Authentification refusée",
                 "Authentification requise ou jeton invalide/expiré."
         );
 

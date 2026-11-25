@@ -4,7 +4,7 @@
 <div class="card flex flex-column gap-2 p-2 w-full h-full overflow-y-scroll">
 
   <div class="portail-section flex flex-wrap justify-content-between gap-2">
-    <div class="flex justify-content-center align-items-center">
+    <div class="flex flex-wrap align-items-center column-gap-2">
       <p-breadcrumb [model]="items">
         <ng-template pTemplate="item" let-item>
           <a [routerLink]="item.route" class="p-menuitem-link" routerLinkActive="active-breadcrumb">
@@ -13,7 +13,7 @@
           </a>
         </ng-template>
       </p-breadcrumb>
-      <span class="text-color-secondary text-sm ml-2 white-space-nowrap">{{ totalRecords }} crédit{{ totalRecords > 1 ? 's' : '' }}</span>
+      <span class="text-color-secondary text-sm white-space-nowrap">{{ totalRecords }} crédit{{ totalRecords > 1 ? 's' : '' }}</span>
     </div>
 
     <div class="flex flex-wrap gap-2">

@@ -1462,12 +1462,44 @@ Aucune divergence backend/frontend : les boutons masqués reflètent des règles
 
 ---
 
+### Remboursements (`RemboursementCreditSpotController`, base `/remboursements-credit-spot`)
+
+| Méthode | URL | `@PreAuthorize` | Justification |
+|---|---|---|---|
+| POST | `/remboursements-credit-spot` | `FINANCE_OR_ADMIN` | Création réservée à Finance / admin. |
+| GET | `/remboursements-credit-spot/{id}` | `FINANCE_OR_ADMIN` | Consultation. |
+| POST | `/remboursements-credit-spot/search` | `FINANCE_OR_ADMIN` | Recherche paginée de la liste. |
+| PUT | `/remboursements-credit-spot/{id}` | `FINANCE_OR_ADMIN` | Modification d'un remboursement **prévu** uniquement (règle métier). |
+| DELETE | `/remboursements-credit-spot/{id}` | `SYSTEM_ADMIN` | Règle transverse : suppression réservée à `SYSTEM_ADMIN` ; seulement si prévu et sans transaction. |
+| PATCH | `/remboursements-credit-spot/{id}/remettre-prevu` | `SYSTEM_ADMIN` | Annule la transaction : comme les autres sources, réservé à `SYSTEM_ADMIN`. |
+| GET | `/remboursements-credit-spot/export/pdf` · `/export/excel` | `FINANCE_OR_ADMIN` | Exports de la liste filtrée. |
+
+Le remboursement créé automatiquement avec un déblocage passe par `POST /deblocages-credit-spot` (mêmes droits) ; la validation d'un remboursement et la modification de sa transaction passent par les endpoints génériques du rapprochement et du récapitulatif (source `CREDIT_SPOT_REMBOURSEMENT`) ; aucune route supplémentaire n'est exposée.
+
+**Guards Angular** (`credit-spot.routes.ts`) : `/portail/credits-spot/remboursements`, `/remboursements/new` et `/remboursements/edit/:id` sont protégées par `departmentGuard('Finance')` (`SYSTEM_ADMIN` passe toujours).
+
+**Sidebar** : le groupe « Crédit spot » reçoit l'entrée « Les remboursements », avec le même `requiredAuthority` : `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR']`.
+
+**Actions conditionnées dans l'UI** (`RemboursementListComponent`) :
+
+| Action | Condition d'affichage |
+|---|---|
+| « Modifier » | `statut === 'PREVU'` |
+| « Remettre à prévu » | `isSystemAdmin()` et `statut === 'PAYE'` |
+| « Supprimer » | `isSystemAdmin()` et `statut === 'PREVU'` |
+
+Aucune divergence backend/frontend : les boutons masqués reflètent des règles également appliquées par le serveur.
+
+---
+
 ### Résumé
 
 | Action | Qui peut faire |
 |---|---|
 | Consulter / créer / modifier / archiver / exporter (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer un crédit | `SYSTEM_ADMIN` uniquement |
+| Consulter / créer / modifier (prévu) / exporter des déblocages et des remboursements | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Supprimer un déblocage ou un remboursement, le remettre à « prévu » | `SYSTEM_ADMIN` uniquement |
 
 *Les opérations liées aux comptes et aux marchés s'exécutent via les moyens de paiement suivants.*
 

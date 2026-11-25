@@ -33,7 +33,7 @@ public class BanqueExceptionHandler {
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex) {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(ErrorResponse.of(404, "Not Found", ex.getMessage(), ex));
+                .body(ErrorResponse.of(404, "Introuvable", ex.getMessage(), ex));
     }
 
     // ── 409 Conflict ─────────────────────────────────────────────────────────
@@ -42,14 +42,14 @@ public class BanqueExceptionHandler {
     public ResponseEntity<ErrorResponse> handleDuplicate(DuplicateEntryException ex) {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
-                .body(ErrorResponse.of(409, "Conflict", ex.getMessage(), ex));
+                .body(ErrorResponse.of(409, "Conflit", ex.getMessage(), ex));
     }
 
     @ExceptionHandler(BanqueDeletionException.class)
     public ResponseEntity<ErrorResponse> handleDeletionGuard(BanqueDeletionException ex) {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
-                .body(ErrorResponse.of(409, "Conflict", ex.getMessage(), ex));
+                .body(ErrorResponse.of(409, "Conflit", ex.getMessage(), ex));
     }
 
     // ── 400 Bad Request ──────────────────────────────────────────────────────
@@ -62,7 +62,7 @@ public class BanqueExceptionHandler {
         String message = "Validation échouée : " + fieldErrors;
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse(400, "Bad Request", message, null, Instant.now()));
+                .body(new ErrorResponse(400, "Opération refusée", message, null, Instant.now()));
     }
 
     // ── 500 Internal Server Error ─────────────────────────────────────────────
@@ -71,6 +71,6 @@ public class BanqueExceptionHandler {
     public ResponseEntity<ErrorResponse> handleFileStorage(FileStorageException ex) {
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ErrorResponse.of(500, "Internal Server Error", ex.getMessage(), ex));
+                .body(ErrorResponse.of(500, "Erreur serveur", ex.getMessage(), ex));
     }
 }

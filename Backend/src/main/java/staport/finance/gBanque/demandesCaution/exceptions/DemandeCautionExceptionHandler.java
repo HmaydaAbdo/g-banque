@@ -24,6 +24,6 @@ public class DemandeCautionExceptionHandler {
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining("; "));
         log.warn("Données invalides pour une demande de caution: {}", details);
-        return ResponseEntity.badRequest().body(ErrorResponse.of(400, "Requête invalide", details));
+        return ResponseEntity.badRequest().body(ErrorResponse.of(400, "Opération refusée", details));
     }
 }

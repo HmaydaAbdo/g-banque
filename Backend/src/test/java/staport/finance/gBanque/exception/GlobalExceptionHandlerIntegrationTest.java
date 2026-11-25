@@ -34,7 +34,7 @@ class GlobalExceptionHandlerIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/cette-url-nexiste-pas").cookie(loginAsAdmin()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.error").value("Introuvable"))
                 .andExpect(jsonPath("$.message").value("Ressource introuvable."))
                 .andExpect(jsonPath("$.traces").doesNotExist());
     }

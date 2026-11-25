@@ -35,14 +35,14 @@ public class SecurityExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException ex) {
         log.warn("Echec d'authentification : {}", ex.getMessage());
-        return build(HttpStatus.UNAUTHORIZED, "Unauthorized",
+        return build(HttpStatus.UNAUTHORIZED, "Authentification refusée",
                 "Identifiant ou mot de passe incorrect.");
     }
 
     @ExceptionHandler(InvalidRefreshTokenException.class)
     public ResponseEntity<ErrorResponse> handleInvalidRefreshToken(InvalidRefreshTokenException ex) {
         log.info("Rafraîchissement de session refusé : {}", ex.getMessage());
-        return build(HttpStatus.UNAUTHORIZED, "Unauthorized", ex.getMessage());
+        return build(HttpStatus.UNAUTHORIZED, "Authentification refusée", ex.getMessage());
     }
 
     // ── 429 — Verrouillage brute-force ────────────────────────────────────────
@@ -50,7 +50,7 @@ public class SecurityExceptionHandler {
     @ExceptionHandler(TooManyAttemptsException.class)
     public ResponseEntity<ErrorResponse> handleTooManyAttempts(TooManyAttemptsException ex) {
         log.warn("Verrouillage anti brute-force : {}", ex.getMessage());
-        return build(HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests", ex.getMessage());
+        return build(HttpStatus.TOO_MANY_REQUESTS, "Trop de requêtes", ex.getMessage());
     }
 
     // ── Helper ────────────────────────────────────────────────────────────────

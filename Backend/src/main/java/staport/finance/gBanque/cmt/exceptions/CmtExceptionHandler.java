@@ -41,7 +41,7 @@ public class CmtExceptionHandler {
         log.warn("CMT — resource not found: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(ErrorResponse.of(404, "Not Found", ex.getMessage(), ex));
+                .body(ErrorResponse.of(404, "Introuvable", ex.getMessage(), ex));
     }
 
     @ExceptionHandler(ValidationException.class)
@@ -49,7 +49,7 @@ public class CmtExceptionHandler {
         log.warn("CMT — validation error: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(ErrorResponse.of(400, "Bad Request", ex.getMessage(), ex));
+                .body(ErrorResponse.of(400, "Opération refusée", ex.getMessage(), ex));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -61,6 +61,6 @@ public class CmtExceptionHandler {
         log.warn("CMT — bean validation error: {}", message);
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse(400, "Bad Request", message, null, Instant.now()));
+                .body(new ErrorResponse(400, "Opération refusée", message, null, Instant.now()));
     }
 }

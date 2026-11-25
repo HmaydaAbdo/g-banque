@@ -33,7 +33,7 @@ public class MiseADispositionExceptionHandler {
         logger.warn("Ressource introuvable [Mise à Disposition module]: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(ErrorResponse.of(404, "Non trouvé", ex.getMessage(), ex));
+                .body(ErrorResponse.of(404, "Introuvable", ex.getMessage(), ex));
     }
 
     @ExceptionHandler(MiseADispositionBusinessException.class)
@@ -41,6 +41,6 @@ public class MiseADispositionExceptionHandler {
         logger.warn("Violation règle métier [Mise à Disposition module]: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.UNPROCESSABLE_ENTITY)
-                .body(ErrorResponse.of(422, "Règle métier violée", ex.getMessage(), ex));
+                .body(ErrorResponse.of(422, "Opération refusée", ex.getMessage(), ex));
     }
 }

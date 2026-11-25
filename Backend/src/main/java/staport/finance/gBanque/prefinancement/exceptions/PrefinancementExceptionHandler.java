@@ -39,7 +39,7 @@ public class PrefinancementExceptionHandler {
         log.warn("Ressource introuvable [Préfinancement module]: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(ErrorResponse.of(404, "Non trouvé", ex.getMessage(), ex));
+                .body(ErrorResponse.of(404, "Introuvable", ex.getMessage(), ex));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -53,6 +53,6 @@ public class PrefinancementExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse(400, "Requête invalide", message, null, Instant.now()));
+                .body(new ErrorResponse(400, "Opération refusée", message, null, Instant.now()));
     }
 }
