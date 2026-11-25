@@ -2679,7 +2679,7 @@ Les marchés et les produits financiers rattachés aux comptes génèrent des fl
 
 ## Chapitre 13 bis — Module Crédit spot
 
-> Source de vérité métier pour le module Crédit spot. Ce chapitre décrit la ligne de crédit elle-même (**étape 1**), ses **déblocages** (**étape 2b**, section 11) et ses **remboursements** (**étape 3**, section 12). Le calcul des agios viendra dans une étape suivante et complétera ce chapitre.
+> Source de vérité métier pour le module Crédit spot. Ce chapitre décrit la ligne de crédit elle-même (**étape 1**), ses **déblocages** (**étape 2b**, section 11) et ses **remboursements** (**étape 3**, section 12), y compris les agios dus à chaque remboursement (section 12, « Agios du remboursement »).
 
 ---
 
