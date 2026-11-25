@@ -22,6 +22,7 @@ export interface AgiosResponseDto {
   montantCalculeHt: number | null;
   lcnId: number | null;
   prefinancementId: number | null;
+  remboursementCreditSpotId: number | null;
   /** Agios créé et calculé pour une opération précise (LCN ou remboursement) : sa modification passe par cette opération. */
   individuel: boolean;
   /** Agios principal dont cette ligne est un complément (débit supplémentaire de la banque) ; null pour un agios principal. */

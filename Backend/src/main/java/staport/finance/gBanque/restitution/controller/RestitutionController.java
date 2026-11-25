@@ -105,17 +105,6 @@ public class RestitutionController {
         return ResponseEntity.noContent().build();
     }
 
-    // --- Toggle Status ---
-    @Operation(summary = "Changer le statut PREVU/PAYE", description = "Réservé SYSTEM_ADMIN.")
-    @PatchMapping("/{id}/toggle-status")
-    @PreAuthorize(SYSTEM_ADMIN)
-    public ResponseEntity<RestitutionResponseDto> toggleStatus(@PathVariable Long id) {
-        log.info("Requête REST pour basculer le statut de la restitution ID: {}", id);
-        RestitutionResponseDto response = restitutionService.toggleStatus(id);
-        log.info("Statut de la restitution ID: {} basculé vers {}", id, response.status());
-        return ResponseEntity.ok(response);
-    }
-
     @Operation(summary = "Exporter la liste des restitutions en PDF", description = "Mêmes critères de filtre que /search, sans pagination.")
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)

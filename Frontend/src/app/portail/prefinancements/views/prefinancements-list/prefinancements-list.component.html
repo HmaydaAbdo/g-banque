@@ -185,10 +185,6 @@
             <p-tag [value]="pref.status" [severity]="pref.status === 'PAYE' ? 'success' : 'danger'"></p-tag>
           </td>
           <td class="flex gap-2 justify-content-center align-items-center">
-            @if (authService.isAdmin()) {
-              <p-inputSwitch [ngModel]="pref.status === Status.PAYE"
-                             (ngModelChange)="confirmToggleStatus(pref)"></p-inputSwitch>
-            }
 
             <button pButton icon="pi pi-pencil" class="p-button-rounded p-button-outlined p-button-secondary"
                     [routerLink]="['/portail/préfinancements/edit', pref.id]"></button>

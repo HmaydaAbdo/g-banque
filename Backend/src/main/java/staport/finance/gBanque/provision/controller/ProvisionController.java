@@ -90,16 +90,6 @@ public class ProvisionController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Changer le statut PREVU/PAYE", description = "Réservé SYSTEM_ADMIN.")
-    @PatchMapping("/{id}/toggle-status")
-    @PreAuthorize(SYSTEM_ADMIN)
-    public ResponseEntity<ProvisionResponseDto> toggleStatus(@PathVariable Long id) {
-        log.info("Requête REST pour basculer le statut de la provision ID: {}", id);
-        ProvisionResponseDto response = provisionService.toggleStatus(id);
-        log.info("Statut de la provision ID: {} basculé vers {}", id, response.status());
-        return ResponseEntity.ok(response);
-    }
-
     @Operation(summary = "Exporter la liste des provisions en PDF", description = "Mêmes critères de filtre que /search, sans pagination.")
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)

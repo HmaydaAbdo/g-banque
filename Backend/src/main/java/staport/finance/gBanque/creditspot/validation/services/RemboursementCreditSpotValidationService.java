@@ -12,6 +12,7 @@ import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.creditspot.entities.RemboursementCreditSpot;
 import staport.finance.gBanque.creditspot.enums.StatutRemboursementCreditSpot;
 import staport.finance.gBanque.creditspot.repositories.RemboursementCreditSpotRepository;
+import staport.finance.gBanque.creditspot.services.AgiosCreditSpotSynchronisation;
 import staport.finance.gBanque.creditspot.services.ReglesRemboursementCreditSpot;
 import staport.finance.gBanque.creditspot.validation.dto.RemboursementCreditSpotTransactionRequest;
 import staport.finance.gBanque.creditspot.validation.mapper.RemboursementCreditSpotTransactionMapper;
@@ -41,19 +42,22 @@ public class RemboursementCreditSpotValidationService implements IRemboursementC
     private final RapprochementRepository rapprochementRepository;
     private final SoldeCascadeService soldeCascadeService;
     private final ReglesRemboursementCreditSpot regles;
+    private final AgiosCreditSpotSynchronisation agios;
 
     public RemboursementCreditSpotValidationService(RemboursementCreditSpotRepository repository,
                                                 RemboursementCreditSpotTransactionMapper mapper,
                                                 TransactionRepository transactionRepository,
                                                 RapprochementRepository rapprochementRepository,
                                                 SoldeCascadeService soldeCascadeService,
-                                                ReglesRemboursementCreditSpot regles) {
+                                                ReglesRemboursementCreditSpot regles,
+                                                AgiosCreditSpotSynchronisation agios) {
         this.repository = repository;
         this.mapper = mapper;
         this.transactionRepository = transactionRepository;
         this.rapprochementRepository = rapprochementRepository;
         this.soldeCascadeService = soldeCascadeService;
         this.regles = regles;
+        this.agios = agios;
     }
 
     @Override
@@ -83,6 +87,7 @@ public class RemboursementCreditSpotValidationService implements IRemboursementC
         remboursement.setLibelle(enregistree.getLibelle());
         remboursement.setObservation(enregistree.getObservation());
         repository.save(remboursement);
+        agios.recalculer(remboursement.getCreditSpot());
         return enregistree;
     }
 
@@ -95,6 +100,7 @@ public class RemboursementCreditSpotValidationService implements IRemboursementC
         remboursement.setLibelle(libelle);
         remboursement.setObservation(observation);
         repository.save(remboursement);
+        agios.recalculer(remboursement.getCreditSpot());
     }
 
     @Override
@@ -107,6 +113,7 @@ public class RemboursementCreditSpotValidationService implements IRemboursementC
         remboursement.setMontant(montant);
         remboursement.setDateEmission(emission);
         repository.save(remboursement);
+        agios.recalculer(remboursement.getCreditSpot());
     }
 
     private RemboursementCreditSpot trouver(Long id) {

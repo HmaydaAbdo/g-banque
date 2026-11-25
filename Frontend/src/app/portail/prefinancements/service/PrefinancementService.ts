@@ -7,7 +7,6 @@ import {PrefinancementResponseDTO} from "../dtos/PrefinancementResponseDTO";
 import {PrefinancementSearchDTO} from "../dtos/PrefinancementSearchDTO";
 import {PageResponse} from "../../global/types/PageResponse";
 
-
 @Injectable({
   providedIn: 'root',
 })
@@ -112,16 +111,6 @@ export class PrefinancementService {
     const m = String(date.getMonth() + 1).padStart(2, '0');
     const d = String(date.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
-  }
-
-  /**
-   * Changes the status of a Prefinancement record to 'PAID'.
-   *
-   * @param id The ID of the record to update.
-   * @returns An Observable of the updated record's response DTO.
-   */
-  toggleStatus(id: number): Observable<PrefinancementResponseDTO> {
-    return this.http.patch<PrefinancementResponseDTO>(`${this.apiUrl}/${id}/status/toggle`, {});
   }
 
 

@@ -1,9 +1,8 @@
 import { Component, OnInit, ViewChild, inject } from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { MessageService, ConfirmationService, MenuItem, PrimeTemplate } from 'primeng/api';
 import { CommonModule, DatePipe, DecimalPipe, NgClass } from '@angular/common';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { DropdownModule } from 'primeng/dropdown';
 import { ButtonModule } from 'primeng/button';
 import { RippleModule } from 'primeng/ripple';
@@ -24,7 +23,6 @@ import { Motif, MotifLabels } from "../../dtos/Motif";
 import { ImpotEtTaxeService } from "../../service/ImpotEtTaxeService";
 import { ToolbarModule } from "primeng/toolbar";
 import { TagModule } from "primeng/tag";
-import { InputSwitchModule } from "primeng/inputswitch";
 import { CalendarModule } from "primeng/calendar";
 
 @Component({
@@ -33,9 +31,6 @@ import { CalendarModule } from "primeng/calendar";
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    // FormsModule conservé uniquement pour le [ngModel] du p-inputSwitch PREVU/PAYE
-    // (exception établie, voir cmt/tableau-amortissement-cmt).
-    FormsModule,
     TableModule,
     DropdownModule,
     ButtonModule,
@@ -52,7 +47,6 @@ import { CalendarModule } from "primeng/calendar";
     InputTextModule,
     ToolbarModule,
     TagModule,
-    InputSwitchModule,
     CalendarModule
   ],
   templateUrl: './impot-et-taxe-list.component.html',
@@ -248,32 +242,6 @@ export class ImpotEtTaxeListComponent implements OnInit {
             this.loadImpotEtTaxes(this.table.createLazyLoadMetadata());
           }
         });
-      }
-    });
-  }
-
-  toggleStatus(impotEtTaxe: ImpotEtTaxeResponseDto) {
-    const message = impotEtTaxe.status === Status.PAYE
-      ? 'Voulez-vous marquer cet impôt comme prévu  ?' + ' ' + AVERTISSEMENT_RETOUR_EN_COURS
-      : 'Voulez-vous marquer cet impôt comme payé ?';
-
-    this.confirmationService.confirm({
-      message: message,
-      header: 'Confirmation',
-      icon: 'pi pi-info-circle',
-      accept: () => {
-        this.impotEtTaxeService.toggleStatus(impotEtTaxe.id).subscribe({
-          next: () => {
-            this.messageService.add({ severity: 'success', summary: 'Succès', detail: `Statut modifié.` });
-            this.loadImpotEtTaxes(this.table.createLazyLoadMetadata());
-          },
-          error: () => {
-            this.loadImpotEtTaxes(this.table.createLazyLoadMetadata());
-          }
-        });
-      },
-      reject: () => {
-        this.loadImpotEtTaxes(this.table.createLazyLoadMetadata());
       }
     });
   }

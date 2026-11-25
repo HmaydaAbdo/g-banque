@@ -1,7 +1,6 @@
 import { Component, OnInit, ViewChild, inject } from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import { CommonModule, DatePipe, DecimalPipe } from "@angular/common";
-import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from "@angular/forms";
+import { FormBuilder, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
@@ -15,7 +14,6 @@ import { BreadcrumbModule } from "primeng/breadcrumb";
 import { ConfirmDialogModule } from "primeng/confirmdialog";
 import { ToastModule } from "primeng/toast";
 import { TagModule } from "primeng/tag";
-import { InputSwitchModule } from "primeng/inputswitch";
 import { TooltipModule } from 'primeng/tooltip';
 import { CalendarModule } from 'primeng/calendar';
 import { DialogModule } from 'primeng/dialog';
@@ -37,10 +35,10 @@ import { DepassementComponent } from '../../../global/shared-components/depassem
   templateUrl: './droit-constate-list.component.html',
   imports: [
     DepassementComponent,
-    CommonModule, FormsModule, ReactiveFormsModule, RouterLink,
+    CommonModule, ReactiveFormsModule, RouterLink,
     TableModule, ButtonModule, RippleModule, DropdownModule,
     BreadcrumbModule, ConfirmDialogModule, ToastModule,
-    TagModule, InputSwitchModule, TooltipModule, DatePipe, DecimalPipe, CalendarModule, DialogModule
+    TagModule, TooltipModule, DatePipe, DecimalPipe, CalendarModule, DialogModule
   ],
   providers: [MessageService, ConfirmationService]
 })
@@ -209,35 +207,6 @@ export class DroitConstateListComponent implements OnInit {
       dateValeurFrom: null, dateValeurTo: null
     });
     this.initializeMarches();
-  }
-
-  // ... (Garder toggleStatus et deleteDroitConstate tels quels)
-
-  confirmToggleStatus(dc: DroitConstateResponseDto){
-    const toPrevu = dc.status === Status.PAYE;
-    this.confirmationService.confirm({
-      message: `Êtes-vous sûr de vouloir marquer ce droit constaté comme ${toPrevu ? 'prévu' : 'payé'} ?${toPrevu ? ' ' + AVERTISSEMENT_RETOUR_EN_COURS : ''}`,
-      header: 'Confirmation',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Oui',
-      rejectLabel: 'Non',
-      acceptButtonStyleClass: toPrevu ? 'p-button-danger' : 'p-button-success',
-      rejectButtonStyleClass: 'p-button-text',
-      accept: () => {
-        this.toggleStatus(dc);
-      },
-      reject: () => this.loadDroitsConstates(this.table.createLazyLoadMetadata())
-    });
-  }
-
-  toggleStatus(dc: DroitConstateResponseDto) {
-    this.droitConstateService.toggleStatus(dc.id).subscribe({
-      next: () => {
-        this.messageService.add({severity: 'success', summary: 'Succès', detail: 'Statut mis à jour.'});
-        this.loadDroitsConstates(this.table.createLazyLoadMetadata());
-      },
-      error: () => this.loadDroitsConstates(this.table.createLazyLoadMetadata())
-    });
   }
 
   /** Delete a droit constaté */

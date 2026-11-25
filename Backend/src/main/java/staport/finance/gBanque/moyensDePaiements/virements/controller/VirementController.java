@@ -77,14 +77,6 @@ public class VirementController {
         return ResponseEntity.ok(result);
     }
 
-    @Operation(summary = "Basculer le statut d'un virement (ENCOURS ↔ REGLE)")
-    @PreAuthorize(SYSTEM_ADMIN)
-    @PatchMapping("/toggle/{id}")
-    public ResponseEntity<VirementResponseDto> toggleVirementStatus(@PathVariable Long id) {
-        VirementResponseDto updatedVirement = virementService.toggleVirementStatus(id);
-        return ResponseEntity.ok(updatedVirement);
-    }
-
     @Operation(summary = "Exporter les virements d'encaissement en PDF",
             description = "Ignore la pagination — exporte tous les résultats filtrés.")
     @GetMapping("/encaissements/export/pdf")

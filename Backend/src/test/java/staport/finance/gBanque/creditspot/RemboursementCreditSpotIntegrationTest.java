@@ -28,6 +28,7 @@ import staport.finance.gBanque.transactions.dtos.TransactionUpdateRequestDto;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.transactions.service.ITransactionService;
 import staport.finance.gBanque.validation.dtos.lot.BatchValidationRequestDto;
+import staport.finance.gBanque.validation.controler.ValidationController;
 import staport.finance.gBanque.validation.services.BatchValidationService;
 
 import java.math.BigDecimal;
@@ -56,6 +57,7 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
     @Autowired private DeblocageCreditSpotController deblocageController;
     @Autowired private RemboursementCreditSpotController controller;
     @Autowired private BatchValidationService batchValidation;
+    @Autowired private ValidationController validationController;
     @Autowired private ITransactionService transactionService;
     @Autowired private JdbcTemplate jdbc;
 
@@ -257,8 +259,8 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Retour à « prévu » : administrateur seulement, annule la transaction ; refusé si le crédit est archivé")
-    void remettrePrevu() {
+    @DisplayName("Retour à « prévu » : uniquement en annulant la transaction ; refusé si le crédit est archivé")
+    void annulationDeLaTransaction() {
         connecter(FINANCE);
         long banqueId = banque();
         CreditSpotResponseDto credit = credit(banqueId, "1000000.00");
@@ -268,14 +270,12 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
         valider(TransactionSource.CREDIT_SPOT_DEBLOCAGE, d.id(), banqueId, rapprochement);
         long transactionId = valider(TransactionSource.CREDIT_SPOT_REMBOURSEMENT, r.id(), banqueId, rapprochement);
 
-        assertThatThrownBy(() -> controller.remettrePrevu(r.id())).isInstanceOf(AccessDeniedException.class);
-
-        connecter(ADMIN);
         creditController.archiver(credit.id());
-        assertThatThrownBy(() -> controller.remettrePrevu(r.id())).isInstanceOf(ValidationException.class).hasMessageContaining("archivé");
+        assertThatThrownBy(() -> validationController.annulerTransaction(transactionId)).isInstanceOf(ValidationException.class).hasMessageContaining("archivé");
         jdbc.update("UPDATE credit_spot SET statut = 'ACTIF' WHERE id = ?", credit.id());
 
-        RemboursementCreditSpotResponseDto prevu = controller.remettrePrevu(r.id()).getBody();
+        validationController.annulerTransaction(transactionId);
+        RemboursementCreditSpotResponseDto prevu = controller.getById(r.id()).getBody();
         assertThat(prevu.statut()).isEqualTo(StatutRemboursementCreditSpot.PREVU);
         assertThat(prevu.dateOperation()).isNull();
         assertThat(prevu.dateValeur()).isNull();
@@ -397,14 +397,14 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
                 .isInstanceOf(ValidationException.class).hasMessageContaining("remboursement prévu");
 
         long rapprochement = rapprochement(banqueId);
-        valider(TransactionSource.CREDIT_SPOT_DEBLOCAGE, d.id(), banqueId, rapprochement);
-        valider(TransactionSource.CREDIT_SPOT_REMBOURSEMENT, r.id(), banqueId, rapprochement);
+        long transactionDeblocage = valider(TransactionSource.CREDIT_SPOT_DEBLOCAGE, d.id(), banqueId, rapprochement);
+        long transactionRemboursement = valider(TransactionSource.CREDIT_SPOT_REMBOURSEMENT, r.id(), banqueId, rapprochement);
 
-        connecter(ADMIN);
-        assertThatThrownBy(() -> deblocageController.remettrePrevu(d.id()))
-                .isInstanceOf(ValidationException.class).hasMessageContaining("remboursement payé à « prévu »");
-        controller.remettrePrevu(r.id());
-        assertThat(deblocageController.remettrePrevu(d.id()).getBody().statut().name()).isEqualTo("PREVU");
+        assertThatThrownBy(() -> validationController.annulerTransaction(transactionDeblocage))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("transaction d'un remboursement payé");
+        validationController.annulerTransaction(transactionRemboursement);
+        validationController.annulerTransaction(transactionDeblocage);
+        assertThat(deblocageController.getById(d.id()).getBody().statut().name()).isEqualTo("PREVU");
     }
 
     // --- GBAN-69 : garde du crédit ------------------------------------------------------------------------------------

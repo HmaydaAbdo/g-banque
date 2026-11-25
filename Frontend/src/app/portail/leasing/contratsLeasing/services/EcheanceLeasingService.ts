@@ -10,7 +10,6 @@ import { toLocalDateString } from "../../../global/types/date.utils";
 import { AvanceLeasingResponse, MoyenPaiementAvance, TypeMoyenPaiementAvance } from "../dtos/avance-leasing";
 import { PageResponse } from "../../../global/types/PageResponse";
 
-
 @Injectable({
   providedIn: 'root'
 })
@@ -119,14 +118,6 @@ export class EcheanceLeasingService {
       params = params.set('contratId', contratId.toString());
     }
     return this.http.get<PageResponse<MoyenPaiementAvance>>(`${this.apiUrl}/avance/moyens-disponibles`, { params });
-  }
-
-  /**
-   * Marks a specific EcheanceLeasing installment as paid.
-   */
-  toggleStatus(id: number): Observable<EcheanceLeasingResponse> {
-    const url = `${this.apiUrl}/${id}/toggle-status`;
-    return this.http.put<EcheanceLeasingResponse>(url, {});
   }
 
   /**

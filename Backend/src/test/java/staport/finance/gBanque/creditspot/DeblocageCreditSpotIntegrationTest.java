@@ -26,6 +26,7 @@ import staport.finance.gBanque.transactions.dtos.TransactionUpdateRequestDto;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.transactions.service.ITransactionService;
 import staport.finance.gBanque.validation.dtos.lot.BatchValidationRequestDto;
+import staport.finance.gBanque.validation.controler.ValidationController;
 import staport.finance.gBanque.validation.services.BatchValidationService;
 
 import java.math.BigDecimal;
@@ -54,6 +55,7 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
     @Autowired private DeblocageCreditSpotController controller;
     @Autowired private RemboursementCreditSpotController remboursementController;
     @Autowired private BatchValidationService batchValidation;
+    @Autowired private ValidationController validationController;
     @Autowired private ITransactionService transactionService;
     @Autowired private JdbcTemplate jdbc;
 
@@ -307,30 +309,25 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Retour à « prévu » : réservé à l'administrateur système, annule la transaction et efface les dates")
-    void remettrePrevu() {
-        long banqueId;
-        DeblocageCreditSpotResponseDto d;
+    @DisplayName("Retour à « prévu » : uniquement en annulant la transaction, qui efface les dates")
+    void annulationDeLaTransaction() {
         connecter(FINANCE);
-        banqueId = banque();
-        d = deblocage(credit(banqueId, "1000000.00").id(), "250000.00");
+        long banqueId = banque();
+        DeblocageCreditSpotResponseDto d = deblocage(credit(banqueId, "1000000.00").id(), "250000.00");
         long transactionId = valider(d, rapprochement(banqueId));
 
-        assertThatThrownBy(() -> controller.remettrePrevu(d.id())).isInstanceOf(AccessDeniedException.class);
+        validationController.annulerTransaction(transactionId);
 
-        connecter(ADMIN);
-        DeblocageCreditSpotResponseDto prevu = controller.remettrePrevu(d.id()).getBody();
-
+        DeblocageCreditSpotResponseDto prevu = controller.getById(d.id()).getBody();
         assertThat(prevu.statut()).isEqualTo(StatutDeblocageCreditSpot.PREVU);
         assertThat(prevu.dateOperation()).isNull();
         assertThat(prevu.dateValeur()).isNull();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM transaction WHERE id = ?", Integer.class, transactionId)).isZero();
-        assertThatThrownBy(() -> controller.remettrePrevu(d.id())).isInstanceOf(ValidationException.class).hasMessageContaining("déjà prévu");
     }
 
     @Test
-    @DisplayName("Retour à « prévu » refusé si le crédit est archivé : la transaction est conservée")
-    void remettrePrevu_creditArchive() {
+    @DisplayName("Annulation de la transaction refusée si le crédit est archivé : la transaction est conservée")
+    void annulation_creditArchive() {
         connecter(ADMIN);
         long banqueId = banque();
         CreditSpotResponseDto credit = credit(banqueId, "1000000.00");
@@ -339,7 +336,7 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
         supprimerRemboursements(credit.id());
         creditController.archiver(credit.id());
 
-        assertThatThrownBy(() -> controller.remettrePrevu(d.id())).isInstanceOf(ValidationException.class).hasMessageContaining("archivé");
+        assertThatThrownBy(() -> validationController.annulerTransaction(transactionId)).isInstanceOf(ValidationException.class).hasMessageContaining("archivé");
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM transaction WHERE id = ?", Integer.class, transactionId)).isEqualTo(1);
         assertThat(controller.getById(d.id()).getBody().statut()).isEqualTo(StatutDeblocageCreditSpot.PAYE);

@@ -320,9 +320,7 @@ Sur le **Tableau d'amortissement**, le bouton **Période** ouvre un panneau à t
 
 Depuis la liste des crédits → cliquer sur l'icône **Tableau d'Amortissement**. Affiche toutes les échéances ainsi que les totaux (endettement, montant déjà payé, montant restant à payer). Filtrable par numéro d'échéance, statut, et plages de dates (échéance, opération, valeur) via le bouton **Période**.
 
-> **Basculer le statut d'une échéance** (colonne Actions du tableau d'amortissement) : action réservée à l'administrateur système, pour corriger une anomalie sans passer par le rapprochement.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+> **Statut d'une échéance** : il ne se change pas à la main. Une échéance passe à **Payé** par sa validation (ou par le paiement de son moyen de paiement) et redevient **Prévu** par l'annulation de sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 > **Modifier une échéance** *(réservé à l'administrateur système)* : tant qu'une échéance est au statut **Prévu**, un bouton crayon de la colonne Actions du tableau d'amortissement ouvre une page dédiée de modification (voir « Modifier une échéance de leasing ou de CMT » dans le guide Administrateur). Les mêmes échéances sont aussi modifiables depuis **États des encours → Récapitulatifs** (bouton **Éditer**).
 
@@ -561,9 +559,7 @@ Sur le **Tableau d'amortissement**, le bouton **Période** ouvre un panneau à t
 
 Depuis la liste des contrats → cliquer sur un contrat → **Tableau d'amortissement**. Affiche toutes les échéances, les montants HT/TVA/TTC, et les totaux (payé, restant). Filtrable par numéro d'échéance, statut, et plages de dates (échéance, opération, valeur) via le bouton **Période**.
 
-> **Basculer le statut d'une échéance** (colonne Actions du tableau d'amortissement) : action réservée à l'administrateur système.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
+> **Statut d'une échéance** : il ne se change pas à la main. Une échéance passe à **Payé** par sa validation (ou par le paiement de son moyen de paiement) et redevient **Prévu** par l'annulation de sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 > **Modifier une échéance** *(réservé à l'administrateur système)* : tant qu'une échéance est au statut **Prévu**, un bouton crayon de la colonne Actions du tableau d'amortissement ouvre une page dédiée de modification (voir « Modifier une échéance de leasing ou de CMT » dans le guide Administrateur). Les mêmes échéances sont aussi modifiables depuis **États des encours → Récapitulatifs** (bouton **Éditer**).
 
@@ -984,11 +980,9 @@ zéro), date d'émission, libellé.
 
 Bouton crayon depuis la liste. Tous les champs sont modifiables.
 
-### Changer le statut d'un décompte
+### Statut d'un décompte
 
-Interrupteur Prévu/Payé dans la liste — **réservé à l'administrateur système**.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer un décompte
 
@@ -1030,11 +1024,9 @@ Le marché sélectionné doit être couvert par une ligne fonctionnelle Préfina
 Bouton crayon depuis la liste. Tous les champs sont modifiables. Un changement de marché déclenche
 une nouvelle recherche de la ligne fonctionnelle Préfinancement active du nouveau marché.
 
-### Changer le statut d'un préfinancement
+### Statut d'un préfinancement
 
-Interrupteur Prévu/Payé dans la liste — **réservé à l'administrateur système**.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer un préfinancement
 
@@ -1086,11 +1078,9 @@ générale) ; à défaut, la création est refusée avec un message d'erreur exp
 Bouton crayon depuis la liste. Tous les champs sont modifiables. Un changement de marché déclenche
 une nouvelle recherche de la ligne fonctionnelle Factoring active du nouveau marché.
 
-### Changer le statut d'un factoring
+### Statut d'un factoring
 
-Interrupteur Prévu/Payé dans la liste — **réservé à l'administrateur système**.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer un factoring
 
@@ -1145,11 +1135,9 @@ Bouton crayon depuis la liste. Tous les champs sont modifiables, y compris la ba
 indépendamment du marché. Un changement de marché déclenche une nouvelle recherche de la ligne
 fonctionnelle Droit Constaté active du nouveau marché.
 
-### Changer le statut d'un droit constaté
+### Statut d'un droit constaté
 
-Interrupteur Prévu/Payé dans la liste — **réservé à l'administrateur système**.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer un droit constaté
 
@@ -1245,24 +1233,25 @@ Messages d'erreur courants : « Le crédit spot … est archivé : il ne reçoit
 
 **Modifier** : crayon sur un déblocage **prévu** (tous les champs, crédit compris). Le remboursement créé avec lui n'est **pas** modifié : le formulaire le rappelle sous la date d'échéance ; ajustez-le dans « Les remboursements ». Un déblocage **payé** n'a pas de crayon : modifiez sa transaction dans le rapprochement (montant, date d'émission) ; le déblocage suit.
 
-Baisser le montant d'un déblocage, le changer de crédit, le supprimer ou le remettre à « prévu » est refusé si les remboursements du crédit dépasseraient alors ses déblocages : « Opération impossible : les remboursements du crédit spot (…) dépasseraient ses déblocages (…). Réduisez ou supprimez d'abord un remboursement prévu. » Pour supprimer un déblocage, supprimez ou réduisez donc d'abord son remboursement prévu.
+Baisser le montant d'un déblocage, le changer de crédit, le supprimer ou annuler sa transaction est refusé si les remboursements du crédit dépasseraient alors ses déblocages : « Opération impossible : les remboursements du crédit spot (…) dépasseraient ses déblocages (…). Réduisez ou supprimez d'abord un remboursement prévu. » Pour supprimer un déblocage, supprimez ou réduisez donc d'abord son remboursement prévu.
 
 **Payer un déblocage** : dans **États des encours → Récapitulatif**, source « Crédit spot – Déblocage », bouton vert de validation sur la ligne. Renseignez la date de valeur, la date d'opération et la TVA déductible, puis confirmez : une transaction d'encaissement est créée et le déblocage passe à **Payé**.
 
-**Remettre à « prévu »** (icône flèche arrière, **administrateur système**) : annule la transaction du rapprochement et efface les dates d'opération et de valeur. Impossible si le crédit est archivé ou si le rapprochement est définitivement clôturé.
+**Remettre à « prévu »** : il n'y a pas de bouton dans la liste. Annulez la transaction du déblocage dans l'écran **Rapprochement** (corbeille de la transaction) : le déblocage redevient prévu et ses dates d'opération et de valeur sont effacées. Impossible si le crédit est archivé ou si le rapprochement est définitivement clôturé. Le refus « Chronologie impossible … » signifie qu'un remboursement payé du crédit dépasserait alors ce qui était débloqué et payé à sa date de valeur : annulez d'abord la transaction de ce remboursement.
 
 **Supprimer** (corbeille, **administrateur système**) : seulement un déblocage prévu.
 
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter, ajouter, modifier un déblocage prévu, payer, exporter | Équipe Finance, administrateur |
-| Remettre à prévu, supprimer | Administrateur système |
+| Annuler la transaction (retour à prévu) | Équipe Finance, administrateur (écran Rapprochement) |
+| Supprimer | Administrateur système |
 
 ### Les remboursements
 
 *Accès : sidebar → Crédit spot → Les remboursements*
 
-Un remboursement est une somme que Staport rend à la banque sur un crédit. Il est rattaché au **crédit**, pas à un déblocage : un remboursement peut couvrir plusieurs déblocages. La liste affiche : banque, crédit (plafond et période), libellé, montant, date d'émission, statut (**Prévu** / **Payé**), date d'opération, date de valeur, observation. Filtres : banque, libellé, observation, statut, montant min./max. et une plage pour chaque date ; **Réinitialiser** les efface. Bouton **Exporter** : PDF ou Excel de tous les remboursements filtrés. Liste vide : « Aucun remboursement de crédit spot trouvé ».
+Un remboursement est une somme que Staport rend à la banque sur un crédit. Il est rattaché au **crédit**, pas à un déblocage : un remboursement peut couvrir plusieurs déblocages. La liste affiche : banque, crédit (plafond et période), libellé, montant, **agios TTC**, date d'émission, statut (**Prévu** / **Payé**), date d'opération, date de valeur, observation. Filtres : banque, libellé, observation, statut, montant min./max. et une plage pour chaque date ; **Réinitialiser** les efface. Bouton **Exporter** : PDF ou Excel de tous les remboursements filtrés. Liste vide : « Aucun remboursement de crédit spot trouvé ».
 
 Les remboursements créés automatiquement avec un déblocage figurent dans cette liste comme les autres.
 
@@ -1274,14 +1263,21 @@ Règle : le total des remboursements d'un crédit ne peut jamais dépasser le to
 
 **Payer un remboursement** : dans **États des encours → Récapitulatif**, source « Crédit spot – Remboursement », bouton vert de validation sur la ligne. Renseignez la date de valeur, la date d'opération et la TVA déductible, puis confirmez : une transaction de **décaissement** est créée et le remboursement passe à **Payé**. Le paiement est refusé si les remboursements payés du crédit dépasseraient ses déblocages payés (« Les remboursements payés du crédit spot atteindraient … ») : payez d'abord le déblocage. Un remboursement payé libère du plafond du crédit.
 
-**Remettre à « prévu »** (icône flèche arrière, **administrateur système**) : annule la transaction du rapprochement et efface les dates d'opération et de valeur. Impossible si le crédit est archivé ou si le rapprochement est définitivement clôturé.
+**Agios du remboursement** : dès qu'un remboursement est payé, son agios est créé automatiquement dans **Agios** (type **Crédit spot**, statut **À payer**), au taux annuel du crédit. Le remboursement solde les déblocages payés du crédit du plus ancien au plus récent, d'après leurs dates de valeur ; chaque part compte ses jours de la date de valeur du déblocage (non comptée) à celle du remboursement (comptée) : intérêts HT = somme des (part × jours) × taux ÷ 36 000, arrondis au centime, plus la TVA (10 % par défaut, modifiable au rapprochement de l'agios). La colonne **Agios TTC (DH)** de la liste affiche ce montant, suivi de « calculé » tant que l'agios n'est pas rapproché ; une fois rapproché, elle affiche le montant facturé par la banque. Elle affiche « — » pour un remboursement prévu.
+
+Les agios non rapprochés du crédit sont recalculés automatiquement à chaque changement : paiement ou annulation d'un déblocage ou d'un remboursement, modification de leur transaction (montant, dates), modification du taux du crédit. Un agios rapproché ne change plus. Un paiement ou une correction qui ferait rembourser plus que ce qui était débloqué et payé à la date de valeur est refusé : « Chronologie impossible : le remboursement du … dépasse de … ce qui a été débloqué et payé à cette date de valeur … ».
+
+Cet agios ne se modifie pas et ne se supprime pas depuis la liste des agios : il suit son remboursement. Rapprochez-le comme tout agios (**États des encours → Récapitulatif**, carte **Agios**) en saisissant le montant facturé.
+
+**Remettre à « prévu »** : il n'y a pas de bouton dans la liste. Annulez la transaction du remboursement dans l'écran **Rapprochement** (corbeille de la transaction) : le remboursement redevient prévu et ses dates d'opération et de valeur sont effacées. Impossible si le crédit est archivé ou si le rapprochement est définitivement clôturé. L'agios du remboursement est supprimé avec elle. Si cet agios est déjà rapproché, l'annulation est refusée : « Ce remboursement possède un agios déjà rapproché. Annulez d'abord la transaction de l'agios …, puis annulez la transaction du remboursement. »
 
 **Supprimer** (corbeille, **administrateur système**) : seulement un remboursement prévu.
 
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter, ajouter, modifier un remboursement prévu, payer, exporter | Équipe Finance, administrateur |
-| Remettre à prévu, supprimer | Administrateur système |
+| Annuler la transaction (retour à prévu) | Équipe Finance, administrateur (écran Rapprochement) |
+| Supprimer | Administrateur système |
 
 ---
 
@@ -1333,12 +1329,9 @@ automatiquement depuis FunPaiement (synchronisation externe).
 Bouton crayon depuis l'une ou l'autre liste. **Désactivé si le chèque est déjà Réglé** — un chèque
 réglé n'est plus modifiable.
 
-### Changer le statut d'un chèque
+### Statut d'un chèque
 
-Interrupteur En cours/Réglé dans la liste — **réservé à l'administrateur système**. Désactivé si le
-chèque est Annulé.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer un chèque
 
@@ -1403,11 +1396,9 @@ Bouton crayon depuis l'une ou l'autre liste. **Désactivé si le LCN est déjà 
 
 > Changer la nature vers Escompte associe la ligne fonctionnelle d'escompte commercial de la banque ; changer la nature depuis Escompte dissocie cette ligne.
 
-### Changer le statut d'un LCN
+### Statut d'un LCN
 
-Interrupteur En cours/Réglé dans la liste — **réservé à l'administrateur système**. Désactivé si le LCN est Annulé.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer un LCN
 
@@ -1472,11 +1463,9 @@ Champs requis : banque bénéficiaire, montant (strictement positif), date d'ém
 
 Bouton crayon depuis la liste Encaissements. **Désactivé si le virement est déjà Réglé.** Seul un virement d'encaissement peut être modifié.
 
-### Changer le statut d'un virement
+### Statut d'un virement
 
-Interrupteur En cours/Réglé dans la liste — **réservé à l'administrateur système**. Désactivé si le virement est Annulé.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer un virement
 
@@ -1538,11 +1527,9 @@ Bouton **Ajouter**. Champs requis : banque, émetteur, bénéficiaire, montant (
 
 Bouton crayon depuis la liste. **Désactivé si déjà Réglé.** Contrairement aux autres moyens de paiement, la modification reste possible aussi bien pour un encaissement que pour un décaissement, puisque les deux sont saisis manuellement.
 
-### Changer le statut d'un virement international
+### Statut d'un virement international
 
-Interrupteur En cours/Réglé dans la liste — **réservé à l'administrateur système**.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer un virement international
 
@@ -1583,11 +1570,9 @@ trois plages est indépendante et chaque borne (du, au) est optionnelle.
 
 Statuts possibles : **En cours**, **Réglé**, **Annulé**.
 
-### Changer le statut d'une mise à disposition
+### Statut d'une mise à disposition
 
-Interrupteur En cours/Réglé dans la liste — **réservé à l'administrateur système**. Désactivé si Annulée.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer une mise à disposition
 
@@ -1667,11 +1652,9 @@ Bouton **Ajouter prélèvement**. Champs requis : banque, montant, date d'émiss
 
 Bouton crayon depuis la liste. **Désactivé si le prélèvement est déjà Payé.**
 
-### Changer le statut d'un prélèvement
+### Statut d'un prélèvement
 
-Interrupteur Prévu/Payé dans la liste — **réservé à l'administrateur système**.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer un prélèvement
 
@@ -1786,11 +1769,9 @@ observation.
 
 Bouton crayon depuis la liste, accessible quel que soit le statut du frais bancaire.
 
-### Changer le statut d'un frais bancaire
+### Statut d'un frais bancaire
 
-Interrupteur Prévu/Payé dans la liste — **réservé à l'administrateur système**.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer un frais bancaire
 
@@ -1848,14 +1829,14 @@ le fichier Excel contient des montants numériques que vous pouvez trier ou addi
 
 ### Consulter le détail journalier d'un agios
 
-Sur chaque ligne d'agios calculé jour par jour (facilité de caisse, droit constaté, préfinancement trimestriel, factoring mensuel), un bouton en forme de calendrier **Détail journalier** apparaît dans la colonne Actions, avant le crayon. Il n'existe pas pour les compléments. Pour un agios d'escompte LCN ou de préfinancement facturé par remboursement, le même bouton ouvre une **fiche de calcul** (voir plus bas).
+Sur chaque ligne d'agios calculé jour par jour (facilité de caisse, droit constaté, préfinancement trimestriel, factoring mensuel), un bouton en forme de calendrier **Détail journalier** apparaît dans la colonne Actions, avant le crayon. Il n'existe pas pour les compléments. Pour un agios d'escompte LCN, de préfinancement facturé par remboursement ou de crédit spot, le même bouton ouvre une **fiche de calcul** (voir plus bas).
 
 1. Cliquer sur le bouton calendrier de la ligne voulue.
 2. La page affiche en haut le type et la période, le statut, la banque, le libellé, le montant calculé (TTC) et le montant facturé.
 3. Le tableau liste un jour par ligne : date, marché (uniquement si l'agios en porte), solde, base de calcul, taux, agios hors taxes, TVA et agios TTC. Le total figure en bas ; au-delà de 31 lignes, le tableau est paginé.
 4. Le bouton **Retour** (ou le fil d'Ariane **Agios**) ramène à la liste.
 
-**Fiche de calcul (agios LCN et remboursement).** Ces agios ne se calculent pas jour par jour : la page affiche à la place la période couverte (du … au …), le nombre de jours, le montant de la LCN ou du remboursement, le taux annuel, les intérêts hors taxes, la TVA et le total TTC, avec la formule utilisée (montant × taux × jours ÷ 36 000). Pour une LCN, la date de valeur et la date d'échéance sont comptées. Pour un remboursement, le jour de la dernière opération payée du marché n'est pas compté, celui du remboursement l'est.
+**Fiche de calcul (agios LCN et remboursement).** Ces agios ne se calculent pas jour par jour : la page affiche à la place la période couverte (du … au …), le nombre de jours, le montant de la LCN ou du remboursement, le taux annuel, les intérêts hors taxes, la TVA et le total TTC, avec la formule utilisée (montant × taux × jours ÷ 36 000). Pour une LCN, la date de valeur et la date d'échéance sont comptées. Pour un remboursement de préfinancement, le jour de la dernière opération payée du marché n'est pas compté, celui du remboursement l'est. Pour un remboursement de crédit spot, la fiche ajoute un tableau **Déblocage du / Montant remboursé (DH) / Jours** : le remboursement solde les déblocages du crédit du plus ancien au plus récent, et chaque part compte ses jours depuis la date de valeur de son déblocage (jour du déblocage non compté, jour du remboursement compté). La période affichée est alors celle de la part la plus ancienne, et le montant est le montant remboursé.
 
 Si l'agios n'a pas de calcul journalier (par exemple un agios saisi à la main), le tableau indique « Aucun détail journalier pour cet agios ». Cet écran est en lecture seule : aucune modification n'y est possible. Droits requis : équipe Finance ou administrateur.
 
@@ -1892,7 +1873,7 @@ Quand la banque débite un montant supplémentaire pour un agios qu'elle a déj�
 
 Le complément apparaît dans la liste, sous son agios, avec le statut **À payer** et le même type et la même période que lui : sur la ligne de l'agios, un chevron permet de **déplier ou replier** ses compléments. Un filtre (statut, libellé, dates) qui ne trouve qu'un complément fait apparaître son agios, qu'il suffit de déplier. Rapprochez-le ensuite comme n'importe quel agios (**États des encours → Récapitulatif**, carte **Agios** : le montant facturé est déjà renseigné). Dans la liste, l'écart de l'agios d'origine tient compte de ses compléments : (facturé + compléments) − calculé.
 
-> Tant qu'un agios a des compléments, il ne peut ni être supprimé, ni voir son rapprochement annulé, ni repasser « À payer », et sa banque, son type et sa période ne se modifient plus : supprimez ou annulez d'abord ses compléments. Un complément déjà payé ne se supprime pas : annulez d'abord sa transaction. Pour annuler la transaction d'une LCN ou d'un remboursement de préfinancement dont l'agios a des compléments, supprimez d'abord ces compléments, puis annulez l'opération.
+> Tant qu'un agios a des compléments, il ne peut ni être supprimé, ni voir son rapprochement annulé, et sa banque, son type et sa période ne se modifient plus : supprimez ou annulez d'abord ses compléments. Un complément déjà payé ne se supprime pas : annulez d'abord sa transaction. Pour annuler la transaction d'une LCN, d'un remboursement de préfinancement ou d'un remboursement de crédit spot dont l'agios a des compléments, supprimez d'abord ces compléments, puis annulez l'opération.
 
 ### Modifier un agios
 
@@ -1902,18 +1883,9 @@ Le complément apparaît dans la liste, sous son agios, avec le statut **À paye
 
 > La modification n'est possible que si l'agios est encore **À payer (PREVU)**. Sur un agios **Payé**, le bouton **Modifier** n'est pas affiché et le serveur refuse la modification : annulez d'abord son rapprochement (il revient alors « À payer »), puis modifiez-le.
 
-### Basculer le statut d'un agios (toggle)
+### Statut d'un agios
 
-> **Action réservée à l'administrateur système.** Le bouton de bascule n'est visible que pour le profil SYSTEM_ADMIN.
-
-Il est possible de basculer manuellement un agios entre **À payer** et **Payé** sans passer par le rapprochement :
-
-1. Sur la ligne de l'agios, cliquer sur le bouton de statut : la coche verte **Marquer comme payé** pour un agios à payer, la flèche **Marquer comme prévu** pour un agios payé (réservé à l'administrateur système). Il n'est pas affiché pour un agios calculé automatiquement qui n'est pas encore payé.
-2. Confirmer le changement.
-
-> Cette action est réservée aux corrections manuelles. Pour une validation normale, utiliser **États des encours → Récapitulatifs**, carte **Agios** (voir « Module États des encours » ci-dessous).
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer un agios
 
@@ -1999,11 +1971,9 @@ d'émission, libellé, observation.
 Bouton crayon depuis la liste. **Désactivé si l'impôt/taxe est déjà Payé** — un impôt/taxe payé
 n'est plus modifiable.
 
-### Changer le statut d'un impôt/taxe
+### Statut d'un impôt/taxe
 
-Interrupteur Prévu/Payé dans la liste — **réservé à l'administrateur système**.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer un impôt/taxe
 
@@ -2063,11 +2033,9 @@ Bouton crayon depuis la liste. Tous les champs sont modifiables, y compris pour 
 payée. Si la commission modifiée est de type Caution, la TVA associée (le cas échéant) est
 recalculée automatiquement sur le nouveau montant.
 
-### Changer le statut d'une commission
+### Statut d'une commission
 
-Interrupteur Prévu/Payé dans la liste — **réservé à l'administrateur système**.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer une commission
 
@@ -2134,11 +2102,9 @@ Encaissement, LCN Décaissement ou LCN Escompte — il reste facultatif pour tou
 Bouton crayon depuis la liste, accessible quel que soit le statut de l'impayée. Le champ numéro
 suit la même règle qu'à la création (obligatoire selon le motif choisi).
 
-### Changer le statut d'une impayée
+### Statut d'une impayée
 
-Interrupteur Prévu/Payé dans la liste — **réservé à l'administrateur système**.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer une impayée
 
@@ -2179,11 +2145,9 @@ libellé, observation.
 
 Bouton crayon depuis la liste, accessible quel que soit le statut de l'opération erronée.
 
-### Changer le statut d'une opération erronée
+### Statut d'une opération erronée
 
-Interrupteur Prévu/Payé dans la liste — **réservé à l'administrateur système**.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer une opération erronée
 
@@ -2226,11 +2190,9 @@ origines disponibles dans G-Banque, dont Importation.
 
 Bouton crayon depuis la liste, accessible quel que soit le statut de la provision.
 
-### Changer le statut d'une provision
+### Statut d'une provision
 
-Interrupteur Prévu/Payé dans la liste — **réservé à l'administrateur système**.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer une provision
 
@@ -2271,11 +2233,9 @@ observation.
 
 Bouton crayon depuis la liste, accessible quel que soit le statut de la restitution.
 
-### Changer le statut d'une restitution
+### Statut d'une restitution
 
-Interrupteur Prévu/Payé dans la liste — **réservé à l'administrateur système**.
-
-> **Retour « en cours » d'une opération déjà rapprochée.** Si la transaction de cette opération figure dans un rapprochement, la remettre « en cours » (ou « prévu ») **supprime cette transaction** : l'opération redevient à valider et les soldes du rapprochement sont recalculés. Une fenêtre de confirmation le rappelle. Voir « Remettre une opération rapprochée en cours » dans le « Module États des encours ».
+Le statut ne se change jamais à la main, quel que soit votre profil. L'opération passe à **Payé** (ou **Réglé**) quand vous la validez dans **États des encours → Récapitulatifs**, ce qui crée sa transaction. Pour la remettre à **Prévu** (ou **En cours**), annulez sa transaction : voir « Remettre une opération rapprochée « en cours » » dans le « Module États des encours ».
 
 ### Supprimer une restitution
 
@@ -2608,14 +2568,15 @@ Dans l'écran **Rapprochement**, deux boutons existent à la fin de chaque trans
 > l'indique) ; la modification reste possible, sans jamais changer le montant. Tant que la période est
 > En cours ou en Clôture provisoire, les deux actions sont possibles.
 
-### Remettre une opération rapprochée « en cours » (administrateur système)
+### Remettre une opération rapprochée « en cours »
 
-Dans la liste de chaque type d'opération (Chèques, Virements, Agios, Commissions, etc., ainsi que les tableaux d'amortissement du leasing et du CMT), l'interrupteur de statut réservé à l'administrateur système permet de corriger un statut à la main.
+Aucune liste ne permet de changer un statut à la main : ni interrupteur ni bouton, pour aucun type d'opération (chèques, virements, agios, commissions, crédit spot, échéances de leasing et de CMT, etc.), quel que soit votre profil. Une opération devient **payée** (ou **réglée**) uniquement par sa validation, et redevient **prévue** (ou **en cours**) uniquement par l'annulation de sa transaction :
 
-- **Vers « réglée » / « payé »** : le statut change, sans créer de transaction (correction exceptionnelle).
-- **Vers « en cours » / « prévu »** : une fenêtre de confirmation rappelle que, **si l'opération est rapprochée**, sa transaction sera supprimée et les soldes du rapprochement recalculés. Après confirmation, l'opération redevient à valider (ses dates de valeur et d'opération sont effacées) et réapparaît dans **Récapitulatifs** — exactement comme après la suppression de la transaction dans l'écran **Rapprochement**. Si l'opération n'a pas de transaction (marquée réglée à la main), seul le statut change.
+1. Ouvrir l'écran **Rapprochement** de la banque et de la période de l'opération.
+2. Sur la ligne de sa transaction, cliquer sur **Supprimer** (corbeille) et confirmer.
+3. L'opération redevient à valider (ses dates de valeur et d'opération sont effacées), réapparaît dans **Récapitulatifs**, et les soldes du rapprochement sont recalculés.
 
-> **Refusé** avec un message d'erreur si le rapprochement est **clôturé définitivement**, ou si plusieurs transactions pointent sur la même opération : dans ce cas, annuler les transactions depuis l'écran **Rapprochement**.
+> **Refusé** avec un message d'erreur si le rapprochement est **clôturé définitivement**. Une opération qui porte un agios déjà rapproché (LCN escomptée, remboursement de préfinancement ou de crédit spot) demande d'annuler d'abord la transaction de cet agios.
 
 ### Consulter et corriger le rapprochement en cours
 

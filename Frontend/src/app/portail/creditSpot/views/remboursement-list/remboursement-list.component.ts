@@ -209,29 +209,8 @@ export class RemboursementListComponent implements OnInit {
     return d.statut === 'PREVU' && this.authService.isSystemAdmin();
   }
 
-  peutRemettrePrevu(d: RemboursementCreditSpotResponseDto): boolean {
-    return d.statut === 'PAYE' && this.authService.isSystemAdmin();
-  }
-
   ajouter(): void {
     this.router.navigate(['/portail/credits-spot/remboursements/new']);
-  }
-
-  remettrePrevu(d: RemboursementCreditSpotResponseDto): void {
-    this.confirmationService.confirm({
-      message: `Remettre ce remboursement à « prévu » ? Sa transaction de rapprochement sera annulée.`,
-      header: 'Confirmation',
-      icon: 'pi pi-exclamation-triangle',
-      accept: () => {
-        this.service.remettrePrevu(d.id).subscribe({
-          next: () => {
-            this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Remboursement remis à « prévu ».' });
-            this.recharger();
-          },
-          error: () => this.recharger(),
-        });
-      },
-    });
   }
 
   supprimer(d: RemboursementCreditSpotResponseDto): void {

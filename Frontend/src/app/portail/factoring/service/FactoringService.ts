@@ -3,12 +3,10 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from "../../../../environments/environment";
 
-
 import { FactoringRequestDto } from "../dtos/FactoringRequestDto";
 import { FactoringResponseDto } from "../dtos/FactoringResponseDto";
 import { FactoringSearchDto } from "../dtos/FactoringSearchDto";
 import {PageResponse} from "../../global/types/PageResponse";
-
 
 
 @Injectable({
@@ -16,10 +14,8 @@ import {PageResponse} from "../../global/types/PageResponse";
 })
 export class FactoringService {
 
-
   private readonly http = inject(HttpClient);
   private apiUrl = `${environment.apiUrl}factoring`;
-
 
 
   /**
@@ -120,16 +116,6 @@ export class FactoringService {
     const m = String(date.getMonth() + 1).padStart(2, '0');
     const d = String(date.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
-  }
-
-  /**
-   * Toggles the status of a Factoring record. (PATCH /factoring/{id}/toggleStatus)
-   *
-   * @param id The ID of the record.
-   * @returns An Observable of the updated record's response DTO.
-   */
-  toggleStatus(id: number): Observable<FactoringResponseDto> {
-    return this.http.patch<FactoringResponseDto>(`${this.apiUrl}/${id}/toggleStatus`, {});
   }
 
   // --- Export PDF ---

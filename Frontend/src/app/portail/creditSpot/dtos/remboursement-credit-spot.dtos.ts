@@ -41,4 +41,9 @@ export interface RemboursementCreditSpotResponseDto {
   statut: StatutRemboursementCreditSpot;
   dateOperation: string | null;
   dateValeur: string | null;
+  /** Agios du remboursement payé (null tant qu'il est prévu). */
+  agiosId: number | null;
+  /** Montant TTC de l'agios : facturé s'il est rapproché, calculé sinon. */
+  agiosTtc: number | null;
+  agiosRapproche: boolean | null;
 }

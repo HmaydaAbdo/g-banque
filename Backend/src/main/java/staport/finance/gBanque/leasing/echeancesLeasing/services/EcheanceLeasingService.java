@@ -1,7 +1,5 @@
     package staport.finance.gBanque.leasing.echeancesLeasing.services;
 
-import java.util.Set;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
     import com.lowagie.text.Chunk;
@@ -77,16 +75,13 @@ import java.math.BigDecimal;
         private final EcheanceLeasingRepository echeanceLeasingRepository;
         private final EcheanceLeasingMapper echeanceLeasingMapper;
         private final StaportPdfReportService staportPdfReportService;
-        private final ReverseTransactionService reverseTransactionService;
         private static final int SCALE = 2;
 
         public EcheanceLeasingService(ICommissionService commissionService,
                                       ICommissionConfigService commissionConfigService,
                                       EcheanceLeasingRepository echeanceLeasingRepository,
                                       EcheanceLeasingMapper echeanceLeasingMapper,
-                                      StaportPdfReportService staportPdfReportService,
-                                      ReverseTransactionService reverseTransactionService) {
-            this.reverseTransactionService = reverseTransactionService;
+                                      StaportPdfReportService staportPdfReportService) {
             this.commissionService       = commissionService;
             this.commissionConfigService = commissionConfigService;
             this.echeanceLeasingRepository = echeanceLeasingRepository;
@@ -430,32 +425,6 @@ import java.math.BigDecimal;
                     montantRestantAPayer,
                     echeancesDtoPage
             );
-        }
-
-        @AuditableAction(operation = AuditOperation.UPDATE, entity = EcheanceLeasing.class)
-        @Transactional
-        public EcheanceLeasingResponseDTO toggleStatus(Long echeanceId) {
-            EcheanceLeasing echeance = echeanceLeasingRepository.findById(echeanceId)
-                    .orElseThrow(() -> {
-                        log.warn("EcheanceLeasing non trouvée — ID : {}", echeanceId);
-                        return new ResourceNotFoundException("EcheanceLeasing with ID " + echeanceId + " not found.");
-                    });
-
-            refuserSiRattacheeAMoyenPaiement(echeance);
-
-            // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
-            // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
-            if (echeance.getStatutPaiement() == StatutEcheanceLeasing.PAYE
-                    && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.LEASING), echeanceId).effectuee()) {
-                return echeanceLeasingMapper.toDto(echeance);
-            }
-            StatutEcheanceLeasing newStatus = echeance.getStatutPaiement() == StatutEcheanceLeasing.PAYE
-                    ? StatutEcheanceLeasing.PREVU
-                    : StatutEcheanceLeasing.PAYE;
-            echeance.setStatutPaiement(newStatus);
-            echeance = this.echeanceLeasingRepository.save(echeance);
-            log.info("Statut échéance ID : {} → {}", echeanceId, newStatus);
-            return echeanceLeasingMapper.toDto(echeance);
         }
 
         /**

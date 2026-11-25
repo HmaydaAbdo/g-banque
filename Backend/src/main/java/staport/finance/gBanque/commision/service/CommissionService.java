@@ -3,7 +3,6 @@ package staport.finance.gBanque.commision.service;
 
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -83,7 +82,6 @@ public class CommissionService implements ICommissionService {
     private final ICommissionConfigService  commissionConfigService;
     private final INatureLigneFonctionnelleService natureService;
     private final StaportPdfReportService   staportPdfReportService;
-    private final ReverseTransactionService reverseTransactionService;
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -95,10 +93,8 @@ public class CommissionService implements ICommissionService {
                              ICommissionConfigService commissionConfigService,
                              INatureLigneFonctionnelleService natureService,
                              StaportPdfReportService staportPdfReportService,
-                             ReverseTransactionService reverseTransactionService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
-        this.reverseTransactionService = reverseTransactionService;
         this.commissionRepository   = commissionRepository;
         this.fusionSourceRepository = fusionSourceRepository;
         this.banqueService          = banqueService;
@@ -607,32 +603,6 @@ public class CommissionService implements ICommissionService {
         }
         BigDecimal result = entityManager.createQuery(cq).getSingleResult();
         return result != null ? result : BigDecimal.ZERO;
-    }
-
-    @Transactional
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = Commission.class)
-    public void toggleCommisionStatus(Long commissionId) {
-
-        Commission commission = commissionRepository.findById(commissionId)
-                .orElseThrow(() -> {
-                    log.error("Commission avec l'id {} introuvable", commissionId);
-                    return new ResourceNotFoundException(
-                            "Commission avec l'id " + commissionId + " introuvable"
-                    );
-                });
-
-        log.info("Commission avec l'id {} trouvée. Statut actuel : {}", commissionId, commission.getStatus());
-        // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
-        // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
-        if (commission.getStatus() == Status.PAYE
-                && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.COMMISSION), commissionId).effectuee()) {
-            return;
-        }
-        commission.setStatus(commission.getStatus() == Status.PAYE ? Status.PREVU : Status.PAYE);
-
-        log.info("Statut de la commission avec l'id {} mis à jour. Nouveau statut : {}", commissionId, commission.getStatus());
-
-        commissionRepository.save(commission);
     }
 
 

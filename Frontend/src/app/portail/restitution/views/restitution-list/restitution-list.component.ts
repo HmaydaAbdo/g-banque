@@ -1,9 +1,8 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { MessageService, ConfirmationService, MenuItem } from 'primeng/api';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
-import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 
 // PrimeNG
@@ -17,7 +16,6 @@ import { TooltipModule } from 'primeng/tooltip';
 import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
 import { ToolbarModule } from 'primeng/toolbar';
-import { InputSwitchModule } from 'primeng/inputswitch';
 import { CalendarModule } from 'primeng/calendar';
 
 // App imports
@@ -34,9 +32,9 @@ import { AuthService } from "../../../../auth/services/auth.service";
   selector: 'app-restitution-list',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, ReactiveFormsModule, TableModule, DropdownModule, ButtonModule, RippleModule,
+    CommonModule, ReactiveFormsModule, TableModule, DropdownModule, ButtonModule, RippleModule,
     BreadcrumbModule, ConfirmDialogModule, ToastModule, TooltipModule, RouterModule,
-    DatePipe, DecimalPipe, InputTextModule, TagModule, ToolbarModule, InputSwitchModule, CalendarModule
+    DatePipe, DecimalPipe, InputTextModule, TagModule, ToolbarModule, CalendarModule
   ],
   templateUrl: './restitution-list.component.html',
   providers: [MessageService, ConfirmationService]
@@ -206,25 +204,6 @@ export class RestitutionListComponent implements OnInit {
           error: (err) => console.error('Erreur lors de la suppression de la restitution:', err)
         });
       }
-    });
-  }
-
-  toggleRestitutionStatus(restitution: RestitutionResponseDto) {
-    this.confirmationService.confirm({
-      message: 'Modifier le statut de cette restitution ?' + (restitution.status === Status.PAYE ? ' ' + AVERTISSEMENT_RETOUR_EN_COURS : ''),
-      header: 'Confirmation',
-      icon: 'pi pi-info-circle',
-      accept: () => {
-        // Note: Assurez-vous que cette méthode existe dans votre service
-        this.restitutionService.toggleStatus(restitution.id).subscribe({
-          next: () => {
-            this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Statut mis à jour.' });
-            this.loadRestitutions(this.table.createLazyLoadMetadata());
-          },
-          error: () => this.loadRestitutions(this.table.createLazyLoadMetadata())
-        });
-      },
-      reject: () => this.loadRestitutions(this.table.createLazyLoadMetadata())
     });
   }
 

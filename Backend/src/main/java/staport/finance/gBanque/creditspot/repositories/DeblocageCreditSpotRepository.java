@@ -35,6 +35,9 @@ public interface DeblocageCreditSpotRepository
 
     boolean existsByCreditSpotId(Long creditSpotId);
 
+    /** Opérations du crédit au statut donné (calcul des agios du crédit). */
+    List<DeblocageCreditSpot> findByCreditSpotIdAndStatut(Long creditSpotId, StatutDeblocageCreditSpot statut);
+
     boolean existsByCreditSpotIdAndStatut(Long creditSpotId, StatutDeblocageCreditSpot statut);
 
     /** Total débloqué sur le crédit (prévus et payés), hors le déblocage {@code exclureId} s'il est fourni. */

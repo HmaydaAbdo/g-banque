@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import staport.finance.gBanque.validation.services.ControleCumulRemboursementService;
@@ -87,7 +86,6 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
     private final INatureLigneFonctionnelleService natureLigneFonctionnelleService;
     private final LigneFonctionnelleReader ligneFonctionnelleReader;
     private final EtatParMarchePdfService etatParMarchePdfService;
-    private final ReverseTransactionService reverseTransactionService;
     private final ControleCumulRemboursementService controleCumulRemboursement;
     private final DepassementRemboursementService depassementRemboursementService;
 
@@ -100,12 +98,10 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
             INatureLigneFonctionnelleService natureLigneFonctionnelleService,
             LigneFonctionnelleReader ligneFonctionnelleReader,
             EtatParMarchePdfService etatParMarchePdfService,
-            ReverseTransactionService reverseTransactionService,
             ControleCumulRemboursementService controleCumulRemboursement,
             DepassementRemboursementService depassementRemboursementService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
-        this.reverseTransactionService = reverseTransactionService;
         this.controleCumulRemboursement = controleCumulRemboursement;
         this.depassementRemboursementService = depassementRemboursementService;
         this.prefinancementRepository = prefinancementRepository;
@@ -251,37 +247,6 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
                 prefinancementPage.getContent().stream().filter(l -> l.getType() == Type.REMBOURSEMENT && l.getStatus() == Status.PAYE)
                         .map(Prefinancement::getMarche).toList());
         return prefinancementPage.map(l -> prefinancementMapper.toDto(l).avecDepassement(depassements.get(l.getId())));
-    }
-
-    @Override
-    @Transactional
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = Prefinancement.class)
-    public PrefinancementResponseDTO toggleStatus(Long id) {
-        log.info("Début de basculement du statut pour le préfinancement ID: {}", id);
-
-        Prefinancement prefinancement = prefinancementRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.error("Préfinancement non trouvé avec l'ID: {}", id);
-                    return new ResourceNotFoundException("Prefinancement not found with ID: " + id);
-                });
-
-        // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
-        // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
-        if (prefinancement.getStatus() == Status.PAYE
-                && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.PREFINANCEMENT), id).effectuee()) {
-            return prefinancementMapper.toDto(prefinancement);
-        }
-        Status existingStatus = prefinancement.getStatus();
-        Status newStatus = existingStatus == Status.PAYE ? Status.PREVU : Status.PAYE;
-
-        log.debug("Changement de statut - Ancien: {}, Nouveau: {}", existingStatus, newStatus);
-        prefinancement.setStatus(newStatus);
-
-        Prefinancement updatedPrefinancement = prefinancementRepository.save(prefinancement);
-        log.info("Statut du préfinancement basculé avec succès - ID: {}, Nouveau statut: {}",
-                updatedPrefinancement.getId(), updatedPrefinancement.getStatus());
-
-        return prefinancementMapper.toDto(updatedPrefinancement);
     }
 
     // ── Export PDF ────────────────────────────────────────────────────────────

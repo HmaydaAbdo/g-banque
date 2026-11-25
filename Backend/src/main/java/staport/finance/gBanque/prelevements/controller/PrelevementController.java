@@ -138,19 +138,6 @@ public class PrelevementController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Basculer le statut d'un prélèvement")
-    @PreAuthorize(SYSTEM_ADMIN)
-    @PatchMapping("/{id}/toggle-status")
-    public ResponseEntity<PrelevementResponseDto> toggleStatus(@PathVariable Long id) {
-        log.info("Requête REST pour basculer le statut du prélèvement ID: {}", id);
-
-        PrelevementResponseDto responseDto = prelevementService.toggleStatus(id);
-
-        log.info("Statut du prélèvement ID: {} basculé avec succès vers {}",
-                id, responseDto.getStatus());
-        return ResponseEntity.ok(responseDto);
-    }
-
     @Operation(summary = "Exporter les prélèvements en PDF",
             description = "Ignore la pagination — exporte tous les résultats filtrés.")
     @GetMapping("/export/pdf")

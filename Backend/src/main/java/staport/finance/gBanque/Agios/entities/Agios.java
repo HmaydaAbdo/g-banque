@@ -54,6 +54,10 @@ public class Agios {
     @Column(name = "prefinancement_id")
     private Long prefinancementId;
 
+    /** Remboursement de crédit spot à l'origine de cet agios. */
+    @Column(name = "remboursement_credit_spot_id")
+    private Long remboursementCreditSpotId;
+
     /**
      * Agios principal dont cette ligne est un complément : débit supplémentaire de la banque pour le même type et la
      * même période (revérification de son calcul). Le complément a sa propre transaction ; seul le principal porte le calculé.
@@ -116,14 +120,19 @@ public class Agios {
     public void setLcnId(Long lcnId) { this.lcnId = lcnId; }
     public Long getPrefinancementId() { return prefinancementId; }
     public void setPrefinancementId(Long prefinancementId) { this.prefinancementId = prefinancementId; }
+    public Long getRemboursementCreditSpotId() { return remboursementCreditSpotId; }
+    public void setRemboursementCreditSpotId(Long remboursementCreditSpotId) { this.remboursementCreditSpotId = remboursementCreditSpotId; }
     public Long getAgiosPrincipalId() { return agiosPrincipalId; }
     public void setAgiosPrincipalId(Long agiosPrincipalId) { this.agiosPrincipalId = agiosPrincipalId; }
     public boolean estComplement() { return agiosPrincipalId != null; }
     public BigDecimal getTauxAnnuel() { return tauxAnnuel; }
     public void setTauxAnnuel(BigDecimal tauxAnnuel) { this.tauxAnnuel = tauxAnnuel; }
 
-    /** Agios individuel : créé et calculé pour une opération précise (LCN escomptée ou remboursement de préfinancement). */
-    public boolean estIndividuel() { return lcnId != null || prefinancementId != null; }
+    /**
+     * Agios individuel : créé et calculé pour une opération précise (LCN escomptée, remboursement de préfinancement ou
+     * remboursement de crédit spot).
+     */
+    public boolean estIndividuel() { return lcnId != null || prefinancementId != null || remboursementCreditSpotId != null; }
     public BigDecimal getTauxTvaCalcul() { return tauxTvaCalcul; }
     public void setTauxTvaCalcul(BigDecimal tauxTvaCalcul) { this.tauxTvaCalcul = tauxTvaCalcul; }
     public BigDecimal getMontantCalculeHt() { return montantCalculeHt; }

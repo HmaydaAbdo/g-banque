@@ -12,6 +12,7 @@ import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.creditspot.entities.DeblocageCreditSpot;
 import staport.finance.gBanque.creditspot.enums.StatutDeblocageCreditSpot;
 import staport.finance.gBanque.creditspot.repositories.DeblocageCreditSpotRepository;
+import staport.finance.gBanque.creditspot.services.AgiosCreditSpotSynchronisation;
 import staport.finance.gBanque.creditspot.services.ReglesDeblocageCreditSpot;
 import staport.finance.gBanque.creditspot.validation.dto.DeblocageCreditSpotTransactionRequest;
 import staport.finance.gBanque.creditspot.validation.mapper.DeblocageCreditSpotTransactionMapper;
@@ -41,19 +42,22 @@ public class DeblocageCreditSpotValidationService implements IDeblocageCreditSpo
     private final RapprochementRepository rapprochementRepository;
     private final SoldeCascadeService soldeCascadeService;
     private final ReglesDeblocageCreditSpot regles;
+    private final AgiosCreditSpotSynchronisation agios;
 
     public DeblocageCreditSpotValidationService(DeblocageCreditSpotRepository repository,
                                                 DeblocageCreditSpotTransactionMapper mapper,
                                                 TransactionRepository transactionRepository,
                                                 RapprochementRepository rapprochementRepository,
                                                 SoldeCascadeService soldeCascadeService,
-                                                ReglesDeblocageCreditSpot regles) {
+                                                ReglesDeblocageCreditSpot regles,
+                                                AgiosCreditSpotSynchronisation agios) {
         this.repository = repository;
         this.mapper = mapper;
         this.transactionRepository = transactionRepository;
         this.rapprochementRepository = rapprochementRepository;
         this.soldeCascadeService = soldeCascadeService;
         this.regles = regles;
+        this.agios = agios;
     }
 
     @Override
@@ -82,6 +86,7 @@ public class DeblocageCreditSpotValidationService implements IDeblocageCreditSpo
         deblocage.setLibelle(enregistree.getLibelle());
         deblocage.setObservation(enregistree.getObservation());
         repository.save(deblocage);
+        agios.recalculer(deblocage.getCreditSpot());
         return enregistree;
     }
 
@@ -94,6 +99,7 @@ public class DeblocageCreditSpotValidationService implements IDeblocageCreditSpo
         deblocage.setLibelle(libelle);
         deblocage.setObservation(observation);
         repository.save(deblocage);
+        agios.recalculer(deblocage.getCreditSpot());
     }
 
     @Override
@@ -107,6 +113,7 @@ public class DeblocageCreditSpotValidationService implements IDeblocageCreditSpo
         deblocage.setMontant(montant);
         deblocage.setDateEmission(emission);
         repository.save(deblocage);
+        agios.recalculer(deblocage.getCreditSpot());
     }
 
     private DeblocageCreditSpot trouver(Long id) {

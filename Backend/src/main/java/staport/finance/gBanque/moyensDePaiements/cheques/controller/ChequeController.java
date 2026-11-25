@@ -77,13 +77,6 @@ public class ChequeController {
         return ResponseEntity.ok(chequeService.getAllEncaissement(searchDto, pageable));
     }
 
-    @Operation(summary = "Basculer le statut d'un chèque", description = "ENCOURS ↔ REGLE. Impossible sur un chèque ANNULE.")
-    @PreAuthorize(SYSTEM_ADMIN)
-    @PatchMapping("/toggle/{id}")
-    public ResponseEntity<ChequeResponseDto> toggleChequeStatus(@PathVariable long id) {
-        return ResponseEntity.ok(chequeService.toggleChequeStatus(id));
-    }
-
     @Operation(summary = "Exporter les chèques d'encaissement en PDF",
             description = "Ignore la pagination — exporte tous les résultats filtrés.")
     @GetMapping("/encaissements/export/pdf")

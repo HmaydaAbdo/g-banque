@@ -27,8 +27,6 @@ public interface IPrefinancementService {
 
     Page<PrefinancementResponseDTO> findAll(PrefinancementSearchDTO searchDTO, Pageable pageable);
 
-    PrefinancementResponseDTO toggleStatus(Long id);
-
     /**
      * Exporte en PDF l'intégralité des préfinancements correspondant aux critères fournis
      * (mêmes filtres que {@link #findAll}) — sans pagination.

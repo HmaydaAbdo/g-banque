@@ -33,7 +33,7 @@ public class RemboursementCreditSpotExportService {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String TITRE = "Remboursements de crédit spot";
-    private static final String[] COLONNES = {"Banque", "Crédit", "Libellé", "Montant (DH)", "Date d'émission",
+    private static final String[] COLONNES = {"Banque", "Crédit", "Libellé", "Montant (DH)", "Agios TTC (DH)", "Date d'émission",
             "Statut", "Date d'opération", "Date de valeur", "Observation"};
 
     private final StaportPdfReportService pdfService;
@@ -64,7 +64,7 @@ public class RemboursementCreditSpotExportService {
             info.setSpacingAfter(8f);
             doc.add(info);
 
-            PdfPTable table = new PdfPTable(new float[]{11f, 15f, 15f, 11f, 9f, 6f, 9f, 9f, 15f});
+            PdfPTable table = new PdfPTable(new float[]{10f, 14f, 14f, 10f, 9f, 9f, 6f, 8f, 8f, 12f});
             table.setWidthPercentage(100f);
             table.setHeaderRows(1);
             Font entete = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 7, Color.WHITE);
@@ -81,6 +81,7 @@ public class RemboursementCreditSpotExportService {
                 cellule(table, libelleCredit(d), cellule, Element.ALIGN_LEFT);
                 cellule(table, d.libelle(), cellule, Element.ALIGN_LEFT);
                 cellule(table, MontantFormatter.format(d.montant()), cellule, Element.ALIGN_RIGHT);
+                cellule(table, MontantFormatter.format(d.agiosTtc()), cellule, Element.ALIGN_RIGHT);
                 cellule(table, date(d.dateEmission()), cellule, Element.ALIGN_CENTER);
                 cellule(table, d.statut().name(), cellule, Element.ALIGN_CENTER);
                 cellule(table, date(d.dateOperation()), cellule, Element.ALIGN_CENTER);
@@ -131,11 +132,16 @@ public class RemboursementCreditSpotExportService {
                 Cell cellMontant = ligne.createCell(3);
                 cellMontant.setCellValue(d.montant().doubleValue());
                 cellMontant.setCellStyle(montant);
-                texteCentre(ligne, 4, date(d.dateEmission()), centre);
-                texteCentre(ligne, 5, d.statut().name(), centre);
-                texteCentre(ligne, 6, date(d.dateOperation()), centre);
-                texteCentre(ligne, 7, date(d.dateValeur()), centre);
-                ligne.createCell(8).setCellValue(d.observation());
+                Cell cellAgios = ligne.createCell(4);
+                if (d.agiosTtc() != null) {
+                    cellAgios.setCellValue(d.agiosTtc().doubleValue());
+                }
+                cellAgios.setCellStyle(montant);
+                texteCentre(ligne, 5, date(d.dateEmission()), centre);
+                texteCentre(ligne, 6, d.statut().name(), centre);
+                texteCentre(ligne, 7, date(d.dateOperation()), centre);
+                texteCentre(ligne, 8, date(d.dateValeur()), centre);
+                ligne.createCell(9).setCellValue(d.observation());
             }
             for (int i = 0; i < COLONNES.length; i++) {
                 sheet.autoSizeColumn(i);

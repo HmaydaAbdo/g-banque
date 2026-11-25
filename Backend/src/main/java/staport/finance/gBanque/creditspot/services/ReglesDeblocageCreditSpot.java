@@ -87,7 +87,7 @@ public class ReglesDeblocageCreditSpot {
                 remboursementRepository.totalRembourseParStatut(creditId, StatutRemboursementCreditSpot.PAYE, null);
         if (remboursementsPayes.compareTo(deblocagesPayes) > 0) {
             throw depassement(remboursementsPayes, deblocagesPayes, " payés",
-                    "Remettez d'abord un remboursement payé à « prévu ».");
+                    "Annulez d'abord la transaction d'un remboursement payé.");
         }
     }
 

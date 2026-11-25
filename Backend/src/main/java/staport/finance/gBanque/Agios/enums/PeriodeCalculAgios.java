@@ -19,5 +19,7 @@ package staport.finance.gBanque.Agios.enums;
 public enum PeriodeCalculAgios {
     TRIMESTRIEL,
     MENSUEL,
-    PAR_LCN
+    PAR_LCN,
+    /** Un agios par remboursement de crédit spot, calculé à sa validation (jamais par le calcul automatique). */
+    PAR_REMBOURSEMENT
 }

@@ -15,6 +15,7 @@ describe('RemboursementListComponent (GBAN-68)', () => {
     id, creditSpotId: 1, banqueId: 1, banqueNom: 'AWB', creditPlafond: 2000000, creditDateDebut: '2026-12-01', creditDateFin: '2027-03-01',
     libelle: 'Remboursement – Tirage chantier', observation: 'Premier tirage', montant: 250000, dateEmission: '2027-01-10',
     statut, dateOperation: statut === 'PAYE' ? '2027-01-11' : null, dateValeur: statut === 'PAYE' ? '2027-01-12' : null,
+    agiosId: statut === 'PAYE' ? 7 : null, agiosTtc: statut === 'PAYE' ? 623.34 : null, agiosRapproche: statut === 'PAYE' ? false : null,
   });
 
   const page = (lignes: unknown[]) =>
@@ -57,7 +58,7 @@ describe('RemboursementListComponent (GBAN-68)', () => {
     charger([remboursement(1, 'PREVU'), remboursement(2, 'PAYE')]);
     const texte: string = fixture.nativeElement.textContent;
 
-    ['Banque', 'Crédit', 'Libellé', 'Montant (DH)', 'Date d\'émission', 'Statut', 'Date d\'opération', 'Date de valeur',
+    ['Banque', 'Crédit', 'Libellé', 'Montant (DH)', 'Agios TTC (DH)', 'Date d\'émission', 'Statut', 'Date d\'opération', 'Date de valeur',
       'Observation', 'Actions'].forEach(colonne => expect(texte).toContain(colonne));
     expect(texte).not.toContain('Date d\'échéance');
     expect(texte).toContain('Remboursement – Tirage chantier');
@@ -68,6 +69,18 @@ describe('RemboursementListComponent (GBAN-68)', () => {
     expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(2);
   });
 
+  it('GBAN-70 : l\'agios TTC du remboursement payé s\'affiche (« calculé » tant qu\'il n\'est pas rapproché), « — » sinon', () => {
+    ouvrir();
+    charger([remboursement(1, 'PREVU'), remboursement(2, 'PAYE'), { ...remboursement(3, 'PAYE'), agiosTtc: 625, agiosRapproche: true }]);
+    const lignes: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+
+    expect(lignes[0].textContent).toContain('—');
+    expect(lignes[1].textContent).toContain('623.34');
+    expect(lignes[1].textContent).toContain('calculé');
+    expect(lignes[2].textContent).toContain('625.00');
+    expect(lignes[2].textContent).not.toContain('calculé');
+  });
+
   it('un remboursement prévu se modifie ; payé, il se corrige depuis sa transaction', () => {
     ouvrir();
     charger([]);
@@ -76,22 +89,20 @@ describe('RemboursementListComponent (GBAN-68)', () => {
     expect(component.peutModifier(remboursement(2, 'PAYE'))).toBeFalse();
   });
 
-  it('suppression et retour à « prévu » : réservés à l\'administrateur système, selon le statut', () => {
+  it('suppression réservée à l\'administrateur système ; aucun retour manuel à « prévu » (GBAN-70)', () => {
     ouvrir();
     const auth = TestBed.inject(AuthService);
     const admin = spyOn(auth, 'isSystemAdmin').and.returnValue(false);
     charger([remboursement(1, 'PREVU'), remboursement(2, 'PAYE')]);
 
     expect(component.peutSupprimer(remboursement(1, 'PREVU'))).toBeFalse();
-    expect(component.peutRemettrePrevu(remboursement(2, 'PAYE'))).toBeFalse();
     expect(fixture.nativeElement.querySelectorAll('tbody span.pi-trash').length).toBe(0);
 
     admin.and.returnValue(true);
     fixture.detectChanges();
     expect(component.peutSupprimer(remboursement(2, 'PAYE'))).toBeFalse();
-    expect(component.peutRemettrePrevu(remboursement(1, 'PREVU'))).toBeFalse();
     expect(fixture.nativeElement.querySelectorAll('tbody span.pi-trash').length).toBe(1);
-    expect(fixture.nativeElement.querySelectorAll('tbody span.pi-undo').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('tbody span.pi-undo').length).toBe(0);
   });
 
   it('chaque filtre est transmis au serveur et « Réinitialiser » les efface', () => {

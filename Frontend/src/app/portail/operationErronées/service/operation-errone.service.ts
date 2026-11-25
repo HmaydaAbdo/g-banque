@@ -84,17 +84,6 @@ export class OperationErroneService {
   }
 
   /**
-   * Basculer le statut d'une opération erronée (PREVU <-> PAYE)
-   * PATCH /operation-errone/{id}/toggle-status
-   */
-  toggleStatus(id: number): Observable<OperationErroneResponseDto> {
-    return this.http.patch<OperationErroneResponseDto>(
-      `${this.apiUrl}/${id}/toggle-status`,
-      {}
-    );
-  }
-
-  /**
    * Exporte en PDF l'intégralité des opérations erronées correspondant aux filtres fournis
    * (mêmes critères que {@link searchOperationErrone}, sans pagination — le PDF contient tous les
    * résultats filtrés, pas seulement la page actuellement affichée).

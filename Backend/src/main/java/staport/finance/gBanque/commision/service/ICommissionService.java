@@ -45,9 +45,6 @@ public interface ICommissionService {
     /** Exporte en PDF l'intégralité des commissions correspondant aux critères fournis. */
     byte[] exporterPdf(CommissionSearchDto searchDto);
 
-    /** Bascule le statut d'une commission entre PREVU et PAYE. */
-    void toggleCommisionStatus(Long commissionId);
-
     /** Fusionne plusieurs commissions sur cautions en une seule (voir docs/modules/commission.md, §9). */
     CommissionFusionResponse fusionner(CommissionFusionRequest request);
 

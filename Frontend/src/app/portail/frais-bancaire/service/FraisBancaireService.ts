@@ -150,7 +150,4 @@ export class FraisBancaireService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  toggleStatus(id: number): Observable<FraisBancaireResponseDto> {
-    return this.http.patch<FraisBancaireResponseDto>(`${this.apiUrl}/${id}/toggle-status`, {});
-  }
 }

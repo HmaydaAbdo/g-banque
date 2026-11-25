@@ -1,6 +1,7 @@
 package staport.finance.gBanque.creditspot.services;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import staport.finance.gBanque.Agios.service.AgiosCreditSpotService;
 import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.creditspot.dtos.request.RemboursementCreditSpotRequestDto;
@@ -26,7 +28,6 @@ import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundExcept
 import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 
 /**
  * Crédit spot, étape 3 : les remboursements. Un remboursement est un décaissement rattaché au crédit seulement ; sa
@@ -42,22 +43,22 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
     private final RemboursementCreditSpotMapper mapper;
     private final ReglesRemboursementCreditSpot regles;
     private final GardeLienTransactionService gardeLienTransaction;
-    private final ReverseTransactionService reverseTransactionService;
     private final RemboursementCreditSpotExportService exportService;
+    private final AgiosCreditSpotService agiosService;
 
     public RemboursementCreditSpotServiceImpl(RemboursementCreditSpotRepository repository,
                                               CreditSpotRepository creditRepository,
                                               RemboursementCreditSpotMapper mapper, ReglesRemboursementCreditSpot regles,
                                               GardeLienTransactionService gardeLienTransaction,
-                                              ReverseTransactionService reverseTransactionService,
-                                              RemboursementCreditSpotExportService exportService) {
+                                              RemboursementCreditSpotExportService exportService,
+                                              AgiosCreditSpotService agiosService) {
         this.repository = repository;
         this.creditRepository = creditRepository;
         this.mapper = mapper;
         this.regles = regles;
         this.gardeLienTransaction = gardeLienTransaction;
-        this.reverseTransactionService = reverseTransactionService;
         this.exportService = exportService;
+        this.agiosService = agiosService;
     }
 
     @Override
@@ -73,7 +74,7 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
     @Override
     @Transactional(readOnly = true)
     public RemboursementCreditSpotResponseDto getById(Long id) {
-        return mapper.toResponseDto(trouver(id));
+        return versDtos(List.of(trouver(id))).get(0);
     }
 
     @Override
@@ -81,8 +82,10 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
     public Page<RemboursementCreditSpotResponseDto> rechercher(RemboursementCreditSpotSearchDto criteres, Pageable pageable) {
         Pageable tri = pageable.getSort().isSorted() ? pageable
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "id"));
-        return repository.findAll(RemboursementCreditSpotSpecification.searchByCriteria(criteres), tri)
-                .map(mapper::toResponseDto);
+        Page<RemboursementCreditSpot> page = repository.findAll(RemboursementCreditSpotSpecification.searchByCriteria(criteres), tri);
+        Map<Long, AgiosCreditSpotService.AgiosRemboursement> agios =
+                agiosService.parRemboursement(page.getContent().stream().map(RemboursementCreditSpot::getId).toList());
+        return page.map(r -> mapper.toResponseDto(r, agios.get(r.getId())));
     }
 
     @Override
@@ -112,26 +115,6 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
     }
 
     @Override
-    @Transactional
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = RemboursementCreditSpot.class)
-    public RemboursementCreditSpotResponseDto remettrePrevu(Long id) {
-        log.info("Retour à « prévu » du remboursement {}", id);
-        RemboursementCreditSpot remboursement = trouver(id);
-        if (remboursement.getStatut() != StatutRemboursementCreditSpot.PAYE) {
-            throw new ValidationException("Le remboursement " + id + " est déjà prévu.");
-        }
-        regles.exigerCreditActif(remboursement.getCreditSpot());
-        // Une transaction liée est annulée comme depuis le rapprochement ; sans transaction, la bascule est une correction manuelle.
-        if (reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.CREDIT_SPOT_REMBOURSEMENT), id).effectuee()) {
-            return mapper.toResponseDto(trouver(id));
-        }
-        remboursement.setStatut(StatutRemboursementCreditSpot.PREVU);
-        remboursement.setDateOperation(null);
-        remboursement.setDateValeur(null);
-        return mapper.toResponseDto(repository.save(remboursement));
-    }
-
-    @Override
     @Transactional(readOnly = true)
     public byte[] exporterPdf(RemboursementCreditSpotSearchDto criteres) {
         return exportService.pdf(chargerPourExport(criteres));
@@ -144,8 +127,15 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
     }
 
     private List<RemboursementCreditSpotResponseDto> chargerPourExport(RemboursementCreditSpotSearchDto criteres) {
-        return repository.findAll(RemboursementCreditSpotSpecification.searchByCriteria(criteres), Sort.by(Sort.Direction.DESC, "id"))
-                .stream().map(mapper::toResponseDto).toList();
+        return versDtos(repository.findAll(RemboursementCreditSpotSpecification.searchByCriteria(criteres),
+                Sort.by(Sort.Direction.DESC, "id")));
+    }
+
+    /** Remboursements avec l'agios de chacun (lu, jamais recopié). */
+    private List<RemboursementCreditSpotResponseDto> versDtos(List<RemboursementCreditSpot> remboursements) {
+        Map<Long, AgiosCreditSpotService.AgiosRemboursement> agios =
+                agiosService.parRemboursement(remboursements.stream().map(RemboursementCreditSpot::getId).toList());
+        return remboursements.stream().map(r -> mapper.toResponseDto(r, agios.get(r.getId()))).toList();
     }
 
     private RemboursementCreditSpot trouver(Long id) {

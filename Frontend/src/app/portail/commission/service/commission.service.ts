@@ -10,7 +10,6 @@ import {CommissionFusionRequest} from "../dtos/CommissionFusionRequest";
 import {CommissionFusionResponse} from "../dtos/CommissionFusionResponse";
 import {toLocalDateString} from "../../global/types/date.utils";
 
-
 @Injectable({
   providedIn: 'root'
 })
@@ -71,10 +70,6 @@ export class CommissionService {
   // --- Delete ---
   deleteCommission(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
-  }
-
-  toggleCommissionStatus(id: number): Observable<void> {
-    return this.http.patch<void>(`${this.apiUrl}/${id}/toggle-status`, {});
   }
 
   // --- Fusion ---

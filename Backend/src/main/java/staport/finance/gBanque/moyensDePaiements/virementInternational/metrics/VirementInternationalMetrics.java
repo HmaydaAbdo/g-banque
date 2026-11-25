@@ -20,7 +20,6 @@ public class VirementInternationalMetrics {
     private final VirementInternationalRepository virementInternationalRepository;
     private Counter creationsEncaissement;
     private Counter creationsDecaissement;
-    private Counter passagesRegle;
 
     public VirementInternationalMetrics(MeterRegistry registry, VirementInternationalRepository virementInternationalRepository) {
         this.registry = registry;
@@ -45,10 +44,6 @@ public class VirementInternationalMetrics {
                 .tag("type", "DECAISSEMENT")
                 .description("Nombre de virements internationaux créés, par type")
                 .register(registry);
-
-        passagesRegle = Counter.builder("gbanque.virementInternational.regle.count")
-                .description("Nombre de virements internationaux passés à l'état REGLE")
-                .register(registry);
     }
 
     public void incrementerCreation(Type type) {
@@ -57,9 +52,5 @@ public class VirementInternationalMetrics {
         } else {
             creationsEncaissement.increment();
         }
-    }
-
-    public void incrementerPassageRegle() {
-        passagesRegle.increment();
     }
 }

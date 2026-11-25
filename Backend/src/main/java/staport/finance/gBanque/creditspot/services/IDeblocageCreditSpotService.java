@@ -22,12 +22,6 @@ public interface IDeblocageCreditSpotService {
     /** Réservée à l'administrateur système, uniquement si le déblocage est PREVU et sans transaction liée. */
     void supprimer(Long id);
 
-    /**
-     * Retour « prévu » d'un déblocage payé (administrateur système) : sa transaction de rapprochement est annulée.
-     * Refusé si le crédit est archivé.
-     */
-    DeblocageCreditSpotResponseDto remettrePrevu(Long id);
-
     byte[] exporterPdf(DeblocageCreditSpotSearchDto criteres);
 
     byte[] exporterExcel(DeblocageCreditSpotSearchDto criteres);

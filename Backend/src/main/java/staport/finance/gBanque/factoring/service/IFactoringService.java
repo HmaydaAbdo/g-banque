@@ -27,8 +27,6 @@ public interface IFactoringService {
 
     Page<FactoringResponseDto> findAll(FactoringSearchDto searchDTO, Pageable pageable);
 
-    FactoringResponseDto toggleStatus(Long id);
-
     /**
      * Exporte en PDF l'intégralité des factorings correspondant aux critères fournis (mêmes
      * filtres que {@link #findAll}) — sans pagination.

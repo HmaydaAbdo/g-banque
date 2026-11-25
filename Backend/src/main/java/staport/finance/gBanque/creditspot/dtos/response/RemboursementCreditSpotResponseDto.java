@@ -18,5 +18,10 @@ public record RemboursementCreditSpotResponseDto(
         LocalDate dateEmission,
         StatutRemboursementCreditSpot statut,
         LocalDate dateOperation,
-        LocalDate dateValeur
+        LocalDate dateValeur,
+        /** Agios du remboursement payé (null tant qu'il est prévu), lu depuis le module Agios. */
+        Long agiosId,
+        /** Montant TTC de l'agios : facturé s'il est rapproché, calculé sinon. */
+        BigDecimal agiosTtc,
+        Boolean agiosRapproche
 ) {}

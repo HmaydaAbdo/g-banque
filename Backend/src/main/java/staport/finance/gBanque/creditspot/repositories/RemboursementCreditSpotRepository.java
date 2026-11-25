@@ -34,6 +34,9 @@ public interface RemboursementCreditSpotRepository
 
     boolean existsByCreditSpotId(Long creditSpotId);
 
+    /** Opérations du crédit au statut donné (calcul des agios du crédit). */
+    List<RemboursementCreditSpot> findByCreditSpotIdAndStatut(Long creditSpotId, StatutRemboursementCreditSpot statut);
+
     boolean existsByCreditSpotIdAndStatut(Long creditSpotId, StatutRemboursementCreditSpot statut);
 
     /** Total remboursé sur le crédit, tous statuts confondus, hors le remboursement {@code exclureId} s'il est fourni. */

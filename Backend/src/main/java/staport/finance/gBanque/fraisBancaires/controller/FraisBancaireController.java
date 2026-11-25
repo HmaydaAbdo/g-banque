@@ -109,13 +109,4 @@ public class FraisBancaireController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Changer le statut PREVU/PAYE", description = "Réservé SYSTEM_ADMIN.")
-    @PatchMapping("/{id}/toggle-status")
-    @PreAuthorize(SYSTEM_ADMIN)
-    public ResponseEntity<FraisBancaireResponseDto> toggleStatus(@PathVariable Long id) {
-        log.info("Requête REST pour basculer le statut du frais bancaire ID: {}", id);
-        FraisBancaireResponseDto response = fraisBancaireService.toggleStatus(id);
-        log.info("Statut du frais bancaire ID: {} basculé vers {}", id, response.status());
-        return ResponseEntity.ok(response);
-    }
 }

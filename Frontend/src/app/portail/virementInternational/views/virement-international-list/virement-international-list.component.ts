@@ -1,6 +1,5 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
-import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { MessageService, ConfirmationService, SelectItem, MenuItem } from 'primeng/api';
@@ -13,7 +12,6 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import {InputSwitch, InputSwitchModule} from 'primeng/inputswitch';
 import { BreadcrumbModule } from 'primeng/breadcrumb';
 import { RippleModule } from 'primeng/ripple';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -37,7 +35,6 @@ import { StatutMoyenPaiement } from '../../../global/enums/StatutMoyenPaiement';
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    FormsModule,
     TableModule,
     ButtonModule,
     CardModule,
@@ -48,7 +45,6 @@ import { StatutMoyenPaiement } from '../../../global/enums/StatutMoyenPaiement';
     TagModule,
     ToastModule,
     ConfirmDialogModule,
-    InputSwitchModule,
     BreadcrumbModule,
     RippleModule,
     RouterLink,
@@ -228,40 +224,6 @@ export class VirementInternationalListComponent implements OnInit, OnDestroy {
       case StatutMoyenPaiement.ANNULE:  return 'Annulé';
       default: return statut;
     }
-  }
-
-  confirmToggleStatus(virement: VirementInternationalResponseDto, sw: InputSwitch): void {
-    // Le switch bascule visuellement au clic : on le recale sur le statut réel si l'opération n'aboutit pas.
-    const resync = () => sw.writeValue(virement.statut === StatutMoyenPaiement.ENCOURS);
-    const toRegle = virement.statut === StatutMoyenPaiement.ENCOURS;
-    this.confirmationService.confirm({
-      message: `Êtes-vous sûr de vouloir ${toRegle ? 'régler' : 'remettre en cours'} le virement ID ${virement.id} ?${toRegle ? '' : ' ' + AVERTISSEMENT_RETOUR_EN_COURS}`,
-      header: 'Confirmation',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Oui',
-      rejectLabel: 'Non',
-      acceptButtonStyleClass: toRegle ? 'p-button-warning' : 'p-button-success',
-      rejectButtonStyleClass: 'p-button-text',
-      accept: () => this.toggleVirementStatus(virement.id, resync),
-      reject: resync
-    });
-  }
-
-  toggleVirementStatus(id: number, onError: () => void): void {
-    this.virementInternationalService.toggleVirementInternationalStatus(id).subscribe({
-      next: (updated) => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Succès',
-          detail: `Virement ID ${updated.id} — statut : ${this.getStatutLabel(updated.statut)}`
-        });
-        if (this.dt) this.loadVirements(this.dt.createLazyLoadMetadata());
-      },
-      error: (err) => {
-        console.error('Erreur lors de la mise à jour du virement:', err);
-        onError();
-      }
-    });
   }
 
   exportPdf(): void {

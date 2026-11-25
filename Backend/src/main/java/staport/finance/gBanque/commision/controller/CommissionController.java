@@ -116,15 +116,6 @@ public class CommissionController {
                 .body(pdf);
     }
 
-    @Operation(summary = "Changer le statut PREVU/PAYE", description = "Réservé SYSTEM_ADMIN.")
-    @PatchMapping("/{id}/toggle-status")
-    @PreAuthorize(SYSTEM_ADMIN)
-    public ResponseEntity<Void> toggleCommissionStatus(@PathVariable Long id) {
-        log.info("REST request pour basculer le statut de la commission avec l'id={}", id);
-        commissionService.toggleCommisionStatus(id);
-        return ResponseEntity.noContent().build();
-    }
-
     // --- Fusion ---
     /**
      * Fusionne plusieurs commissions sur cautions en une seule.

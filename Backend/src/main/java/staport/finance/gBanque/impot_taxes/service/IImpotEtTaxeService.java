@@ -39,8 +39,6 @@ public interface IImpotEtTaxeService {
 
     void deleteImpotEtTaxe(Long id);
 
-    ImpotEtTaxeResponseDto toggleStatus(Long id);
-
     ImpotEtTaxeResponseDto fusionner(ImpotEtTaxeFusionRequest request);
 
     /**

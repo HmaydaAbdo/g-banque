@@ -69,10 +69,6 @@ export class ImpotEtTaxeService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  toggleStatus(id: number): Observable<ImpotEtTaxeResponseDto> {
-    return this.http.patch<ImpotEtTaxeResponseDto>(`${this.apiUrl}/${id}/toggle-status`, {});
-  }
-
   // --- Fusion ---
   fusionner(request: ImpotEtTaxeFusionRequest): Observable<ImpotEtTaxeResponseDto> {
     return this.http.post<ImpotEtTaxeResponseDto>(`${this.apiUrl}/fusionner`, request);

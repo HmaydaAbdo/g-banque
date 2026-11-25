@@ -1,5 +1,4 @@
 import { Component, inject, OnInit, ViewChild } from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ConfirmationService, MenuItem, MessageService, PrimeTemplate } from 'primeng/api';
 import { DatePipe, DecimalPipe, NgClass, NgTemplateOutlet } from '@angular/common';
@@ -276,34 +275,8 @@ export class AgiosListComponent implements OnInit {
     return !agios.individuel && agios.status !== Status.PAYE;
   }
 
-  peutBasculer(agios: AgiosResponseDto): boolean {
-    return !agios.individuel || agios.status === Status.PAYE;
-  }
-
   peutSupprimer(agios: AgiosResponseDto): boolean {
     return !agios.individuel && agios.status !== Status.PAYE;
-  }
-
-  toggleAgiosStatus(agios: AgiosResponseDto): void {
-    const message = agios.status === Status.PAYE
-      ? 'Voulez-vous marquer cet agios comme prévu  ?' + ' ' + AVERTISSEMENT_RETOUR_EN_COURS
-      : 'Voulez-vous marquer cet agios comme payé ?';
-
-    this.confirmationService.confirm({
-      message,
-      header: 'Confirmation',
-      icon: 'pi pi-info-circle',
-      accept: () => {
-        this.agiosService.toggleStatus(agios.id).subscribe({
-          next: () => {
-            this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Statut modifié.' });
-            this.loadAgios(this.table.createLazyLoadMetadata());
-          },
-          error: () => { this.loadAgios(this.table.createLazyLoadMetadata()); }
-        });
-      },
-      reject: () => { this.loadAgios(this.table.createLazyLoadMetadata()); }
-    });
   }
 
   getStatusSeverity(status: Status): 'success' | 'danger' | 'warning' | 'info' {

@@ -28,7 +28,6 @@ import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundExcept
 import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 
 /**
  * Crédit spot, étape 2b : les déblocages. Le crédit est résolu par son repository (même domaine). Un déblocage est un
@@ -46,14 +45,12 @@ public class DeblocageCreditSpotServiceImpl implements IDeblocageCreditSpotServi
     private final DeblocageCreditSpotMapper mapper;
     private final ReglesDeblocageCreditSpot regles;
     private final GardeLienTransactionService gardeLienTransaction;
-    private final ReverseTransactionService reverseTransactionService;
     private final DeblocageCreditSpotExportService exportService;
     private final RemboursementCreditSpotRepository remboursementRepository;
 
     public DeblocageCreditSpotServiceImpl(DeblocageCreditSpotRepository repository, CreditSpotRepository creditRepository,
                                           DeblocageCreditSpotMapper mapper, ReglesDeblocageCreditSpot regles,
                                           GardeLienTransactionService gardeLienTransaction,
-                                          ReverseTransactionService reverseTransactionService,
                                           DeblocageCreditSpotExportService exportService,
                                           RemboursementCreditSpotRepository remboursementRepository) {
         this.repository = repository;
@@ -61,7 +58,6 @@ public class DeblocageCreditSpotServiceImpl implements IDeblocageCreditSpotServi
         this.mapper = mapper;
         this.regles = regles;
         this.gardeLienTransaction = gardeLienTransaction;
-        this.reverseTransactionService = reverseTransactionService;
         this.exportService = exportService;
         this.remboursementRepository = remboursementRepository;
     }
@@ -123,27 +119,6 @@ public class DeblocageCreditSpotServiceImpl implements IDeblocageCreditSpotServi
         gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.CREDIT_SPOT_DEBLOCAGE), id);
         regles.verifierCouvertureRemboursements(deblocage.getCreditSpot().getId(), id, null, false);
         repository.delete(deblocage);
-    }
-
-    @Override
-    @Transactional
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = DeblocageCreditSpot.class)
-    public DeblocageCreditSpotResponseDto remettrePrevu(Long id) {
-        log.info("Retour à « prévu » du déblocage {}", id);
-        DeblocageCreditSpot deblocage = trouver(id);
-        if (deblocage.getStatut() != StatutDeblocageCreditSpot.PAYE) {
-            throw new ValidationException("Le déblocage " + id + " est déjà prévu.");
-        }
-        regles.exigerCreditActif(deblocage.getCreditSpot());
-        regles.verifierCouvertureRemboursements(deblocage.getCreditSpot().getId(), id, deblocage.getMontant(), false);
-        // Une transaction liée est annulée comme depuis le rapprochement ; sans transaction, la bascule est une correction manuelle.
-        if (reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.CREDIT_SPOT_DEBLOCAGE), id).effectuee()) {
-            return mapper.toResponseDto(trouver(id));
-        }
-        deblocage.setStatut(StatutDeblocageCreditSpot.PREVU);
-        deblocage.setDateOperation(null);
-        deblocage.setDateValeur(null);
-        return mapper.toResponseDto(repository.save(deblocage));
     }
 
     @Override

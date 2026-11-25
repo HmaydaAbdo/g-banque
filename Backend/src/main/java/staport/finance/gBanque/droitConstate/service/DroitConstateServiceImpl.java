@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import staport.finance.gBanque.validation.services.ControleCumulRemboursementService;
@@ -82,7 +81,6 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
     private final LigneFonctionnelleSpecifiqueReader ligneFonctionnelleSpecifiqueReader;
     private final LigneFonctionnelleReader ligneFonctionnelleReader;
     private final EtatParMarchePdfService etatParMarchePdfService;
-    private final ReverseTransactionService reverseTransactionService;
     private final ControleCumulRemboursementService controleCumulRemboursement;
     private final DepassementRemboursementService depassementRemboursementService;
 
@@ -94,12 +92,10 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
                                      LigneFonctionnelleSpecifiqueReader ligneFonctionnelleSpecifiqueReader,
                                      LigneFonctionnelleReader ligneFonctionnelleReader,
                                      EtatParMarchePdfService etatParMarchePdfService,
-                                     ReverseTransactionService reverseTransactionService,
             ControleCumulRemboursementService controleCumulRemboursement,
             DepassementRemboursementService depassementRemboursementService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
-        this.reverseTransactionService = reverseTransactionService;
         this.controleCumulRemboursement = controleCumulRemboursement;
         this.depassementRemboursementService = depassementRemboursementService;
         this.droitConstateRepository = droitConstateRepository;
@@ -248,36 +244,6 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
                 droitConstatePage.getContent().stream().filter(l -> l.getType() == Type.REMBOURSEMENT && l.getStatus() == Status.PAYE)
                         .map(DroitConstate::getMarche).toList());
         return droitConstatePage.map(l -> droitConstateMapper.toDto(l).avecDepassement(depassements.get(l.getId())));
-    }
-
-    @Override
-    @Transactional
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = DroitConstate.class)
-    public DroitConstateResponseDto toggleStatus(Long id) {
-        log.info("Changement du statut du droit constaté ID: {}", id);
-
-        DroitConstate droitConstate = droitConstateRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.error("Droit constaté non trouvé avec l'ID: {}", id);
-                    return new ResourceNotFoundException("Droit constate not found with ID: " + id);
-                });
-
-        // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
-        // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
-        if (droitConstate.getStatus() == Status.PAYE
-                && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.DROIT_CONSTATE), id).effectuee()) {
-            return droitConstateMapper.toDto(droitConstate);
-        }
-        Status existingStatus = droitConstate.getStatus();
-        Status newStatus = existingStatus == Status.PAYE ? Status.PREVU : Status.PAYE;
-
-        log.debug("Changement de statut - Ancien: {}, Nouveau: {}", existingStatus, newStatus);
-        droitConstate.setStatus(newStatus);
-        DroitConstate updatedDroitConstate = droitConstateRepository.save(droitConstate);
-
-        log.info("Statut du droit constaté ID: {} modifié avec succès de {} vers {}", id, existingStatus, newStatus);
-
-        return droitConstateMapper.toDto(updatedDroitConstate);
     }
 
     // ── Export PDF ────────────────────────────────────────────────────────────

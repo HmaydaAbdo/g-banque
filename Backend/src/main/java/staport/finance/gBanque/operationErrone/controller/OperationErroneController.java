@@ -94,16 +94,6 @@ public class OperationErroneController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Changer le statut PREVU/PAYE", description = "Réservé SYSTEM_ADMIN.")
-    @PatchMapping("/{id}/toggle-status")
-    @PreAuthorize(SYSTEM_ADMIN)
-    public ResponseEntity<OperationErroneResponseDto> toggleStatus(@PathVariable Long id) {
-        log.info("Requête REST pour basculer le statut de l'opération erronée ID: {}", id);
-        OperationErroneResponseDto response = operationErroneService.toggleStatus(id);
-        log.info("Statut de l'opération erronée ID: {} basculé vers {}", id, response.status());
-        return ResponseEntity.ok(response);
-    }
-
     @Operation(summary = "Exporter la liste des opérations erronées en PDF", description = "Mêmes critères de filtre que /search, sans pagination.")
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)

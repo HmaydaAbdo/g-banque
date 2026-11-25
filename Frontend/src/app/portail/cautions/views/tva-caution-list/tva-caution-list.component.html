@@ -224,17 +224,6 @@
           <td class="text-center">
             <div class="flex justify-content-center gap-1">
 
-              <!-- Toggle statut -->
-              @if (isAdmin) {
-                <p-button
-                  [icon]="tva.status === Status.PREVU ? 'pi pi-check-circle' : 'pi pi-replay'"
-                  [severity]="tva.status === Status.PREVU ? 'success' : 'warning'"
-                  [outlined]="true"
-                  size="small"
-                  [pTooltip]="tva.status === Status.PREVU ? 'Marquer payée' : 'Repasser en prévu'"
-                  (onClick)="toggleStatut(tva)" />
-              }
-
               <!-- Supprimer -->
               @if (isAdmin) {
                 <p-button

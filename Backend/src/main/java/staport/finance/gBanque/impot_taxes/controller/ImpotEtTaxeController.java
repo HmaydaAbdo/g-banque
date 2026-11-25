@@ -99,13 +99,6 @@ public class ImpotEtTaxeController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Changer le statut PREVU/PAYE", description = "Réservé SYSTEM_ADMIN.")
-    @PatchMapping("/{id}/toggle-status")
-    @PreAuthorize(SYSTEM_ADMIN)
-    public ResponseEntity<ImpotEtTaxeResponseDto> toggleStatus(@PathVariable Long id) {
-        return ResponseEntity.ok(impotEtTaxeService.toggleStatus(id));
-    }
-
     @Operation(summary = "Fusionner plusieurs TVA en une seule",
             description = "Contraintes : même banque, même dateEmission, même motif, status=PREVU.")
     @PostMapping("/fusionner")

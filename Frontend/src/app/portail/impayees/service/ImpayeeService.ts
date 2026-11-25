@@ -69,11 +69,6 @@ export class ImpayeeService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  // --- Toggle Status ---
-  toggleStatus(id: number): Observable<ImpayeeResponseDto> {
-    return this.http.patch<ImpayeeResponseDto>(`${this.apiUrl}/${id}/toggle-status`, {});
-  }
-
   /**
    * Exporte en PDF l'intégralité des impayées correspondant aux filtres fournis (mêmes critères
    * que {@link searchImpayees}, sans pagination — le PDF contient tous les résultats filtrés, pas

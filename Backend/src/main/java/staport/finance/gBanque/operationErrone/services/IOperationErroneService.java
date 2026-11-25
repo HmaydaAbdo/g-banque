@@ -25,7 +25,5 @@ public interface IOperationErroneService {
 
     void deleteOperationErrone(Long id);
 
-    OperationErroneResponseDto toggleStatus(Long id);
-
     byte[] exporterPdf(OperationErroneSearchDto searchDto);
 }

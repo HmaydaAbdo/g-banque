@@ -93,13 +93,6 @@ export class RestitutionService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  toggleStatus(id: number): Observable<RestitutionResponseDto> {
-    return this.http.patch<RestitutionResponseDto>(
-      `${this.apiUrl}/${id}/toggle-status`,
-      null
-    );
-  }
-
   /**
    * Exporte en PDF l'intégralité des restitutions correspondant aux filtres fournis (mêmes
    * critères que {@link searchRestitutions}, sans pagination — le PDF contient tous les résultats

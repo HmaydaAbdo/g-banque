@@ -2,10 +2,13 @@ package staport.finance.gBanque.Agios.dtos;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
- * Fiche de calcul d'un agios calculé en une seule fois (escompte LCN ou remboursement de préfinancement) : la période
- * couverte, le nombre de jours et les éléments de la formule {@code base × taux × jours / 36000}.
+ * Fiche de calcul d'un agios calculé en une seule fois (escompte LCN, remboursement de préfinancement ou de crédit spot) :
+ * la période couverte, le nombre de jours et les éléments de la formule {@code base × taux × jours / 36000}. Pour un
+ * remboursement de crédit spot, la base se répartit sur plusieurs déblocages ({@code parts}) ; la période et les jours sont
+ * alors ceux de la part la plus ancienne.
  */
 public record AgiosFicheCalculResponseDto(
 
@@ -24,6 +27,12 @@ public record AgiosFicheCalculResponseDto(
         BigDecimal tauxTva,
         BigDecimal interetsHt,
         BigDecimal tva,
-        BigDecimal totalTtc
+        BigDecimal totalTtc,
+        /** Parts de déblocages remboursées (crédit spot uniquement ; vide sinon). */
+        List<Part> parts
 
-) {}
+) {
+
+    /** Part d'un déblocage remboursée : sa date de valeur, le montant consommé et ses jours d'intérêts. */
+    public record Part(LocalDate dateValeurDeblocage, BigDecimal montant, long jours) { }
+}

@@ -23,7 +23,6 @@ public class LcnMetrics {
     private final LcnRepository lcnRepository;
     private Counter creationsEncaissement;
     private Counter creationsDecaissement;
-    private Counter passagesRegle;
 
     public LcnMetrics(MeterRegistry registry, LcnRepository lcnRepository) {
         this.registry = registry;
@@ -58,10 +57,6 @@ public class LcnMetrics {
                 .tag("type", "DECAISSEMENT")
                 .description("Nombre de LCN créés, par type")
                 .register(registry);
-
-        passagesRegle = Counter.builder("gbanque.lcn.regle.count")
-                .description("Nombre de LCN passés à l'état REGLE")
-                .register(registry);
     }
 
     public void incrementerCreation(Type type) {
@@ -70,9 +65,5 @@ public class LcnMetrics {
         } else {
             creationsEncaissement.increment();
         }
-    }
-
-    public void incrementerPassageRegle() {
-        passagesRegle.increment();
     }
 }

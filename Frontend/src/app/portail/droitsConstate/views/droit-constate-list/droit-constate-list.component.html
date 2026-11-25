@@ -177,11 +177,6 @@
           </td>
           <td>
             <div class="flex gap-2 align-items-center">
-              @if (authService.isAdmin()) {
-                <p-inputSwitch [ngModel]="dc.status === Status.PAYE"
-                               (onChange)="confirmToggleStatus(dc)"
-                               [pTooltip]="dc.status === Status.PAYE ? 'Marquer comme prévu' : 'Marquer comme payé'"></p-inputSwitch>
-              }
 
               <button pButton icon="pi pi-pencil" class="p-button-rounded p-button-outlined p-button-secondary"
                       [routerLink]="['/portail/droits-constate/edit', dc.id]"></button>

@@ -228,12 +228,6 @@
                     [routerLink]="['/portail/provisions/edit', provision.id]"></button>
 
             @if (isAdmin()) {
-              <p-inputSwitch
-                [ngModel]="provision.status === Status.PAYE"
-                (click)="toggleProvisionStatus(provision)"
-                [pTooltip]="provision.status === 'PAYE' ? 'Marquer comme prévu' : 'Marquer comme payé'"
-                tooltipPosition="left"
-              ></p-inputSwitch>
               <button pButton pRipple icon="pi pi-trash"
                       class="p-button-rounded p-button-outlined p-button-danger"
                       [disabled]="provision.status === Status.PAYE"

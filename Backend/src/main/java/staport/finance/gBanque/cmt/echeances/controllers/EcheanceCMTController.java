@@ -71,15 +71,6 @@ public class EcheanceCMTController {
         return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
     }
 
-    @Operation(summary = "Basculer le statut d'une échéance (PREVU ↔ PAYE)",
-            description = "Action sensible réservée à l'administrateur système")
-    @ApiResponse(responseCode = "404", description = "Échéance introuvable")
-    @PreAuthorize(ADMIN_ONLY)
-    @PutMapping("/{id}/toggle-status")
-    public ResponseEntity<EcheanceCMTResponseDto> toggleStatus(@PathVariable Long id) {
-        return ResponseEntity.ok(echeanceCmtService.toggleStatus(id));
-    }
-
     @Operation(summary = "Modifier une échéance au statut PREVU",
             description = "Permet à l'administrateur de modifier les champs d'une échéance non encore validée (statut PREVU). Bloqué si l'échéance est PAYE.")
     @ApiResponse(responseCode = "404", description = "Échéance introuvable")

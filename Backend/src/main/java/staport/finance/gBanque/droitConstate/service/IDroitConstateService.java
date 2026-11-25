@@ -27,8 +27,6 @@ public interface IDroitConstateService {
 
     Page<DroitConstateResponseDto> findAll(DroitConstateSearchDto searchDTO, Pageable pageable);
 
-    DroitConstateResponseDto toggleStatus(Long id);
-
     /**
      * Exporte en PDF l'intégralité des droits constatés correspondant aux critères fournis
      * (mêmes filtres que {@link #findAll}) — sans pagination.

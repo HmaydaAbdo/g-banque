@@ -2,13 +2,16 @@ package staport.finance.gBanque.validation;
 
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import staport.finance.gBanque.AbstractIntegrationTest;
 import staport.finance.gBanque.SqlFixtures;
 import staport.finance.gBanque.auth.services.AuthCookieService;
@@ -20,34 +23,35 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Bascule manuelle du statut (administrateur système) : cohérence sur tous les types d'opération qui s'y prêtent.
+ * GBAN-70 : le statut d'une opération source est piloté uniquement par sa transaction de rapprochement.
  *
  * <ul>
- *   <li>validée ET rapprochée → la transaction liée est supprimée, l'opération redevient « en cours » ;</li>
- *   <li>validée sans transaction (réglée à la main) → bascule libre, comme avant ;</li>
- *   <li>transaction dans un rapprochement définitivement clôturé → refus (400), rien ne change ;</li>
- *   <li>« en cours » → validée : inchangé.</li>
+ *   <li>aucune route ne bascule plus un statut à la main (ni vers « payé », ni vers « prévu ») ;</li>
+ *   <li>annuler la transaction remet l'opération à son état initial, efface ses dates et trace la suppression ;</li>
+ *   <li>une transaction d'un rapprochement définitivement clôturé ne s'annule pas : rien ne change.</li>
  * </ul>
  *
  * <p>Les lignes sont insérées en SQL (colonnes obligatoires remplies automatiquement, clés étrangères suspendues sauf la
- * banque, réelle). Non couverts ici : les échéances de leasing et de CMT, dont le graphe de dépendances (contrat, crédit)
- * est trop lourd à fabriquer ; leur bascule reçoit le même code que les autres.
+ * banque, réelle). Les échéances de leasing et de CMT et les opérations de crédit spot ont leurs propres tests
+ * d'annulation ; la vérification des routes, elle, couvre toutes les sources.
  */
-class BasculeStatutRapprocheIntegrationTest extends AbstractIntegrationTest {
+class StatutPiloteParTransactionIntegrationTest extends AbstractIntegrationTest {
 
     private static final String PASSWORD = "MotDePasse-Test-1";
     private static final AtomicLong IDS_BANQUE = new AtomicLong(910_000);
 
-    /** Un type d'opération : table, colonne de statut, valeurs, source de transaction et route de bascule. */
-    record Cas(String nom, String table, String colonneStatut, String valide, String initial, String source, String route) {
+    /** Un type d'opération : table, colonne de statut, valeurs, source de transaction et ancienne route de bascule. */
+    record Cas(String nom, String table, String colonneStatut, String valide, String initial, String source, String ancienneRoute) {
         @Override public String toString() { return nom; }
     }
 
@@ -75,110 +79,75 @@ class BasculeStatutRapprocheIntegrationTest extends AbstractIntegrationTest {
         );
     }
 
-    /** Classe d'entité enregistrée dans le journal d'audit pour chaque table. */
-    private static final Map<String, String> ENTITES = Map.ofEntries(
-            Map.entry("agios", "Agios"), Map.entry("commission", "Commission"), Map.entry("decompte", "Decompte"),
-            Map.entry("droit_constate", "DroitConstate"), Map.entry("factoring", "Factoring"),
-            Map.entry("frais_bancaire", "FraisBancaire"), Map.entry("impayee", "Impayee"),
-            Map.entry("impot_et_taxe", "ImpotEtTaxe"), Map.entry("operation_errone", "OperationErrone"),
-            Map.entry("prefinancement", "Prefinancement"), Map.entry("prelevement", "Prelevement"),
-            Map.entry("provision", "Provision"), Map.entry("restitution", "Restitution"), Map.entry("cheques", "Cheque"),
-            Map.entry("lcns", "Lcn"), Map.entry("mises_a_disposition", "MiseADisposition"), Map.entry("virements", "Virement"),
-            Map.entry("virements_internationaux", "VirementInternational"));
-
     @Autowired private MockMvc mockMvc;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private UserRepository userRepository;
     @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired @Qualifier("requestMappingHandlerMapping") private RequestMappingHandlerMapping mappings;
 
     private Cookie admin;
 
-    // ── Scénarios ──────────────────────────────────────────────────────────────
+    // ── Aucune bascule manuelle ────────────────────────────────────────────────
 
-    @ParameterizedTest(name = "{0} : validée et rapprochée → transaction supprimée, retour en cours")
+    @Test
+    @DisplayName("Aucune route de l'API ne bascule un statut à la main")
+    void aucuneRouteDeBascule() {
+        Pattern bascule = Pattern.compile("(?i)toggle|remettre-prevu|/status/");
+        List<String> routes = mappings.getHandlerMethods().keySet().stream()
+                .flatMap(info -> info.getPatternValues().stream())
+                .filter(p -> bascule.matcher(p).find())
+                .toList();
+        assertThat(routes).as("routes de bascule de statut").isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0} : l'ancienne route de bascule n'existe plus, le statut ne change pas")
     @MethodSource("cas")
-    @DisplayName("Retour en cours d'une opération rapprochée")
-    void rapprochee_annuleLaTransaction(Cas c) throws Exception {
+    void ancienneRoute_sansEffet(Cas c) throws Exception {
+        long id = ligne(c, c.initial(), nouvelleBanque());
+
+        mockMvc.perform(patch(c.ancienneRoute().replace("{id}", String.valueOf(id))).cookie(admin()))
+                .andExpect(r -> assertThat(r.getResponse().getStatus()).as("statut HTTP").isBetween(400, 499));
+
+        assertThat(statut(c, id)).isEqualTo(c.initial());
+    }
+
+    // ── Retour à « prévu » : uniquement par l'annulation de la transaction ─────
+
+    @ParameterizedTest(name = "{0} : annuler la transaction → retour à l'état initial, dates effacées, suppression tracée")
+    @MethodSource("cas")
+    void annulation_remetEnCours(Cas c) throws Exception {
         long banque = nouvelleBanque();
         long id = ligne(c, c.valide(), banque);
         jdbc.update("UPDATE " + c.table() + " SET date_valeur = DATE '2026-03-05', date_operation = DATE '2026-03-07' WHERE id = " + id);
         long transaction = transaction(c, id, banque, "EN_COURS");
 
-        basculer(c, id).andExpect(status().is2xxSuccessful());
+        annuler(transaction).andExpect(status().is2xxSuccessful());
 
         assertThat(statut(c, id)).isEqualTo(c.initial());
         assertThat(compter("transaction", "id = " + transaction)).isZero();
-        // GBAN-43 : la transaction fait foi, sa suppression emporte les dates qu'elle avait données à l'opération source.
         assertThat(compter(c.table(), "id = " + id + " AND date_valeur IS NULL AND date_operation IS NULL"))
                 .as("dates de %s effacées avec la transaction", c.nom()).isEqualTo(1);
-    }
-
-    @ParameterizedTest(name = "{0} : validée sans transaction → bascule libre")
-    @MethodSource("cas")
-    @DisplayName("Opération validée à la main, sans transaction")
-    void sansTransaction_basculeLibre(Cas c) throws Exception {
-        long id = ligne(c, c.valide(), nouvelleBanque());
-
-        basculer(c, id).andExpect(status().is2xxSuccessful());
-
-        assertThat(statut(c, id)).isEqualTo(c.initial());
+        assertThat(compter("log", "entity_name = 'Transaction' AND entity_id = " + transaction))
+                .as("suppression de la transaction %d tracée", transaction).isPositive();
     }
 
     @ParameterizedTest(name = "{0} : rapprochement clôturé définitivement → refus, rien ne change")
     @MethodSource("cas")
-    @DisplayName("Rapprochement clôturé définitivement")
     void clotureDefinitive_refus(Cas c) throws Exception {
         long banque = nouvelleBanque();
         long id = ligne(c, c.valide(), banque);
         long transaction = transaction(c, id, banque, "CLOTURE_DEFINITIVE");
 
-        basculer(c, id).andExpect(status().isBadRequest());
+        annuler(transaction).andExpect(status().isBadRequest());
 
         assertThat(statut(c, id)).isEqualTo(c.valide());
         assertThat(compter("transaction", "id = " + transaction)).isEqualTo(1);
     }
 
-    @ParameterizedTest(name = "{0} : en cours → validée, inchangé")
-    @MethodSource("cas")
-    @DisplayName("Passage en validé, inchangé")
-    void enCours_vaValide(Cas c) throws Exception {
-        long id = ligne(c, c.initial(), nouvelleBanque());
-
-        basculer(c, id).andExpect(status().is2xxSuccessful());
-
-        assertThat(statut(c, id)).isEqualTo(c.valide());
-    }
-
-    @ParameterizedTest(name = "{0} : la bascule est tracée dans l'audit")
-    @MethodSource("cas")
-    @DisplayName("Audit de la bascule")
-    void bascule_estTraceeDansLAudit(Cas c) throws Exception {
-        long id = ligne(c, c.initial(), nouvelleBanque());
-
-        basculer(c, id).andExpect(status().is2xxSuccessful());
-
-        assertThat(compter("log", "entity_name = '" + ENTITES.get(c.table()) + "' AND entity_id = " + id))
-                .as("entrée du journal d'audit pour %s n° %d", c.nom(), id).isPositive();
-    }
-
-    @ParameterizedTest(name = "{0} : la suppression de la transaction liée est tracée dans l'audit")
-    @MethodSource("cas")
-    @DisplayName("Audit de la transaction supprimée")
-    void retourEnCours_traceLaSuppressionDeLaTransaction(Cas c) throws Exception {
-        long banque = nouvelleBanque();
-        long id = ligne(c, c.valide(), banque);
-        long transaction = transaction(c, id, banque, "EN_COURS");
-
-        basculer(c, id).andExpect(status().is2xxSuccessful());
-
-        assertThat(compter("log", "entity_name = 'Transaction' AND entity_id = " + transaction))
-                .as("suppression de la transaction %d tracée", transaction).isPositive();
-    }
-
     // ── Accès ──────────────────────────────────────────────────────────────────
 
-    private org.springframework.test.web.servlet.ResultActions basculer(Cas c, long id) throws Exception {
-        return mockMvc.perform(patch(c.route().replace("{id}", String.valueOf(id))).cookie(admin()));
+    private org.springframework.test.web.servlet.ResultActions annuler(long transaction) throws Exception {
+        return mockMvc.perform(delete("/rapprochement/annuler/" + transaction).cookie(admin()));
     }
 
     private Cookie admin() throws Exception {

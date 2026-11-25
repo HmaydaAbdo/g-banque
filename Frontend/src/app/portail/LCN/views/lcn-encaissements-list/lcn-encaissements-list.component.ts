@@ -1,11 +1,9 @@
 import {Component, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import {BreadcrumbModule} from "primeng/breadcrumb";
 import {Button} from "primeng/button";
 import {ConfirmDialogModule} from "primeng/confirmdialog";
 import {DatePipe, DecimalPipe, NgClass, NgIf} from "@angular/common";
 import {DropdownModule} from "primeng/dropdown";
-import {InputSwitch, InputSwitchModule} from "primeng/inputswitch";
 import {InputTextModule} from "primeng/inputtext";
 import {PaginatorModule} from "primeng/paginator";
 import {ConfirmationService, MenuItem, MessageService, PrimeTemplate, SelectItem} from "primeng/api";
@@ -24,7 +22,6 @@ import {PageResponse} from "../../../global/types/PageResponse";
 import {BanqueResponse} from "../../../comptes-bancaire/dtos/BanqueResponse";
 import {Ripple} from "primeng/ripple";
 import {CalendarModule} from "primeng/calendar";
-import {FormsModule} from "@angular/forms";
 import {StatutMoyenPaiement} from "../../../global/enums/StatutMoyenPaiement";
 import {NatureLcn} from "../../dtos/NatureLcn";
 
@@ -38,7 +35,6 @@ import {NatureLcn} from "../../dtos/NatureLcn";
     DatePipe,
     DecimalPipe,
     DropdownModule,
-    InputSwitchModule,
     InputTextModule,
     NgIf,
     PaginatorModule,
@@ -51,8 +47,7 @@ import {NatureLcn} from "../../dtos/NatureLcn";
     ToastModule,
     NgClass,
     Ripple,
-    CalendarModule,
-    FormsModule
+    CalendarModule
   ],
   templateUrl: './lcn-encaissements-list.component.html',
   styleUrl: './lcn-encaissements-list.component.scss'
@@ -242,40 +237,6 @@ export class LcnEncaissementsListComponent implements OnInit, OnDestroy {
       case StatutMoyenPaiement.ANNULE:  return 'Annulé';
       default: return statut;
     }
-  }
-
-  confirmToggleStatus(lcn: LcnResponseDTO, sw: InputSwitch): void {
-    // Le switch bascule visuellement au clic : on le recale sur le statut réel si l'opération n'aboutit pas.
-    const resync = () => sw.writeValue(lcn.statut === StatutMoyenPaiement.ENCOURS);
-    const toRegle = lcn.statut === StatutMoyenPaiement.ENCOURS;
-    this.confirmationService.confirm({
-      message: `Êtes-vous sûr de vouloir ${toRegle ? 'régler' : 'remettre en cours'} le LCN ID ${lcn.id} ?${toRegle ? '' : ' ' + AVERTISSEMENT_RETOUR_EN_COURS}`,
-      header: 'Confirmation',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Oui',
-      rejectLabel: 'Non',
-      acceptButtonStyleClass: toRegle ? 'p-button-warning' : 'p-button-success',
-      rejectButtonStyleClass: 'p-button-text',
-      accept: () => this.toggleLcnStatus(lcn.id, resync),
-      reject: resync
-    });
-  }
-
-  toggleLcnStatus(id: number, onError: () => void): void {
-    this.lcnService.toggleLcnStatus(id).subscribe({
-      next: (updated) => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Succès',
-          detail: `LCN ID ${updated.id} — statut : ${this.getStatutLabel(updated.statut)}`
-        });
-        if (this.dt) this.loadLcns(this.dt.createLazyLoadMetadata());
-      },
-      error: (err) => {
-        console.error('Erreur lors de la mise à jour du LCN:', err);
-        onError();
-      }
-    });
   }
 
   exportPdf(): void {

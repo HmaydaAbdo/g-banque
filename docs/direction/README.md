@@ -576,7 +576,10 @@ G-Banque dispose désormais d'un registre fiable des lignes de crédit à court 
 - **Remboursements jamais supérieurs aux déblocages** : la règle est tenue à la saisie comme au paiement, et dans les deux sens (un déblocage ne peut pas être réduit ou supprimé sous ses remboursements).
 - **Une ligne de crédit protégée** : dès qu'elle porte des opérations, sa banque est figée, son plafond ne descend pas sous l'engagé et sa période couvre toujours les déblocages enregistrés.
 - **Une seule vérité chiffrée** : une fois payés, déblocage et remboursement suivent la transaction du rapprochement ; corriger la transaction les met à jour.
-- **Un socle pour la suite** : le calcul des agios du crédit spot s'appuiera sur ces lignes, ces déblocages et ces remboursements.
+- **Agios calculés automatiquement** : dès qu'un remboursement est payé, G-Banque calcule son agios au taux du crédit, en suivant la règle « premier débloqué, premier remboursé » et les dates de valeur de la banque ; le montant toutes taxes est visible directement dans la liste des remboursements.
+- **Toujours à jour, jamais réécrit après coup** : toute correction d'un déblocage, d'un remboursement ou du taux recalcule les agios non encore rapprochés ; un agios rapproché reste figé sur le montant facturé par la banque.
+- **Chronologie impossible arrêtée** : un remboursement qui dépasserait ce qui était débloqué à sa date de valeur est refusé, ce qui protège la justesse des agios.
+- **Fiche de calcul lisible** : pour chaque agios, la part de chaque déblocage remboursé et son nombre de jours sont détaillés, pour contrôler la facture de la banque.
 
 Au-delà du suivi des marchés, G-Banque couvre également l'ensemble des moyens de paiement
 quotidiens de Staport — chèques, LCN, virements nationaux et internationaux, mises à disposition
@@ -795,6 +798,10 @@ avoir à consulter chaque module séparément.
 - **Dépassement des remboursements visible** : quand les remboursements d'un marché excèdent ses déblocages,
   un avertissement « Dépassement » le signale sur la ligne concernée, sur le marché et, par anticipation,
   dans le récapitulatif avant validation.
+- **Le statut piloté par la transaction, partout** : dans toutes les sources sans exception, une opération
+  devient payée uniquement par le rapprochement et redevient prévue uniquement par l'annulation de sa
+  transaction ; aucun statut ne se change à la main, ce qui garantit qu'un statut payé correspond toujours
+  à un mouvement réel du relevé.
 - **Recherche et filtrage transverses** : l'historique est consultable par banque, libellé,
   montant, source ou statut de rapprochement, tous modules confondus, sans naviguer module par
   module.

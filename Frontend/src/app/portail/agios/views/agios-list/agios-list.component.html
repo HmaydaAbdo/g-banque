@@ -199,7 +199,7 @@
 
       <ng-template #cellules let-agios>
           <td>{{ agios.banqueNom }}</td>
-          <td class="white-space-nowrap" [pTooltip]="agios.individuel ? 'Calculé depuis l’opération liée : modifiez la transaction de cette opération pour recalculer cet agios.' : ''">{{ agios.typeAgios === 'ESCOMPTE_LCN' ? 'Escompte LCN' : agios.typeAgios ?? '—' }}
+          <td class="white-space-nowrap" [pTooltip]="agios.individuel ? 'Calculé depuis l’opération liée : modifiez la transaction de cette opération pour recalculer cet agios.' : ''">{{ agios.typeAgios === 'ESCOMPTE_LCN' ? 'Escompte LCN' : agios.typeAgios === 'CREDIT_SPOT' ? 'Crédit spot' : agios.typeAgios ?? '—' }}
             @if (agios.individuel) {
               <small class="block">Taux : {{ agios.tauxAnnuel | number:'1.2-4' }} %</small>
             }
@@ -247,14 +247,6 @@
                       [routerLink]="['/portail/agios/edit', agios.id]"></button>
             }
             @if (isSystemAdmin()) {
-              @if (peutBasculer(agios)) {
-                <button pButton pRipple type="button" [rounded]="true" [text]="true"
-                        [icon]="agios.status === Status.PAYE ? 'pi pi-undo' : 'pi pi-check-circle'"
-                        [severity]="agios.status === Status.PAYE ? 'secondary' : 'success'"
-                        [pTooltip]="agios.status === Status.PAYE ? 'Marquer comme prévu' : 'Marquer comme payé'"
-                        [attr.aria-label]="agios.status === Status.PAYE ? 'Marquer comme prévu' : 'Marquer comme payé'"
-                        (click)="toggleAgiosStatus(agios)"></button>
-              }
               @if (peutSupprimer(agios)) {
                 <button pButton pRipple type="button" icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true"
                         pTooltip="Supprimer" aria-label="Supprimer" (click)="deleteAgios(agios)"></button>

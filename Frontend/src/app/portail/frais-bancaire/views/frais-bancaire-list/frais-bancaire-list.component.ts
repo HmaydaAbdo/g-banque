@@ -1,9 +1,8 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { MessageService, ConfirmationService, MenuItem, PrimeTemplate } from 'primeng/api';
 import { CommonModule, DatePipe, DecimalPipe, NgClass, NgFor, NgIf } from '@angular/common';
-import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DropdownModule } from 'primeng/dropdown';
 import { ButtonModule } from 'primeng/button';
 import { RippleModule } from 'primeng/ripple';
@@ -15,7 +14,6 @@ import { RouterLink } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
 import { ToolbarModule } from 'primeng/toolbar';
-import { InputSwitchModule } from 'primeng/inputswitch';
 import { CalendarModule } from 'primeng/calendar';
 
 import { FraisBancaireResponseDto } from "../../dtos/FraisBancaireResponseDto";
@@ -32,7 +30,6 @@ import { AuthService } from "../../../../auth/services/auth.service";
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
     ReactiveFormsModule,
     TableModule,
     DropdownModule,
@@ -52,7 +49,6 @@ import { AuthService } from "../../../../auth/services/auth.service";
     InputTextModule,
     TagModule,
     ToolbarModule,
-    InputSwitchModule,
     CalendarModule
   ],
   templateUrl: './frais-bancaire-list.component.html',
@@ -237,40 +233,6 @@ export class FraisBancaireListComponent implements OnInit {
             console.error('Erreur lors de la suppression du frais bancaire:', err);
           }
         });
-      }
-    });
-  }
-
-  /**
-   * Toggle le statut d'un frais bancaire (PREVU <-> REALISE)
-   */
-  toggleFraisBancaireStatus(frais: FraisBancaireResponseDto) {
-    const message = frais.status === Status.PAYE
-      ? 'Voulez-vous marquer ce frais bancaire comme prévu  ?' + ' ' + AVERTISSEMENT_RETOUR_EN_COURS
-      : 'Voulez-vous marquer ce frais bancaire comme réalisé ?';
-
-    this.confirmationService.confirm({
-      message: message,
-      header: 'Confirmation',
-      icon: 'pi pi-info-circle',
-      accept: () => {
-        this.fraisBancaireService.toggleStatus(frais.id).subscribe({
-          next: () => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Succès',
-              detail: `Statut modifié.`
-            });
-            this.loadFraisBancaires(this.table.createLazyLoadMetadata());
-          },
-          error: (err) => {
-            console.error('Erreur lors de la modification du statut:', err);
-            this.loadFraisBancaires(this.table.createLazyLoadMetadata());
-          }
-        });
-      },
-      reject: () => {
-        this.loadFraisBancaires(this.table.createLazyLoadMetadata());
       }
     });
   }

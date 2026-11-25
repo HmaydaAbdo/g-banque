@@ -251,12 +251,6 @@
             ></button>
 
             @if (isAdmin()) {
-              <p-inputSwitch
-                [ngModel]="commission.status === Status.PAYE"
-                [ngModelOptions]="{standalone: true}"
-                (click)="toggleCommissionStatus(commission)"
-                [pTooltip]="commission.status === 'PAYE' ? 'Marquer comme prévu' : 'Marquer comme payé'"
-              ></p-inputSwitch>
 
               <button
                 pButton pRipple

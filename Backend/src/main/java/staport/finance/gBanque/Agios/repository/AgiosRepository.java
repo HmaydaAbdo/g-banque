@@ -52,6 +52,15 @@ public interface AgiosRepository extends JpaRepository<Agios, Long>, JpaSpecific
     Optional<Agios> findByPrefinancementIdForUpdate(@Param("prefinancementId") Long prefinancementId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Agios a where a.remboursementCreditSpotId = :remboursementId")
+    Optional<Agios> findByRemboursementCreditSpotIdForUpdate(@Param("remboursementId") Long remboursementId);
+
+    boolean existsByRemboursementCreditSpotId(Long remboursementId);
+
+    /** Agios des remboursements de crédit spot donnés (lecture des listes de remboursements). */
+    List<Agios> findByRemboursementCreditSpotIdIn(Collection<Long> remboursementIds);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Agios a where a.id = :id")
     Optional<Agios> findByIdForUpdate(@Param("id") Long id);
 

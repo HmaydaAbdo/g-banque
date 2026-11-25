@@ -9,7 +9,6 @@ import {EcheanceCMTSearchDto} from "../dtos/EcheanceCMTSearchDto";
 import {EcheanceCMTUpdateRequest} from "../dtos/EcheanceCMTUpdateRequest";
 import {toLocalDateString} from "../../global/types/date.utils";
 
-
 @Injectable({
   providedIn: 'root'
 })
@@ -17,7 +16,6 @@ export class EcheanceCmtService {
 
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}echeances-cmt`;
-
 
 
   /**
@@ -91,21 +89,12 @@ export class EcheanceCmtService {
   }
 
   /**
-   * Marks a specific installment as paid.
-   */
-  toggleStatus(id: number): Observable<EcheanceCMTResponseDto> {
-    const url = `${this.apiUrl}/${id}/toggle-status`;
-    return this.http.put<EcheanceCMTResponseDto>(url, {})
-  }
-
-  /**
    * Met à jour une échéance au statut PREVU (admin uniquement).
    * Bloqué côté backend si le statut est PAYE.
    */
   updateEcheance(id: number, dto: EcheanceCMTUpdateRequest): Observable<EcheanceCMTResponseDto> {
     return this.http.put<EcheanceCMTResponseDto>(`${this.apiUrl}/${id}`, dto);
   }
-
 
 
 }

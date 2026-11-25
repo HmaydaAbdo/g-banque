@@ -56,17 +56,6 @@ public class MiseADispositionController {
         return ResponseEntity.ok(result);
     }
 
-    @Operation(summary = "Basculer le statut d'une mise à disposition (ENCOURS ↔ REGLE)")
-    @PreAuthorize(SYSTEM_ADMIN)
-    @PatchMapping("/toggle/{id}")
-    public ResponseEntity<MiseADispositionResponseDto> toggleMiseADispositionStatus(@PathVariable Long id) {
-        log.info("Demande de basculement du statut de la mise à disposition ID: {}", id);
-        MiseADispositionResponseDto updatedMiseADisposition = miseADispositionService.toggleMiseADispositionStatus(id);
-        log.info("Statut de la mise à disposition ID: {} basculé avec succès vers: {}", id, updatedMiseADisposition.getStatut());
-        return ResponseEntity.ok(updatedMiseADisposition);
-
-    }
-
     @Operation(summary = "Exporter les mises à disposition de décaissement en PDF",
             description = "Ignore la pagination — exporte tous les résultats filtrés.")
     @GetMapping("/decaissements/export/pdf")

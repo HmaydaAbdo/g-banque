@@ -82,15 +82,6 @@ export class PrelevementService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  /**
-   * Toggles the status of a Prelevement
-   * @param id Identifier of the Prelevement to toggle.
-   * @returns Observable emitting the updated PrelevementResponseDto.
-   */
-  toggleStatus(id: number): Observable<PrelevementResponseDto> {
-    return this.http.patch<PrelevementResponseDto>(`${this.apiUrl}/${id}/toggle-status`, {});
-  }
-
   exportPdf(searchDto: PrelevementSearchDto): Observable<Blob> {
     let params = new HttpParams();
     Object.entries(searchDto || {}).forEach(([key, value]) => {

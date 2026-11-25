@@ -115,16 +115,6 @@ export class DroitConstateService {
   }
 
   /**
-   * Changes the status of a DroitConstate record to 'PAID'.
-   *
-   * @param id The ID of the record to update.
-   * @returns An Observable of the updated record's response DTO.
-   */
-  toggleStatus(id: number): Observable<DroitConstateResponseDto> {
-    return this.http.patch<DroitConstateResponseDto>(`${this.apiUrl}/${id}/status/toggle`, {});
-  }
-
-  /**
    * Exporte en PDF l'intégralité des droits constatés correspondant aux critères fournis (mêmes
    * filtres que {@link getAllDroitConstates}, sans pagination).
    */

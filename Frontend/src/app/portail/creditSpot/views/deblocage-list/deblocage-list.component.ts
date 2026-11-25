@@ -212,29 +212,8 @@ export class DeblocageListComponent implements OnInit {
     return d.statut === 'PREVU' && this.authService.isSystemAdmin();
   }
 
-  peutRemettrePrevu(d: DeblocageCreditSpotResponseDto): boolean {
-    return d.statut === 'PAYE' && this.authService.isSystemAdmin();
-  }
-
   ajouter(): void {
     this.router.navigate(['/portail/credits-spot/deblocages/new']);
-  }
-
-  remettrePrevu(d: DeblocageCreditSpotResponseDto): void {
-    this.confirmationService.confirm({
-      message: `Remettre ce déblocage à « prévu » ? Sa transaction de rapprochement sera annulée.`,
-      header: 'Confirmation',
-      icon: 'pi pi-exclamation-triangle',
-      accept: () => {
-        this.service.remettrePrevu(d.id).subscribe({
-          next: () => {
-            this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Déblocage remis à « prévu ».' });
-            this.recharger();
-          },
-          error: () => this.recharger(),
-        });
-      },
-    });
   }
 
   supprimer(d: DeblocageCreditSpotResponseDto): void {

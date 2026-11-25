@@ -20,7 +20,6 @@ public class VirementMetrics {
     private final VirementRepository virementRepository;
     private Counter creationsEncaissement;
     private Counter creationsDecaissement;
-    private Counter passagesRegle;
 
     public VirementMetrics(MeterRegistry registry, VirementRepository virementRepository) {
         this.registry = registry;
@@ -45,10 +44,6 @@ public class VirementMetrics {
                 .tag("type", "DECAISSEMENT")
                 .description("Nombre de virements créés, par type")
                 .register(registry);
-
-        passagesRegle = Counter.builder("gbanque.virement.regle.count")
-                .description("Nombre de virements passés à l'état REGLE")
-                .register(registry);
     }
 
     public void incrementerCreation(Type type) {
@@ -57,9 +52,5 @@ public class VirementMetrics {
         } else {
             creationsEncaissement.increment();
         }
-    }
-
-    public void incrementerPassageRegle() {
-        passagesRegle.increment();
     }
 }

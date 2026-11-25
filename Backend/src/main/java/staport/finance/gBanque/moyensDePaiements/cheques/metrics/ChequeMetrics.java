@@ -20,7 +20,6 @@ public class ChequeMetrics {
     private final ChequeRepository chequeRepository;
     private Counter creationsEncaissement;
     private Counter creationsDecaissement;
-    private Counter passagesRegle;
 
     public ChequeMetrics(MeterRegistry registry, ChequeRepository chequeRepository) {
         this.registry = registry;
@@ -45,10 +44,6 @@ public class ChequeMetrics {
                 .tag("type", "DECAISSEMENT")
                 .description("Nombre de chèques créés, par type")
                 .register(registry);
-
-        passagesRegle = Counter.builder("gbanque.cheque.regle.count")
-                .description("Nombre de chèques passés à l'état REGLE")
-                .register(registry);
     }
 
     public void incrementerCreation(Type type) {
@@ -57,9 +52,5 @@ public class ChequeMetrics {
         } else {
             creationsEncaissement.increment();
         }
-    }
-
-    public void incrementerPassageRegle() {
-        passagesRegle.increment();
     }
 }

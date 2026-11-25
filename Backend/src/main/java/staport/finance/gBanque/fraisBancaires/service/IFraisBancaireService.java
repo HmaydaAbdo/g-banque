@@ -39,8 +39,6 @@ public interface IFraisBancaireService {
 
     void deleteFraisBancaire(Long id);
 
-    FraisBancaireResponseDto toggleStatus(Long id);
-
     /**
      * Vérifie si un frais bancaire portant ce libellé a déjà été généré pour cette banque dans la
      * fenêtre de dates donnée. Utilisé par {@code ChargesFixesScheduler} pour l'idempotence de

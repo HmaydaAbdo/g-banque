@@ -3,7 +3,6 @@ package staport.finance.gBanque.impayees.service;
 
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.data.domain.Page;
@@ -57,14 +56,11 @@ public class ImpayeeServiceImpl implements IImpayeeService {
     private final IBanqueService banqueService;
     private final ImpayeeMapper impayeeMapper;
     private final StaportPdfReportService staportPdfReportService;
-    private final ReverseTransactionService reverseTransactionService;
 
     public ImpayeeServiceImpl(ImpayeeRepository impayeeRepository, IBanqueService banqueService, ImpayeeMapper impayeeMapper,
                                StaportPdfReportService staportPdfReportService,
-                               ReverseTransactionService reverseTransactionService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
-        this.reverseTransactionService = reverseTransactionService;
         this.impayeeRepository = impayeeRepository;
         this.banqueService = banqueService;
         this.impayeeMapper = impayeeMapper;
@@ -177,34 +173,6 @@ public class ImpayeeServiceImpl implements IImpayeeService {
             throw new ValidationException(
                     "Le numéro est obligatoire lorsque le motif est " + motif + ".");
         }
-    }
-
-    @Override
-    @Transactional
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = Impayee.class)
-    public ImpayeeResponseDto toggleStatus(Long id) {
-        log.info("Basculement du statut de l'impayée ID: {}", id);
-
-        Impayee impayee = impayeeRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.warn("Impayée introuvable — id={}", id);
-                    return new ResourceNotFoundException("Impayée introuvable avec l'ID: " + id);
-                });
-
-        // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
-        // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
-        if (impayee.getStatus() == Status.PAYE
-                && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.IMPAYEE), id).effectuee()) {
-            return impayeeMapper.toResponseDto(impayee);
-        }
-        Status oldStatus = impayee.getStatus();
-        Status newStatus = (oldStatus == Status.PAYE) ? Status.PREVU : Status.PAYE;
-
-        impayee.setStatus(newStatus);
-        Impayee updated = impayeeRepository.save(impayee);
-
-        log.info("Statut basculé pour ID {}: {} -> {}", id, oldStatus, newStatus);
-        return impayeeMapper.toResponseDto(updated);
     }
 
     // ── Export PDF ────────────────────────────────────────────────────────────

@@ -75,14 +75,6 @@ public class DeblocageCreditSpotController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Remettre un déblocage payé à « prévu »",
-            description = "Réservé SYSTEM_ADMIN ; annule la transaction liée. Refusé si le crédit est archivé.")
-    @PatchMapping("/{id}/remettre-prevu")
-    @PreAuthorize(SYSTEM_ADMIN)
-    public ResponseEntity<DeblocageCreditSpotResponseDto> remettrePrevu(@PathVariable Long id) {
-        return ResponseEntity.ok(service.remettrePrevu(id));
-    }
-
     @Operation(summary = "Exporter les déblocages en PDF", description = "Mêmes critères que /search, sans pagination.")
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)

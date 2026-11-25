@@ -2,7 +2,6 @@ package staport.finance.gBanque.operationErrone.services;
 
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -59,16 +58,13 @@ public class OperationErroneServiceImpl implements IOperationErroneService {
     private final IBanqueService banqueService;
     private final OperationErroneMapper operationErroneMapper;
     private final StaportPdfReportService staportPdfReportService;
-    private final ReverseTransactionService reverseTransactionService;
 
     public OperationErroneServiceImpl(OperationErroneRepository operationErroneRepository,
                                        IBanqueService banqueService,
                                        OperationErroneMapper operationErroneMapper,
                                        StaportPdfReportService staportPdfReportService,
-                                       ReverseTransactionService reverseTransactionService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
-        this.reverseTransactionService = reverseTransactionService;
         this.operationErroneRepository = operationErroneRepository;
         this.banqueService = banqueService;
         this.operationErroneMapper = operationErroneMapper;
@@ -162,31 +158,6 @@ public class OperationErroneServiceImpl implements IOperationErroneService {
         gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.OPERATION_ERRONE), id);
         operationErroneRepository.deleteById(id);
         log.info("Opération erronée ID: {} supprimée avec succès", id);
-    }
-
-    @Override
-    @Transactional
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = OperationErrone.class)
-    public OperationErroneResponseDto toggleStatus(Long id) {
-        log.info("Basculement du statut de l'opération erronée ID: {}", id);
-
-        OperationErrone operationErrone = operationErroneRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Opération erronée non trouvée avec l'ID: " + id));
-
-        // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
-        // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
-        if (operationErrone.getStatus() == Status.PAYE
-                && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.OPERATION_ERRONE), id).effectuee()) {
-            return operationErroneMapper.toResponseDto(operationErrone);
-        }
-        Status oldStatus = operationErrone.getStatus();
-        Status newStatus = oldStatus == Status.PAYE ? Status.PREVU : Status.PAYE;
-
-        operationErrone.setStatus(newStatus);
-        OperationErrone updated = operationErroneRepository.save(operationErrone);
-
-        log.info("Statut de l'opération erronée ID: {} basculé de {} vers {}", id, oldStatus, newStatus);
-        return operationErroneMapper.toResponseDto(updated);
     }
 
     // ── Export PDF ────────────────────────────────────────────────────────────

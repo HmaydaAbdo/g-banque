@@ -198,12 +198,6 @@
                     [routerLink]="['/portail/impots-taxes/edit', impotEtTaxe.id]"></button>
 
             @if (isAdmin()) {
-              <p-inputSwitch
-                [ngModel]="impotEtTaxe.status === Status.PAYE"
-                (click)="toggleStatus(impotEtTaxe)"
-                [pTooltip]="impotEtTaxe.status === 'REALISE' ? 'Marquer comme prévu' : 'Marquer comme payé'"
-                tooltipPosition="left"
-              ></p-inputSwitch>
 
               <button pButton pRipple icon="pi pi-trash"
                       class="p-button-rounded p-button-outlined p-button-danger"

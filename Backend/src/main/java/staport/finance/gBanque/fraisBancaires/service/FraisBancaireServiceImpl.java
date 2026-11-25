@@ -3,7 +3,6 @@ package staport.finance.gBanque.fraisBancaires.service;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import com.lowagie.text.Chunk;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
@@ -18,7 +17,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import staport.finance.gBanque.Bank.entities.Banque;
@@ -71,16 +69,13 @@ public class FraisBancaireServiceImpl implements IFraisBancaireService {
     private final IBanqueService banqueService;
     private final FraisBancaireMapper fraisBancaireMapper;
     private final StaportPdfReportService staportPdfReportService;
-    private final ReverseTransactionService reverseTransactionService;
 
     public FraisBancaireServiceImpl(FraisBancaireRepository fraisBancaireRepository,
                                      IBanqueService banqueService,
                                      FraisBancaireMapper fraisBancaireMapper,
                                      StaportPdfReportService staportPdfReportService,
-                                     ReverseTransactionService reverseTransactionService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
-        this.reverseTransactionService = reverseTransactionService;
         this.fraisBancaireRepository = fraisBancaireRepository;
         this.banqueService = banqueService;
         this.fraisBancaireMapper = fraisBancaireMapper;
@@ -188,30 +183,6 @@ public class FraisBancaireServiceImpl implements IFraisBancaireService {
         gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.FRAIS_BANCAIRE), id);
         fraisBancaireRepository.deleteById(id);
         log.info("Frais bancaire ID: {} supprimé avec succès", id);
-    }
-
-    @Override
-    @Transactional
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = FraisBancaire.class)
-    public FraisBancaireResponseDto toggleStatus(Long id) {
-        log.info("Basculement du statut du frais bancaire ID: {}", id);
-
-        FraisBancaire fraisBancaire = fraisBancaireRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Frais bancaire non trouvé avec l'ID: " + id));
-
-        // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
-        // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
-        if (fraisBancaire.getStatus() == Status.PAYE
-                && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.FRAIS_BANCAIRE), id).effectuee()) {
-            return fraisBancaireMapper.toResponseDto(fraisBancaire);
-        }
-        Status oldStatus = fraisBancaire.getStatus();
-        Status newStatus = oldStatus == Status.PAYE ? Status.PREVU : Status.PAYE;
-        fraisBancaire.setStatus(newStatus);
-        FraisBancaire updated = fraisBancaireRepository.save(fraisBancaire);
-
-        log.info("Statut du frais bancaire ID: {} basculé de {} vers {}", id, oldStatus, newStatus);
-        return fraisBancaireMapper.toResponseDto(updated);
     }
 
     // ── Export PDF ───────────────────────────────────────────────────────────────────────────

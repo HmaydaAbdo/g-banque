@@ -3,7 +3,6 @@ package staport.finance.gBanque.prelevements.service;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -51,14 +50,11 @@ public class PrelevementService implements IPrelevementService {
     private final PrelevementMapper prelevementMapper;
     private final PrelevementMetrics prelevementMetrics;
     private final StaportPdfReportService staportPdfReportService;
-    private final ReverseTransactionService reverseTransactionService;
 
     public PrelevementService(PrelevementRepository prelevementRepository, IBanqueService banqueService, PrelevementMapper prelevementMapper,
                                PrelevementMetrics prelevementMetrics, StaportPdfReportService staportPdfReportService,
-                               ReverseTransactionService reverseTransactionService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
-        this.reverseTransactionService = reverseTransactionService;
         this.prelevementRepository = prelevementRepository;
         this.banqueService = banqueService;
         this.prelevementMapper = prelevementMapper;
@@ -206,38 +202,6 @@ public class PrelevementService implements IPrelevementService {
         gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.PRELEVEMENT), id);
         prelevementRepository.deleteById(id);
         log.info("Prélèvement ID: {} supprimé avec succès", id);
-    }
-
-    @Transactional
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = Prelevement.class, idAccessor = "getId")
-    public PrelevementResponseDto toggleStatus(Long id) {
-        log.info("Basculement du statut du prélèvement ID: {}", id);
-
-        Prelevement prelevement = prelevementRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.error("Prélèvement non trouvé avec l'ID: {}", id);
-                    return new ResourceNotFoundException("Prélèvement non trouvé avec l'ID: " + id);
-                });
-
-        // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
-        // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
-        if (prelevement.getStatus() == Status.PAYE
-                && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.PRELEVEMENT), id).effectuee()) {
-            return prelevementMapper.toResponseDto(prelevement);
-        }
-        Status oldStatus = prelevement.getStatus();
-        Status newStatus=oldStatus==Status.PAYE ? Status.PREVU : Status.PAYE;
-
-        prelevement.setStatus(newStatus);
-        Prelevement updatedPrelevement = prelevementRepository.save(prelevement);
-        if (newStatus == Status.PAYE) {
-            prelevementMetrics.incrementerPassagePaye();
-        }
-
-        log.info("Statut du prélèvement ID: {} basculé avec succès de {} vers {}",
-                id, oldStatus, newStatus);
-
-        return prelevementMapper.toResponseDto(updatedPrelevement);
     }
 
     // ── Export PDF ────────────────────────────────────────────────────────────

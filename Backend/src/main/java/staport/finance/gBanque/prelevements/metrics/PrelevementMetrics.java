@@ -18,7 +18,6 @@ public class PrelevementMetrics {
     private final MeterRegistry registry;
     private final PrelevementRepository prelevementRepository;
     private Counter creations;
-    private Counter passagesPaye;
 
     public PrelevementMetrics(MeterRegistry registry, PrelevementRepository prelevementRepository) {
         this.registry = registry;
@@ -37,17 +36,9 @@ public class PrelevementMetrics {
         creations = Counter.builder("gbanque.prelevement.creations.count")
                 .description("Nombre de prélèvements créés")
                 .register(registry);
-
-        passagesPaye = Counter.builder("gbanque.prelevement.paye.count")
-                .description("Nombre de prélèvements passés à l'état PAYE")
-                .register(registry);
     }
 
     public void incrementerCreation() {
         creations.increment();
-    }
-
-    public void incrementerPassagePaye() {
-        passagesPaye.increment();
     }
 }

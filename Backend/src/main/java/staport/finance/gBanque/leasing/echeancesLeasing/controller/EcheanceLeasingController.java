@@ -76,15 +76,6 @@ public class EcheanceLeasingController {
         return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
     }
 
-    @Operation(summary = "Basculer le statut d'une échéance (PREVU ↔ PAYE)",
-            description = "Réservé aux administrateurs système")
-    @ApiResponse(responseCode = "404", description = "Échéance introuvable")
-    @PreAuthorize(ADMIN_ONLY)
-    @PutMapping("/{id}/toggle-status")
-    public ResponseEntity<EcheanceLeasingResponseDTO> toggleStatus(@PathVariable Long id) {
-        return ResponseEntity.ok(echeanceLeasingService.toggleStatus(id));
-    }
-
     @Operation(summary = "Rattraper les commissions leasing des échéances prévues",
             description = "Crée les commissions manquantes selon les règles en vigueur. Les échéances payées ne sont pas touchées et "
                     + "l'action peut être rejouée sans doublon. Réservé aux administrateurs système")

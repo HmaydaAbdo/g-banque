@@ -7,7 +7,6 @@ import {PageResponse} from "../../global/types/PageResponse";
 import {ChequeResponseDto} from "../dtos/ChequeResponseDto";
 import {ChequeRequestDto} from "../dtos/ChequeRequestDto";
 
-
 @Injectable({
   providedIn: 'root'
 })
@@ -33,7 +32,6 @@ export class ChequeService {
   deleteCheque(id:number):Observable<void>{
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
-
 
   getDecaissementCheques(
     searchDto: ChequeSearchDto,
@@ -65,7 +63,6 @@ export class ChequeService {
 
     return this.http.get<PageResponse<ChequeResponseDto>>(this.apiUrl+"/decaissements", {params});
   }
-
 
   getEncaissementCheques(
     searchDto: ChequeSearchDto,
@@ -124,11 +121,6 @@ export class ChequeService {
     return `${y}-${m}-${d}`;
   }
 
-
-  toggleChequeStatus(id: number): Observable<ChequeResponseDto> {
-    const url = `${this.apiUrl}/toggle/${id}`;
-    return this.http.patch<ChequeResponseDto>(url, {});
-  }
 
   exportEncaissementsPdf(searchDto: ChequeSearchDto): Observable<Blob> {
     let params = new HttpParams();

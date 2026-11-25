@@ -22,12 +22,6 @@ public interface IRemboursementCreditSpotService {
     /** Réservée à l'administrateur système, uniquement si le remboursement est PREVU et sans transaction liée. */
     void supprimer(Long id);
 
-    /**
-     * Retour « prévu » d'un remboursement payé (administrateur système) : sa transaction de rapprochement est annulée.
-     * Refusé si le crédit est archivé.
-     */
-    RemboursementCreditSpotResponseDto remettrePrevu(Long id);
-
     byte[] exporterPdf(RemboursementCreditSpotSearchDto criteres);
 
     byte[] exporterExcel(RemboursementCreditSpotSearchDto criteres);

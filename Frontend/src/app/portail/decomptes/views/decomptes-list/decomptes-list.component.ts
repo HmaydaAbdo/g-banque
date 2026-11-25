@@ -1,6 +1,5 @@
 import { Component, OnInit, ViewChild, inject } from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
-import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
@@ -15,7 +14,6 @@ import { BreadcrumbModule } from "primeng/breadcrumb";
 import { ConfirmDialogModule } from "primeng/confirmdialog";
 import { ToastModule } from "primeng/toast";
 import { TagModule } from "primeng/tag";
-import { InputSwitchModule } from "primeng/inputswitch";
 import { TooltipModule } from 'primeng/tooltip';
 import { CalendarModule } from 'primeng/calendar';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -33,10 +31,10 @@ import {AuthService} from "../../../../auth/services/auth.service";
   standalone: true,
   templateUrl: './decomptes-list.component.html',
   imports: [
-    CommonModule, FormsModule, ReactiveFormsModule, RouterLink,
+    CommonModule, ReactiveFormsModule, RouterLink,
     TableModule, ButtonModule, RippleModule, DropdownModule,
     BreadcrumbModule, ConfirmDialogModule, ToastModule,
-    TagModule, InputSwitchModule, TooltipModule, DatePipe, DecimalPipe,
+    TagModule, TooltipModule, DatePipe, DecimalPipe,
     CalendarModule, InputNumberModule
   ],
   providers: [MessageService, ConfirmationService]
@@ -226,33 +224,6 @@ export class DecomptesListComponent implements OnInit {
       error: () => {
         this.exporting = false;
       }
-    });
-  }
-
-  /** Le retour « prévu » d'un décompte payé peut supprimer sa transaction : confirmation explicite. */
-  confirmToggleStatus(decompte: DecompteResponseDto) {
-    if (decompte.status !== Status.PAYE) {
-      this.toggleStatus(decompte);
-      return;
-    }
-    this.confirmationService.confirm({
-      message: 'Voulez-vous marquer ce décompte comme prévu ? ' + AVERTISSEMENT_RETOUR_EN_COURS,
-      header: 'Confirmation',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Oui',
-      rejectLabel: 'Non',
-      accept: () => this.toggleStatus(decompte),
-      reject: () => this.table.reset()
-    });
-  }
-
-  toggleStatus(decompte: DecompteResponseDto) {
-    this.decompteService.toggleStatus(decompte.id).subscribe({
-      next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Statut mis à jour.' });
-        this.table.reset();
-      },
-      error: () => this.table.reset()
     });
   }
 

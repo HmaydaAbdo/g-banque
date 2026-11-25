@@ -121,20 +121,6 @@ public class VirementInternationalController {
         return ResponseEntity.ok(result);
     }
 
-    /* ===================== TOGGLE STATUS ===================== */
-
-    @Operation(summary = "Basculer le statut d'un virement international (ENCOURS ↔ REGLE)")
-    @PreAuthorize(SYSTEM_ADMIN)
-    @PatchMapping("/toggle/{id}")
-    public ResponseEntity<VirementInternationalResponseDto> toggleVirementInternationalStatus(
-            @PathVariable Long id) {
-
-        log.info("Demande de bascule du statut du virement international ID={}", id);
-        VirementInternationalResponseDto response =
-                virementInternationalService.toggleVirementStatus(id);
-        return ResponseEntity.ok(response);
-    }
-
     /* ===================== DELETE ===================== */
 
     @Operation(summary = "Supprimer un virement international")

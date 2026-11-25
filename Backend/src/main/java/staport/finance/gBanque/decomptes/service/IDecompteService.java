@@ -25,7 +25,5 @@ public interface IDecompteService {
 
     Page<DecompteResponseDto> findAll(DecompteSearchDto searchDTO, Pageable pageable);
 
-    DecompteResponseDto toggleStatus(Long id);
-
     byte[] exportToPdf(DecompteSearchDto searchDTO);
 }

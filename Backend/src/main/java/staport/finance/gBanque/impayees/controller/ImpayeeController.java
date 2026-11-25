@@ -105,13 +105,4 @@ public class ImpayeeController {
                 .body(pdf);
     }
 
-    @Operation(summary = "Changer le statut PREVU/PAYE", description = "Réservé SYSTEM_ADMIN.")
-    @PatchMapping("/{id}/toggle-status")
-    @PreAuthorize(SYSTEM_ADMIN)
-    public ResponseEntity<ImpayeeResponseDto> toggleStatus(@PathVariable Long id) {
-        log.info("Requête REST: Basculement statut pour impayée ID: {}", id);
-        ImpayeeResponseDto response = impayeeService.toggleStatus(id);
-        log.info("Statut de l'ID {} mis à jour vers {}", id, response.status());
-        return ResponseEntity.ok(response);
-    }
 }

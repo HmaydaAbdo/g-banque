@@ -84,17 +84,6 @@ export class ProvisionService {
   }
 
   /**
-   * Basculer le statut d'une provision (PREVU <-> PAYE)
-   * PATCH /provision/{id}/toggle-status
-   */
-  toggleStatus(id: number): Observable<ProvisionResponseDto> {
-    return this.http.patch<ProvisionResponseDto>(
-      `${this.apiUrl}/${id}/toggle-status`,
-      {}
-    );
-  }
-
-  /**
    * Exporte en PDF l'intégralité des provisions correspondant aux filtres fournis (mêmes critères
    * que {@link searchProvision}, sans pagination).
    * GET /provision/export/pdf

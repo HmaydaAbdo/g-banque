@@ -1,9 +1,8 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { MessageService, ConfirmationService, MenuItem, PrimeTemplate } from 'primeng/api';
 import { CommonModule, DatePipe, DecimalPipe, NgClass } from '@angular/common';
-import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DropdownModule } from 'primeng/dropdown';
 import { ButtonModule } from 'primeng/button';
 import { RippleModule } from 'primeng/ripple';
@@ -14,7 +13,6 @@ import { TooltipModule } from 'primeng/tooltip';
 import { RouterLink } from '@angular/router';
 import { TagModule } from 'primeng/tag';
 import { ToolbarModule } from 'primeng/toolbar';
-import { InputSwitchModule } from 'primeng/inputswitch';
 import { InputTextModule } from 'primeng/inputtext';
 
 import { BanqueService } from '../../../comptes-bancaire/services/BanqueService';
@@ -31,7 +29,6 @@ import { AuthService } from "../../../../auth/services/auth.service";
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
     ReactiveFormsModule,
     TableModule,
     DropdownModule,
@@ -48,8 +45,7 @@ import { AuthService } from "../../../../auth/services/auth.service";
     NgClass,
     InputTextModule,
     TagModule,
-    ToolbarModule,
-    InputSwitchModule
+    ToolbarModule
   ],
   templateUrl: './prelevement-list.component.html',
   styleUrl: './prelevement-list.component.scss',
@@ -172,39 +168,6 @@ export class PrelevementListComponent implements OnInit {
             this.loadPrelevements(this.table.createLazyLoadMetadata());
           }
         });
-      }
-    });
-  }
-
-  /**
-   * Toggle le statut d'un prélèvement (PREVU <-> REALISE)
-   */
-  togglePrelevementStatus(prelevement: PrelevementResponseDto) {
-    const message = prelevement.status === Status.PAYE
-      ? 'Voulez-vous marquer ce prélèvement comme prévu  ?' + ' ' + AVERTISSEMENT_RETOUR_EN_COURS
-      : 'Voulez-vous marquer ce prélèvement comme payé ?';
-
-    this.confirmationService.confirm({
-      message: message,
-      header: 'Confirmation',
-      icon: 'pi pi-info-circle',
-      accept: () => {
-        this.prelevementService.toggleStatus(prelevement.id).subscribe({
-          next: () => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Succès',
-              detail: `Statut modifié.`
-            });
-            this.loadPrelevements(this.table.createLazyLoadMetadata());
-          },
-          error: () => {
-            this.loadPrelevements(this.table.createLazyLoadMetadata());
-          }
-        });
-      },
-      reject: () => {
-        this.loadPrelevements(this.table.createLazyLoadMetadata());
       }
     });
   }

@@ -39,8 +39,6 @@ public interface IEcheanceLeasingService {
      */
     byte[] exportTableauAmortissementPdf(ContratLeasing contrat, EcheanceLeasingSearchDTO searchDTO);
 
-    EcheanceLeasingResponseDTO toggleStatus(Long echeanceId);
-
     EcheanceLeasingResponseDTO updateEcheance(Long id, EcheanceLeasingUpdateRequestDTO dto);
 
     /**

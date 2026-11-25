@@ -1,9 +1,8 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { MessageService, ConfirmationService, MenuItem, PrimeTemplate } from 'primeng/api';
 import { CommonModule, DatePipe, DecimalPipe, NgClass, NgIf } from '@angular/common';
-import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DropdownModule } from 'primeng/dropdown';
 import { ButtonModule } from 'primeng/button';
 import { RippleModule } from 'primeng/ripple';
@@ -15,7 +14,6 @@ import { RouterLink } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { ToolbarModule } from 'primeng/toolbar';
 import { TagModule } from 'primeng/tag';
-import { InputSwitchModule } from 'primeng/inputswitch';
 import { CalendarModule } from 'primeng/calendar';
 import {ImpayeeResponseDto} from "../../dtos/ImpayeeResponseDto";
 import {ImpayeeSearchDto} from "../../dtos/ImpayeeSearchDto";
@@ -28,13 +26,11 @@ import { AuthService } from "../../../../auth/services/auth.service";
 import { PageResponse } from "../../../global/types/PageResponse";
 import {Type} from "../../../Virements/Type";
 
-
 @Component({
   selector: 'app-impayee-list',
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
     ReactiveFormsModule,
     TableModule,
     DropdownModule,
@@ -53,7 +49,6 @@ import {Type} from "../../../Virements/Type";
     InputTextModule,
     ToolbarModule,
     TagModule,
-    InputSwitchModule,
     CalendarModule
   ],
   templateUrl: './Impayee-list.component.html',
@@ -263,33 +258,6 @@ export class ImpayeeListComponent implements OnInit {
     });
   }
 
-  toggleStatus(impayee: ImpayeeResponseDto) {
-    const message = impayee.status === Status.PAYE
-      ? 'Voulez-vous marquer cette impayée comme prévue  ?' + ' ' + AVERTISSEMENT_RETOUR_EN_COURS
-      : 'Voulez-vous marquer cette impayée comme payée ?';
-
-    this.confirmationService.confirm({
-      message: message,
-      header: 'Confirmation',
-      icon: 'pi pi-info-circle',
-      accept: () => {
-        this.impayeeService.toggleStatus(impayee.id).subscribe({
-          next: () => {
-            this.messageService.add({ severity: 'success', summary: 'Succès', detail: `Statut modifié.` });
-            this.loadImpayees(this.table.createLazyLoadMetadata());
-          },
-          error: (err) => {
-            console.error('Erreur lors de la modification du statut:', err);
-            this.loadImpayees(this.table.createLazyLoadMetadata());
-          }
-        });
-      },
-      reject: () => {
-        this.loadImpayees(this.table.createLazyLoadMetadata());
-      }
-    });
-  }
-
   getMotifLabel(motif: TransactionSource ): string {
     return TransactionSourceLabels[motif];
   }
@@ -307,6 +275,5 @@ export class ImpayeeListComponent implements OnInit {
   isAdmin(): boolean {
     return this.authService.isAdmin();
   }
-
 
 }

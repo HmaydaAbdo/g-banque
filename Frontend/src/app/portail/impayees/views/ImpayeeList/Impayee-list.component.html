@@ -213,12 +213,6 @@
                     [routerLink]="['/portail/impayees/edit', impayee.id]"></button>
 
             @if (isAdmin()) {
-              <p-inputSwitch
-                [ngModel]="impayee.status === Status.PAYE"
-                (click)="toggleStatus(impayee)"
-                [pTooltip]="impayee.status === 'PAYE' ? 'Marquer comme prévue' : 'Marquer comme payée'"
-                tooltipPosition="left"
-              ></p-inputSwitch>
 
               <button pButton pRipple icon="pi pi-trash"
                       class="p-button-rounded p-button-outlined p-button-danger"

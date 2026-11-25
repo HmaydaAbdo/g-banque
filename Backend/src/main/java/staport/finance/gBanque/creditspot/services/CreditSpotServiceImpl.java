@@ -52,12 +52,14 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
     private final DeblocageCreditSpotRepository deblocageRepository;
     private final RemboursementCreditSpotRepository remboursementRepository;
     private final ReglesDeblocageCreditSpot reglesDeblocage;
+    private final AgiosCreditSpotSynchronisation agios;
 
     public CreditSpotServiceImpl(CreditSpotRepository repository, IBanqueService banqueService,
                                  CreditSpotMapper mapper, CreditSpotExportService exportService,
                                  DeblocageCreditSpotRepository deblocageRepository,
                                  RemboursementCreditSpotRepository remboursementRepository,
-                                 ReglesDeblocageCreditSpot reglesDeblocage) {
+                                 ReglesDeblocageCreditSpot reglesDeblocage,
+                                 AgiosCreditSpotSynchronisation agios) {
         this.repository = repository;
         this.banqueService = banqueService;
         this.mapper = mapper;
@@ -65,6 +67,7 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
         this.deblocageRepository = deblocageRepository;
         this.remboursementRepository = remboursementRepository;
         this.reglesDeblocage = reglesDeblocage;
+        this.agios = agios;
     }
 
     @Override
@@ -98,8 +101,14 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
         CreditSpot credit = trouver(id);
         exigerActif(credit, "modifié");
         verifierMouvements(credit, dto);
+        boolean tauxModifie = credit.getTauxAnnuel().compareTo(dto.tauxAnnuel()) != 0;
         appliquer(credit, dto);
-        return mapper.toResponseDto(repository.save(credit));
+        CreditSpot enregistre = repository.save(credit);
+        if (tauxModifie) {
+            // Les agios non rapprochés suivent le nouveau taux ; les rapprochés restent figés (GBAN-70).
+            agios.recalculer(enregistre);
+        }
+        return mapper.toResponseDto(enregistre);
     }
 
     @Override

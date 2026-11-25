@@ -24,8 +24,6 @@ public interface IEcheanceCMTService {
      */
     void regenerateEcheances(CreditMoyenTerme credit);
 
-    EcheanceCMTResponseDto toggleStatus(Long echeanceId);
-
     /**
      * Met à jour les champs d'une échéance dont le statut est {@code PREVU}.
      * Toute tentative de modification d'une échéance {@code PAYE} lève une {@code ValidationException}.

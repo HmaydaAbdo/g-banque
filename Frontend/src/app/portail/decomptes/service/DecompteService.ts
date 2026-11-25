@@ -17,7 +17,6 @@ export class DecompteService {
 
   private apiUrl = `${environment.apiUrl}decomptes`;
 
-
   /**
    * Creates a new Decompte record.
    *
@@ -103,7 +102,6 @@ export class DecompteService {
     return this.http.get<PageResponse<DecompteResponseDto>>(this.apiUrl, { params });
   }
 
-
   /** Formate un objet Date en chaîne ISO yyyy-MM-dd pour Spring */
   private toIsoDate(date: Date): string {
     const y = date.getFullYear();
@@ -135,10 +133,6 @@ export class DecompteService {
     if (searchCriteria.montant != null)
       params = params.set('montant', searchCriteria.montant.toString());
     return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
-  }
-
-  toggleStatus(id: number): Observable<DecompteResponseDto> {
-    return this.http.patch<DecompteResponseDto>(`${this.apiUrl}/${id}/toggle`, {});
   }
 
 }

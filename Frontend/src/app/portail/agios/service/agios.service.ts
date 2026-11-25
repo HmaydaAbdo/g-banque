@@ -87,10 +87,6 @@ export class AgiosService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  toggleStatus(id: number): Observable<AgiosResponseDto> {
-    return this.http.patch<AgiosResponseDto>(`${this.apiUrl}/${id}/toggle-status`, {});
-  }
-
   exportAgiosPdf(dto?: AgiosSearchDto): Observable<Blob> {
     return this.exportAgios('pdf', dto);
   }

@@ -3,7 +3,6 @@ package staport.finance.gBanque.moyensDePaiements.virements.service;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -57,15 +56,12 @@ public class VirementService {
     private final VirementMapper virementMapper;
     private final VirementMetrics virementMetrics;
     private final StaportPdfReportService staportPdfReportService;
-    private final ReverseTransactionService reverseTransactionService;
 
     public VirementService(VirementRepository virementRepository, IBanqueService banqueService,
                             VirementMapper virementMapper, VirementMetrics virementMetrics,
                             StaportPdfReportService staportPdfReportService,
-                            ReverseTransactionService reverseTransactionService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
-        this.reverseTransactionService = reverseTransactionService;
         this.virementRepository = virementRepository;
         this.banqueService = banqueService;
         this.virementMapper = virementMapper;
@@ -150,33 +146,6 @@ public class VirementService {
         Page<Virement> virementPage = virementRepository.findAll(spec, stablePageable(pageable));
         log.debug("{} virement(s) de décaissement trouvé(s)", virementPage.getTotalElements());
         return virementPage.map(this::toDto);
-    }
-
-    @Transactional
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = Virement.class)
-    public VirementResponseDto toggleVirementStatus(Long id) {
-        log.info("Basculement du statut pour le virement ID={}", id);
-
-        Virement virement = trouverOuLeverException(id);
-
-        if (virement.getStatut() == StatutMoyenPaiement.ANNULE) {
-            log.warn("Tentative de basculement du statut d'un virement annulé, ID={}", id);
-            throw new VirementBusinessException("Impossible de basculer le statut d'un virement annulé (ID=" + id + ").");
-        }
-        // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
-        // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
-        if (virement.getStatut() == StatutMoyenPaiement.REGLE
-                && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.Virement), id).effectuee()) {
-            return toDto(virement);
-        }
-        virement.setStatut(virement.getStatut() == StatutMoyenPaiement.ENCOURS ? StatutMoyenPaiement.REGLE : StatutMoyenPaiement.ENCOURS);
-        virement = virementRepository.save(virement);
-        if (virement.getStatut() == StatutMoyenPaiement.REGLE) {
-            virementMetrics.incrementerPassageRegle();
-        }
-
-        log.info("Statut basculé avec succès pour le virement ID={} — nouveau statut={}", id, virement.getStatut());
-        return toDto(virement);
     }
 
     /**

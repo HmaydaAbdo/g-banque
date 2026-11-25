@@ -29,6 +29,7 @@ public record AgiosResponseDto(
         BigDecimal montantCalculeHt,
         Long lcnId,
         Long prefinancementId,
+        Long remboursementCreditSpotId,
         boolean individuel,
         /** Agios principal dont cette ligne est un complément (null pour un agios principal). */
         Long agiosPrincipalId,

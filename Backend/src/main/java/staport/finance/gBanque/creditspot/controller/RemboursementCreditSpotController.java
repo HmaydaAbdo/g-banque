@@ -75,14 +75,6 @@ public class RemboursementCreditSpotController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Remettre un remboursement payé à « prévu »",
-            description = "Réservé SYSTEM_ADMIN ; annule la transaction liée. Refusé si le crédit est archivé.")
-    @PatchMapping("/{id}/remettre-prevu")
-    @PreAuthorize(SYSTEM_ADMIN)
-    public ResponseEntity<RemboursementCreditSpotResponseDto> remettrePrevu(@PathVariable Long id) {
-        return ResponseEntity.ok(service.remettrePrevu(id));
-    }
-
     @Operation(summary = "Exporter les remboursements en PDF", description = "Mêmes critères que /search, sans pagination.")
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)

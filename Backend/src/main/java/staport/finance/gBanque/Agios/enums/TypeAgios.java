@@ -14,7 +14,8 @@ public enum TypeAgios {
     PREFINANCEMENT ("Préfinancement",       PeriodeCalculAgios.TRIMESTRIEL),
     DROIT_CONSTATE ("Droits Constatés",     PeriodeCalculAgios.TRIMESTRIEL),
     FACTORING      ("Factoring",            PeriodeCalculAgios.MENSUEL),
-    ESCOMPTE_LCN   ("Escompte LCN",         PeriodeCalculAgios.PAR_LCN);
+    ESCOMPTE_LCN   ("Escompte LCN",         PeriodeCalculAgios.PAR_LCN),
+    CREDIT_SPOT    ("Crédit spot",          PeriodeCalculAgios.PAR_REMBOURSEMENT);
 
     private final String            libelle;
     private final PeriodeCalculAgios periodeCalcul;

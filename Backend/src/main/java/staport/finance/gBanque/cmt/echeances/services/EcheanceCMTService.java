@@ -1,9 +1,6 @@
 package staport.finance.gBanque.cmt.echeances.services;
 
 
-import java.util.Set;
-import staport.finance.gBanque.transactions.enums.TransactionSource;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import com.lowagie.text.Chunk;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
@@ -42,7 +39,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -67,13 +63,10 @@ public class EcheanceCMTService implements IEcheanceCMTService {
     private final EcheanceCMTRepository echeanceCmtRepository;
     private final EcheanceCMTMapper echeanceCmtMapper;
     private final StaportPdfReportService staportPdfReportService;
-    private final ReverseTransactionService reverseTransactionService;
 
     public EcheanceCMTService(EcheanceCMTRepository echeanceCmtRepository,
                               EcheanceCMTMapper echeanceCmtMapper,
-                              StaportPdfReportService staportPdfReportService,
-                              ReverseTransactionService reverseTransactionService) {
-        this.reverseTransactionService = reverseTransactionService;
+                              StaportPdfReportService staportPdfReportService) {
         this.echeanceCmtRepository = echeanceCmtRepository;
         this.echeanceCmtMapper = echeanceCmtMapper;
         this.staportPdfReportService = staportPdfReportService;
@@ -114,30 +107,6 @@ public class EcheanceCMTService implements IEcheanceCMTService {
         echeanceCmtRepository.deleteByCreditMoyenTerme(credit);
         generateEcheances(credit);
         log.info("Échéances régénérées pour le crédit CMT ID: {}", credit.getId());
-    }
-
-    @Transactional
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = EcheanceCMT.class)
-    @Override
-    public EcheanceCMTResponseDto toggleStatus(Long echeanceId) {
-        EcheanceCMT echeance = echeanceCmtRepository.findById(echeanceId)
-                .orElseThrow(() -> new ResourceNotFoundException("Echeance avec l'ID " + echeanceId + " introuvable."));
-
-        // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
-        // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
-        if (echeance.getStatutPaiement() == StatutEcheanceCMT.PAYE
-                && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.CMT), echeanceId).effectuee()) {
-            return echeanceCmtMapper.toResponseDto(echeance);
-        }
-        StatutEcheanceCMT newStatus = echeance.getStatutPaiement() == StatutEcheanceCMT.PAYE
-                ? StatutEcheanceCMT.PREVU
-                : StatutEcheanceCMT.PAYE;
-
-        echeance.setStatutPaiement(newStatus);
-        echeance = echeanceCmtRepository.save(echeance);
-
-        log.info("Statut de l'échéance CMT ID: {} modifié — nouveau statut: {}", echeanceId, newStatus);
-        return echeanceCmtMapper.toResponseDto(echeance);
     }
 
     /**

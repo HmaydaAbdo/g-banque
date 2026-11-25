@@ -1,9 +1,8 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { MessageService, ConfirmationService, MenuItem, PrimeTemplate } from 'primeng/api';
 import { CommonModule, DatePipe, DecimalPipe, NgClass, NgFor, NgIf } from '@angular/common';
-import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DropdownModule } from 'primeng/dropdown';
 import { ButtonModule } from 'primeng/button';
@@ -15,7 +14,6 @@ import { TooltipModule } from 'primeng/tooltip';
 import { InputTextModule } from "primeng/inputtext";
 import { TagModule } from 'primeng/tag';
 import { ToolbarModule } from 'primeng/toolbar';
-import { InputSwitchModule } from 'primeng/inputswitch';
 import { CalendarModule } from 'primeng/calendar';
 
 import { ProvisionResponseDto } from "../../dtos/ProvisionResponseDto";
@@ -33,10 +31,10 @@ import { SensOperation } from "../../../transactions/dtos/SensOperation";
   selector: 'app-provision-list',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, ReactiveFormsModule, TableModule, DropdownModule, ButtonModule, RippleModule,
+    CommonModule, ReactiveFormsModule, TableModule, DropdownModule, ButtonModule, RippleModule,
     BreadcrumbModule, ConfirmDialogModule, ToastModule, TooltipModule, RouterLink,
     PrimeTemplate, DatePipe, DecimalPipe, NgClass, NgFor, NgIf, InputTextModule,
-    TagModule, ToolbarModule, InputSwitchModule, CalendarModule
+    TagModule, ToolbarModule, CalendarModule
   ],
   templateUrl: './provision-list.component.html',
   providers: [MessageService, ConfirmationService]
@@ -250,37 +248,6 @@ export class ProvisionListComponent implements OnInit {
             console.error('Erreur lors de la suppression de la provision:', err);
           }
         });
-      }
-    });
-  }
-
-  toggleProvisionStatus(provision: ProvisionResponseDto) {
-    const message = provision.status === Status.PAYE
-      ? 'Voulez-vous marquer cette provision comme prévue  ?' + ' ' + AVERTISSEMENT_RETOUR_EN_COURS
-      : 'Voulez-vous marquer cette provision comme payée ?';
-
-    this.confirmationService.confirm({
-      message: message,
-      header: 'Confirmation',
-      icon: 'pi pi-info-circle',
-      accept: () => {
-        this.provisionService.toggleStatus(provision.id).subscribe({
-          next: () => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Succès',
-              detail: `Statut modifié.`
-            });
-            this.loadProvisions(this.table.createLazyLoadMetadata());
-          },
-          error: (err) => {
-            console.error('Erreur lors de la modification du statut:', err);
-            this.loadProvisions(this.table.createLazyLoadMetadata());
-          }
-        });
-      },
-      reject: () => {
-        this.loadProvisions(this.table.createLazyLoadMetadata());
       }
     });
   }

@@ -71,7 +71,7 @@ describe('AgiosJournalierComponent', () => {
     });
     http.expectOne(r => r.url.endsWith('agios/7/fiche-calcul')).flush({
       periodicite: 'PAR_LCN', origine: 'LCN n° 12', debut: '2026-10-01', fin: '2026-10-31', jours: 31, base: 100000,
-      tauxAnnuel: 6, tauxTva: 10, interetsHt: 516.67, tva: 51.67, totalTtc: 568.34,
+      tauxAnnuel: 6, tauxTva: 10, interetsHt: 516.67, tva: 51.67, totalTtc: 568.34, parts: [],
     });
     fixture.detectChanges();
 
@@ -82,5 +82,31 @@ describe('AgiosJournalierComponent', () => {
     expect(texte).toContain('01/10/2026');
     expect(texte).toContain('31/10/2026');
     expect(texte).toContain('36 000');
+    expect(texte).toContain('La date de valeur et la date d\'échéance de la LCN sont comptées.');
+    expect(texte).not.toContain('Déblocage du');
+  });
+
+  it('GBAN-70 : la fiche d\'un agios de crédit spot détaille les déblocages remboursés', () => {
+    http.expectOne(r => r.url.endsWith('agios/7')).flush({
+      id: 7, typeAgios: 'CREDIT_SPOT', periodicite: 'PAR_REMBOURSEMENT', annee: 2027, status: 'PREVU',
+    });
+    http.expectOne(r => r.url.endsWith('agios/7/fiche-calcul')).flush({
+      periodicite: 'PAR_REMBOURSEMENT', origine: 'Remboursement du 09/01/2027 – crédit spot n° 3', debut: '2026-12-11',
+      fin: '2027-01-09', jours: 30, base: 120000, tauxAnnuel: 6, tauxTva: 10, interetsHt: 566.67, tva: 56.67, totalTtc: 623.34,
+      parts: [
+        { dateValeurDeblocage: '2026-12-10', montant: 100000, jours: 30 },
+        { dateValeurDeblocage: '2026-12-20', montant: 20000, jours: 20 },
+      ],
+    });
+    fixture.detectChanges();
+
+    const texte: string = fixture.nativeElement.textContent;
+    expect(texte).toContain('du plus ancien au plus récent');
+    expect(texte).toContain('PÉRIODE (PART LA PLUS ANCIENNE)');
+    expect(texte).toContain('Déblocage du');
+    expect(texte).toContain('10/12/2026');
+    expect(texte).toContain('20/12/2026');
+    expect(texte).toContain('20,000.00');
+    expect(texte).not.toContain('marché');
   });
 });

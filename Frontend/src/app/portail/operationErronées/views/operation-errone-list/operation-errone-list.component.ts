@@ -1,5 +1,4 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { MessageService, ConfirmationService, MenuItem, PrimeTemplate } from 'primeng/api';
 import { CommonModule, DatePipe, DecimalPipe, NgClass, NgFor, NgIf } from '@angular/common';
@@ -15,7 +14,6 @@ import { TooltipModule } from 'primeng/tooltip';
 import { InputTextModule } from "primeng/inputtext";
 import { TagModule } from 'primeng/tag';
 import { ToolbarModule } from 'primeng/toolbar';
-import { InputSwitchModule } from 'primeng/inputswitch';
 import { CalendarModule } from 'primeng/calendar';
 
 import { OperationErroneResponseDto } from "../../dtos/OperationErroneResponseDto";
@@ -35,7 +33,7 @@ import { TransactionSource } from "../../../transactions/dtos/TransactionSource"
     CommonModule, FormsModule, ReactiveFormsModule, TableModule, DropdownModule, ButtonModule, RippleModule,
     BreadcrumbModule, ConfirmDialogModule, ToastModule, TooltipModule, RouterLink,
     PrimeTemplate, DatePipe, DecimalPipe, NgClass, NgFor, NgIf, InputTextModule,
-    TagModule, ToolbarModule, InputSwitchModule, CalendarModule
+    TagModule, ToolbarModule, CalendarModule
   ],
   templateUrl: './operation-errone-list.component.html',
   providers: [MessageService, ConfirmationService]
@@ -238,37 +236,6 @@ export class OperationErroneListComponent implements OnInit {
             console.error('Erreur lors de la suppression de l\'opération erronée:', err);
           }
         });
-      }
-    });
-  }
-
-  toggleOperationStatus(operation: OperationErroneResponseDto) {
-    const message = operation.status === Status.PAYE
-      ? 'Voulez-vous marquer cette opération erronée comme prévue  ?' + ' ' + AVERTISSEMENT_RETOUR_EN_COURS
-      : 'Voulez-vous marquer cette opération erronée comme payée ?';
-
-    this.confirmationService.confirm({
-      message: message,
-      header: 'Confirmation',
-      icon: 'pi pi-info-circle',
-      accept: () => {
-        this.operationErroneService.toggleStatus(operation.id).subscribe({
-          next: () => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Succès',
-              detail: `Statut modifié.`
-            });
-            this.loadOperations(this.table.createLazyLoadMetadata());
-          },
-          error: (err) => {
-            console.error('Erreur lors de la modification du statut:', err);
-            this.loadOperations(this.table.createLazyLoadMetadata());
-          }
-        });
-      },
-      reject: () => {
-        this.loadOperations(this.table.createLazyLoadMetadata());
       }
     });
   }

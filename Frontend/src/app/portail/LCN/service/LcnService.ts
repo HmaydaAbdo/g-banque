@@ -7,7 +7,6 @@ import {LcnResponseDTO} from "../dtos/LcnResponseDTO";
 import {LcnSearchDTO} from "../dtos/LcnSearchDTO";
 import {LcnRequestDto} from "../dtos/LcnRequestDto";
 
-
 @Injectable({
   providedIn: 'root'
 })
@@ -17,7 +16,6 @@ export class LcnService {
 
   constructor(private http: HttpClient) {
   }
-
 
 
   createLcn(requestDto: LcnRequestDto): Observable<LcnResponseDTO> {
@@ -144,11 +142,6 @@ export class LcnService {
     return `${y}-${m}-${d}`;
   }
 
-
-  toggleLcnStatus(id: number): Observable<LcnResponseDTO> {
-    const url = `${this.apiUrl}/toggle/${id}`;
-    return this.http.patch<LcnResponseDTO>(url, {});
-  }
 
 
   exportEncaissementsPdf(searchDto: LcnSearchDTO): Observable<Blob> {

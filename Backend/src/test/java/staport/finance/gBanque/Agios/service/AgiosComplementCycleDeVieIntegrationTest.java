@@ -103,13 +103,12 @@ class AgiosComplementCycleDeVieIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Le principal qui a un complément ne peut pas être annulé ni repassé « à payer » ; il le peut quand le complément a disparu")
+    @DisplayName("Le principal qui a un complément ne peut pas être annulé ; il le peut quand le complément a disparu")
     void principalVerrouilleTantQueComplements() {
         long complementId = principalPayeAvecComplement("250.00");
         Long transactionPrincipal = jdbc.queryForObject("SELECT id FROM transaction WHERE transaction_source='AGIOS' AND referent=?", Long.class, PRINCIPAL);
 
         assertThatThrownBy(() -> reverse.annulerTransaction(transactionPrincipal)).hasMessageContaining("compléments");
-        assertThatThrownBy(() -> agiosService.toggleStatus(PRINCIPAL)).isInstanceOf(AgiosBusinessException.class).hasMessageContaining("compléments");
         assertThat(jdbc.queryForObject("SELECT status FROM agios WHERE id=?", String.class, PRINCIPAL)).isEqualTo("PAYE");
         assertThat(jdbc.queryForObject("SELECT montant_facture FROM agios WHERE id=?", BigDecimal.class, PRINCIPAL)).isEqualByComparingTo("1000.00");
 

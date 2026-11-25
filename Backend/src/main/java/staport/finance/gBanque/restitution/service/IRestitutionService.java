@@ -25,7 +25,5 @@ public interface IRestitutionService {
 
     void deleteRestitution(Long id);
 
-    RestitutionResponseDto toggleStatus(Long id);
-
     byte[] exporterPdf(RestitutionSearchDto searchDto);
 }

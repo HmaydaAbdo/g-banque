@@ -174,11 +174,6 @@
           </td>
           <td>
             <div class="flex gap-2 align-items-center">
-              @if (authService.isAdmin()) {
-                <p-inputSwitch [ngModel]="f.status === Status.PAYE"
-                               (onChange)="confirmToggleStatus(f)"
-                               pTooltip="Changer statut"></p-inputSwitch>
-              }
 
               <button pButton icon="pi pi-pencil" class="p-button-rounded p-button-outlined p-button-secondary"
                       [routerLink]="['/portail/factoring/edit', f.id]"></button>

@@ -200,7 +200,6 @@ private static final String ADMIN_ONLY = "hasAuthority('SYSTEM_ADMIN')";
 |---|---|---|---|
 | GET | `/echeances-cmt/tableau-amortissement/{creditId}` | `FINANCE_OR_ADMIN` | Tableau d'amortissement — seul point d'entrée désormais (l'ancien doublon sous `/credits-cmt/` a été supprimé, cf. note ci-dessus). Consommé par `TableauAmortissementComponent`. |
 | GET | `/echeances-cmt/tableau-amortissement/{creditId}/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF — nouveau. Échéancier complet du crédit, mêmes critères que l'endpoint ci-dessus, sans pagination. |
-| PUT | `/echeances-cmt/{id}/toggle-status` | `ADMIN_ONLY` | Bascule PREVU ↔ PAYE — action sensible réservée à l'admin système. |
 | PUT | `/echeances-cmt/{id}` | `ADMIN_ONLY` | Modification d'une échéance `PREVU` (date, montant, dates d'opération/valeur, observation, libellé). Bloqué si `PAYE`. |
 | GET | `/echeances-cmt/encours` | `FINANCE_OR_ADMIN` | Encours de CMT par banque, filtrable par désignation/montant. |
 | GET | `/echeances-cmt/encours/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (23/07/2026) — export PDF de l'encours CMT d'une banque, mêmes critères que l'endpoint ci-dessus, sans pagination. Écran "Décaissements / Échéances CMT" du module États des encours. |
@@ -270,12 +269,12 @@ Cet endpoint appartient au controller `ValidationController` du module `validati
 | Action | Condition d'affichage | Composant |
 |---|---|---|
 | Bouton "Supprimer" (crédit CMT) | `isSystemAdmin()` | `CmtListComponent` (vue "encours") |
-| Colonne "Actions" + toggle statut échéance (PREVU ↔ PAYE) | `isAdmin()` | `TableauAmortissementComponent` |
+| Colonne "Actions" (édition d'échéance) | `isAdmin()` | `TableauAmortissementComponent` |
 | Bouton crayon "Modifier l'échéance" (visible uniquement si `statutPaiement === 'PREVU'`) — nouveau | `isAdmin()` | `TableauAmortissementComponent` |
 
-> **Corrigé pendant ce sweep** : `TableauAmortissementComponent` exposait le toggle de statut à tout utilisateur Finance via `[ngModel]` non conditionné, alors que le backend `PUT /echeances-cmt/{id}/toggle-status` est `ADMIN_ONLY`. La colonne "Actions" et la cellule de toggle sont désormais encadrées par `@if (isAdmin())`, et le binding a été corrigé pour exprimer un booléen (`echeance.statutPaiement === 'PAYE'`) au lieu de transmettre l'enum brut — alignement exact sur le pattern déjà en place dans `TableauAmortissementComponent` (Leasing).
+> **GBAN-70 (25/11/2026)** : la bascule manuelle du statut d'une échéance (`PUT /echeances-cmt/{id}/toggle-status`) est supprimée, endpoint et interrupteur. Une échéance redevient prévue en annulant sa transaction (`DELETE /rapprochement/annuler/{id}`, Chapitre 18).
 
-**Pas de divergence assumée backend/frontend** sur ce module, une fois les deux corrections ci-dessus appliquées : les guards de route, la visibilité sidebar et les conditions d'affichage reflètent exactement les `@PreAuthorize` backend.
+**Pas de divergence assumée backend/frontend** sur ce module, une fois la correction ci-dessus appliquée : les guards de route, la visibilité sidebar et les conditions d'affichage reflètent exactement les `@PreAuthorize` backend.
 
 ---
 
@@ -286,7 +285,6 @@ Cet endpoint appartient au controller `ValidationController` du module `validati
 | Consulter / créer / modifier un crédit CMT, consulter / valider une échéance | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Clôturer un crédit CMT (main levée) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer un crédit CMT | `SYSTEM_ADMIN` uniquement |
-| Basculer manuellement le statut d'une échéance | `SYSTEM_ADMIN` uniquement |
 | Modifier manuellement une échéance PRÉVUE | `SYSTEM_ADMIN` uniquement |
 | Déclencher / consulter manuellement le batch Main Levée | `SYSTEM_ADMIN` uniquement |
 | Consulter / modifier la configuration CMT (seuils d'alerte) | `SYSTEM_ADMIN` uniquement |
@@ -588,7 +586,6 @@ private static final String ADMIN_ONLY = "hasAuthority('SYSTEM_ADMIN')";
 | Méthode | URL | `@PreAuthorize` | Justification |
 |---|---|---|---|
 | GET | `/echeances-leasing/tableau-amortissement/{contratId}` | `FINANCE_OR_ADMIN` | Tableau d'amortissement complet d'un contrat (seul point d'entrée — voir note ci-dessous). |
-| PUT | `/echeances-leasing/{id}/toggle-status` | `ADMIN_ONLY` | Bascule PREVU ↔ PAYE — action sensible réservée à l'admin système. |
 | PUT | `/echeances-leasing/{id}` | `ADMIN_ONLY` | Modification d'une échéance `PREVU` (montant, dates, libellé). Bloqué si `PAYE`. |
 | GET | `/echeances-leasing/avance/{contratId}` | `FINANCE_OR_ADMIN` | Avance (échéance n°1) d'un contrat et son moyen de paiement (nouveau 19/10/2026). Refusé si le contrat n'a pas d'avance. |
 | GET | `/echeances-leasing/avance/moyens-disponibles?type=&recherche=&contratId=&page=&size=` | `FINANCE_OR_ADMIN` | Décaissements non annulés (réglés ou en cours) d'un type, hors ceux déjà rattachés à l'avance d'un autre contrat, par pages (liste déroulante du wizard). Nouveau 20/10/2026. |
@@ -635,7 +632,7 @@ Créé pendant le sweep Leasing (2026-07-04) pour remplacer `leasing.contract.va
 
 **Avance d'un contrat (nouveau 19/10/2026, refondu 20/10/2026)** — pas de nouvelle route : le choix du moyen de paiement se fait dans l'étape « Détails généraux » du wizard de création / modification d'un contrat (`creation/*`, `departmentGuard('Finance')`), et la carte « Avance » du `TableauAmortissementComponent` est en lecture seule. Le moyen de paiement est transmis avec le contrat (`POST/PUT /contratsLeasing`, `FINANCE_OR_ADMIN`) ; il n'existe plus de point d'entrée de rattachement séparé. Conditions d'affichage :
 
-- colonne Actions du tableau (bascule de statut et crayon d'édition, `isAdmin()`) : remplacée par « Suit son moyen de paiement » pour une échéance rattachée (`moyenPaiementId` non nul), car le backend refuse ces deux actions (`toggle-status`, `PUT /{id}`) sur une avance rattachée — divergence volontaire d'affichage, le backend reste la garde.
+- colonne Actions du tableau (crayon d'édition, `isAdmin()`) : remplacée par « Suit son moyen de paiement » pour une échéance rattachée (`moyenPaiementId` non nul), car le backend refuse la modification (`PUT /{id}`) d'une avance rattachée — divergence volontaire d'affichage, le backend reste la garde.
 
 Aucun endpoint n'est ajouté aux modules Chèques / LCN / Virements : leur lecture et la mention d'avance sur leurs textes passent par des façades internes (`ChequeAvanceReader`, `LcnAvanceReader`, `VirementAvanceReader`) et par `ITransactionService.modifierTextes` pour la transaction, sans exposition HTTP.
 
@@ -662,7 +659,7 @@ Aucun endpoint n'est ajouté aux modules Chèques / LCN / Virements : leur lectu
 | Bouton "Supprimer" (organisme leasing) | `isSystemAdmin()` | `OrganismeLeasingListComponent` |
 | Bouton "Supprimer" (contrat de leasing) | `isSystemAdmin()` | `ContratsLeasingListComponent` (vue "encours") |
 | Créer / Modifier / Archiver un contrat cadre | `canModify()` = `isSystemAdmin() \|\| belongsToDepartment('Finance')` | `ContratCadreListComponent` |
-| Toggle statut échéance (PREVU ↔ PAYE) + édition échéance | `isAdmin()` | `TableauAmortissementComponent` |
+| Édition échéance | `isAdmin()` | `TableauAmortissementComponent` |
 
 **Pas de divergence assumée backend/frontend** sur ce module : les guards de route et les conditions d'affichage reflètent exactement les `@PreAuthorize` backend.
 
@@ -679,7 +676,7 @@ Aucun endpoint n'est ajouté aux modules Chèques / LCN / Virements : leur lectu
 | Archiver un contrat cadre | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Clôturer un contrat leasing (main levée) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer un organisme ou un contrat de leasing | `SYSTEM_ADMIN` uniquement |
-| Modifier / basculer le statut d'une échéance | `SYSTEM_ADMIN` uniquement |
+| Modifier une échéance | `SYSTEM_ADMIN` uniquement |
 | Déclencher manuellement le batch Main Levée | `SYSTEM_ADMIN` uniquement |
 | Consulter / modifier la configuration leasing (valeur résiduelle, TVA) | `SYSTEM_ADMIN` uniquement |
 
@@ -1054,7 +1051,6 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | DELETE | `/decomptes/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`) : suppression toujours `SYSTEM_ADMIN`. Refusée en plus si le décompte n'est plus au statut PREVU (règle métier générale "PAYE non supprimable", `conventions/architecture.md`). |
 | GET | `/decomptes/{id}` | `FINANCE_OR_ADMIN` | Lecture. |
 | GET | `/decomptes` (recherche) | `FINANCE_OR_ADMIN` | Liste paginée avec filtres. |
-| PATCH | `/decomptes/{id}/toggle` | `SYSTEM_ADMIN` | Changement de statut PREVU/PAYE — cohérent avec la correction déjà appliquée sur ce type d'action dans les modules Moyens de paiement et CMT (échéances). |
 | GET | `/decomptes/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF — mêmes filtres que la recherche, sans pagination. |
 | GET | `/decomptes/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de décomptes. |
 | GET | `/decomptes/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de décomptes filtré, sans pagination. Seul export manquant du module (liste déjà couverte) — Décompte n'a pas de séparation remboursement/déblocage contrairement à Préfinancement/Factoring/Droit Constaté (l'encaissement est son seul flux). |
@@ -1088,7 +1084,6 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | Action | Condition d'affichage |
 |---|---|
 | Bouton "Supprimer" | `@if (isAdmin)` (propriété alimentée par `authService.isAdmin()`). |
-| Interrupteur de statut (PREVU/PAYE) | `@if (isAdmin)`. |
 
 ---
 
@@ -1108,7 +1103,6 @@ mémoire). Détail dans `docs/modules/decomptes.md` et la mémoire `modules_swee
 |---|---|---|
 | Consulter, créer, modifier un décompte | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` | ✅ conforme (12/07/2026) |
 | Exporter en PDF | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` | ✅ conforme (12/07/2026) |
-| Changer le statut PREVU/PAYE | `SYSTEM_ADMIN` uniquement | ✅ conforme (12/07/2026) |
 | Supprimer définitivement un décompte | `SYSTEM_ADMIN` uniquement | ✅ conforme (12/07/2026) |
 
 <a id="chap8"></a>
@@ -1135,7 +1129,6 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | DELETE | `/prefinancements/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`) : suppression toujours `SYSTEM_ADMIN`. Refusée en plus si le préfinancement n'est plus au statut PREVU (règle métier générale "PAYE non supprimable", `conventions/architecture.md`). |
 | GET | `/prefinancements/{id}` | `FINANCE_OR_ADMIN` | Lecture. |
 | GET | `/prefinancements` (recherche) | `FINANCE_OR_ADMIN` | Liste paginée avec filtres. |
-| PATCH | `/prefinancements/{id}/status/toggle` | `SYSTEM_ADMIN` | Changement de statut PREVU/PAYE — cohérent avec la correction déjà appliquée sur ce type d'action dans les modules Moyens de paiement et CMT (échéances). |
 | GET | `/prefinancements/remboursement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de remboursement. |
 | GET | `/prefinancements/deblocage/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de déblocage. |
 | GET | `/prefinancements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /prefinancements`, ignore la pagination). |
@@ -1172,7 +1165,6 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | Action | Condition d'affichage |
 |---|---|
 | Bouton "Supprimer" | `authService.isAdmin()` — déjà correct avant ce sweep. |
-| Interrupteur de statut (PREVU/PAYE) | `@if (authService.isAdmin())` (corrigé le 12/07/2026, cohérent avec le backend). |
 
 ---
 
@@ -1196,7 +1188,6 @@ par requête `SUM` (plus de somme en mémoire). `AgregatedSuiviePrefiLigneRespon
 |---|---|---|
 | Consulter, créer, modifier un préfinancement | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` | ✅ conforme (12/07/2026) |
 | Consulter les encours (déblocage/remboursement) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` | ✅ conforme (12/07/2026) |
-| Changer le statut PREVU/PAYE | `SYSTEM_ADMIN` uniquement | ✅ conforme (12/07/2026) |
 | Supprimer définitivement un préfinancement | `SYSTEM_ADMIN` uniquement | ✅ conforme (12/07/2026) |
 
 <a id="chap9"></a>
@@ -1223,7 +1214,6 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | DELETE | `/factoring/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`) : suppression toujours `SYSTEM_ADMIN`. Refusée en plus si le factoring n'est plus au statut PREVU (règle métier générale "PAYE non supprimable", `conventions/architecture.md`). |
 | GET | `/factoring/{id}` | `FINANCE_OR_ADMIN` | Lecture. |
 | GET | `/factoring` (recherche) | `FINANCE_OR_ADMIN` | Liste paginée avec filtres. |
-| PATCH | `/factoring/{id}/toggleStatus` | `SYSTEM_ADMIN` | Changement de statut PREVU/PAYE — cohérent avec la correction déjà appliquée sur ce type d'action dans les modules Moyens de paiement et CMT (échéances). |
 | GET | `/factoring/remboursement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de remboursement. |
 | GET | `/factoring/deblocage/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de déblocage. |
 | GET | `/factoring/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /factoring`, ignore la pagination). |
@@ -1260,7 +1250,6 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | Action | Condition d'affichage |
 |---|---|
 | Bouton "Supprimer" | `@if (authService.isAdmin())` (corrigé le 12/07/2026, cohérent avec le backend). |
-| Interrupteur de statut (PREVU/PAYE) | `@if (authService.isAdmin())` (corrigé le 12/07/2026, cohérent avec le backend). |
 
 ---
 
@@ -1284,7 +1273,6 @@ par requête `SUM` (plus de somme en mémoire). `AgregatedSuivieFactoringLigneRe
 |---|---|---|
 | Consulter, créer, modifier un factoring | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` | ✅ conforme (12/07/2026) |
 | Consulter les encours (déblocage/remboursement) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` | ✅ conforme (12/07/2026) |
-| Changer le statut PREVU/PAYE | `SYSTEM_ADMIN` uniquement | ✅ conforme (12/07/2026) |
 | Supprimer définitivement un factoring | `SYSTEM_ADMIN` uniquement | ✅ conforme (12/07/2026) |
 
 <a id="chap10"></a>
@@ -1311,7 +1299,6 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | DELETE | `/droitsConstate/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`) : suppression toujours `SYSTEM_ADMIN`. Refusée en plus si le droit constaté n'est plus au statut PREVU (règle métier générale "PAYE non supprimable", `conventions/architecture.md`). |
 | GET | `/droitsConstate/{id}` | `FINANCE_OR_ADMIN` | Lecture. |
 | GET | `/droitsConstate` (recherche) | `FINANCE_OR_ADMIN` | Liste paginée avec filtres. |
-| PATCH | `/droitsConstate/{id}/status/toggle` | `SYSTEM_ADMIN` | Changement de statut PREVU/PAYE — cohérent avec la correction déjà appliquée sur ce type d'action dans les modules Moyens de paiement et CMT (échéances). |
 | GET | `/droitsConstate/remboursement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de remboursement. |
 | GET | `/droitsConstate/deblocage/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de déblocage. |
 | GET | `/droitsConstate/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /droitsConstate`, ignore la pagination). |
@@ -1348,7 +1335,6 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | Action | Condition d'affichage |
 |---|---|
 | Bouton "Supprimer" | `@if (authService.isAdmin())` (corrigé le 12/07/2026, cohérent avec le backend). |
-| Interrupteur de statut (PREVU/PAYE) | `@if (authService.isAdmin())` (corrigé le 12/07/2026, cohérent avec le backend). |
 
 ---
 
@@ -1378,7 +1364,6 @@ pendant ce sweep (aucune modification demandée sur ce fichier), voir Jira (proj
 |---|---|---|
 | Consulter, créer, modifier un droit constaté | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` | ✅ conforme (12/07/2026) |
 | Consulter les encours (déblocage/remboursement) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` | ✅ conforme (12/07/2026) |
-| Changer le statut PREVU/PAYE | `SYSTEM_ADMIN` uniquement | ✅ conforme (12/07/2026) |
 | Supprimer définitivement un droit constaté | `SYSTEM_ADMIN` uniquement | ✅ conforme (12/07/2026) |
 
 <a id="chap10bis"></a>
@@ -1441,7 +1426,6 @@ Aucune divergence backend/frontend : la suppression est réservée à `SYSTEM_AD
 | POST | `/deblocages-credit-spot/search` | `FINANCE_OR_ADMIN` | Recherche paginée de la liste. |
 | PUT | `/deblocages-credit-spot/{id}` | `FINANCE_OR_ADMIN` | Modification d'un déblocage **prévu** uniquement (règle métier). |
 | DELETE | `/deblocages-credit-spot/{id}` | `SYSTEM_ADMIN` | Règle transverse : suppression réservée à `SYSTEM_ADMIN` ; seulement si prévu et sans transaction. |
-| PATCH | `/deblocages-credit-spot/{id}/remettre-prevu` | `SYSTEM_ADMIN` | Annule la transaction : comme les autres sources, réservé à `SYSTEM_ADMIN`. |
 | GET | `/deblocages-credit-spot/export/pdf` · `/export/excel` | `FINANCE_OR_ADMIN` | Exports de la liste filtrée. |
 
 La validation d'un déblocage (passage au rapprochement) et la modification de sa transaction passent par les endpoints génériques du rapprochement et du récapitulatif (voir leurs chapitres) ; aucune route supplémentaire n'est exposée.
@@ -1455,7 +1439,6 @@ La validation d'un déblocage (passage au rapprochement) et la modification de s
 | Action | Condition d'affichage |
 |---|---|
 | « Modifier » | `statut === 'PREVU'` |
-| « Remettre à prévu » | `isSystemAdmin()` et `statut === 'PAYE'` |
 | « Supprimer » | `isSystemAdmin()` et `statut === 'PREVU'` |
 
 Aucune divergence backend/frontend : les boutons masqués reflètent des règles également appliquées par le serveur.
@@ -1471,7 +1454,6 @@ Aucune divergence backend/frontend : les boutons masqués reflètent des règles
 | POST | `/remboursements-credit-spot/search` | `FINANCE_OR_ADMIN` | Recherche paginée de la liste. |
 | PUT | `/remboursements-credit-spot/{id}` | `FINANCE_OR_ADMIN` | Modification d'un remboursement **prévu** uniquement (règle métier). |
 | DELETE | `/remboursements-credit-spot/{id}` | `SYSTEM_ADMIN` | Règle transverse : suppression réservée à `SYSTEM_ADMIN` ; seulement si prévu et sans transaction. |
-| PATCH | `/remboursements-credit-spot/{id}/remettre-prevu` | `SYSTEM_ADMIN` | Annule la transaction : comme les autres sources, réservé à `SYSTEM_ADMIN`. |
 | GET | `/remboursements-credit-spot/export/pdf` · `/export/excel` | `FINANCE_OR_ADMIN` | Exports de la liste filtrée. |
 
 Le remboursement créé automatiquement avec un déblocage passe par `POST /deblocages-credit-spot` (mêmes droits) ; la validation d'un remboursement et la modification de sa transaction passent par les endpoints génériques du rapprochement et du récapitulatif (source `CREDIT_SPOT_REMBOURSEMENT`) ; aucune route supplémentaire n'est exposée.
@@ -1485,7 +1467,6 @@ Le remboursement créé automatiquement avec un déblocage passe par `POST /debl
 | Action | Condition d'affichage |
 |---|---|
 | « Modifier » | `statut === 'PREVU'` |
-| « Remettre à prévu » | `isSystemAdmin()` et `statut === 'PAYE'` |
 | « Supprimer » | `isSystemAdmin()` et `statut === 'PREVU'` |
 
 Aucune divergence backend/frontend : les boutons masqués reflètent des règles également appliquées par le serveur.
@@ -1499,7 +1480,7 @@ Aucune divergence backend/frontend : les boutons masqués reflètent des règles
 | Consulter / créer / modifier / archiver / exporter (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer un crédit | `SYSTEM_ADMIN` uniquement |
 | Consulter / créer / modifier (prévu) / exporter des déblocages et des remboursements | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Supprimer un déblocage ou un remboursement, le remettre à « prévu » | `SYSTEM_ADMIN` uniquement |
+| Supprimer un déblocage ou un remboursement | `SYSTEM_ADMIN` uniquement |
 
 *Les opérations liées aux comptes et aux marchés s'exécutent via les moyens de paiement suivants.*
 
@@ -1521,7 +1502,6 @@ explicitement réannotées.
 | DELETE | `/cheques/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`, "Suppression") : suppression toujours réservée à `SYSTEM_ADMIN`. |
 | GET | `/cheques/decaissements` | `FINANCE_OR_ADMIN` | Liste réservée à l'équipe Finance ou à l'admin système. |
 | GET | `/cheques/encaissements` | `FINANCE_OR_ADMIN` | Idem. |
-| PATCH | `/cheques/toggle/{id}` | `SYSTEM_ADMIN` | Changement de statut réservé à `SYSTEM_ADMIN` (11/07/2026, aligné sur tous les modules moyens de paiement — décision utilisateur explicite). |
 | GET | `/cheques/decaissements/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/cheques/encaissements/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/cheques/encaissements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de la liste des encaissements filtrée, sans pagination. |
@@ -1561,7 +1541,6 @@ Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`Valid
 | Action | Condition d'affichage | Composant |
 |---|---|---|
 | Bouton "Supprimer" (listes encaissement/décaissement) | `isAdmin` (`authService.isSystemAdmin()`) | `ChequesDecaissementsListComponent`, `ChequesEncaissementsListComponent` |
-| Commutateur de statut (ENCOURS ↔ REGLE) | `isAdmin` (`authService.isSystemAdmin()`) | `ChequesDecaissementsListComponent`, `ChequesEncaissementsListComponent` |
 
 ---
 
@@ -1570,7 +1549,7 @@ Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`Valid
 | Action | Qui peut faire |
 |---|---|
 | Consulter / créer / modifier un chèque (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Basculer le statut / supprimer un chèque | `SYSTEM_ADMIN` uniquement |
+| Supprimer un chèque | `SYSTEM_ADMIN` uniquement |
 
 <a id="chap12"></a>
 ## Chapitre 12 — LCN
@@ -1590,7 +1569,6 @@ explicitement réannotées.
 | DELETE | `/lcns/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`, "Suppression") : suppression toujours réservée à `SYSTEM_ADMIN`. |
 | GET | `/lcns/decaissements` | `FINANCE_OR_ADMIN` | Liste réservée à l'équipe Finance ou à l'admin système. |
 | GET | `/lcns/encaissements` | `FINANCE_OR_ADMIN` | Idem. |
-| PATCH | `/lcns/toggle/{id}` | `SYSTEM_ADMIN` | Changement de statut réservé à `SYSTEM_ADMIN` (11/07/2026, aligné sur tous les modules moyens de paiement — décision utilisateur explicite). |
 | GET | `/lcns/decaissements/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/lcns/encaissements/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/lcns/encaissements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de la liste des encaissements filtrée, sans pagination. |
@@ -1631,7 +1609,6 @@ Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`Valid
 |---|---|---|
 | Bouton "Supprimer" (liste décaissements) | `isAdmin` (`authService.isSystemAdmin()`) | `LcnDecaissementsListComponent` |
 | Bouton "Supprimer" (liste encaissements) | `isAdmin` (`authService.isSystemAdmin()`) | `LcnEncaissementsListComponent` |
-| Commutateur de statut (ENCOURS ↔ REGLE) | `isAdmin` (`authService.isSystemAdmin()`) | `LcnDecaissementsListComponent`, `LcnEncaissementsListComponent` |
 
 ---
 
@@ -1640,7 +1617,7 @@ Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`Valid
 | Action | Qui peut faire |
 |---|---|
 | Consulter / créer / modifier un LCN (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Basculer le statut / supprimer un LCN | `SYSTEM_ADMIN` uniquement |
+| Supprimer un LCN | `SYSTEM_ADMIN` uniquement |
 
 <a id="chap13"></a>
 ## Chapitre 13 — Virement
@@ -1660,7 +1637,6 @@ explicitement réannotées.
 | DELETE | `/virements/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`, "Suppression") : suppression toujours réservée à `SYSTEM_ADMIN`. |
 | GET | `/virements/encaissements` | `FINANCE_OR_ADMIN` | Liste réservée à l'équipe Finance ou à l'admin système. |
 | GET | `/virements/decaissements` | `FINANCE_OR_ADMIN` | Idem. |
-| PATCH | `/virements/toggle/{id}` | `SYSTEM_ADMIN` | Changement de statut réservé à `SYSTEM_ADMIN` (11/07/2026, aligné sur tous les modules moyens de paiement — décision utilisateur explicite). |
 | GET | `/virements/decaissement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/virements/encaissement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/virements/encaissements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de la liste des encaissements filtrée, sans pagination. |
@@ -1703,7 +1679,6 @@ L'entrée "Virements internationaux" (module distinct) n'est pas couverte par ce
 |---|---|---|
 | Bouton "Supprimer" (liste décaissements) | `isAdmin` (`authService.isSystemAdmin()`) | `VirementDecaissementListComponent` |
 | Bouton "Supprimer" (liste encaissements) | `isAdmin` (`authService.isSystemAdmin()`) | `VirementEncaissementListComponent` |
-| Commutateur de statut (ENCOURS ↔ REGLE) | `isAdmin` (`authService.isSystemAdmin()`) | `VirementDecaissementListComponent`, `VirementEncaissementListComponent` |
 
 ---
 
@@ -1712,7 +1687,7 @@ L'entrée "Virements internationaux" (module distinct) n'est pas couverte par ce
 | Action | Qui peut faire |
 |---|---|
 | Consulter / créer / modifier un virement (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Basculer le statut / supprimer un virement | `SYSTEM_ADMIN` uniquement |
+| Supprimer un virement | `SYSTEM_ADMIN` uniquement |
 
 <a id="chap14"></a>
 ## Chapitre 14 — Virement International
@@ -1733,7 +1708,6 @@ explicitement réannotées.
 | GET | `/virements-internationaux` | `FINANCE_OR_ADMIN` | Liste/recherche réservée à l'équipe Finance ou à l'admin système. |
 | GET | `/virements-internationaux/encaissements` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/virements-internationaux/decaissements` | `FINANCE_OR_ADMIN` | Idem. |
-| PATCH | `/virements-internationaux/toggle/{id}` | `SYSTEM_ADMIN` | Changement de statut réservé à `SYSTEM_ADMIN` (11/07/2026, aligné sur tous les modules moyens de paiement — décision utilisateur explicite). |
 | GET | `/virements-internationaux/decaissement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/virements-internationaux/encaissement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/virements-internationaux/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de la liste combinée filtrée (mêmes filtres que `GET /virements-internationaux`), sans pagination. Seul écran de liste consommé par le frontend — les endpoints séparés `/encaissements` et `/decaissements` n'ont pas d'écran dédié et n'ont donc pas reçu d'export. |
@@ -1768,7 +1742,6 @@ Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`Valid
 | Action | Condition d'affichage | Composant |
 |---|---|---|
 | Bouton "Supprimer" (liste) | `isAdmin` (`authService.isSystemAdmin()`) | `VirementInternationalListComponent` |
-| Commutateur de statut (ENCOURS ↔ REGLE) | `isAdmin` (`authService.isSystemAdmin()`) | `VirementInternationalListComponent` |
 
 ---
 
@@ -1777,7 +1750,7 @@ Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`Valid
 | Action | Qui peut faire |
 |---|---|
 | Consulter / créer / modifier un virement international (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Basculer le statut / supprimer un virement international | `SYSTEM_ADMIN` uniquement |
+| Supprimer un virement international | `SYSTEM_ADMIN` uniquement |
 
 <a id="chap15"></a>
 ## Chapitre 15 — Mise à Disposition
@@ -1793,7 +1766,6 @@ explicitement réannotée.
 |---|---|---|---|
 | GET | `/misesADisposition/{id}` | `FINANCE_OR_ADMIN` | Consultation réservée à l'équipe Finance ou à l'admin système. |
 | GET | `/misesADisposition/decaissements` | `FINANCE_OR_ADMIN` | Liste réservée à l'équipe Finance ou à l'admin système. |
-| PATCH | `/misesADisposition/toggle/{id}` | `SYSTEM_ADMIN` | Changement de statut réservé à `SYSTEM_ADMIN` (11/07/2026, aligné sur tous les modules moyens de paiement — décision utilisateur explicite). |
 | GET | `/misesADisposition/decaissements/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de la liste des décaissements filtrée, sans pagination. |
 
 Le module ne gère que des décaissements, alimentés par la synchronisation FunPaiement : aucun endpoint de création, de modification, de suppression ni d'encaissement (retirés le 11/10/2026). Les encours se consultent, s'exportent et se valident depuis le Récapitulatif des États des encours (chapitre 29).
@@ -1823,7 +1795,6 @@ Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`Valid
 
 | Action | Condition d'affichage | Composant |
 |---|---|---|
-| Commutateur de statut (ENCOURS ↔ REGLE) | `isAdmin` (`authService.isSystemAdmin()`) | `MiseADispositionDecaissementListComponent` |
 
 ---
 
@@ -1832,7 +1803,6 @@ Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`Valid
 | Action | Qui peut faire |
 |---|---|
 | Consulter / exporter les mises à disposition (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Basculer le statut d'une mise à disposition | `SYSTEM_ADMIN` uniquement |
 
 <a id="chap16"></a>
 ## Chapitre 16 — Recap Encaissement / Recap Décaissement
@@ -1908,7 +1878,6 @@ Virement International / Mise à Disposition.
 | PUT | `/prelevements/{id}` | `FINANCE_OR_ADMIN` | Modification réservée à l'équipe Finance ou à l'admin système. |
 | DELETE | `/prelevements/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`, "Suppression") : suppression toujours réservée à `SYSTEM_ADMIN`. |
 | GET | `/prelevements/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
-| PATCH | `/prelevements/{id}/toggle-status` | `SYSTEM_ADMIN` | Changement de statut réservé à `SYSTEM_ADMIN` (11/07/2026, aligné sur tous les modules moyens de paiement — décision utilisateur explicite). |
 | GET | `/prelevements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de la liste filtrée (mêmes filtres que `POST /prelevements/search`), sans pagination. |
 | GET | `/prelevements/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de l'encours de prélèvements filtré, sans pagination. |
 
@@ -1946,18 +1915,8 @@ utilisateur authentifié, corrigé en même temps.
 | Action | Condition d'affichage | Composant |
 |---|---|---|
 | Bouton "Supprimer" | `isAdmin()` | `PrelevementListComponent` |
-| Commutateur de statut (PREVU ↔ PAYE) | `isAdmin()` | `PrelevementListComponent` |
 
-**Divergence backend/frontend résolue (11/07/2026)** : le commutateur de statut n'était visible
-dans l'UI que pour `SYSTEM_ADMIN` (`isAdmin()`), alors que l'endpoint
-`PATCH /prelevements/{id}/toggle-status` autorisait aussi `DEPT_Finance:MEMBER`/`DEPT_Finance:DIRECTOR`
-côté backend. Décision utilisateur explicite : au lieu d'ouvrir le commutateur à toute l'équipe
-Finance pour aligner Prélèvements sur les autres modules, c'est l'inverse qui a été fait — le
-commutateur de statut est désormais réservé à `SYSTEM_ADMIN` dans **tous** les modules moyens de
-paiement (Chèques, LCN, Virements, Virement International, Mise à Disposition, Prélèvements), le
-comportement déjà en place ici sur Prélèvements devenant la référence commune. Voir
-`docs/rbac/cheque.md`, `docs/rbac/lcn.md`, `docs/rbac/virement.md`,
-`docs/rbac/virement-international.md`, `docs/rbac/mise-a-disposition.md`.
+**GBAN-70 (25/11/2026)** : le commutateur de statut et son endpoint `PATCH /prelevements/{id}/toggle-status` sont supprimés, comme dans toutes les sources. Un prélèvement redevient prévu en annulant sa transaction (`DELETE /rapprochement/annuler/{id}`, Chapitre 18).
 
 ---
 
@@ -1986,7 +1945,7 @@ Les définitions de charges lues par ce scheduler sont administrables via
 | Action | Qui peut faire |
 |---|---|
 | Consulter / créer / modifier un prélèvement (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Basculer le statut / supprimer un prélèvement | `SYSTEM_ADMIN` uniquement |
+| Supprimer un prélèvement | `SYSTEM_ADMIN` uniquement |
 
 *Chaque moyen de paiement alimente le module Transactions, qui centralise l'ensemble des écritures.*
 
@@ -2027,6 +1986,8 @@ ci-dessous).
 ---
 
 ### Endpoint hors module — `DELETE /rapprochement/annuler/{transactionId}`
+
+**Seul chemin de retour à « prévu » (GBAN-70, 25/11/2026).** Aucune source n'expose plus d'endpoint de bascule manuelle du statut (`toggle`, `toggle-status`, `status/toggle`, `toggleStatus`, `remettre-prevu` : tous supprimés, ainsi que les interrupteurs et boutons de l'UI). Une opération passe à « payé » par le rapprochement (`POST /rapprochement/process`) et revient à « prévu » par l'annulation de sa transaction, avec les droits décrits ci-dessous.
 
 Supprime réellement une transaction (annulation), mais est déclaré dans `ValidationController`
 (module `validation`), pas dans `TransactionController`. Protégé par `FINANCE_OR_ADMIN` au niveau
@@ -2112,7 +2073,6 @@ concerné (bouton "Exporter PDF" — pas de garde supplémentaire au-delà de l'
 | DELETE | `/frais-bancaire/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`, "Suppression") : suppression toujours réservée à `SYSTEM_ADMIN`. |
 | GET | `/frais-bancaire/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem consultation. |
 | GET | `/frais-bancaire/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (23/07/2026) — export PDF de l'encours de frais bancaires d'une banque, mêmes critères que l'endpoint ci-dessus, sans pagination. Écran "Décaissements / Frais Bancaires" du module États des encours. |
-| PATCH | `/frais-bancaire/{id}/toggle-status` | `SYSTEM_ADMIN` | Changement de statut réservé à `SYSTEM_ADMIN`, aligné sur tous les modules moyens de paiement / charges (Chèques, LCN, Virements, Impôts et Taxes, Impayées, Commissions). |
 
 Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`ValidationController`,
 `POST /rapprochement/process`) — protégé par le `@PreAuthorize` de classe de `ValidationController`.
@@ -2194,10 +2154,9 @@ utilisateur connecté).
 | Action | Condition d'affichage | Composant |
 |---|---|---|
 | Bouton "Supprimer" | `isAdmin()` + désactivé si `status === PAYE` | `FraisBancaireListComponent` |
-| Commutateur de statut (PREVU ↔ PAYE) | `isAdmin()` | `FraisBancaireListComponent` |
 
-Aucune divergence backend/frontend : les deux actions ci-dessus sont réservées à `SYSTEM_ADMIN` des
-deux côtés, cohérent avec l'endpoint `PATCH /frais-bancaire/{id}/toggle-status` et `DELETE
+Aucune divergence backend/frontend : la suppression est réservée à `SYSTEM_ADMIN` des
+deux côtés, cohérent avec l'endpoint `DELETE
 /frais-bancaire/{id}`.
 
 Le bouton "Exporter PDF" (`FraisBancaireListComponent`) n'a pas de garde propre au-delà de l'accès à
@@ -2211,7 +2170,7 @@ l'écran — pas de restriction supplémentaire au-delà de `departmentGuard('Fi
 |---|---|
 | Consulter / créer / modifier un frais bancaire (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Exporter en PDF la liste des frais bancaires | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Basculer le statut / supprimer un frais bancaire | `SYSTEM_ADMIN` uniquement |
+| Supprimer un frais bancaire | `SYSTEM_ADMIN` uniquement |
 | Consulter / créer / modifier / supprimer une charge fixe bancaire récurrente (API + écran) | `SYSTEM_ADMIN` uniquement |
 
 <a id="chap20"></a>
@@ -2222,7 +2181,9 @@ ni guard, ni autorité ni action UI. Les agios ventilés et la commission agrég
 par les accès des modules Agios, Commissions et Transactions décrits ici. Les colonnes métier et l’écart sont exposés en lecture dans la liste ; le détail journalier reste séparé. L'unification complète reste à réaliser ; sa livraison devra actualiser ce chapitre si un
 endpoint, un guard ou une autorisation évolue.
 
-**Escompte LCN.** La création et le recalcul automatique passent par les validations et synchronisations LCN déjà autorisées ; aucun endpoint ni guard supplémentaire. Un agios lié à une LCN ne peut être modifié ou supprimé directement, et la bascule manuelle vers payé est refusée : il doit être rapproché par le parcours existant. Dans la liste, édition et suppression sont désactivées pour les lignes liées et la bascule vers payé est désactivée. La suppression automatique à l'annulation de la LCN utilise les mêmes droits d'annulation qu'une transaction LCN ; un agios rapproché exige d'annuler d'abord sa transaction, selon les protections habituelles du rapprochement.
+**Escompte LCN.** La création et le recalcul automatique passent par les validations et synchronisations LCN déjà autorisées ; aucun endpoint ni guard supplémentaire. Un agios lié à une LCN ne peut être modifié ou supprimé directement, et aucune bascule manuelle n'existe : il est payé par le rapprochement, et redevient prévu par l'annulation de sa transaction. Dans la liste, édition et suppression sont désactivées pour les lignes liées.
+
+**Crédit spot (GBAN-70).** L'agios d'un remboursement de crédit spot est créé, recalculé et supprimé par les validations, modifications et annulations de transactions de déblocage et de remboursement, et par la modification du crédit (`PUT /credits-spot/{id}`). Ces actions restent couvertes par les droits déjà décrits aux Chapitres 10 bis, 18 et 28 : aucun endpoint, guard ni autorité supplémentaire. Comme pour l'escompte LCN, `PUT /agios/{id}` et `DELETE /agios/{id}` refusent un agios lié à un remboursement (règle métier du service), et l'édition et la suppression sont désactivées dans la liste. La colonne « Agios TTC (DH) » de la liste des remboursements n'a pas de condition d'affichage propre. La suppression automatique à l'annulation de la LCN utilise les mêmes droits d'annulation qu'une transaction LCN ; un agios rapproché exige d'annuler d'abord sa transaction, selon les protections habituelles du rapprochement.
 
 Rôles utilisés dans ce document :
 
@@ -2250,7 +2211,6 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | GET | `/agios/export/excel` | `FINANCE_OR_ADMIN` | Export Excel (.xlsx) de la même liste — mêmes critères, colonnes et totaux que le PDF, sans pagination. |
 | GET | `/agios/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF des agios en attente de paiement d'une banque. |
 | GET | `/agios/{id}/fiche-calcul` | `FINANCE_OR_ADMIN` | Fiche de calcul d'un agios sur LCN ou sur remboursement (période, jours, base, taux, montants) ; 400 si l'agios n'est ni l'un ni l'autre, 404 s'il n'existe pas. Lecture seule (GBAN-24). |
-| PATCH | `/agios/{id}/toggle-status` | `SYSTEM_ADMIN` | Bascule manuelle `PREVU` ↔ `PAYE` sans passer par le rapprochement — action sensible réservée à l'admin système. |
 
 ---
 
@@ -2291,7 +2251,6 @@ Toutes les routes du module héritent du même guard — aucun guard supplément
 | Chevron de dépliage des compléments (ligne) | Agios principal qui porte des compléments (`montantComplements` renseigné) ; aucune condition de rôle, comme la lecture | `AgiosListComponent` |
 | Bouton "Ajouter un complément" (ligne) | Agios calculé (type renseigné, calculé présent), statut `PAYE`, qui n'est pas lui-même un complément (`peutAjouterComplement`) ; aucune restriction de rôle en plus de la route (`departmentGuard('Finance')`), alignée sur l'endpoint `FINANCE_OR_ADMIN` | `AgiosListComponent` |
 | Bouton "Supprimer" (agios ponctuel) | `isSystemAdmin()` | `AgiosListComponent` |
-| Bouton bascule de statut (toggle PREVU ↔ PAYE) | `isSystemAdmin()` | `AgiosListComponent` |
 | Bouton "Recalculer" (en-tête de la liste) | Aucune condition de rôle en plus de la route (`departmentGuard('Finance')`), alignée sur l'endpoint `FINANCE_OR_ADMIN` ; appelle `POST /agios/calcul/recalculer` | `AgiosListComponent` |
 
 ---
@@ -2320,7 +2279,6 @@ Les définitions de charges lues par ce scheduler sont administrables via
 | Valider un agios (rapprochement) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Déclencher un recalcul ("Recalculer", liste des agios) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer un agios ponctuel | `SYSTEM_ADMIN` uniquement |
-| Basculer manuellement le statut d'un agios ponctuel | `SYSTEM_ADMIN` uniquement |
 
 <a id="chap21"></a>
 ## Chapitre 21 — Impôts et Taxes
@@ -2339,7 +2297,6 @@ Les définitions de charges lues par ce scheduler sont administrables via
 | GET | `/impots-taxes/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/impots-taxes/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de la liste filtrée (mêmes filtres que `POST /impots-taxes/search`, ignore la pagination). Réutilisé tel quel par l'écran "TVA sur cautions" du module Cautions (filtre `motif=TVA_COMMISSION_CAUTION`, voir `docs/rbac/caution.md`). Bouton "Exporter PDF" ajouté à l'écran liste (`ImpotEtTaxeListComponent`) le 23/07/2026 — l'endpoint existait déjà mais n'était pas encore appelé depuis cet écran. |
 | GET | `/impots-taxes/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (23/07/2026) — export PDF de l'encours d'une banque (mêmes filtres que `GET /impots-taxes/encours/{banqueId}`, ignore la pagination). Bouton "Exporter PDF" sur l'écran encours (`EncoursImpotsEtTaxesComponent`, États des encours → Décaissement). |
-| PATCH | `/impots-taxes/{id}/toggle-status` | `SYSTEM_ADMIN` | Changement de statut réservé à `SYSTEM_ADMIN`, aligné sur tous les modules moyens de paiement / charges (Chèques, LCN, Virements, Virement International, Mise à Disposition, Prélèvements). |
 | POST | `/impots-taxes/fusionner` | `FINANCE_OR_ADMIN` | Fusion de TVA réservée à l'équipe Finance ou à l'admin système. |
 
 Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`ValidationController`,
@@ -2370,12 +2327,11 @@ Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`Valid
 | Action | Condition d'affichage | Composant |
 |---|---|---|
 | Bouton "Supprimer" | `isAdmin()` | `ImpotEtTaxeListComponent` |
-| Commutateur de statut (PREVU ↔ PAYE) | `isAdmin()` | `ImpotEtTaxeListComponent` |
 | Bouton "Exporter PDF" (liste) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `ImpotEtTaxeListComponent` |
 | Bouton "Exporter PDF" (encours) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `EncoursImpotsEtTaxesComponent` |
 
-Aucune divergence backend/frontend : les deux premières actions ci-dessus sont réservées à
-`SYSTEM_ADMIN` des deux côtés, cohérent avec l'endpoint `PATCH /impots-taxes/{id}/toggle-status` et
+Aucune divergence backend/frontend : la suppression est réservée à
+`SYSTEM_ADMIN` des deux côtés, cohérent avec l'endpoint
 `DELETE /impots-taxes/{id}`. Les boutons "Exporter PDF" (23/07/2026) ne portent aucune condition
 d'affichage supplémentaire côté frontend — visibles pour tout utilisateur Finance ou admin ayant
 accès à l'écran, cohérent avec `FINANCE_OR_ADMIN` côté backend sur les deux endpoints
@@ -2408,7 +2364,7 @@ Les définitions de charges lues par ce scheduler sont administrables via
 | Action | Qui peut faire |
 |---|---|
 | Consulter / créer / modifier / fusionner un impôt/taxe (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Basculer le statut / supprimer un impôt/taxe | `SYSTEM_ADMIN` uniquement |
+| Supprimer un impôt/taxe | `SYSTEM_ADMIN` uniquement |
 
 <a id="chap22"></a>
 ## Chapitre 22 — Commission
@@ -2427,7 +2383,6 @@ Les définitions de charges lues par ce scheduler sont administrables via
 | GET | `/commissions/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem consultation. |
 | GET | `/commissions/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de la liste filtrée (mêmes filtres que `POST /commissions/search`, ignore la pagination). Bouton "Exporter PDF" sur l'écran liste (`CommissionListComponent`). |
 | GET | `/commissions/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (23/07/2026) — export PDF de l'encours d'une banque (mêmes filtres que `GET /commissions/encours/{banqueId}`, ignore la pagination). Bouton "Exporter PDF" sur l'écran encours (`EncoursCommissionsComponent`, États des encours → Décaissement). |
-| PATCH | `/commissions/{id}/toggle-status` | `SYSTEM_ADMIN` | Changement de statut réservé à `SYSTEM_ADMIN`, aligné sur tous les modules moyens de paiement / charges (Chèques, LCN, Virements, Virement International, Mise à Disposition, Prélèvements, Impôts et Taxes). |
 | POST | `/commissions/fusionner` | `FINANCE_OR_ADMIN` | Fusion de commissions sur cautions réservée à l'équipe Finance ou à l'admin système. |
 
 Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`ValidationController`,
@@ -2474,13 +2429,12 @@ les routes du module Administration.
 | Action | Condition d'affichage | Composant |
 |---|---|---|
 | Bouton "Supprimer" | `isAdmin()` + désactivé si `status === PAYE` | `CommissionListComponent` |
-| Commutateur de statut (PREVU ↔ PAYE) | `isAdmin()` | `CommissionListComponent` |
 | Bouton "Exporter PDF" (liste) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `CommissionListComponent` |
 | Bouton "Exporter PDF" (encours) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `EncoursCommissionsComponent` |
 | Bouton "Appliquer aux échéances leasing existantes" | Aucune condition — l'écran `/portail/admin/commission-config` est déjà réservé à `SYSTEM_ADMIN` (guard parent) ; l'endpoint est `SYSTEM_ADMIN` aussi | `CommissionConfigListComponent` |
 
-Aucune divergence backend/frontend : les deux premières actions ci-dessus sont réservées à
-`SYSTEM_ADMIN` des deux côtés, cohérent avec l'endpoint `PATCH /commissions/{id}/toggle-status` et
+Aucune divergence backend/frontend : la suppression est réservée à
+`SYSTEM_ADMIN` des deux côtés, cohérent avec l'endpoint
 `DELETE /commissions/{id}`. Les boutons "Exporter PDF" (23/07/2026) ne portent aucune condition
 d'affichage supplémentaire côté frontend — visibles pour tout utilisateur Finance ou admin ayant
 accès à l'écran, cohérent avec `FINANCE_OR_ADMIN` côté backend sur les deux endpoints
@@ -2509,7 +2463,7 @@ Impôts et Taxes). Le RBAC applicable est celui de l'action déclenchante dans l
 | Action | Qui peut faire |
 |---|---|
 | Consulter / créer / modifier / fusionner / exporter une commission (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Basculer le statut / supprimer une commission | `SYSTEM_ADMIN` uniquement |
+| Supprimer une commission | `SYSTEM_ADMIN` uniquement |
 | Consulter / créer / modifier / supprimer une règle de commission | `SYSTEM_ADMIN` uniquement |
 
 *Les anomalies suivantes interviennent lorsqu'une transaction ou une charge présente un incident.*
@@ -2531,7 +2485,6 @@ Impôts et Taxes). Le RBAC applicable est celui de l'action déclenchante dans l
 | GET | `/impayees/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem consultation. |
 | GET | `/impayees/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (23/07/2026) — export PDF de la liste filtrée (mêmes filtres que `POST /impayees/search`, ignore la pagination). Bouton "Exporter PDF" sur l'écran liste (`ImpayeeListComponent`). Aucun export n'existait sur ce module avant cette date. |
 | GET | `/impayees/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (23/07/2026) — export PDF de l'encours d'une banque (mêmes filtres que `GET /impayees/encours/{banqueId}`, `type` inclus, ignore la pagination). Bouton "Exporter PDF" sur les deux écrans d'encours (`DecaissementEncoursImpayeeComponent` et `EncaissementEncoursImpayeeComponent`, États des encours), chacun fixant `type` à sa direction. |
-| PATCH | `/impayees/{id}/toggle-status` | `SYSTEM_ADMIN` | Changement de statut réservé à `SYSTEM_ADMIN`, aligné sur tous les modules moyens de paiement / charges (Chèques, LCN, Virements, Virement International, Mise à Disposition, Prélèvements, Impôts et Taxes, Commissions). |
 
 Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`ValidationController`,
 `POST /rapprochement/process`) — protégé par le `@PreAuthorize` de classe de `ValidationController`.
@@ -2561,13 +2514,12 @@ Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`Valid
 | Action | Condition d'affichage | Composant |
 |---|---|---|
 | Bouton "Supprimer" | `isAdmin()` + désactivé si `status === PAYE` | `ImpayeeListComponent` |
-| Commutateur de statut (PREVU ↔ PAYE) | `isAdmin()` | `ImpayeeListComponent` |
 | Bouton "Exporter PDF" (liste) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `ImpayeeListComponent` |
 | Bouton "Exporter PDF" (encours décaissement) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `DecaissementEncoursImpayeeComponent` |
 | Bouton "Exporter PDF" (encours encaissement) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `EncaissementEncoursImpayeeComponent` |
 
-Aucune divergence backend/frontend : les deux premières actions ci-dessus sont réservées à
-`SYSTEM_ADMIN` des deux côtés, cohérent avec l'endpoint `PATCH /impayees/{id}/toggle-status` et
+Aucune divergence backend/frontend : la suppression est réservée à
+`SYSTEM_ADMIN` des deux côtés, cohérent avec l'endpoint
 `DELETE /impayees/{id}`. Les boutons "Exporter PDF" (23/07/2026) ne portent aucune condition
 d'affichage supplémentaire côté frontend — visibles pour tout utilisateur Finance ou admin ayant
 accès à l'écran, cohérent avec `FINANCE_OR_ADMIN` côté backend sur les deux endpoints
@@ -2581,7 +2533,7 @@ accès à l'écran, cohérent avec `FINANCE_OR_ADMIN` côté backend sur les deu
 |---|---|
 | Consulter / créer / modifier une impayée (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Exporter en PDF (liste ou encours) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Basculer le statut / supprimer une impayée | `SYSTEM_ADMIN` uniquement |
+| Supprimer une impayée | `SYSTEM_ADMIN` uniquement |
 
 <a id="chap24"></a>
 ## Chapitre 24 — Opérations Erronées
@@ -2598,7 +2550,6 @@ accès à l'écran, cohérent avec `FINANCE_OR_ADMIN` côté backend sur les deu
 | PUT | `/operation-errone/{id}` | `FINANCE_OR_ADMIN` | Modification réservée à l'équipe Finance ou à l'admin système. |
 | DELETE | `/operation-errone/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`, "Suppression") : suppression toujours réservée à `SYSTEM_ADMIN`. Refusée en plus si l'opération erronée n'est plus au statut PREVU (règle métier générale "PAYE non supprimable", `conventions/architecture.md`). |
 | GET | `/operation-errone/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem consultation. |
-| PATCH | `/operation-errone/{id}/toggle-status` | `SYSTEM_ADMIN` | Changement de statut réservé à `SYSTEM_ADMIN`, aligné sur tous les modules moyens de paiement / charges (Impayées, Restitution, Impôts et Taxes, Commissions, etc.). |
 | GET | `/operation-errone/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (23/07/2026) — export PDF de la liste filtrée (mêmes filtres que `POST /operation-errone/search`, ignore la pagination). Bouton "Exporter PDF" sur l'écran liste (`OperationErroneListComponent`). Aucun export n'existait sur ce module avant cette date. |
 | GET | `/operation-errone/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (23/07/2026) — export PDF de l'encours d'une banque (mêmes filtres que `GET /operation-errone/encours/{banqueId}`, ignore la pagination). Bouton "Exporter PDF" sur l'écran encours (`EncoursOperationErroneComponent`, États des encours → Décaissement). |
 
@@ -2630,13 +2581,11 @@ Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`Valid
 | Action | Condition d'affichage | Composant |
 |---|---|---|
 | Bouton "Supprimer" | `isAdmin()` + désactivé si `status === PAYE` | `OperationErroneListComponent` |
-| Commutateur de statut (PREVU ↔ PAYE) | `isAdmin()` | `OperationErroneListComponent` |
 | Bouton "Exporter PDF" (liste) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `OperationErroneListComponent` |
 | Bouton "Exporter PDF" (encours) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `EncoursOperationErroneComponent` |
 
-Aucune divergence backend/frontend : les deux premières actions ci-dessus sont réservées à
-`SYSTEM_ADMIN` des deux côtés, cohérent avec l'endpoint `PATCH /operation-errone/{id}/toggle-status`
-et `DELETE /operation-errone/{id}`. Les boutons "Exporter PDF" (23/07/2026) ne portent aucune
+Aucune divergence backend/frontend : la suppression est réservée à
+`SYSTEM_ADMIN` des deux côtés, cohérent avec l'endpoint `DELETE /operation-errone/{id}`. Les boutons "Exporter PDF" (23/07/2026) ne portent aucune
 condition d'affichage supplémentaire côté frontend — visibles pour tout utilisateur Finance ou admin
 ayant accès à l'écran, cohérent avec `FINANCE_OR_ADMIN` côté backend sur les deux endpoints
 d'export.
@@ -2648,7 +2597,7 @@ d'export.
 | Action | Qui peut faire |
 |---|---|
 | Consulter / créer / modifier une opération erronée (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Basculer le statut / supprimer une opération erronée | `SYSTEM_ADMIN` uniquement |
+| Supprimer une opération erronée | `SYSTEM_ADMIN` uniquement |
 
 <a id="chap25"></a>
 ## Chapitre 25 — Provision
@@ -2665,7 +2614,6 @@ d'export.
 | PUT | `/provision/{id}` | `FINANCE_OR_ADMIN` | Modification réservée à l'équipe Finance ou à l'admin système. |
 | DELETE | `/provision/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`, "Suppression") : suppression toujours réservée à `SYSTEM_ADMIN`. Refusée en plus si la provision n'est plus au statut PREVU (règle métier générale "PAYE non supprimable", `conventions/architecture.md`). |
 | GET | `/provision/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem consultation. Filtré par `sens` côté frontend (deux écrans, décaissements et encaissements — voir `docs/rbac/README.md`, chapitre États des encours). |
-| PATCH | `/provision/{id}/toggle-status` | `SYSTEM_ADMIN` | Changement de statut réservé à `SYSTEM_ADMIN`, aligné sur tous les modules moyens de paiement / charges (Impayées, Restitution, Opérations Erronées, etc.). |
 | GET | `/provision/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de la liste filtrée (mêmes filtres que `POST /provision/search`, ignore la pagination). Bouton "Exporter PDF" sur l'écran liste (`ProvisionListComponent`). |
 | GET | `/provision/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de l'encours d'une banque (mêmes filtres que `GET /provision/encours/{banqueId}`, ignore la pagination). Bouton "Exporter PDF" sur chacun des deux écrans d'encours (États des encours → Décaissement / Encaissement → Provisions). |
 
@@ -2704,12 +2652,11 @@ Récapitulatif.
 | Action | Condition d'affichage | Composant |
 |---|---|---|
 | Bouton "Supprimer" | `isAdmin()` + désactivé si `status === PAYE` | `ProvisionListComponent` |
-| Commutateur de statut (PREVU ↔ PAYE) | `isAdmin()` | `ProvisionListComponent` |
 | Bouton "Exporter PDF" (liste) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `ProvisionListComponent` |
 | Bouton "Exporter PDF" (encours) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `ProvisionEncoursDecaissementComponent` / `ProvisionEncoursEncaissementComponent` |
 
-Aucune divergence backend/frontend : les deux premières actions ci-dessus sont réservées à
-`SYSTEM_ADMIN` des deux côtés, cohérent avec l'endpoint `PATCH /provision/{id}/toggle-status` et
+Aucune divergence backend/frontend : la suppression est réservée à
+`SYSTEM_ADMIN` des deux côtés, cohérent avec l'endpoint
 `DELETE /provision/{id}`.
 
 ---
@@ -2719,7 +2666,7 @@ Aucune divergence backend/frontend : les deux premières actions ci-dessus sont 
 | Action | Qui peut faire |
 |---|---|
 | Consulter / créer / modifier une provision (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Basculer le statut / supprimer une provision | `SYSTEM_ADMIN` uniquement |
+| Supprimer une provision | `SYSTEM_ADMIN` uniquement |
 
 <a id="chap26"></a>
 ## Chapitre 26 — Restitution
@@ -2736,7 +2683,6 @@ Aucune divergence backend/frontend : les deux premières actions ci-dessus sont 
 | PUT | `/restitutions/{id}` | `FINANCE_OR_ADMIN` | Modification réservée à l'équipe Finance ou à l'admin système. |
 | DELETE | `/restitutions/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`, "Suppression") : suppression toujours réservée à `SYSTEM_ADMIN`. Refusée en plus si la restitution n'est plus au statut PREVU (règle métier, `docs/modules/restitution.md`). |
 | GET | `/restitutions/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem consultation. |
-| PATCH | `/restitutions/{id}/toggle-status` | `SYSTEM_ADMIN` | Changement de statut réservé à `SYSTEM_ADMIN`, aligné sur tous les modules moyens de paiement / charges (Impayées, Impôts et Taxes, Commissions, etc.). |
 | GET | `/restitutions/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (23/07/2026) — export PDF de la liste filtrée (mêmes filtres que `POST /restitutions/search`, ignore la pagination). Bouton "Exporter PDF" sur l'écran liste (`RestitutionListComponent`). Aucun export n'existait sur ce module avant cette date. |
 | GET | `/restitutions/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (23/07/2026) — export PDF de l'encours d'une banque (mêmes filtres que `GET /restitutions/encours/{banqueId}`, ignore la pagination). Bouton "Exporter PDF" sur l'écran encours (`EncoursRestitutionComponent`, États des encours → Encaissement). |
 
@@ -2768,12 +2714,11 @@ Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`Valid
 | Action | Condition d'affichage | Composant |
 |---|---|---|
 | Bouton "Supprimer" | `isAdmin()` + désactivé si `status === PAYE` | `RestitutionListComponent` |
-| Commutateur de statut (PREVU ↔ PAYE) | `isAdmin()` | `RestitutionListComponent` |
 | Bouton "Exporter PDF" (liste) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `RestitutionListComponent` |
 | Bouton "Exporter PDF" (encours) | Aucune condition — accès écran seul (`FINANCE_OR_ADMIN`) | `EncoursRestitutionComponent` |
 
-Aucune divergence backend/frontend : les deux premières actions ci-dessus sont réservées à
-`SYSTEM_ADMIN` des deux côtés, cohérent avec l'endpoint `PATCH /restitutions/{id}/toggle-status` et
+Aucune divergence backend/frontend : la suppression est réservée à
+`SYSTEM_ADMIN` des deux côtés, cohérent avec l'endpoint
 `DELETE /restitutions/{id}`. Les boutons "Exporter PDF" (23/07/2026) ne portent aucune condition
 d'affichage supplémentaire côté frontend — visibles pour tout utilisateur Finance ou admin ayant
 accès à l'écran, cohérent avec `FINANCE_OR_ADMIN` côté backend sur les deux endpoints d'export.
@@ -2785,7 +2730,7 @@ accès à l'écran, cohérent avec `FINANCE_OR_ADMIN` côté backend sur les deu
 | Action | Qui peut faire |
 |---|---|
 | Consulter / créer / modifier une restitution (API + écran) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Basculer le statut / supprimer une restitution | `SYSTEM_ADMIN` uniquement |
+| Supprimer une restitution | `SYSTEM_ADMIN` uniquement |
 
 *Le Rapprochement (et sa validation) confronte l'ensemble de ces écritures au relevé bancaire.*
 

@@ -681,7 +681,7 @@ Le statut de l'avance (échéance n°1) fait exception : elle **suit directement
 4. La suppression d'un crédit est bloquée si au moins une échéance est déjà PAYÉE ; dans ce cas, le crédit doit être archivé plutôt que supprimé.
 5. La clôture (main levée) est bloquée si au moins une échéance est encore PRÉVUE, ou si le crédit est déjà archivé.
 6. La validation d'une échéance (rapprochement) crée la transaction bancaire correspondante et passe l'échéance en PAYÉ — bloquée si l'échéance est déjà PAYÉE, ou si le rapprochement ciblé n'est ni EN_COURS ni CLOTURE_PROVISOIRE.
-7. Une bascule manuelle du statut d'une échéance (PRÉVU ↔ PAYÉ), sans création de transaction bancaire, est possible pour corriger une anomalie — action sensible réservée à l'administrateur système.
+7. Le statut d'une échéance ne se change jamais à la main, quel que soit le profil : elle passe à PAYÉ uniquement par sa validation, et revient à PRÉVU uniquement par l'annulation de sa transaction (chapitre 31).
 8. La modification manuelle des informations d'une échéance (date d'échéance, montant, dates d'opération et de valeur, observation, libellé) n'est possible que si l'échéance est encore PRÉVUE — bloquée si elle est déjà PAYÉE. Action sensible réservée à l'administrateur système. Elle se fait sur une page dédiée (et non plus dans une fenêtre superposée au tableau d'amortissement), ouverte depuis le tableau d'amortissement du crédit ou depuis le Récapitulatif des États des encours (bouton Éditer, chapitre 31) ; à l'enregistrement ou à l'annulation, l'utilisateur revient à l'écran d'où il vient.
 9. Chaque dimanche, le système détecte automatiquement les crédits dont toutes les échéances sont PAYÉES et envoie une notification pour déclencher la procédure de main levée.
 10. L'encours CMT d'une banque correspond à la somme des échéances encore PRÉVUES jusqu'à la fin du mois en cours.
@@ -709,11 +709,10 @@ Les deux seuils d'alerte ne sont pas des valeurs figées : un administrateur sys
 | **Crédits CMT** — supprimer | ✅ | ❌ | ❌ |
 | **Crédits CMT** — clôturer (main levée) | ✅ | ✅ | ✅ |
 | **Échéances** — consulter, valider (rapprochement) | ✅ | ✅ | ✅ |
-| **Échéances** — basculer statut manuellement | ✅ | ❌ | ❌ |
 | **Échéances** — modifier manuellement (si PRÉVUE) | ✅ | ❌ | ❌ |
 | **Batch main levée** — déclencher manuellement | ✅ | ❌ | ❌ |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -722,8 +721,7 @@ Les deux seuils d'alerte ne sont pas des valeurs figées : un administrateur sys
 Les actions suivantes sont historisées avec l'auteur et la date, et restent consultables ultérieurement pour toute vérification :
 
 - création, modification, suppression ou clôture (main levée) d'un crédit à moyen terme ;
-- validation d'une échéance (rapprochement) et toute synchronisation ultérieure de ses dates depuis la transaction bancaire liée ;
-- basculement manuel du statut d'une échéance.
+- validation d'une échéance (rapprochement) et toute synchronisation ultérieure de ses dates depuis la transaction bancaire liée.
 
 La consultation seule (listes, tableau d'amortissement, encours) n'est pas historisée.
 
@@ -1251,12 +1249,11 @@ La valeur résiduelle, le taux de TVA et les deux seuils d'alerte ne sont plus d
 | **Échéances** — consulter, valider (rapprochement) | ✅ | ✅ | ✅ |
 | **Avance** — choisir le chèque, la LCN ou le virement qui la règle (dans le contrat) | ✅ | ✅ | ✅ |
 | **Échéances** — modifier manuellement | ✅ | ❌ | ❌ |
-| **Échéances** — basculer statut manuellement | ✅ | ❌ | ❌ |
 | **Batch main levée** — déclencher manuellement | ✅ | ❌ | ❌ |
 | **Configuration leasing** — consulter, modifier | ✅ | ❌ | ❌ |
 | **Export PDF** (organismes, contrats cadres, contrats, tableau d'amortissement) | ✅ | ✅ | ✅ |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -1267,7 +1264,7 @@ Les actions suivantes sont historisées avec l'auteur et la date, et restent con
 - création, modification ou suppression d'un organisme de leasing ;
 - création, modification ou archivage d'un contrat cadre ;
 - création, modification, suppression ou clôture (main levée) d'un contrat de leasing ;
-- modification ou basculement de statut d'une échéance ;
+- modification d'une échéance ;
 - modification de la configuration leasing (valeur résiduelle, taux de TVA).
 
 La consultation seule (listes, tableau d'amortissement, encours, export PDF) n'est pas historisée.
@@ -2071,9 +2068,9 @@ librement à la saisie et peut différer de la banque associée au marché lui-m
 | Statut | Signification |
 |---|---|
 | Prévu | Le décompte est saisi mais pas encore réglé. |
-| Payé | Le décompte a été réglé (basculement manuel). |
+| Payé | Le décompte a été réglé (validation dans le Récapitulatif, qui crée sa transaction). |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -2085,7 +2082,7 @@ librement à la saisie et peut différer de la banque associée au marché lui-m
         ↓
 [2] Le décompte reste "Prévu" tant qu'il n'est pas validé dans le Récapitulatif des États des encours de sa banque d'encaissement
         ↓
-[3] Basculement du statut vers "Payé" (action réservée à l'administrateur système)
+[3] Validation dans le Récapitulatif : le statut passe à "Payé" (transaction créée) ; seule l\'annulation de cette transaction le remet à "Prévu"
 ```
 
 ---
@@ -2105,7 +2102,7 @@ librement à la saisie et peut différer de la banque associée au marché lui-m
 
 - **Créer** un décompte.
 - **Modifier** un décompte existant.
-- **Basculer le statut** Prévu/Payé — réservé à l'administrateur système. Le retour à « Prévu » d'une opération déjà rapprochée supprime sa transaction (chapitre 31).
+- Le statut ne se change pas à la main : il passe à « Payé » par la validation et revient à « Prévu » uniquement par l'annulation de sa transaction (chapitre 31).
 - **Supprimer** définitivement un décompte — réservé à l'administrateur système, refusé si le
   décompte est déjà Payé.
 - **Exporter en PDF** la liste des décomptes selon les filtres appliqués.
@@ -2130,7 +2127,7 @@ librement à la saisie et peut différer de la banque associée au marché lui-m
 
 - Consultation, création, modification, export PDF : équipe Finance (membre ou directeur) ou
   administrateur système.
-- Basculement du statut Prévu/Payé et suppression définitive : administrateur système uniquement.
+- Suppression définitive : administrateur système uniquement.
 
 Détail technique (endpoints, guards Angular, sidebar) : `docs/rbac/decomptes.md`.
 
@@ -2152,7 +2149,7 @@ La consultation seule (liste, export PDF) n'est pas historisée.
 
 Les traitements suivants produisent un événement utile au diagnostic :
 
-- création, modification, suppression et changement de statut réussis d'un décompte ;
+- création, modification et suppression réussies d'un décompte ;
 - export PDF de la liste.
 
 Les tentatives portant sur un décompte, un marché ou une banque introuvable sont également
@@ -2208,9 +2205,9 @@ mouvement (contrairement au module Décomptes, où il est saisi librement).
 | Statut | Signification |
 |---|---|
 | Prévu | Le mouvement est saisi mais pas encore réglé. |
-| Payé | Le mouvement a été réglé (basculement manuel). |
+| Payé | Le mouvement a été réglé (validation dans le Récapitulatif, qui crée sa transaction). |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 **Ligne fonctionnelle Préfinancement active** : ligne fonctionnelle (spécifique au marché en
 priorité, sinon générale liée au marché) de nature "PREFINANCEMENT", à laquelle chaque mouvement de
@@ -2229,7 +2226,7 @@ nouveau préfinancement.
         ↓
 [3] Le mouvement reste \"Prévu\" tant qu'il n'est pas validé dans le Récapitulatif des États des encours de la banque du marché
         ↓
-[4] Basculement du statut vers "Payé" (action réservée à l'administrateur système)
+[4] Validation dans le Récapitulatif : le statut passe à "Payé" (transaction créée) ; seule l\'annulation de cette transaction le remet à "Prévu"
 ```
 
 Si le marché est modifié sur un préfinancement existant, la ligne fonctionnelle active est
@@ -2252,7 +2249,7 @@ re-résolue pour le nouveau marché.
 
 - **Créer** un préfinancement.
 - **Modifier** un préfinancement existant.
-- **Basculer le statut** Prévu/Payé — réservé à l'administrateur système. Le retour à « Prévu » d'une opération déjà rapprochée supprime sa transaction (chapitre 31).
+- Le statut ne se change pas à la main : il passe à « Payé » par la validation et revient à « Prévu » uniquement par l'annulation de sa transaction (chapitre 31).
 - **Supprimer** définitivement un préfinancement — réservé à l'administrateur système, refusé si le
   préfinancement est déjà Payé.
 - **Valider** un mouvement « Prévu » depuis le Récapitulatif des États des encours (chapitre 31).
@@ -2291,7 +2288,7 @@ re-résolue pour le nouveau marché.
 
 - Consultation, création, modification et consultation du suivi de ligne : équipe
   Finance (membre ou directeur) ou administrateur système.
-- Basculement du statut Prévu/Payé et suppression définitive : administrateur système uniquement.
+- Suppression définitive : administrateur système uniquement.
 - Export PDF de la liste : même niveau d'autorisation que la consultation — équipe Finance (membre ou
   directeur) ou administrateur système. La validation depuis le Récapitulatif suit les droits du
   chapitre 31.
@@ -2316,7 +2313,7 @@ La consultation seule (liste, suivi de ligne) n'est pas historisée.
 
 Les traitements suivants produisent un événement utile au diagnostic :
 
-- création, modification, suppression et changement de statut réussis d'un préfinancement.
+- création, modification et suppression réussies d'un préfinancement.
 
 Les tentatives portant sur un préfinancement, un marché ou une ligne fonctionnelle Préfinancement
 introuvable (ou absente/inactive) sont journalisées comme anomalies gérées.
@@ -2372,9 +2369,9 @@ mouvement.
 | Statut | Signification |
 |---|---|
 | Prévu | Le mouvement est saisi mais pas encore réglé. |
-| Payé | Le mouvement a été réglé (basculement manuel). |
+| Payé | Le mouvement a été réglé (validation dans le Récapitulatif, qui crée sa transaction). |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 **Ligne fonctionnelle Factoring active** : ligne fonctionnelle (spécifique au marché en priorité,
 sinon générale liée au marché) de nature "FACTORING", à laquelle chaque mouvement de factoring est
@@ -2392,7 +2389,7 @@ rattaché. Un marché sans ligne Factoring active ne peut pas recevoir de nouvea
         ↓
 [3] Le mouvement reste \"Prévu\" tant qu'il n'est pas validé dans le Récapitulatif des États des encours de la banque du marché
         ↓
-[4] Basculement du statut vers "Payé" (action réservée à l'administrateur système)
+[4] Validation dans le Récapitulatif : le statut passe à "Payé" (transaction créée) ; seule l\'annulation de cette transaction le remet à "Prévu"
 ```
 
 Si le marché est modifié sur un factoring existant, la ligne fonctionnelle active est re-résolue
@@ -2415,7 +2412,7 @@ pour le nouveau marché.
 
 - **Créer** un factoring.
 - **Modifier** un factoring existant.
-- **Basculer le statut** Prévu/Payé — réservé à l'administrateur système. Le retour à « Prévu » d'une opération déjà rapprochée supprime sa transaction (chapitre 31).
+- Le statut ne se change pas à la main : il passe à « Payé » par la validation et revient à « Prévu » uniquement par l'annulation de sa transaction (chapitre 31).
 - **Supprimer** définitivement un factoring — réservé à l'administrateur système, refusé si le
   factoring est déjà Payé.
 - **Valider** un mouvement « Prévu » depuis le Récapitulatif des États des encours (chapitre 31).
@@ -2454,7 +2451,7 @@ pour le nouveau marché.
 
 - Consultation, création, modification et consultation du suivi de ligne : équipe
   Finance (membre ou directeur) ou administrateur système.
-- Basculement du statut Prévu/Payé et suppression définitive : administrateur système uniquement.
+- Suppression définitive : administrateur système uniquement.
 - Export PDF de la liste : même niveau d'autorisation que la consultation — équipe Finance (membre ou
   directeur) ou administrateur système. La validation depuis le Récapitulatif suit les droits du
   chapitre 31.
@@ -2479,7 +2476,7 @@ La consultation seule (liste, suivi de ligne) n'est pas historisée.
 
 Les traitements suivants produisent un événement utile au diagnostic :
 
-- création, modification, suppression et changement de statut réussis d'un factoring.
+- création, modification et suppression réussies d'un factoring.
 
 Les tentatives portant sur un factoring, un marché ou une ligne fonctionnelle Factoring introuvable
 (ou absente/inactive) sont journalisées comme anomalies gérées.
@@ -2539,9 +2536,9 @@ le type de mouvement.
 | Statut | Signification |
 |---|---|
 | Prévu | Le mouvement est saisi mais pas encore réglé. |
-| Payé | Le mouvement a été réglé (basculement manuel). |
+| Payé | Le mouvement a été réglé (validation dans le Récapitulatif, qui crée sa transaction). |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 **Banque du droit constaté** : banque sur laquelle transite le mouvement. À la création, l'écran de
 saisie pré-remplit ce champ avec la banque du marché sélectionné dès que celui-ci est choisi, mais
@@ -2566,7 +2563,7 @@ nouveau droit constaté.
         ↓
 [3] Le mouvement reste \"Prévu\" tant qu'il n'est pas validé dans le Récapitulatif des États des encours de la banque du droit constaté
         ↓
-[4] Basculement du statut vers "Payé" (action réservée à l'administrateur système)
+[4] Validation dans le Récapitulatif : le statut passe à "Payé" (transaction créée) ; seule l\'annulation de cette transaction le remet à "Prévu"
 ```
 
 Si le marché est modifié sur un droit constaté existant, la ligne fonctionnelle active est
@@ -2590,7 +2587,7 @@ choisie sur le formulaire, qu'il y ait ou non changement de marché.
 
 - **Créer** un droit constaté.
 - **Modifier** un droit constaté existant.
-- **Basculer le statut** Prévu/Payé — réservé à l'administrateur système. Le retour à « Prévu » d'une opération déjà rapprochée supprime sa transaction (chapitre 31).
+- Le statut ne se change pas à la main : il passe à « Payé » par la validation et revient à « Prévu » uniquement par l'annulation de sa transaction (chapitre 31).
 - **Supprimer** définitivement un droit constaté — réservé à l'administrateur système, refusé si le
   droit constaté est déjà Payé.
 - **Valider** un mouvement « Prévu » depuis le Récapitulatif des États des encours (chapitre 31).
@@ -2634,7 +2631,7 @@ choisie sur le formulaire, qu'il y ait ou non changement de marché.
 
 - Consultation, création, modification et consultation du suivi de ligne : équipe
   Finance (membre ou directeur) ou administrateur système.
-- Basculement du statut Prévu/Payé et suppression définitive : administrateur système uniquement.
+- Suppression définitive : administrateur système uniquement.
 - Export PDF de la liste : même niveau d'autorisation que la consultation — équipe Finance (membre ou
   directeur) ou administrateur système. La validation depuis le Récapitulatif suit les droits du
   chapitre 31.
@@ -2659,7 +2656,7 @@ La consultation seule (liste, suivi de ligne) n'est pas historisée.
 
 Les traitements suivants produisent un événement utile au diagnostic :
 
-- création, modification, suppression et changement de statut réussis d'un droit constaté.
+- création, modification et suppression réussies d'un droit constaté.
 
 Les tentatives portant sur un droit constaté, un marché, une banque ou une ligne fonctionnelle
 Droit Constaté introuvable (ou absente/inactive) sont journalisées comme anomalies gérées.
@@ -2798,7 +2795,7 @@ Les accès au module génèrent des événements journalisés utiles au diagnost
 | **Remboursements** | Chaque remboursement est rattaché à un crédit (jamais à un déblocage) ; le total des remboursements d'un crédit ne dépasse jamais celui de ses déblocages (section 12). |
 | **Transactions et rapprochement** | Le paiement d'un déblocage crée une transaction d'encaissement, celui d'un remboursement une transaction de décaissement, dans le rapprochement de la banque du crédit. |
 | **États des encours (Récapitulatif)** | Les déblocages prévus apparaissent sous « Crédit spot – Déblocage » (encaissements), les remboursements prévus sous « Crédit spot – Remboursement » (décaissements). |
-| **Agios** | À venir dans une étape suivante : ils s'appuieront sur le taux du crédit et seront payés au remboursement. |
+| **Agios** | Chaque remboursement payé porte un agios « Crédit spot », calculé au taux du crédit (section 12, « Agios du remboursement ») et rapproché dans le module Agios (chapitre 23). |
 
 ---
 
@@ -2824,7 +2821,7 @@ Un **déblocage** est une somme tirée sur un crédit spot : la banque verse à 
 
 7. Un déblocage **prévu** est entièrement modifiable, crédit compris, avec les mêmes contrôles qu'à la création (le plafond est recalculé sans compter le déblocage lui-même). Le remboursement créé avec lui **ne suit pas** la modification : l'écran le rappelle sous la date d'échéance.
 8. Un déblocage **payé** ne se modifie **jamais** depuis l'écran des déblocages : on modifie la **transaction** correspondante dans le rapprochement (montant, date d'émission), et le déblocage se met à jour automatiquement. Le plafond est contrôlé de la même façon et un dépassement est refusé.
-8 bis. **Couverture des remboursements** : baisser le montant d'un déblocage, le déplacer vers un autre crédit, le supprimer ou le remettre à « prévu » est **refusé** si, après l'opération, les remboursements du crédit dépasseraient ses déblocages — tous statuts confondus d'une part, payés contre payés d'autre part. Le message donne les deux totaux et le remède : réduire ou supprimer d'abord un remboursement prévu (ou, pour les payés, remettre d'abord un remboursement payé à « prévu »). En pratique, supprimer un déblocage suppose d'abord de supprimer ou réduire le remboursement prévu créé avec lui.
+8 bis. **Couverture des remboursements** : baisser le montant d'un déblocage, le déplacer vers un autre crédit, le supprimer ou annuler sa transaction est **refusé** si, après l'opération, les remboursements du crédit dépasseraient ses déblocages — tous statuts confondus d'une part, payés contre payés d'autre part. Le message donne les deux totaux et le remède : réduire ou supprimer d'abord un remboursement prévu (ou, pour les payés, remettre d'abord un remboursement payé à « prévu »). En pratique, supprimer un déblocage suppose d'abord de supprimer ou réduire le remboursement prévu créé avec lui.
 
 #### Paiement (passage au rapprochement)
 
@@ -2833,12 +2830,12 @@ Un **déblocage** est une somme tirée sur un crédit spot : la banque verse à 
 
 #### Retour à « Prévu »
 
-11. Remettre un déblocage payé à « prévu » est réservé à l'**administrateur système** : la transaction de rapprochement est annulée et les dates d'opération et de valeur sont effacées.
-12. Ce retour est refusé si le **crédit est archivé** (un crédit archivé ne reçoit plus de déblocage prévu), si le rapprochement est définitivement clôturé, ou si les remboursements payés du crédit dépasseraient alors ses déblocages payés (règle 8 bis).
+11. Un déblocage payé redevient « prévu » uniquement par l'annulation de sa transaction (écran Rapprochement, équipe Finance ou administrateur système, chapitre 31) : ses dates d'opération et de valeur sont effacées. Il n'existe aucun bouton de retour dans la liste.
+12. Cette annulation est refusée si le **crédit est archivé** (un crédit archivé ne reçoit plus de déblocage prévu), si le rapprochement est définitivement clôturé, si les remboursements payés du crédit dépasseraient alors ses déblocages payés (règle 8 bis), ou si un remboursement payé du crédit dépasserait alors ce qui était débloqué et payé à sa date de valeur (section 12, « Agios du remboursement », règle 16).
 
 #### Suppression
 
-13. La suppression est réservée à l'administrateur système, uniquement pour un déblocage **prévu** sans transaction, et sous réserve de la règle 8 bis. Un déblocage payé ne se supprime pas : on le remet d'abord à « prévu ».
+13. La suppression est réservée à l'administrateur système, uniquement pour un déblocage **prévu** sans transaction, et sous réserve de la règle 8 bis. Un déblocage payé ne se supprime pas : on annule d'abord sa transaction.
 
 #### Liste, filtres et export
 
@@ -2849,11 +2846,12 @@ La liste présente : banque, crédit (plafond et période), libellé, montant, d
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter, créer, modifier un déblocage prévu, exporter, valider dans le rapprochement | Équipe Finance (membres et directeur), Administrateur système |
-| Supprimer un déblocage, remettre un déblocage payé à « prévu » | Administrateur système uniquement |
+| Annuler la transaction d'un déblocage payé (retour à « prévu ») | Équipe Finance (membres et directeur), Administrateur système |
+| Supprimer un déblocage | Administrateur système uniquement |
 
 #### Audit
 
-Création, modification, validation, retour à « prévu » et suppression sont historisés (auteur, date, valeurs avant/après).
+Création, modification, validation, annulation de la transaction et suppression sont historisées (auteur, date, valeurs avant/après).
 
 ---
 
@@ -2873,7 +2871,7 @@ Le total des remboursements d'un crédit ne dépasse **jamais** le total de ses 
 - **à la saisie** (création, modification d'un remboursement prévu, modification du montant de sa transaction) : remboursements **prévus et payés** contre déblocages **prévus et payés** ;
 - **au paiement** (validation dans le rapprochement, modification du montant de sa transaction) : remboursements **payés** contre déblocages **payés**. Un remboursement ne se paie donc qu'une fois des déblocages payés suffisants enregistrés.
 
-Côté déblocages, la même règle empêche de baisser, déplacer, supprimer ou remettre à « prévu » un déblocage si elle cessait d'être vraie (section 11, règle 8 bis).
+Côté déblocages, la même règle empêche de baisser, déplacer, supprimer ou d'annuler la transaction d'un déblocage si elle cessait d'être vraie (section 11, règle 8 bis).
 
 #### Règles à la saisie
 
@@ -2896,26 +2894,38 @@ Côté déblocages, la même règle empêche de baisser, déplacer, supprimer ou
 
 #### Retour à « Prévu »
 
-11. Remettre un remboursement payé à « prévu » est réservé à l'**administrateur système** : la transaction de rapprochement est annulée et les dates d'opération et de valeur sont effacées. Ce retour est refusé si le **crédit est archivé** ou si le rapprochement est définitivement clôturé.
+11. Un remboursement payé redevient « prévu » uniquement par l'annulation de sa transaction (écran Rapprochement, équipe Finance ou administrateur système, chapitre 31) : ses dates d'opération et de valeur sont effacées et son agios est supprimé (règle 18). Il n'existe aucun bouton de retour dans la liste. L'annulation est refusée si le **crédit est archivé**, si le rapprochement est définitivement clôturé, ou si l'agios du remboursement est déjà rapproché (règle 18).
 
 #### Suppression
 
-12. La suppression est réservée à l'administrateur système, uniquement pour un remboursement **prévu** sans transaction. Un remboursement payé ne se supprime pas : on le remet d'abord à « prévu ».
+12. La suppression est réservée à l'administrateur système, uniquement pour un remboursement **prévu** sans transaction. Un remboursement payé ne se supprime pas : on annule d'abord sa transaction.
+
+#### Agios du remboursement
+
+13. **Création** : quand un remboursement est validé (payé), un agios lui est créé automatiquement dans le module Agios : type **Crédit spot**, rattaché à ce remboursement seul, statut **À payer**. Libellé : « Agios crédit spot {banque} – remboursement du jj/mm/aaaa – crédit n° N ». L'observation détaille le calcul : montant remboursé, crédit, taux, puis pour chaque déblocage consommé sa part, sa date de valeur et son nombre de jours.
+14. **Ordre « premier débloqué, premier remboursé »** : les déblocages **payés** du crédit sont classés par date de valeur (puis par ordre d'enregistrement à date égale) ; les remboursements **payés** du crédit sont classés de même. Chaque remboursement consomme ce qui reste des déblocages les plus anciens, jusqu'à couvrir son montant ; un remboursement peut donc porter sur plusieurs déblocages, et un déblocage être remboursé en plusieurs fois.
+15. **Formule** : pour chaque part consommée, nombre de jours = de la date de valeur du déblocage (non comptée) à la date de valeur du remboursement (comptée). Intérêts HT = somme des (part × jours) × taux annuel du crédit ÷ 36 000, arrondis une seule fois au centime (au plus proche). TTC = HT + TVA, avec une TVA de 10 % tant que le taux réel n'est pas connu ; le taux et le montant TTC facturés sont saisis au rapprochement de l'agios, comme pour tout agios individuel. Exemple à 6 % : déblocages de 100 000 DH (valeur 10/12/2026) et 50 000 DH (valeur 20/12/2026), remboursement de 120 000 DH (valeur 09/01/2027) : 100 000 × 30 jours + 20 000 × 20 jours, × 6 ÷ 36 000 = 566,67 DH HT, 623,34 DH TTC ; un second remboursement de 30 000 DH (valeur 19/01/2027) donne 30 000 × 30 jours × 6 ÷ 36 000 = 150,00 DH HT.
+16. **Chronologie impossible** : si un remboursement payé dépasse ce qui était débloqué et payé à sa date de valeur, l'opération qui provoquerait cette situation est refusée en entier : « Chronologie impossible : le remboursement du jj/mm/aaaa (X DH) dépasse de Y DH ce qui a été débloqué et payé à cette date de valeur… ». Cela concerne la validation d'un remboursement, la modification d'une transaction (montant, date de valeur) et l'annulation de la transaction d'un déblocage.
+17. **Recalcul** : à chaque validation, modification de transaction ou annulation de transaction d'un déblocage ou d'un remboursement du crédit, et à chaque modification du taux du crédit, tous les agios **non rapprochés** du crédit sont recalculés ensemble (un agios manquant est créé). Un agios **rapproché** (payé), ou dont le montant facturé est déjà saisi, reste figé : ni son calcul ni son facturé ne changent.
+18. **Annulation du remboursement** : annuler la transaction d'un remboursement supprime son agios s'il n'est pas rapproché. S'il est rapproché, l'annulation est refusée : « Ce remboursement possède un agios déjà rapproché. Annulez d'abord la transaction de l'agios N, puis annulez la transaction du remboursement. » Elle est aussi refusée tant que l'agios porte des compléments (chapitre 23).
+19. **Pas de modification directe** : l'agios d'un remboursement ne se modifie ni ne se supprime depuis la liste des agios ; il suit son remboursement. Les remboursements payés avant la mise en service de ce calcul n'ont pas reçu d'agios rétroactif : ils en reçoivent un au prochain recalcul de leur crédit.
+20. **Affichage** : la liste et les exports PDF et Excel des remboursements montrent une colonne **Agios TTC (DH)** : le facturé TTC si l'agios est rapproché, sinon le calculé TTC (marqué « calculé » à l'écran) ; « — » pour un remboursement prévu. Le montant est lu dans l'agios, jamais recopié sur le remboursement. La fiche de calcul de l'agios (module Agios) détaille chaque part : date de valeur du déblocage, montant remboursé et jours.
 
 #### Liste, filtres et export
 
-La liste présente : banque, crédit (plafond et période), libellé, montant, date d'émission, statut, date d'opération, date de valeur, observation. Filtres : banque, libellé, observation, statut, montant min./max., et une plage pour chacune des trois dates. L'export **PDF** (paysage) et **Excel** reprend tous les remboursements correspondant aux filtres, pas seulement la page affichée.
+La liste présente : banque, crédit (plafond et période), libellé, montant, agios TTC (règle 20), date d'émission, statut, date d'opération, date de valeur, observation. Filtres : banque, libellé, observation, statut, montant min./max., et une plage pour chacune des trois dates. L'export **PDF** (paysage) et **Excel** reprend tous les remboursements correspondant aux filtres, pas seulement la page affichée.
 
 #### Droits d'accès
 
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter, créer, modifier un remboursement prévu, exporter, valider dans le rapprochement | Équipe Finance (membres et directeur), Administrateur système |
-| Supprimer un remboursement, remettre un remboursement payé à « prévu » | Administrateur système uniquement |
+| Annuler la transaction d'un remboursement payé (retour à « prévu ») | Équipe Finance (membres et directeur), Administrateur système |
+| Supprimer un remboursement | Administrateur système uniquement |
 
 #### Audit
 
-Création (y compris le remboursement automatique), modification, validation, retour à « prévu » et suppression sont historisés (auteur, date, valeurs avant/après).
+Création (y compris le remboursement automatique), modification, validation, annulation de la transaction et suppression sont historisées (auteur, date, valeurs avant/après), ainsi que la création, le recalcul et la suppression de l'agios du remboursement.
 
 ---
 
@@ -2995,10 +3005,10 @@ Un chèque REGLE ne peut plus être modifié, supprimé, ni annulé. Un chèque 
 8. Un chèque déjà REGLE ne peut pas être supprimé.
 9. Un chèque issu de la synchronisation FunPaiement ne peut pas être supprimé, quel que soit son statut. La synchronisation relit l'intégralité de l'historique à chaque exécution : une ligne supprimée est systématiquement recréée à l'identique lors de la synchronisation suivante. Pour retirer un tel chèque des encours, il faut l'annuler — une ligne déjà présente n'est jamais recréée ni écrasée par la synchronisation. Seuls les chèques saisis manuellement peuvent être supprimés, et leur suppression est définitive.
 
-#### Changement de statut manuel
+#### Statut piloté par la transaction
 
-10. Le statut d'un chèque peut être basculé manuellement entre ENCOURS et REGLE.
-11. Un chèque ANNULE ne peut plus changer de statut par cette action.
+10. Le statut d'un chèque ne se change jamais à la main : il passe de ENCOURS à REGLE uniquement par la validation (rapprochement), et revient à ENCOURS uniquement par l'annulation de sa transaction (chapitre 31).
+11. Un chèque ANNULE ne change plus de statut.
 
 #### Validation (rapprochement)
 
@@ -3021,9 +3031,9 @@ Les deux écrans de liste du module (encaissements, décaissements) disposent ch
 |--------|----------------|
 | Consulter / créer / modifier un chèque | Équipe Finance (membres et directeur), Administrateur système |
 | Exporter en PDF (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
-| Basculer le statut / supprimer un chèque | Administrateur système uniquement |
+| Supprimer un chèque | Administrateur système uniquement |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -3035,7 +3045,7 @@ Toute création, modification ou suppression d'un chèque est historisée : aute
 
 ### 8. Logs
 
-La création, la modification, la suppression et le changement de statut d'un chèque génèrent chacun un événement journalisé, utile au diagnostic. Une tentative de modification ou de suppression bloquée (chèque déjà réglé, ou changement de statut sur un chèque annulé) est également journalisée comme anomalie gérée.
+La création, la modification et la suppression d'un chèque génèrent chacun un événement journalisé, utile au diagnostic. Une tentative de modification ou de suppression bloquée (chèque déjà réglé) est également journalisée comme anomalie gérée.
 
 ---
 
@@ -3128,10 +3138,10 @@ Un LCN REGLE ne peut plus être modifié, supprimé, ni annulé. Un LCN ANNULE n
 11. Un LCN déjà REGLE ne peut pas être supprimé.
 12. Un LCN issu de la synchronisation FunPaiement ne peut pas être supprimé, quel que soit son statut. La synchronisation relit l'intégralité de l'historique à chaque exécution : une ligne supprimée est systématiquement recréée à l'identique lors de la synchronisation suivante. Pour retirer un tel LCN des encours, il faut l'annuler — une ligne déjà présente n'est jamais recréée ni écrasée par la synchronisation. Seuls les LCN saisis manuellement peuvent être supprimés, et leur suppression est définitive.
 
-#### Changement de statut manuel
+#### Statut piloté par la transaction
 
-13. Le statut d'un LCN peut être basculé manuellement entre ENCOURS et REGLE.
-14. Un LCN ANNULE ne peut plus changer de statut par cette action.
+13. Le statut d'un LCN ne se change jamais à la main : il passe de ENCOURS à REGLE uniquement par la validation (rapprochement), et revient à ENCOURS uniquement par l'annulation de sa transaction (chapitre 31).
+14. Un LCN ANNULE ne change plus de statut.
 
 #### Validation (rapprochement)
 
@@ -3161,9 +3171,9 @@ Chaque ligne fonctionnelle d'escompte commercial dispose d'un écran de suivi d�
 |--------|----------------|
 | Consulter / créer / modifier un LCN | Équipe Finance (membres et directeur), Administrateur système |
 | Exporter en PDF (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
-| Basculer le statut / supprimer un LCN | Administrateur système uniquement |
+| Supprimer un LCN | Administrateur système uniquement |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -3175,7 +3185,7 @@ Toute création, modification ou suppression d'un LCN est historisée : auteur, 
 
 ### 9. Logs
 
-La création, la modification, la suppression et le changement de statut d'un LCN génèrent chacun un événement journalisé, utile au diagnostic. Une tentative de modification ou de suppression bloquée (LCN déjà réglé, ou changement de statut sur un LCN annulé), ainsi qu'une violation de la règle ESCOMPTE ⇒ ENCAISSEMENT, sont également journalisées comme anomalies gérées.
+La création, la modification et la suppression d'un LCN génèrent chacun un événement journalisé, utile au diagnostic. Une tentative de modification ou de suppression bloquée (LCN déjà réglé), ainsi qu'une violation de la règle ESCOMPTE ⇒ ENCAISSEMENT, sont également journalisées comme anomalies gérées.
 
 ---
 
@@ -3266,10 +3276,10 @@ Un virement REGLE ne peut plus être modifié, supprimé, ni annulé. Un viremen
 8. Un virement déjà REGLE ne peut pas être supprimé.
 9. Un virement issu de la synchronisation FunPaiement ne peut pas être supprimé, quel que soit son statut. La synchronisation relit l'intégralité de l'historique à chaque exécution : une ligne supprimée est systématiquement recréée à l'identique lors de la synchronisation suivante. Pour retirer un tel virement des encours, il faut l'annuler — une ligne déjà présente n'est jamais recréée ni écrasée par la synchronisation. Seuls les virements saisis manuellement peuvent être supprimés, et leur suppression est définitive.
 
-#### Changement de statut manuel
+#### Statut piloté par la transaction
 
-10. Le statut d'un virement peut être basculé manuellement entre ENCOURS et REGLE.
-11. Un virement ANNULE ne peut plus changer de statut par cette action.
+10. Le statut d'un virement ne se change jamais à la main : il passe de ENCOURS à REGLE uniquement par la validation (rapprochement), et revient à ENCOURS uniquement par l'annulation de sa transaction (chapitre 31).
+11. Un virement ANNULE ne change plus de statut.
 
 #### Validation (rapprochement)
 
@@ -3293,9 +3303,9 @@ Les deux écrans de liste du module (encaissements, décaissements) disposent ch
 |--------|----------------|
 | Consulter / créer / modifier un virement | Équipe Finance (membres et directeur), Administrateur système |
 | Exporter en PDF (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
-| Basculer le statut / supprimer un virement | Administrateur système uniquement |
+| Supprimer un virement | Administrateur système uniquement |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -3307,7 +3317,7 @@ Toute création, modification ou suppression d'un virement est historisée : aut
 
 ### 8. Logs
 
-La création, la modification, la suppression et le changement de statut d'un virement génèrent chacun un événement journalisé, utile au diagnostic. Une tentative de modification ou de suppression bloquée (virement déjà réglé, ou changement de statut sur un virement annulé) est également journalisée comme anomalie gérée.
+La création, la modification et la suppression d'un virement génèrent chacun un événement journalisé, utile au diagnostic. Une tentative de modification ou de suppression bloquée (virement déjà réglé) est également journalisée comme anomalie gérée.
 
 ---
 
@@ -3359,9 +3369,9 @@ l'étranger, associé à une banque, un montant et une date d'émission.
 **Statut** : état du virement international, l'un des trois suivants :
 - **ENCOURS** : virement international saisi, non encore réglé.
 - **REGLE** : virement international validé/réglé côté G-Banque.
-- **ANNULE** : statut atteignable uniquement par bascule manuelle depuis ENCOURS (aucune source
+- **ANNULE** : statut prévu par le modèle, qu'aucune action de l'application n'attribue (aucune source
   externe n'annule automatiquement un virement international, à la différence des autres moyens
-  de paiement synchronisés).
+  de paiement synchronisés, et aucune action manuelle ne change le statut).
 
 **Encours** : ensemble des virements internationaux ENCOURS d'une banque donnée, dont la date
 d'émission ne dépasse pas l'horizon du Récapitulatif (fin du mois en cours par défaut, ou fin du trimestre).
@@ -3377,7 +3387,7 @@ ENCOURS
   │
   ├──→ Validation (rapprochement) ──→ REGLE
   │
-  └──→ Bascule manuelle de statut ──→ ANNULE / ENCOURS
+  └──→ Annulation de la transaction ──→ ENCOURS
 ```
 
 Un virement international REGLE ne peut plus être modifié ni supprimé.
@@ -3404,9 +3414,9 @@ Un virement international REGLE ne peut plus être modifié ni supprimé.
 
 6. Un virement international déjà REGLE ne peut pas être supprimé.
 
-#### Changement de statut manuel
+#### Statut piloté par la transaction
 
-7. Le statut d'un virement international peut être basculé manuellement entre ENCOURS et REGLE.
+7. Le statut d'un virement international ne se change jamais à la main : il passe de ENCOURS à REGLE uniquement par la validation (rapprochement), et revient à ENCOURS uniquement par l'annulation de sa transaction (chapitre 31).
 
 #### Validation (rapprochement)
 
@@ -3433,9 +3443,9 @@ affichée.
 |--------|----------------|
 | Consulter / créer / modifier un virement international | Équipe Finance (membres et directeur), Administrateur système |
 | Exporter en PDF (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
-| Basculer le statut / supprimer un virement international | Administrateur système uniquement |
+| Supprimer un virement international | Administrateur système uniquement |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -3448,7 +3458,7 @@ date et valeurs avant/après restent consultables ultérieurement.
 
 ### 8. Logs
 
-La création, la modification, la suppression et le changement de statut d'un virement
+La création, la modification et la suppression d'un virement
 international génèrent chacun un événement journalisé, utile au diagnostic. Une tentative de
 modification ou de suppression bloquée (virement international déjà réglé) est également
 journalisée comme anomalie gérée.
@@ -3525,10 +3535,10 @@ Une mise à disposition REGLE ne peut plus être annulée. Une mise à dispositi
 
 4. Une mise à disposition ne peut pas être supprimée. La synchronisation relit l'intégralité de l'historique à chaque exécution : une ligne supprimée serait systématiquement recréée à l'identique lors de la synchronisation suivante. Pour retirer une mise à disposition des encours, il faut l'annuler — une ligne déjà présente n'est jamais recréée ni écrasée par la synchronisation.
 
-#### Changement de statut manuel
+#### Statut piloté par la transaction
 
-5. Le statut d'une mise à disposition peut être basculé manuellement entre ENCOURS et REGLE (correction exceptionnelle, administrateur système uniquement).
-6. Une mise à disposition ANNULE ne peut plus changer de statut par cette action.
+5. Le statut d'une mise à disposition ne se change jamais à la main : il passe de ENCOURS à REGLE uniquement par la validation (rapprochement), et revient à ENCOURS uniquement par l'annulation de sa transaction (chapitre 31).
+6. Une mise à disposition ANNULE ne change plus de statut.
 
 #### Validation (rapprochement)
 
@@ -3553,9 +3563,8 @@ la page affichée.
 |--------|----------------|
 | Consulter la liste, la détailler | Équipe Finance (membres et directeur), Administrateur système |
 | Exporter en PDF | Équipe Finance (membres et directeur), Administrateur système |
-| Basculer le statut | Administrateur système uniquement |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -3567,7 +3576,7 @@ Le changement manuel de statut d'une mise à disposition est historisé : auteur
 
 ### 8. Logs
 
-Le changement de statut d'une mise à disposition génère un événement journalisé, utile au diagnostic. Une tentative de changement de statut bloquée (mise à disposition annulée) est également journalisée comme anomalie gérée.
+La validation d'une mise à disposition et l'annulation de sa transaction sont journalisées par les modules Rapprochement et Transactions (chapitres 18 et 31).
 
 ---
 
@@ -3737,9 +3746,9 @@ PREVU
    erreur explicite ("Modification interdite" / "Suppression interdite : le prélèvement id ... est
    déjà payé.").
 
-#### Changement de statut manuel
+#### Statut piloté par la transaction
 
-5. Le statut d'un prélèvement peut être basculé manuellement entre PREVU et PAYE.
+5. Le statut d'un prélèvement ne se change jamais à la main : il passe de PREVU à PAYE uniquement par la validation (rapprochement), et revient à PREVU uniquement par l'annulation de sa transaction (chapitre 31).
 
 #### Validation (rapprochement)
 
@@ -3765,9 +3774,9 @@ l'écran, pas seulement la page affichée.
 |--------|----------------|
 | Consulter / créer / modifier un prélèvement | Équipe Finance (membres et directeur), Administrateur système |
 | Exporter en PDF (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
-| Basculer le statut / supprimer un prélèvement | Administrateur système uniquement |
+| Supprimer un prélèvement | Administrateur système uniquement |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -3781,7 +3790,7 @@ prélèvements (charges fixes) est également historisée au même titre qu'une 
 
 ### 8. Logs
 
-La création, la modification, la suppression et le changement de statut d'un prélèvement génèrent
+La création, la modification et la suppression d'un prélèvement génèrent
 chacun un événement journalisé, utile au diagnostic. La génération automatique récurrente produit
 également un événement journalisé récapitulatif.
 
@@ -4043,9 +4052,9 @@ PREVU
 3. Un frais bancaire peut être modifié tant qu'il n'a pas été supprimé : banque, montant, libellé,
    observation et date d'émission sont modifiables via l'écran de modification.
 
-#### Changement de statut manuel
+#### Statut piloté par la transaction
 
-4. Le statut d'un frais bancaire peut être basculé manuellement entre PREVU et PAYE.
+4. Le statut d'un frais bancaire ne se change jamais à la main : il passe de PREVU à PAYE uniquement par la validation (rapprochement), et revient à PREVU uniquement par l'annulation de sa transaction (chapitre 31).
 
 #### Suppression
 
@@ -4105,9 +4114,9 @@ L'écran de liste principal dispose d'un **export PDF** (nouveau, 22/07/2026) : 
 |--------|----------------|
 | Consulter / créer / modifier un frais bancaire | Équipe Finance (membres et directeur), Administrateur système |
 | Exporter en PDF la liste des frais bancaires | Équipe Finance (membres et directeur), Administrateur système |
-| Basculer le statut / supprimer un frais bancaire | Administrateur système uniquement |
+| Supprimer un frais bancaire | Administrateur système uniquement |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -4121,7 +4130,7 @@ charges fixes est également historisée au même titre qu'une création.
 
 ### 9. Logs
 
-La création, la modification, la suppression, le changement de statut et la validation
+La création, la modification, la suppression et la validation
 (rapprochement) d'un frais bancaire génèrent chacun un événement journalisé, utile au diagnostic. La
 génération automatique mensuelle produit également un événement journalisé récapitulatif.
 
@@ -4437,6 +4446,10 @@ Modifier la date du remboursement (via sa transaction) recalcule l'agios ; le fa
 
 Reprise de BMCI (Guercif-Nador, 1er trimestre 2026, confirmée par Finance) : les agios 10 (remboursement du 29/01, calculé 37 633,43 DH pour 39 469,20 DH facturés, écart +1 835,77 DH, calculé depuis le remboursement précédent du 19/12/2025), 109 (remboursement du 18/02, calculé 13 376,43 DH, facturé 13 376,45 DH, écart +0,02 DH) et 22 (remboursement du 16/03, calculé 8 950,87 DH, facturé 8 950,86 DH, écart −0,01 DH) sont du premier trimestre 2026 par date de remboursement. Les remboursements antérieurs à cette reprise n'ont pas d'agios dans G-Banque.
 
+### Agios de crédit spot
+
+Chaque remboursement de crédit spot payé porte un agios individuel de type **Crédit spot**, créé et recalculé automatiquement (règles complètes : chapitre 13 bis, section 12, « Agios du remboursement »). Comme pour l'escompte LCN et le préfinancement par remboursement, il ne passe pas par le calcul de nuit, porte son calculé TTC dès sa création (TVA de 10 % tant que le taux réel n'est pas connu), reçoit son facturé et sa TVA au rapprochement, et ne se modifie ni ne se supprime directement. Il n'a pas de détail journalier : sa fiche de calcul affiche le montant remboursé, le taux, les intérêts HT, la TVA et le TTC, et un tableau des déblocages remboursés (date de valeur du déblocage, montant remboursé, jours) ; la période affichée est celle de la part la plus ancienne. Dans la liste, sa période s'affiche « Remboursement du jj/mm/aaaa ».
+
 ### Compléments d'agios
 
 Une banque peut débiter un montant supplémentaire pour un agios qu'elle a déjà facturé (revérification de son calcul). Ce débit supplémentaire s'appelle un **complément**. C'est un agios à part entière : il a son propre libellé, son propre montant facturé TTC, son propre statut **À payer** puis **Payé**, et il passe par le rapprochement comme n'importe quel agios, avec sa propre transaction bancaire. Il est rattaché à l'agios dont il complète la facturation (l'agios principal) ; il n'a jamais de calculé, seul l'agios principal porte le calculé.
@@ -4495,6 +4508,8 @@ Calcul quotidien (chaque nuit) ou bouton « Recalculer »
 #### Annulation
 
 Si la transaction est annulée (quel qu'en soit le motif), l'agios associé repasse automatiquement au statut **À payer**. Ses dates de valeur et d'opération sont effacées. Il peut être re-validé.
+
+Il n'existe aucune autre façon de changer le statut d'un agios : ni bouton ni interrupteur, quel que soit le profil. Un agios devient payé uniquement par sa validation, et redevient à payer uniquement par l'annulation de sa transaction.
 
 ---
 
@@ -4621,9 +4636,8 @@ administrables via l'écran Administration → Charges fixes bancaires (voir
 | Supprimer un agios | Administrateur système uniquement |
 | Valider un agios (rapprochement) | Équipe Finance (membres et directeur), Administrateur système |
 | Déclencher un recalcul (bouton « Recalculer » de la liste des agios) | Équipe Finance (membres et directeur), Administrateur système |
-| Basculer manuellement le statut | Administrateur système uniquement (correction exceptionnelle) |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -4637,6 +4651,7 @@ administrables via l'écran Administration → Charges fixes bancaires (voir
 | **Préfinancement** | L'encours PREFI est reconstitué depuis les opérations de déblocage et remboursement du module Préfinancement. |
 | **Droits Constatés** | L'encours DC est reconstitué depuis les opérations de déblocage et remboursement du module Droits Constatés. |
 | **Factoring** | L'encours Factoring est reconstitué depuis les opérations de déblocage et remboursement du module Factoring. |
+| **Crédit spot** | Chaque remboursement payé d'un crédit spot crée et tient à jour son agios « Crédit spot », au taux du crédit, d'après les déblocages et remboursements payés (chapitre 13 bis). |
 | **Charges fixes** | Les charges fixes ne génèrent plus d'agios : les agios récurrents sont calculés chaque nuit (voir « Création automatique de l'agios prévu »). |
 
 ---
@@ -4751,9 +4766,9 @@ PREVU
     avec le comportement des autres moyens de paiement (Prélèvement, etc.). Toute tentative de
     modification ou de suppression sur un impôt/taxe PAYE est rejetée.
 
-#### Changement de statut manuel
+#### Statut piloté par la transaction
 
-11. Le statut d'un impôt/taxe peut être basculé manuellement entre PREVU et PAYE.
+11. Le statut d'un impôt/taxe ne se change jamais à la main : il passe de PREVU à PAYE uniquement par la validation (rapprochement), et revient à PREVU uniquement par l'annulation de sa transaction (chapitre 31).
 
 #### Validation (rapprochement)
 
@@ -4780,9 +4795,9 @@ L'écran **Impôts et Taxes**, ainsi que l'écran **TVA sur cautions** du module
 |--------|----------------|
 | Consulter / créer / modifier / fusionner un impôt/taxe | Équipe Finance (membres et directeur), Administrateur système |
 | Exporter en PDF (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
-| Basculer le statut / supprimer un impôt/taxe | Administrateur système uniquement |
+| Supprimer un impôt/taxe | Administrateur système uniquement |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -4796,7 +4811,7 @@ création (l'impôt/taxe fusionné constitue une nouvelle entité).
 
 ### 8. Logs
 
-La création, la modification, la suppression, le changement de statut, la fusion et la génération
+La création, la modification, la suppression, la fusion et la génération
 automatique (charges fixes, commission SAHAM BANK, TVA sur caution) d'un impôt/taxe génèrent chacun
 un événement journalisé, utile au diagnostic.
 
@@ -5011,11 +5026,10 @@ L'écran **Commissions** dispose d'un bouton **Exporter PDF**. Le document gén�
 | Fusionner des commissions sur cautions | Équipe Finance (membres et directeur), Administrateur système |
 | Exporter les commissions en PDF | Équipe Finance (membres et directeur), Administrateur système |
 | Supprimer une commission | Administrateur système uniquement |
-| Basculer le statut d'une commission (PRÉVU ↔ PAYÉ) | Administrateur système uniquement |
 | Consulter les règles de commission | Administrateur système uniquement |
 | Créer / modifier / supprimer une règle | Administrateur système uniquement |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 Détail technique des accès (endpoints, guards, sidebar) : `docs/rbac/commission.md`.
 
@@ -5114,9 +5128,9 @@ PREVU
    motif s'applique à la modification : si le motif est changé vers Chèque ou une variante LCN, le
    numéro devient obligatoire.
 
-#### Changement de statut manuel
+#### Statut piloté par la transaction
 
-4. Le statut d'une impayée peut être basculé manuellement entre PREVU et PAYE.
+4. Le statut d'une impayée ne se change jamais à la main : il passe de PREVU à PAYE uniquement par la validation (rapprochement), et revient à PREVU uniquement par l'annulation de sa transaction (chapitre 31).
 
 #### Suppression
 
@@ -5149,9 +5163,9 @@ L'écran **Impayées** dispose d'un bouton **Exporter PDF** (nouveau, 23/07/2026
 |--------|----------------|
 | Consulter / créer / modifier une impayée | Équipe Finance (membres et directeur), Administrateur système |
 | Exporter en PDF (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
-| Basculer le statut / supprimer une impayée | Administrateur système uniquement |
+| Supprimer une impayée | Administrateur système uniquement |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -5164,7 +5178,7 @@ avant/après restent consultables ultérieurement.
 
 ### 8. Logs
 
-La création, la modification, la suppression, le changement de statut et la validation
+La création, la modification, la suppression et la validation
 (rapprochement) d'une impayée génèrent chacun un événement journalisé, utile au diagnostic.
 
 ---
@@ -5238,9 +5252,9 @@ PREVU
 
 3. Une opération erronée peut être modifiée tant qu'elle n'a pas été supprimée.
 
-#### Changement de statut manuel
+#### Statut piloté par la transaction
 
-4. Le statut d'une opération erronée peut être basculé manuellement entre PREVU et PAYE.
+4. Le statut d'une opération erronée ne se change jamais à la main : il passe de PREVU à PAYE uniquement par la validation (rapprochement), et revient à PREVU uniquement par l'annulation de sa transaction (chapitre 31).
 
 #### Suppression
 
@@ -5271,10 +5285,10 @@ L'écran **Opérations Erronées** dispose d'un bouton **Exporter PDF** (nouveau
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter / créer / modifier une opération erronée | Équipe Finance (membres et directeur), Administrateur système |
-| Basculer le statut / supprimer une opération erronée | Administrateur système uniquement |
+| Supprimer une opération erronée | Administrateur système uniquement |
 | Exporter la liste ou l'encours en PDF | Équipe Finance (membres et directeur), Administrateur système |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -5287,7 +5301,7 @@ valeurs avant/après restent consultables ultérieurement.
 
 ### 8. Logs
 
-La création, la modification, la suppression, le changement de statut et la validation
+La création, la modification, la suppression et la validation
 (rapprochement) d'une opération erronée génèrent chacun un événement journalisé, utile au
 diagnostic.
 
@@ -5369,9 +5383,9 @@ PREVU
 
 3. Une provision peut être modifiée tant qu'elle n'a pas été supprimée.
 
-#### Changement de statut manuel
+#### Statut piloté par la transaction
 
-4. Le statut d'une provision peut être basculé manuellement entre PREVU et PAYE.
+4. Le statut d'une provision ne se change jamais à la main : il passe de PREVU à PAYE uniquement par la validation (rapprochement), et revient à PREVU uniquement par l'annulation de sa transaction (chapitre 31).
 
 #### Suppression
 
@@ -5409,10 +5423,10 @@ seulement la page affichée, ainsi que le montant total cumulé.
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter / créer / modifier une provision | Équipe Finance (membres et directeur), Administrateur système |
-| Basculer le statut / supprimer une provision | Administrateur système uniquement |
+| Supprimer une provision | Administrateur système uniquement |
 | Exporter la liste ou l'encours en PDF | Équipe Finance (membres et directeur), Administrateur système |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -5425,7 +5439,7 @@ avant/après restent consultables ultérieurement.
 
 ### 9. Logs
 
-La création, la modification, la suppression, le changement de statut et la validation
+La création, la modification, la suppression et la validation
 (rapprochement) d'une provision génèrent chacun un événement journalisé, utile au diagnostic.
 
 ---
@@ -5493,9 +5507,9 @@ PREVU
 
 3. Une restitution peut être modifiée quel que soit son statut.
 
-#### Changement de statut manuel
+#### Statut piloté par la transaction
 
-4. Le statut d'une restitution peut être basculé manuellement entre PREVU et PAYE.
+4. Le statut d'une restitution ne se change jamais à la main : il passe de PREVU à PAYE uniquement par la validation (rapprochement), et revient à PREVU uniquement par l'annulation de sa transaction (chapitre 31).
 
 #### Suppression
 
@@ -5526,10 +5540,10 @@ L'écran **Restitutions** dispose d'un bouton **Exporter PDF** (nouveau, 23/07/2
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter / créer / modifier une restitution | Équipe Finance (membres et directeur), Administrateur système |
-| Basculer le statut / supprimer une restitution | Administrateur système uniquement |
+| Supprimer une restitution | Administrateur système uniquement |
 | Exporter la liste ou l'encours en PDF | Équipe Finance (membres et directeur), Administrateur système |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 ---
 
@@ -5542,7 +5556,7 @@ valeurs avant/après restent consultables ultérieurement.
 
 ### 8. Logs
 
-La création, la modification, la suppression, le changement de statut et la validation
+La création, la modification, la suppression et la validation
 (rapprochement) d'une restitution génèrent chacun un événement journalisé, utile au diagnostic.
 
 ---
@@ -5850,7 +5864,7 @@ possible après la clôture définitive du rapprochement ; une date de valeur co
 le recalcul des agios concernés, et un avertissement signale tout agios déjà payé qui n'a pas pu
 être recalculé.
 
-**Retour « en cours » d'une opération rapprochée** : dans le module de chaque type d'opération, l'administrateur système peut basculer à la main le statut d'une opération (en cours ↔ réglée, prévu ↔ payé). Remettre « en cours » ou « prévu » une opération dont la transaction figure dans un rapprochement **supprime cette transaction** : c'est exactement l'annulation décrite ci-dessus — l'opération redevient à valider, ses dates de valeur et d'opération sont effacées, les soldes sont recalculés. C'est refusé si le rapprochement est clôturé définitivement, ou si plusieurs transactions pointent sur la même opération (cas ambigu, à traiter depuis le rapprochement). Une opération réglée à la main, sans transaction, garde la bascule libre (correction exceptionnelle). Le passage « en cours » → « réglée » n'est pas modifié : il ne crée pas de transaction.
+**Retour « en cours » d'une opération rapprochée** : aucun type d'opération ne permet de changer son statut à la main (ni interrupteur ni bouton, quel que soit le profil). Une opération devient payée (réglée) uniquement par sa validation, et redevient prévue (en cours) uniquement par l'annulation de sa transaction décrite ci-dessus : l'opération redevient à valider, ses dates de valeur et d'opération sont effacées et elle réapparaît dans le Récapitulatif.
 
 **Ajouter / Éditer** : depuis le Récapitulatif, l'utilisateur peut créer une nouvelle opération
 (bouton **Ajouter**) ou corriger une opération en attente (bouton **Éditer** de la ligne) sans repasser
@@ -6258,7 +6272,7 @@ besoin et le nombre de jours à solde négatif.
    la TVA est recalculée sur le montant de la transaction, qui ne change pas. C'est possible même si
    le rapprochement est clôturé définitivement ; une date de valeur corrigée recalcule aussitôt les
    agios concernés, un agios déjà payé étant signalé sans être recalculé.
-9. Retour « en cours » : la bascule manuelle d'une opération validée (administrateur système) supprime la transaction liée, avec les mêmes effets et les mêmes refus que l'annulation (règle 7) ; sans transaction liée, elle reste libre. La bascule inverse (vers « réglée ») ne crée jamais de transaction.
+9. Retour « en cours » : il n'existe aucune bascule manuelle de statut ; une opération validée redevient « en cours » uniquement par l'annulation de sa transaction (règle 7), avec ses effets et ses refus. Une opération ne devient « réglée » que par sa validation, qui crée toujours une transaction.
 10. Édition depuis le Récapitulatif : possible pour tous les types sauf les mises à disposition et
    les LCN en décaissement, avec deux nuances — pour les virements et les chèques, uniquement pour les
    encaissements ; pour les échéances de leasing et de CMT, uniquement par un administrateur système, et
@@ -6319,14 +6333,13 @@ besoin et le nombre de jours à solde négatif.
 | Valider un encours (individuel ou en lot) | ✅ | ✅ | ✅ |
 | Ajouter / Éditer une opération depuis le Récapitulatif | ✅ | ✅ | ✅ |
 | Éditer une échéance de leasing ou de CMT | ✅ | ❌ | ❌ |
-| Basculer à la main le statut d'une opération (y compris son retour « en cours », qui supprime la transaction liée) | ✅ | ❌ | ❌ |
 | Modifier une transaction validée (dates, libellé, observation, TVA — même si le rapprochement est clôturé définitivement ; montant et date d'émission seulement hors clôture définitive) | ✅ | ✅ | ✅ |
 | Annuler une transaction validée (rapprochement non clôturé définitivement) | ✅ | ✅ | ✅ |
 | Télécharger un récapitulatif ou un récapitulatif général détaillé (PDF) | ✅ | ✅ | ✅ |
 | Choisir l'horizon (fin de mois / fin de trimestre) du tableau de bord, du Récapitulatif et des rapports | ✅ | ✅ | ✅ |
 | Consulter la Trésorerie prévisionnelle et exporter son plan (PDF) | ✅ | ✅ | ✅ |
 
-> **Retour « en cours » d'une opération déjà rapprochée** : la bascule manuelle (administrateur système) supprime alors sa transaction de rapprochement, au lieu de seulement changer le statut — voir chapitre 31.
+> **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
 Hors édition des échéances de leasing et de CMT, aucune action de ce module n'est réservée à un rôle en
 particulier au-delà de l'appartenance au département Finance (ou `SYSTEM_ADMIN`, qui a un accès

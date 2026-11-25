@@ -181,11 +181,6 @@
           </td>
           <td class="flex flex-row align-items-center gap-2">
             @if (isAdmin) {
-              <p-inputSwitch #sw
-                [ngModel]="lcn.statut === StatutMoyenPaiement.ENCOURS"
-                [disabled]="lcn.statut === StatutMoyenPaiement.ANNULE"
-                (onChange)="confirmToggleStatus(lcn, sw)">
-              </p-inputSwitch>
               <button pButton pRipple icon="pi pi-trash"
                       class="p-button-rounded p-button-outlined p-button-danger"
                       [disabled]="lcn.statut === StatutMoyenPaiement.REGLE"

@@ -35,7 +35,7 @@ import java.util.List;
  * <h2>RBAC</h2>
  * <ul>
  *   <li>Lecture, ajout de compléments, modification — {@code DEPT_Finance:MEMBER}, {@code DEPT_Finance:DIRECTOR} ou {@code SYSTEM_ADMIN}</li>
- *   <li>Suppression et toggle statut — {@code SYSTEM_ADMIN} uniquement</li>
+ *   <li>Suppression — {@code SYSTEM_ADMIN} uniquement</li>
  * </ul>
  */
 @Tag(name = "Agios", description = "Gestion des agios bancaires")
@@ -186,15 +186,4 @@ public class AgiosController {
         return ResponseEntity.noContent().build();
     }
 
-    // ── Toggle statut ─────────────────────────────────────────────────────────
-
-    @Operation(summary = "Basculer le statut d'un agios (PREVU ↔ PAYE)")
-    @ApiResponses({
-            @ApiResponse(responseCode = "404", description = "Agios introuvable")
-    })
-    @PatchMapping("/{id}/toggle-status")
-    @PreAuthorize(SYSTEM_ADMIN)
-    public ResponseEntity<AgiosResponseDto> toggleStatus(@PathVariable Long id) {
-        return ResponseEntity.ok(agiosService.toggleStatus(id));
-    }
 }

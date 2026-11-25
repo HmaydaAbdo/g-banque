@@ -25,8 +25,6 @@ public interface IImpayeeService {
 
     void deleteImpayee(Long id);
 
-    ImpayeeResponseDto toggleStatus(Long id);
-
     /**
      * Exporte en PDF l'intégralité des impayées correspondant aux critères fournis (mêmes filtres
      * que {@link #searchImpayees}) — sans pagination : le fichier contient tous les résultats

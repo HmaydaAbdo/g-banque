@@ -87,14 +87,6 @@ public class DecompteController {
         return ResponseEntity.ok(page);
     }
 
-    @Operation(summary = "Changer le statut PREVU/PAYE", description = "Réservé SYSTEM_ADMIN.")
-    @PatchMapping("/{id}/toggle")
-    @PreAuthorize(SYSTEM_ADMIN)
-    public ResponseEntity<DecompteResponseDto> toggleStatus(@PathVariable Long id) {
-        DecompteResponseDto responseDTO = decompteService.toggleStatus(id);
-        return ResponseEntity.ok(responseDTO);
-    }
-
     @Operation(summary = "Exporter les décomptes en PDF",
             description = "Ignore la pagination — exporte tous les résultats filtrés.")
     @GetMapping("/export/pdf")

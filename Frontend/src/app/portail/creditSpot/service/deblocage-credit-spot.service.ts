@@ -36,10 +36,6 @@ export class DeblocageCreditSpotService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  remettrePrevu(id: number): Observable<DeblocageCreditSpotResponseDto> {
-    return this.http.patch<DeblocageCreditSpotResponseDto>(`${this.apiUrl}/${id}/remettre-prevu`, null);
-  }
-
   exporter(format: 'pdf' | 'excel', criteres: DeblocageCreditSpotSearchDto): Observable<Blob> {
     let params = new HttpParams();
     for (const [cle, valeur] of Object.entries(criteres)) {

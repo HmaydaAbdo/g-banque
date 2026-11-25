@@ -103,15 +103,6 @@ public class PrefinancementController {
         return pdfResponse(prefinancementService.exportGlobalPdf(), "prefinancements_global");
     }
 
-    @Operation(summary = "Changer le statut PREVU/PAYE", description = "Réservé SYSTEM_ADMIN — cohérent avec la " +
-            "correction déjà appliquée aux modules Moyens de paiement/CMT sur ce type d'action.")
-    @PatchMapping("/{id}/status/toggle")
-    @PreAuthorize(SYSTEM_ADMIN)
-    public ResponseEntity<PrefinancementResponseDTO> toggleStatus(@PathVariable Long id) {
-        PrefinancementResponseDTO responseDTO = prefinancementService.toggleStatus(id);
-        return ResponseEntity.ok(responseDTO);
-    }
-
     private ResponseEntity<byte[]> pdfResponse(byte[] pdf, String filenamePrefix) {
         String filename = filenamePrefix + "_" + LocalDate.now() + ".pdf";
         return ResponseEntity.ok()

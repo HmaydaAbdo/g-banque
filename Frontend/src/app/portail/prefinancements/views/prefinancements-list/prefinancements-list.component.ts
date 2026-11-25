@@ -1,7 +1,6 @@
 import { Component, OnInit, ViewChild, inject } from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { MessageService, ConfirmationService, MenuItem, ScrollerOptions } from 'primeng/api';
@@ -10,7 +9,6 @@ import { BreadcrumbModule } from "primeng/breadcrumb";
 import { ConfirmDialogModule } from "primeng/confirmdialog";
 import { ToastModule } from "primeng/toast";
 import { TagModule } from "primeng/tag";
-import { InputSwitchModule } from "primeng/inputswitch";
 import { ButtonModule } from "primeng/button";
 import { RippleModule } from "primeng/ripple";
 import { TooltipModule } from "primeng/tooltip";
@@ -44,10 +42,8 @@ import { DepassementComponent } from '../../../global/shared-components/depassem
     BreadcrumbModule,
     ConfirmDialogModule,
     ToastModule,
-    FormsModule,
     ReactiveFormsModule,
     TagModule,
-    InputSwitchModule,
     ButtonModule,
     RippleModule,
     TooltipModule,
@@ -251,26 +247,6 @@ export class PrefinancementsListComponent implements OnInit {
       dateValeurFrom: null, dateValeurTo: null
     });
     this.initializeMarches();
-  }
-
-  // --- ACTIONS ---
-
-  confirmToggleStatus(pref: PrefinancementResponseDTO) {
-    this.confirmationService.confirm({
-      message: `Êtes-vous sûr de vouloir changer le statut de ce préfinancement ?${pref.status === Status.PAYE ? ' ' + AVERTISSEMENT_RETOUR_EN_COURS : ''}`,
-      header: 'Confirmation',
-      icon: 'pi pi-exclamation-triangle',
-      accept: () => {
-        this.prefinancementService.toggleStatus(pref.id).subscribe({
-          next: () => {
-            this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Statut mis à jour.' });
-            this.table.reset();
-          },
-          error: () => this.table.reset()
-        });
-      },
-      reject: () => this.table.reset()
-    });
   }
 
   deletePrefinancement(pref: PrefinancementResponseDTO) {

@@ -76,23 +76,20 @@ describe('DeblocageListComponent (GBAN-67)', () => {
     expect(component.peutModifier(deblocage(2, 'PAYE'))).toBeFalse();
   });
 
-  it('suppression et retour à « prévu » : réservés à l\'administrateur système, selon le statut', () => {
+  it('suppression réservée à l\'administrateur système, pour un déblocage prévu', () => {
     ouvrir();
     const auth = TestBed.inject(AuthService);
     const admin = spyOn(auth, 'isSystemAdmin').and.returnValue(false);
     charger([]);
 
     expect(component.peutSupprimer(deblocage(1, 'PREVU'))).toBeFalse();
-    expect(component.peutRemettrePrevu(deblocage(2, 'PAYE'))).toBeFalse();
 
     admin.and.returnValue(true);
     expect(component.peutSupprimer(deblocage(1, 'PREVU'))).toBeTrue();
     expect(component.peutSupprimer(deblocage(2, 'PAYE'))).toBeFalse();
-    expect(component.peutRemettrePrevu(deblocage(2, 'PAYE'))).toBeTrue();
-    expect(component.peutRemettrePrevu(deblocage(1, 'PREVU'))).toBeFalse();
   });
 
-  it('les icônes de suppression et de retour n\'apparaissent que pour l\'administrateur système', () => {
+  it('l\'icône de suppression n\'apparaît que pour l\'administrateur système ; aucun retour manuel à « prévu » (GBAN-70)', () => {
     ouvrir();
     const auth = TestBed.inject(AuthService);
     const admin = spyOn(auth, 'isSystemAdmin').and.returnValue(false);
@@ -103,7 +100,7 @@ describe('DeblocageListComponent (GBAN-67)', () => {
     admin.and.returnValue(true);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('tbody span.pi-trash').length).toBe(1);
-    expect(fixture.nativeElement.querySelectorAll('tbody span.pi-undo').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('tbody span.pi-undo').length).toBe(0);
   });
 
   it('chaque filtre est transmis au serveur (texte, montants, périodes) et « Réinitialiser » les efface', () => {

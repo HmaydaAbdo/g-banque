@@ -206,12 +206,6 @@
                     [routerLink]="['/portail/operations/errones/edit', operation.id]"></button>
 
             @if (isAdmin()) {
-              <p-inputSwitch
-                [ngModel]="operation.status === Status.PAYE"
-                (click)="toggleOperationStatus(operation)"
-                [pTooltip]="operation.status === 'PAYE' ? 'Marquer comme prévu' : 'Marquer comme payé'"
-                tooltipPosition="left"
-              ></p-inputSwitch>
               <button pButton pRipple icon="pi pi-trash"
                       class="p-button-rounded p-button-outlined p-button-danger"
                       [disabled]="operation.status === Status.PAYE"

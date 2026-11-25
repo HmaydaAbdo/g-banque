@@ -1,11 +1,9 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import { BreadcrumbModule } from 'primeng/breadcrumb';
 import { Button } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DatePipe, DecimalPipe, NgClass, NgIf } from '@angular/common';
 import { DropdownModule } from 'primeng/dropdown';
-import {InputSwitch, InputSwitchModule} from 'primeng/inputswitch';
 import { InputTextModule } from 'primeng/inputtext';
 import { PaginatorModule } from 'primeng/paginator';
 import { ConfirmationService, MenuItem, MessageService, PrimeTemplate, SelectItem } from 'primeng/api';
@@ -16,7 +14,6 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { Ripple } from 'primeng/ripple';
 import { CalendarModule } from 'primeng/calendar';
-import { FormsModule } from '@angular/forms';
 
 import { ChequeResponseDto } from '../../dtos/ChequeResponseDto';
 import { Subscription } from 'rxjs';
@@ -38,7 +35,6 @@ import { StatutMoyenPaiement } from '../../../global/enums/StatutMoyenPaiement';
     DatePipe,
     DecimalPipe,
     DropdownModule,
-    InputSwitchModule,
     InputTextModule,
     NgIf,
     PaginatorModule,
@@ -51,8 +47,7 @@ import { StatutMoyenPaiement } from '../../../global/enums/StatutMoyenPaiement';
     ToastModule,
     NgClass,
     Ripple,
-    CalendarModule,
-    FormsModule
+    CalendarModule
   ],
   templateUrl: './cheques-encaissements-list.component.html',
   styleUrl: './cheques-encaissements-list.component.scss'
@@ -224,40 +219,6 @@ export class ChequesEncaissementsListComponent implements OnInit, OnDestroy {
       case StatutMoyenPaiement.ANNULE:  return 'Annulé';
       default: return statut;
     }
-  }
-
-  confirmToggleStatus(cheque: ChequeResponseDto, sw: InputSwitch): void {
-    // Le switch bascule visuellement au clic : on le recale sur le statut réel si l'opération n'aboutit pas.
-    const resync = () => sw.writeValue(cheque.statut === StatutMoyenPaiement.ENCOURS);
-    const toRegle = cheque.statut === StatutMoyenPaiement.ENCOURS;
-    this.confirmationService.confirm({
-      message: `Êtes-vous sûr de vouloir ${toRegle ? 'régler' : 'remettre en cours'} le chèque ID ${cheque.id} ?${toRegle ? '' : ' ' + AVERTISSEMENT_RETOUR_EN_COURS}`,
-      header: 'Confirmation',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Oui',
-      rejectLabel: 'Non',
-      acceptButtonStyleClass: toRegle ? 'p-button-warning' : 'p-button-success',
-      rejectButtonStyleClass: 'p-button-text',
-      accept: () => this.toggleChequeStatus(cheque.id, resync),
-      reject: resync
-    });
-  }
-
-  toggleChequeStatus(id: number, onError: () => void): void {
-    this.chequeService.toggleChequeStatus(id).subscribe({
-      next: (updated) => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Succès',
-          detail: `Chèque ID ${updated.id} — statut : ${this.getStatutLabel(updated.statut)}`
-        });
-        if (this.dt) this.loadCheques(this.dt.createLazyLoadMetadata());
-      },
-      error: (err) => {
-        console.error('Erreur lors de la mise à jour du chèque:', err);
-        onError();
-      }
-    });
   }
 
   exportPdf(): void {

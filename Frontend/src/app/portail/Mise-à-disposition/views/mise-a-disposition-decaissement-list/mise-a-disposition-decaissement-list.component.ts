@@ -1,5 +1,4 @@
 import {Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import {Subscription} from 'rxjs';
 import {CommonModule} from '@angular/common';
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from '@angular/forms';
@@ -17,7 +16,6 @@ import {ToolbarModule} from 'primeng/toolbar';
 import {ConfirmationService, MenuItem, MessageService, SelectItem} from 'primeng/api';
 import {ConfirmDialogModule} from 'primeng/confirmdialog';
 import {DropdownModule} from 'primeng/dropdown';
-import {InputSwitch, InputSwitchModule} from "primeng/inputswitch";
 import {BreadcrumbModule} from "primeng/breadcrumb";
 import {RouterLink, RouterLinkActive} from "@angular/router";
 import {CalendarModule} from "primeng/calendar";
@@ -26,12 +24,10 @@ import {CalendarModule} from "primeng/calendar";
 import {PageResponse} from "../../../global/types/PageResponse";
 import {BanqueService} from "../../../comptes-bancaire/services/BanqueService";
 import {BanqueResponse} from "../../../comptes-bancaire/dtos/BanqueResponse";
-import {AuthService} from "../../../../auth/services/auth.service";
 import {MiseADispositionResponseDto} from "../../dtos/MiseADispositionResponseDto";
 import {MiseADispositionService} from "../../service/MiseADispositionService";
 import {MiseADispositionSearchDto} from "../../dtos/MiseADispositionSearchDto";
 import {StatutMoyenPaiement} from "../../../global/enums/StatutMoyenPaiement";
-
 
 @Component({
   selector: 'app-mise-a-disposition-decaissement-list',
@@ -50,7 +46,6 @@ import {StatutMoyenPaiement} from "../../../global/enums/StatutMoyenPaiement";
     RippleModule,
     ConfirmDialogModule,
     DropdownModule,
-    InputSwitchModule,
     FormsModule,
     BreadcrumbModule,
     RouterLinkActive,
@@ -69,7 +64,6 @@ export class MiseADispositionDecaissementListComponent implements OnInit, OnDest
   totalRecords: number = 0;
   loading: boolean = false;
   exporting: boolean = false;
-  isAdmin: boolean = false;
   searchForm!: FormGroup;
   items: MenuItem[] | undefined;
 
@@ -101,8 +95,7 @@ export class MiseADispositionDecaissementListComponent implements OnInit, OnDest
     private fb: FormBuilder,
     private messageService: MessageService,
     private confirmationService: ConfirmationService,
-    private banqueService: BanqueService,
-    private authService: AuthService
+    private banqueService: BanqueService
   ) {}
 
   ngOnInit(): void {
@@ -110,7 +103,6 @@ export class MiseADispositionDecaissementListComponent implements OnInit, OnDest
       {icon: 'pi pi-home', route: '/portail/accueil', label: 'Accueil'},
       {icon: 'pi pi-list', route: '/portail/Mise-a-disposition/decaissement', label: 'Les mises à disposition (décaissements)'},
     ];
-    this.isAdmin = this.authService.isSystemAdmin();
     this.initSearchForm();
     this.loadBanques();
   }
@@ -223,40 +215,6 @@ export class MiseADispositionDecaissementListComponent implements OnInit, OnDest
       case StatutMoyenPaiement.ANNULE:  return 'Annulée';
       default: return statut;
     }
-  }
-
-  confirmToggleStatus(mad: MiseADispositionResponseDto, sw: InputSwitch): void {
-    // Le switch bascule visuellement au clic : on le recale sur le statut réel si l'opération n'aboutit pas.
-    const resync = () => sw.writeValue(mad.statut === StatutMoyenPaiement.ENCOURS);
-    const toRegle = mad.statut === StatutMoyenPaiement.ENCOURS;
-    this.confirmationService.confirm({
-      message: `Êtes-vous sûr de vouloir ${toRegle ? 'régler' : 'remettre en cours'} la mise à disposition N° ${mad.numero} ?${toRegle ? '' : ' ' + AVERTISSEMENT_RETOUR_EN_COURS}`,
-      header: 'Confirmation',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Oui',
-      rejectLabel: 'Non',
-      acceptButtonStyleClass: toRegle ? 'p-button-warning' : 'p-button-success',
-      rejectButtonStyleClass: 'p-button-text',
-      accept: () => this.toggleMiseADispositionStatus(mad.id, resync),
-      reject: resync
-    });
-  }
-
-  toggleMiseADispositionStatus(id: number, onError: () => void): void {
-    this.miseADispositionService.toggleMiseADispositionStatus(id).subscribe({
-      next: (updated) => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Succès',
-          detail: `Mise à disposition N° ${updated.numero} — statut : ${this.getStatutLabel(updated.statut)}`
-        });
-        if (this.dt) this.loadMisesADisposition(this.dt.createLazyLoadMetadata());
-      },
-      error: (err) => {
-        console.error('Erreur lors de la mise à jour de la mise à disposition:', err);
-        onError();
-      }
-    });
   }
 
   exportPdf(): void {

@@ -16,7 +16,7 @@ describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-2
     id, libelle: `Agios ${id}`, observation: 'obs', banqueId: 1, banqueNom: 'AWB', dateEmission: '2026-09-30',
     dateValeur: '2026-10-05', dateOperation: '2026-10-05', status: 'PAYE', typeAgios: 'FACILITE_CAISSE',
     periodicite: 'TRIMESTRIEL', periodeNumero: 3, annee: 2026, montantFacture: 1000, montantCalcule: 900,
-    montantCalculeHt: null, lcnId: null, prefinancementId: null, individuel: false, agiosPrincipalId: null,
+    montantCalculeHt: null, lcnId: null, prefinancementId: null, remboursementCreditSpotId: null, individuel: false, agiosPrincipalId: null,
     montantComplements: null, tauxAnnuel: null, tauxTvaCalcul: null, ecart: 100, natureEcart: 'RECLAMATION',
     ...surcharge,
   } as AgiosResponseDto);
@@ -100,14 +100,14 @@ describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-2
     expect(Array.from(el.querySelectorAll('tbody tr:nth-child(2) td.agios-texte')).map(td => td.textContent?.trim())).toEqual(['AUTRE', '—']);
   });
 
-  it('administrateur : bouton plat pour payer/rétablir, suppression seulement si possible ; aucune icône inexistante', () => {
+  it('administrateur : aucun passage manuel à payé ou à prévu (GBAN-70), suppression seulement si possible ; aucune icône inexistante', () => {
     spyOn(component, 'isSystemAdmin').and.returnValue(true);
     chargerLaListe([agios(1, { status: 'PREVU' } as never), agios(2), agios(3, { status: 'PREVU', individuel: true } as never)]);
     const el = fixture.nativeElement as HTMLElement;
     const lignes = Array.from(el.querySelectorAll('tbody tr'));
 
-    expect(lignes.map(l => !!l.querySelector('span.pi-check-circle'))).toEqual([true, false, false]);
-    expect(lignes.map(l => !!l.querySelector('span.pi-undo'))).toEqual([false, true, false]);
+    expect(lignes.map(l => !!l.querySelector('span.pi-check-circle'))).toEqual([false, false, false]);
+    expect(lignes.map(l => !!l.querySelector('span.pi-undo'))).toEqual([false, false, false]);
     expect(lignes.map(l => !!l.querySelector('span.pi-trash'))).toEqual([true, false, false]);
     expect(el.querySelector('tbody span.pi-toggle-on, tbody span.pi-toggle-off')).toBeNull();
     const sansNom = Array.from(el.querySelectorAll('tbody td:last-child button'))

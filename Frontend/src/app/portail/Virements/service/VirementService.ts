@@ -18,7 +18,6 @@ export class VirementService {
   constructor(private http: HttpClient) {
   }
 
-
   createVirement(requestDto: VirementRequestDto): Observable<VirementResponseDto> {
     return this.http.post<VirementResponseDto>(this.apiUrl, requestDto);
   }
@@ -78,7 +77,6 @@ export class VirementService {
 
     return this.http.get<PageResponse<VirementResponseDto>>(`${this.apiUrl}/decaissements`, {params});
   }
-
 
 
   getEncaissementVirements(
@@ -145,11 +143,6 @@ export class VirementService {
     return `${y}-${m}-${d}`;
   }
 
-
-  toggleVirementStatus(id: number): Observable<VirementResponseDto> {
-    const url = `${this.apiUrl}/toggle/${id}`;
-    return this.http.patch<VirementResponseDto>(url, {});
-  }
 
 
   private buildSearchParams(searchDto: VirementSearchDto): HttpParams {

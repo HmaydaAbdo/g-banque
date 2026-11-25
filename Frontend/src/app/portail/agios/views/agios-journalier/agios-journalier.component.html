@@ -65,13 +65,36 @@
         <p class="m-0 text-700 text-sm">
           Les intérêts sont calculés en une seule fois, sur toute la période couverte, et non jour par jour :
           montant × taux annuel × nombre de jours ÷ 36 000.
-          {{ fiche.periodicite === 'PAR_LCN'
-            ? "La date de valeur et la date d'échéance de la LCN sont comptées."
-            : "Le jour de la dernière opération payée du marché n'est pas compté ; le jour du remboursement l'est." }}
+          @if (fiche.parts.length) {
+            Le remboursement solde les déblocages du crédit du plus ancien au plus récent (dates de valeur) ; pour chaque part,
+            le jour du déblocage n'est pas compté, le jour du remboursement l'est.
+          } @else {
+            {{ fiche.periodicite === 'PAR_LCN'
+              ? "La date de valeur et la date d'échéance de la LCN sont comptées."
+              : "Le jour de la dernière opération payée du marché n'est pas compté ; le jour du remboursement l'est." }}
+          }
         </p>
+        @if (fiche.parts.length) {
+          <p-table [value]="fiche.parts" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '24rem' }">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Déblocage du</th>
+                <th class="text-right">Montant remboursé (DH)</th>
+                <th class="text-right">Jours</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-part>
+              <tr>
+                <td class="white-space-nowrap">{{ part.dateValeurDeblocage | date:'dd/MM/yyyy' }}</td>
+                <td class="text-right white-space-nowrap">{{ part.montant | number:'1.2-2' }}</td>
+                <td class="text-right">{{ part.jours }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
         <div class="flex flex-wrap align-items-center gap-5">
           <div class="flex flex-column gap-0">
-            <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">PÉRIODE COUVERTE</span>
+            <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">{{ fiche.parts.length ? 'PÉRIODE (PART LA PLUS ANCIENNE)' : 'PÉRIODE COUVERTE' }}</span>
             <span class="font-bold text-800 text-base">{{ fiche.debut | date:'dd/MM/yyyy' }} → {{ fiche.fin | date:'dd/MM/yyyy' }}</span>
           </div>
           <div class="flex flex-column gap-0">

@@ -139,11 +139,6 @@
                     [routerLink]="['/portail/prelevements/edit', prelevement.id]"></button>
 
             @if (isAdmin()) {
-              <p-inputSwitch
-                [ngModel]="prelevement.status === Status.PAYE"
-                (click)="togglePrelevementStatus(prelevement)"
-                [pTooltip]="prelevement.status === 'REALISE' ? 'Marquer comme prévu' : 'Marquer comme réalisé'"
-              ></p-inputSwitch>
               <button pButton pRipple icon="pi pi-trash"
                       class="p-button-rounded p-button-outlined p-button-danger"
                       [disabled]="prelevement.status === Status.PAYE"

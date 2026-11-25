@@ -3,7 +3,6 @@ package staport.finance.gBanque.Agios.service;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import com.lowagie.text.Chunk;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
@@ -26,7 +25,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import staport.finance.gBanque.Agios.dtos.AgiosComplementRequestDto;
@@ -46,6 +44,7 @@ import staport.finance.gBanque.Agios.repository.AgiosJournalierRepository;
 import staport.finance.gBanque.Agios.repository.AgiosRepository;
 import staport.finance.gBanque.moyensDePaiements.lcn.services.LcnReader;
 import staport.finance.gBanque.prefinancement.services.PrefinancementReader;
+import staport.finance.gBanque.creditspot.services.CreditSpotAgiosReader;
 import staport.finance.gBanque.Agios.spec.AgiosSpec;
 import staport.finance.gBanque.Bank.entities.Banque;
 import staport.finance.gBanque.Bank.services.IBanqueService;
@@ -86,30 +85,30 @@ public class AgiosService implements IAgiosService {
     private final AgiosCalculatorMapper agiosCalculatorMapper;
     private final LcnReader lcnReader;
     private final PrefinancementReader prefinancementReader;
+    private final CreditSpotAgiosReader creditSpotAgiosReader;
     private final IBanqueService banqueService;
     private final AgiosMapper agiosMapper;
     private final StaportPdfReportService staportPdfReportService;
     private final StaportExcelReportService staportExcelReportService;
-    private final ReverseTransactionService reverseTransactionService;
 
     public AgiosService(AgiosRepository agiosRepository,
                         AgiosJournalierRepository agiosJournalierRepository,
                         AgiosCalculatorMapper agiosCalculatorMapper,
                         LcnReader lcnReader,
                         PrefinancementReader prefinancementReader,
+                        CreditSpotAgiosReader creditSpotAgiosReader,
                         IBanqueService banqueService,
                         AgiosMapper agiosMapper,
                         StaportPdfReportService staportPdfReportService,
                         StaportExcelReportService staportExcelReportService,
-                        ReverseTransactionService reverseTransactionService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
-        this.reverseTransactionService = reverseTransactionService;
         this.agiosRepository = agiosRepository;
         this.agiosJournalierRepository = agiosJournalierRepository;
         this.agiosCalculatorMapper = agiosCalculatorMapper;
         this.lcnReader = lcnReader;
         this.prefinancementReader = prefinancementReader;
+        this.creditSpotAgiosReader = creditSpotAgiosReader;
         this.banqueService   = banqueService;
         this.agiosMapper     = agiosMapper;
         this.staportPdfReportService = staportPdfReportService;
@@ -251,6 +250,20 @@ public class AgiosService implements IAgiosService {
             String origine = "Remboursement du " + DATE_FMT.format(fin) + " – marché " + remboursement.getMarche().getNumero();
             return fiche(a, origine, remboursement.getMontant(), depart.plusDays(1), fin);
         }
+        if (a.getRemboursementCreditSpotId() != null) {
+            var fiche = creditSpotAgiosReader.fiche(a.getRemboursementCreditSpotId()).orElseThrow(() -> new ValidationException(
+                    "Le remboursement de crédit spot de cet agios n'est plus payé : sa fiche de calcul n'est pas disponible."));
+            var calcul = fiche.calcul();
+            var parts = calcul.parts().stream().map(p -> new AgiosFicheCalculResponseDto.Part(
+                    p.dateValeurDeblocage(), p.montant(), p.jours())).toList();
+            LocalDate fin = calcul.remboursement().dateValeur();
+            var premiere = calcul.parts().get(0);
+            BigDecimal ht = a.getMontantCalculeHt();
+            BigDecimal ttc = a.getMontantCalcule();
+            return new AgiosFicheCalculResponseDto(a.getPeriodicite(), fiche.origine(), premiere.dateValeurDeblocage().plusDays(1),
+                    fin, premiere.jours(), calcul.remboursement().montant(), a.getTauxAnnuel(), a.getTauxTvaCalcul(), ht,
+                    ht != null && ttc != null ? ttc.subtract(ht) : null, ttc, parts);
+        }
         throw new ValidationException("Cet agios n'a pas de fiche de calcul : il n'est ni sur LCN ni sur remboursement.");
     }
 
@@ -260,7 +273,7 @@ public class AgiosService implements IAgiosService {
         BigDecimal ttc = a.getMontantCalcule();
         BigDecimal tva = ht != null && ttc != null ? ttc.subtract(ht) : null;
         return new AgiosFicheCalculResponseDto(a.getPeriodicite(), origine, debut, fin, jours, base,
-                a.getTauxAnnuel(), a.getTauxTvaCalcul(), ht, tva, ttc);
+                a.getTauxAnnuel(), a.getTauxTvaCalcul(), ht, tva, ttc, List.of());
     }
 
     @Transactional(readOnly = true)
@@ -301,9 +314,8 @@ public class AgiosService implements IAgiosService {
 
         Agios agios  = findAgiosOuLeverException(id);
         if (agios.estIndividuel()) {
-            throw new AgiosBusinessException(agios.getLcnId() != null
-                    ? "Cet agios est lié à une LCN : modifiez la transaction de la LCN pour recalculer son montant, ou rapprochez l'agios pour saisir le montant facturé."
-                    : "Cet agios est lié à un remboursement de préfinancement : modifiez la transaction du remboursement pour recalculer son montant, ou rapprochez l'agios pour saisir le montant facturé.");
+            throw new AgiosBusinessException("Cet agios est lié à " + operationLiee(agios) + " : modifiez sa transaction pour "
+                    + "recalculer son montant, ou rapprochez l'agios pour saisir le montant facturé.");
         }
         if (agios.getStatus() == Status.PAYE) {
             throw new AgiosBusinessException("L'agios " + id + " est déjà payé : annulez d'abord son rapprochement pour le modifier.");
@@ -351,9 +363,8 @@ public class AgiosService implements IAgiosService {
         Agios agios = findAgiosOuLeverException(id);
 
         if (agios.estIndividuel()) {
-            throw new AgiosBusinessException(agios.getLcnId() != null
-                    ? "Cet agios est lié à une LCN : annulez la transaction de la LCN pour le supprimer."
-                    : "Cet agios est lié à un remboursement de préfinancement : annulez la transaction du remboursement pour le supprimer.");
+            throw new AgiosBusinessException("Cet agios est lié à " + operationLiee(agios)
+                    + " : annulez sa transaction pour le supprimer.");
         }
 
         if (agios.getStatus() != Status.PREVU) {
@@ -371,43 +382,13 @@ public class AgiosService implements IAgiosService {
         log.info("Agios supprimé — id: {}", id);
     }
 
-    // ── Toggle statut ─────────────────────────────────────────────────────────
-
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = Agios.class)
-    @Transactional
-    public AgiosResponseDto toggleStatus(Long id) {
-        log.info("Basculement du statut de l'agios — id: {}", id);
-
-        Agios agios     = findAgiosOuLeverException(id);
-        if (agios.estIndividuel() && agios.getStatus() != Status.PAYE) {
-            throw new AgiosBusinessException("Rapprochez cet agios pour saisir le montant facturé et créer sa transaction.");
-        }
-        exigerSansComplements(agios, "repasser à payer");
-        // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
-        // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
-        if (agios.getStatus() == Status.PAYE
-                && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.AGIOS), id).effectuee()) {
-            return versDto(agios);
-        }
-        if (agios.estIndividuel()) {
-            throw new AgiosBusinessException("L'agios est marqué payé mais aucune transaction liée n'a été trouvée. Corrigez cette anomalie avant de changer son statut.");
-        }
-        Status newStatus = agios.getStatus() == Status.PAYE ? Status.PREVU : Status.PAYE;
-        agios.setStatus(newStatus);
-
-        Agios updated = agiosRepository.save(agios);
-        log.info("Statut basculé — id: {}, nouveau statut: {}", id, newStatus);
-        return versDto(updated);
-    }
-
     // ── Méthodes privées ──────────────────────────────────────────────────────
 
-    /** Un agios payé qui porte des compléments ne revient pas « à payer » : on annule d'abord ses compléments. */
-    private void exigerSansComplements(Agios agios, String action) {
-        if (agios.getStatus() == Status.PAYE && agiosRepository.existsByAgiosPrincipalId(agios.getId())) {
-            throw new AgiosBusinessException("L'agios " + agios.getId() + " a des compléments : annulez ou supprimez-les d'abord pour "
-                    + action + ".");
-        }
+    /** Opération à l'origine d'un agios individuel, pour les messages de refus. */
+    private static String operationLiee(Agios agios) {
+        if (agios.getLcnId() != null) return "une LCN";
+        if (agios.getPrefinancementId() != null) return "un remboursement de préfinancement";
+        return "un remboursement de crédit spot";
     }
 
     private AgiosResponseDto versDto(Agios agios) {

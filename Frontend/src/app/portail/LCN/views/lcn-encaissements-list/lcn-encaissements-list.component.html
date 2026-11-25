@@ -202,12 +202,6 @@
                     [routerLink]="['/portail/LCN/edit', lcn.id]">
             </button>
             @if (isAdmin) {
-              <p-inputSwitch #sw
-                [ngModel]="lcn.statut === StatutMoyenPaiement.ENCOURS"
-                [disabled]="lcn.statut === StatutMoyenPaiement.ANNULE"
-                class="p-2"
-                (onChange)="confirmToggleStatus(lcn, sw)">
-              </p-inputSwitch>
               <button pButton pRipple icon="pi pi-trash"
                       class="p-button-rounded p-button-outlined p-button-danger"
                       [disabled]="lcn.statut === StatutMoyenPaiement.REGLE"

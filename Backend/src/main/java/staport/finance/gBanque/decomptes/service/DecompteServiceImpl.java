@@ -3,7 +3,6 @@ package staport.finance.gBanque.decomptes.service;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -75,15 +74,12 @@ public class DecompteServiceImpl implements IDecompteService {
     private final IMarcheService marcheService;
     private final IBanqueService banqueService;
     private final StaportPdfReportService staportPdfReportService;
-    private final ReverseTransactionService reverseTransactionService;
 
     public DecompteServiceImpl(DecompteRepository decompteRepository, DecompteMapper decompteMapper,
                                 IMarcheService marcheService, IBanqueService banqueService,
                                 StaportPdfReportService staportPdfReportService,
-                                ReverseTransactionService reverseTransactionService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
-        this.reverseTransactionService = reverseTransactionService;
         this.decompteRepository = decompteRepository;
         this.decompteMapper = decompteMapper;
         this.marcheService = marcheService;
@@ -207,36 +203,6 @@ public class DecompteServiceImpl implements IDecompteService {
                 decomptes.getNumberOfElements(), decomptes.getTotalElements());
 
         return decomptes.map(decompteMapper::toDto);
-    }
-
-    @Override
-    @Transactional
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = Decompte.class)
-    public DecompteResponseDto toggleStatus(Long id) {
-        log.info("Changement du statut du décompte ID: {}", id);
-
-        Decompte decompte = decompteRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.error("Décompte non trouvé avec l'ID: {}", id);
-                    return new ResourceNotFoundException("Décompte non trouvé avec l'ID: " + id);
-                });
-
-        // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
-        // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
-        if (decompte.getStatus() == Status.PAYE
-                && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.DECOMPTES), id).effectuee()) {
-            return decompteMapper.toDto(decompte);
-        }
-        Status existingStatus = decompte.getStatus();
-        Status newStatus = existingStatus == Status.PAYE ? Status.PREVU : Status.PAYE;
-
-        log.debug("Changement de statut - id: {}, ancien: {}, nouveau: {}", id, existingStatus, newStatus);
-        decompte.setStatus(newStatus);
-        Decompte updatedDecompte = decompteRepository.save(decompte);
-
-        log.info("Statut du décompte ID: {} modifié avec succès", id);
-
-        return decompteMapper.toDto(updatedDecompte);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

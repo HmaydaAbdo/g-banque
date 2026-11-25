@@ -98,6 +98,7 @@
           <th>Crédit</th>
           <th pSortableColumn="libelle" style="min-width: 12rem;">Libellé <p-sortIcon field="libelle"></p-sortIcon></th>
           <th class="remboursement-num" pSortableColumn="montant">Montant (DH) <p-sortIcon field="montant"></p-sortIcon></th>
+          <th class="remboursement-num" pTooltip="Facturé si l'agios est rapproché, calculé sinon" tooltipPosition="top">Agios TTC (DH)</th>
           <th pSortableColumn="dateEmission">Date d'émission <p-sortIcon field="dateEmission"></p-sortIcon></th>
           <th pSortableColumn="statut">Statut <p-sortIcon field="statut"></p-sortIcon></th>
           <th pSortableColumn="dateOperation">Date d'opération <p-sortIcon field="dateOperation"></p-sortIcon></th>
@@ -116,6 +117,16 @@
           </td>
           <td>{{ d.libelle }}</td>
           <td class="remboursement-num white-space-nowrap">{{ d.montant | number:'1.2-2' }}</td>
+          <td class="remboursement-num white-space-nowrap">
+            @if (d.agiosTtc !== null) {
+              {{ d.agiosTtc | number:'1.2-2' }}
+              @if (!d.agiosRapproche) {
+                <span class="text-500 text-xs" pTooltip="Calculé, pas encore rapproché" tooltipPosition="top">calculé</span>
+              }
+            } @else {
+              —
+            }
+          </td>
           <td class="white-space-nowrap">{{ d.dateEmission | date:'dd/MM/yyyy' }}</td>
           <td>
             <p-tag [value]="d.statut === 'PAYE' ? 'Payé' : 'Prévu'"
@@ -131,10 +142,6 @@
                         pTooltip="Modifier" aria-label="Modifier"
                         [routerLink]="['/portail/credits-spot/remboursements/edit', d.id]"></button>
               }
-              @if (peutRemettrePrevu(d)) {
-                <button pButton pRipple type="button" icon="pi pi-undo" severity="secondary" [rounded]="true" [text]="true"
-                        pTooltip="Remettre à « prévu »" aria-label="Remettre à prévu" (click)="remettrePrevu(d)"></button>
-              }
               @if (peutSupprimer(d)) {
                 <button pButton pRipple type="button" icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true"
                         pTooltip="Supprimer" aria-label="Supprimer" (click)="supprimer(d)"></button>
@@ -145,11 +152,11 @@
       </ng-template>
 
       <ng-template pTemplate="emptymessage">
-        <tr><td colspan="10">Aucun remboursement de crédit spot trouvé.</td></tr>
+        <tr><td colspan="11">Aucun remboursement de crédit spot trouvé.</td></tr>
       </ng-template>
 
       <ng-template pTemplate="loadingbody">
-        <tr><td colspan="10">Chargement en cours...</td></tr>
+        <tr><td colspan="11">Chargement en cours...</td></tr>
       </ng-template>
     </p-table>
   </div>

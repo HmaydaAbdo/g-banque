@@ -7,7 +7,6 @@ import {MiseADispositionSearchDto} from "../dtos/MiseADispositionSearchDto";
 import {PageResponse} from "../../global/types/PageResponse";
 import {MiseADispositionResponseDto} from "../dtos/MiseADispositionResponseDto";
 
-
 @Injectable({
   providedIn: 'root'
 })
@@ -56,7 +55,6 @@ export class MiseADispositionService {
     return this.http.get<PageResponse<MiseADispositionResponseDto>>(this.apiUrl+"/decaissements", {params});
   }
 
-
   /** Ajoute les 3 plages de dates (émission, opération, valeur) si renseignées. */
   private appendDateRangeParams(params: HttpParams, criteria: MiseADispositionSearchDto): HttpParams {
     if (criteria.dateEmissionFrom) params = params.set('dateEmissionFrom', toLocalDateString(criteria.dateEmissionFrom)!);
@@ -68,11 +66,6 @@ export class MiseADispositionService {
     return params;
   }
 
-
-  toggleMiseADispositionStatus(id: number): Observable<MiseADispositionResponseDto> {
-    const url = `${this.apiUrl}/toggle/${id}`;
-    return this.http.patch<MiseADispositionResponseDto>(url, {});
-  }
 
 
   exportDecaissementsPdf(searchDto: MiseADispositionSearchDto): Observable<Blob> {

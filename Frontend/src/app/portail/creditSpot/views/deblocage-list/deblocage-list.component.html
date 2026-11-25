@@ -136,10 +136,6 @@
                         pTooltip="Modifier" aria-label="Modifier"
                         [routerLink]="['/portail/credits-spot/deblocages/edit', d.id]"></button>
               }
-              @if (peutRemettrePrevu(d)) {
-                <button pButton pRipple type="button" icon="pi pi-undo" severity="secondary" [rounded]="true" [text]="true"
-                        pTooltip="Remettre à « prévu »" aria-label="Remettre à prévu" (click)="remettrePrevu(d)"></button>
-              }
               @if (peutSupprimer(d)) {
                 <button pButton pRipple type="button" icon="pi pi-trash" severity="danger" [rounded]="true" [text]="true"
                         pTooltip="Supprimer" aria-label="Supprimer" (click)="supprimer(d)"></button>

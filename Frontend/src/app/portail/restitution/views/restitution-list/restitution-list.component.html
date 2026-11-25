@@ -176,12 +176,6 @@
                     [routerLink]="['/portail/restitutions/edit', restitution.id]"></button>
 
             @if (isAdmin()) {
-              <p-inputSwitch
-                [ngModel]="restitution.status === Status.PAYE"
-                (click)="toggleRestitutionStatus(restitution)"
-                [pTooltip]="restitution.status === 'REALISE' ? 'Marquer comme payé' : 'Marquer comme prévu'"
-                tooltipPosition="left"
-              ></p-inputSwitch>
 
               <button pButton pRipple icon="pi pi-trash"
                       class="p-button-rounded p-button-outlined p-button-danger"

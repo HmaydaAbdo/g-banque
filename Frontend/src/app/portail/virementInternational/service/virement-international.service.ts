@@ -71,17 +71,7 @@ export class VirementInternationalService {
     );
   }
 
-
   /* ===================== TOGGLE STATUS ===================== */
-
-  toggleVirementInternationalStatus(
-    id: number
-  ): Observable<VirementInternationalResponseDto> {
-    return this.http.patch<VirementInternationalResponseDto>(
-      `${this.apiUrl}/toggle/${id}`,
-      {}
-    );
-  }
 
   /* ===================== PRIVATE HELPERS ===================== */
 

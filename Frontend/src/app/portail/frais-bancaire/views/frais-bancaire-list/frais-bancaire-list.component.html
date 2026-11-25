@@ -188,11 +188,6 @@
                     [routerLink]="['/portail/frais-bancaire/edit', frais.id]"></button>
 
             @if (isAdmin()) {
-              <p-inputSwitch
-                [ngModel]="frais.status === Status.PAYE"
-                (click)="toggleFraisBancaireStatus(frais)"
-                [pTooltip]="frais.status === 'REALISE' ? 'Marquer comme prévu' : 'Marquer comme réalisé'"
-              ></p-inputSwitch>
               <button pButton pRipple icon="pi pi-trash"
                       class="p-button-rounded p-button-outlined p-button-danger"
                       [disabled]="frais.status === Status.PAYE"

@@ -1,5 +1,4 @@
 <p-toast></p-toast>
-<p-confirmDialog></p-confirmDialog>
 
 <div class="card flex flex-column gap-2 p-2 w-full h-full ">
 
@@ -162,12 +161,6 @@
               @if (isAdmin()) {
                 <td class="col-action">
                   <div class="cell-actions">
-                    <p-inputSwitch
-                      [ngModel]="echeance.statutPaiement === 'PAYE'"
-                      (onChange)="onStatutChange(echeance)"
-                      pTooltip="Changer le statut de l'échéance"
-                      tooltipPosition="top"
-                    ></p-inputSwitch>
                     @if (echeance.statutPaiement === 'PREVU') {
                       <p-button
                         icon="pi pi-pencil"

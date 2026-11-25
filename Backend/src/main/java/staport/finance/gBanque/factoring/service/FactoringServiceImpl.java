@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
-import staport.finance.gBanque.validation.services.ReverseTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import staport.finance.gBanque.validation.services.ControleCumulRemboursementService;
@@ -83,7 +82,6 @@ public class FactoringServiceImpl implements IFactoringService {
     private final LigneFonctionnelleReader ligneFonctionnelleReader;
     private final INatureLigneFonctionnelleService natureLigneFonctionnelleService;
     private final EtatParMarchePdfService etatParMarchePdfService;
-    private final ReverseTransactionService reverseTransactionService;
     private final ControleCumulRemboursementService controleCumulRemboursement;
     private final DepassementRemboursementService depassementRemboursementService;
 
@@ -95,12 +93,10 @@ public class FactoringServiceImpl implements IFactoringService {
                                  LigneFonctionnelleReader ligneFonctionnelleReader,
                                  INatureLigneFonctionnelleService natureLigneFonctionnelleService,
                                  EtatParMarchePdfService etatParMarchePdfService,
-                                 ReverseTransactionService reverseTransactionService,
             ControleCumulRemboursementService controleCumulRemboursement,
             DepassementRemboursementService depassementRemboursementService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
-        this.reverseTransactionService = reverseTransactionService;
         this.controleCumulRemboursement = controleCumulRemboursement;
         this.depassementRemboursementService = depassementRemboursementService;
         this.factoringRepository = factoringRepository;
@@ -244,36 +240,6 @@ public class FactoringServiceImpl implements IFactoringService {
                 factoringPage.getContent().stream().filter(l -> l.getType() == Type.REMBOURSEMENT && l.getStatus() == Status.PAYE)
                         .map(Factoring::getMarche).toList());
         return factoringPage.map(l -> factoringMapper.toDto(l).avecDepassement(depassements.get(l.getId())));
-    }
-
-    @Override
-    @Transactional
-    @AuditableAction(operation = AuditOperation.UPDATE, entity = Factoring.class)
-    public FactoringResponseDto toggleStatus(Long id) {
-        log.info("Changement du statut du factoring ID: {}", id);
-
-        Factoring factoring = factoringRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.error("Factoring non trouvé avec l'ID: {}", id);
-                    return new ResourceNotFoundException("Factoring not found with ID: " + id);
-                });
-
-        // Retour « en cours » d'une opération déjà rapprochée : sa transaction est annulée (même effet que l'annulation
-        // de la validation) ; sans transaction liée, la bascule reste libre (correction manuelle).
-        if (factoring.getStatus() == Status.PAYE
-                && reverseTransactionService.annulerSiRapproche(Set.of(TransactionSource.FACTORING), id).effectuee()) {
-            return factoringMapper.toDto(factoring);
-        }
-        Status existingStatus = factoring.getStatus();
-        Status newStatus = existingStatus == Status.PAYE ? Status.PREVU : Status.PAYE;
-
-        log.debug("Changement de statut - Ancien: {}, Nouveau: {}", existingStatus, newStatus);
-        factoring.setStatus(newStatus);
-        Factoring updatedFactoring = factoringRepository.save(factoring);
-
-        log.info("Statut du factoring ID: {} modifié avec succès de {} vers {}", id, existingStatus, newStatus);
-
-        return factoringMapper.toDto(updatedFactoring);
     }
 
     // ── Export PDF ────────────────────────────────────────────────────────────

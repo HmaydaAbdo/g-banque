@@ -25,7 +25,5 @@ public interface IProvisionService {
 
     void deleteProvision(Long id);
 
-    ProvisionResponseDto toggleStatus(Long id);
-
     byte[] exporterPdf(ProvisionSearchDto searchDto);
 }

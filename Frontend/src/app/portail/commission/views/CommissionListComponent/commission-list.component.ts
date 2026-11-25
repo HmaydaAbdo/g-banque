@@ -1,9 +1,8 @@
 import {Component, OnInit, ViewChild} from '@angular/core';
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
 import {Table, TableLazyLoadEvent, TableModule} from 'primeng/table';
 import {ConfirmationService, MenuItem, MessageService, PrimeTemplate} from 'primeng/api';
 import {CommonModule, DatePipe, DecimalPipe, NgClass, NgFor, NgIf} from '@angular/common';
-import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from '@angular/forms';
+import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {DropdownModule} from 'primeng/dropdown';
 import {ButtonModule} from 'primeng/button';
 import {RippleModule} from 'primeng/ripple';
@@ -24,7 +23,6 @@ import {InputTextModule} from 'primeng/inputtext';
 import {AuthService} from '../../../../auth/services/auth.service';
 import {TagModule} from 'primeng/tag';
 import {ToolbarModule} from 'primeng/toolbar';
-import {InputSwitchModule} from 'primeng/inputswitch';
 import {CalendarModule} from 'primeng/calendar';
 
 @Component({
@@ -51,8 +49,6 @@ import {CalendarModule} from 'primeng/calendar';
     InputTextModule,
     TagModule,
     ToolbarModule,
-    InputSwitchModule,
-    FormsModule,
     CalendarModule
   ],
   templateUrl: './commission-list.component.html',
@@ -222,33 +218,6 @@ export class CommissionListComponent implements OnInit {
             console.error('Erreur lors de la suppression de la commission:', err);
           }
         });
-      }
-    });
-  }
-
-  toggleCommissionStatus(commission: CommissionResponseDto): void {
-    const message = commission.status === Status.PAYE
-      ? 'Voulez-vous marquer cette commission comme prévu  ?' + ' ' + AVERTISSEMENT_RETOUR_EN_COURS
-      : 'Voulez-vous marquer cette commission comme payée ?';
-
-    this.confirmationService.confirm({
-      message,
-      header: 'Confirmation',
-      icon: 'pi pi-info-circle',
-      accept: () => {
-        this.commissionService.toggleCommissionStatus(commission.id).subscribe({
-          next: () => {
-            this.messageService.add({severity: 'success', summary: 'Succès', detail: 'Statut modifié.'});
-            this.loadCommissions(this.table.createLazyLoadMetadata());
-          },
-          error: (err) => {
-            console.error('Erreur lors de la modification du statut de la commission:', err);
-            this.loadCommissions(this.table.createLazyLoadMetadata());
-          }
-        });
-      },
-      reject: () => {
-        this.loadCommissions(this.table.createLazyLoadMetadata());
       }
     });
   }

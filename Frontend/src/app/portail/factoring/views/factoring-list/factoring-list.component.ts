@@ -1,6 +1,5 @@
 import { Component, OnInit, ViewChild, inject } from "@angular/core";
-import { AVERTISSEMENT_RETOUR_EN_COURS } from '../../../global/utils/bascule-statut.utils';
-import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from "@angular/forms";
+import { FormBuilder, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { CommonModule, DatePipe, DecimalPipe } from "@angular/common";
 import { RouterLink } from "@angular/router";
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
@@ -15,7 +14,6 @@ import { BreadcrumbModule } from "primeng/breadcrumb";
 import { ConfirmDialogModule } from "primeng/confirmdialog";
 import { ToastModule } from "primeng/toast";
 import { TagModule } from "primeng/tag";
-import { InputSwitchModule } from "primeng/inputswitch";
 import { TooltipModule } from "primeng/tooltip";
 import { CalendarModule } from "primeng/calendar";
 import { DialogModule } from "primeng/dialog";
@@ -36,9 +34,9 @@ import { DepassementComponent } from '../../../global/shared-components/depassem
   templateUrl: './factoring-list.component.html',
   imports: [
     DepassementComponent,
-    CommonModule, FormsModule, ReactiveFormsModule, RouterLink,
+    CommonModule, ReactiveFormsModule, RouterLink,
     TableModule, DropdownModule, BreadcrumbModule, ConfirmDialogModule,
-    ToastModule, ButtonModule, RippleModule, TagModule, InputSwitchModule,
+    ToastModule, ButtonModule, RippleModule, TagModule, 
     TooltipModule, DatePipe, DecimalPipe, CalendarModule, DialogModule
   ],
   providers: [MessageService, ConfirmationService]
@@ -210,24 +208,6 @@ export class FactoringListComponent implements OnInit {
       dateValeurFrom: null, dateValeurTo: null
     });
     this.initializeMarches();
-  }
-
-  confirmToggleStatus(factoring: any) {
-    this.confirmationService.confirm({
-      message: `Changer le statut de ce factoring ?${factoring.status === Status.PAYE ? ' ' + AVERTISSEMENT_RETOUR_EN_COURS : ''}`,
-      header: `Confirmation`,
-      icon: 'pi pi-exclamation-triangle',
-      accept: () => {
-        this.factoringService.toggleStatus(factoring.id).subscribe({
-          next: () => {
-            this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Statut mis à jour.' });
-            this.table.reset();
-          },
-          error: () => this.table.reset()
-        });
-      },
-      reject: () => this.table.reset()
-    });
   }
 
   deleteFactoring(factoring: any) {
