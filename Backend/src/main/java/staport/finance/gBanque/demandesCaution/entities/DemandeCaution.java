@@ -21,6 +21,7 @@ import staport.finance.gBanque.marches.entities.Marche;
 import staport.finance.gBanque.demandesCaution.enums.ContexteDemandeCaution;
 import staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution;
 import staport.finance.gBanque.demandesCaution.enums.TypeCautionDemande;
+import staport.finance.gBanque.demandesCaution.enums.ModeDepotCaution;
 import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
 
 import java.math.BigDecimal;
@@ -70,7 +71,7 @@ public class DemandeCaution {
     @Column(name = "date_souhaitee", nullable = false)
     private LocalDate dateSouhaitee;
 
-    @Column(name = "ville_execution", length = 100)
+    @Column(name = "ville_execution", nullable = false, length = 100)
     private String villeExecution;
 
     /** Date d'ouverture de l'appel d'offres (limite des candidatures) — renseignée pour un appel d'offres uniquement. */
@@ -91,6 +92,11 @@ public class DemandeCaution {
     @Basic(fetch = FetchType.LAZY)
     @Column(name = "exemple_contenu", columnDefinition = "bytea")
     private byte[] exempleContenu;
+
+    /** Mode de dépôt à la banque, choisi pour chaque demande. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mode_depot", nullable = false, length = 50)
+    private ModeDepotCaution modeDepot;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
@@ -152,6 +158,8 @@ public class DemandeCaution {
     public void setExempleTypeContenu(String exempleTypeContenu) { this.exempleTypeContenu = exempleTypeContenu; }
     public byte[] getExempleContenu() { return exempleContenu; }
     public void setExempleContenu(byte[] exempleContenu) { this.exempleContenu = exempleContenu; }
+    public ModeDepotCaution getModeDepot() { return modeDepot; }
+    public void setModeDepot(ModeDepotCaution modeDepot) { this.modeDepot = modeDepot; }
     public StatutDemandeCaution getStatut() { return statut; }
     public void setStatut(StatutDemandeCaution statut) { this.statut = statut; }
     public DossierSignature getDossier() { return dossier; }

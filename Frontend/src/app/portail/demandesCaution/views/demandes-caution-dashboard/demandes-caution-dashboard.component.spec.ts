@@ -9,7 +9,7 @@ import { AuthService } from '../../../../auth/services/auth.service';
 import { DemandesCautionDashboardComponent } from './demandes-caution-dashboard.component';
 
 describe('DemandesCautionDashboardComponent — circuit et impression', () => {
-  const d = (id: number, statut = 'A_SIGNER_DT', dossierId: number | null = null) => ({ id, referenceContexte: `AO ${id}`, nomMarche: `Objet long ${id}`, typeCaution: 'PROVISOIRE', montantCaution: 10, dateSouhaitee: '2026-12-01', statut, dossierId, banqueNom: null });
+  const d = (id: number, statut = 'A_SIGNER_DT', dossierId: number | null = null) => ({ id, referenceContexte: `AO ${id}`, nomMarche: `Objet long ${id}`, typeCaution: 'PROVISOIRE', montantCaution: 10, dateSouhaitee: '2026-12-01', statut, dossierId, banqueNom: null, modeDepot: id === 2 ? 'ELECTRONIQUE' : 'PHYSIQUE' });
   const toutes = [d(1), d(2), d(3), d(8, 'A_SIGNER_DT', 5)];
   let fixture: ReturnType<typeof TestBed.createComponent<DemandesCautionDashboardComponent>>;
   let dossiers: jasmine.SpyObj<DossierSignatureService>;
@@ -89,6 +89,22 @@ describe('DemandesCautionDashboardComponent — circuit et impression', () => {
     (el.querySelector('.card-sel input:not(:disabled)') as HTMLInputElement).dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(el.querySelector('.barre-selection')?.textContent).toContain('Télécharger le PDF des demandes sélectionnées');
+  });
+
+  it('mode de dépôt (GBAN-73) : colonne « Dépôt » au tableau, mention sur la carte Kanban', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const entetes = Array.from(el.querySelectorAll('thead th')).map(th => th.textContent?.trim());
+    expect(entetes).toContain('Dépôt');
+    const lignes = Array.from(el.querySelectorAll('tbody tr.ligne')).map(tr => tr.textContent ?? '');
+    expect(lignes[0]).toContain('Physique (banque)');
+    expect(lignes[1]).toContain('Électronique (portail)');
+
+    fixture.componentInstance.changerVue('kanban');
+    fixture.detectChanges();
+    const depots = Array.from(el.querySelectorAll('.card-depot')).map(span => span.textContent?.trim());
+    expect(depots).toContain('Dépôt électronique (portail)');
+    expect(depots).toContain('Dépôt physique (banque)');
+    expect(depots.length).toBe(5);
   });
 
   it('sans sélection, aucune barre d’action', () => {

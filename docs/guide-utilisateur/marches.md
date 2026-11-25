@@ -26,10 +26,11 @@ département Marchés.
 
 L'écran **Demandes de caution** propose deux vues :
 
-- **Tableau** : numéro, numéro et objet de l'appel d'offres ou du marché, nature, montant de la caution, date souhaitée,
+- **Tableau** : numéro, numéro et objet de l'appel d'offres ou du marché, nature, **mode de dépôt**
+  (« Électronique (portail) » ou « Physique (banque) »), montant de la caution, date souhaitée,
   état et actions. Le champ **Rechercher** filtre sur le numéro, l'objet ou le nom du marché ou le maître
   d'ouvrage ; la liste **État** filtre par état.
-- **Kanban** : trois colonnes, une par état du circuit (**À signer DT**, **À signer DAF**, **À récupérer par secrétariat**). Chaque carte propose les mêmes actions que le tableau. Les cartes ne peuvent pas être déplacées : l'état change tout seul.
+- **Kanban** : trois colonnes, une par état du circuit (**À signer DT**, **À signer DAF**, **À récupérer par secrétariat**). Chaque carte rappelle le mode de dépôt et propose les mêmes actions que le tableau. Les cartes ne peuvent pas être déplacées : l'état change tout seul.
 
 Trois indicateurs en haut de l'écran comptent les demandes de chaque état ; cliquer dessus filtre le tableau. Dans le tableau, **cliquez sur une ligne** pour afficher l'objet de la demande (et la banque une fois choisie) ; cliquez de nouveau pour le masquer. Les actions de la ligne sont des icônes avec infobulle : modifier, télécharger le PDF (ou **suivre la signature** une fois le PDF téléchargé) et supprimer. Le tableau se pagine (10, 20 ou 50 lignes).
 
@@ -50,15 +51,21 @@ Trois indicateurs en haut de l'écran comptent les demandes de chaque état ; cl
 4. Dans **Caution & modèle**, saisissez le montant de la caution et la date à laquelle vous
    souhaitez la recevoir (aujourd'hui ou une date future). Pour un appel d'offres, cette date est
    proposée automatiquement 2 jours avant la date d'ouverture ; vous pouvez la modifier.
-5. Indiquez si la banque utilisera son modèle standard ou un modèle spécifique. Pour un modèle
+5. Choisissez le **mode de dépôt** de la demande en cliquant sur l'une des deux cartes (aucune n'est
+   cochée d'avance) :
+   - **Dépôt électronique** : Marchés déposera la demande sur le portail des marchés publics ;
+   - **Dépôt physique** : le coursier déposera la demande papier à la banque.
+   Si vous oubliez ce choix, le message « Choisissez le mode de dépôt de cette demande. » apparaît
+   et la demande n'est pas déposée.
+6. Indiquez si la banque utilisera son modèle standard ou un modèle spécifique. Pour un modèle
    spécifique, joignez l'exemple. La banque émettrice n'est pas choisie à cette étape ; le DF la
    choisira ultérieurement.
-6. Cliquez sur **Déposer la demande**. G-Banque l'enregistre à l'état **À signer DT**, télécharge le
+7. Cliquez sur **Déposer la demande**. G-Banque l'enregistre à l'état **À signer DT**, télécharge le
    formulaire en PDF et ouvre la page de suivi.
-7. Imprimez le PDF téléchargé pour obtenir la signature DT. Le PDF comporte aussi un emplacement de
+8. Imprimez le PDF téléchargé pour obtenir la signature DT. Le PDF comporte aussi un emplacement de
    signature DF et un champ banque à compléter pendant l'étape Finance.
 
-Tous les champs sont obligatoires (la date d'ouverture ne concerne que les appels d'offres). Les montants doivent être supérieurs à zéro. Si une valeur manque
+Tous les champs sont obligatoires, mode de dépôt compris (la date d'ouverture ne concerne que les appels d'offres). Les montants doivent être supérieurs à zéro. Si une valeur manque
 ou n'est pas valide, le formulaire signale l'information à corriger et la demande n'est pas déposée.
 
 ### Importer plusieurs demandes depuis Excel
@@ -80,9 +87,10 @@ Cette fonction crée plusieurs demandes d'un coup à partir d'un fichier Excel.
 4. **Étape 3 – Compléter** : la liste de gauche montre chaque ligne (✔ complète, ○ incomplète, barrée si exclue) ; cliquez pour changer de ligne, ou utilisez **Ligne précédente / suivante** et **Aller à la prochaine ligne incomplète**. Pour chaque ligne :
    - choisissez la **nature** de la caution. Pour une caution **provisoire**, les informations du fichier sont reprises et modifiables. Pour une **autre nature**, choisissez le **marché G-Banque** dans la liste : tapez quelques lettres du numéro, du nom ou du maître d'ouvrage pour chercher, et faites défiler pour voir la suite. Le numéro, le nom, le montant et le maître d'ouvrage du marché se remplissent dans les champs ci-dessous : gardez-les ou modifiez-les (le marché n'est pas changé). La date d'ouverture disparaît ;
    - complétez ou corrigez la ville d'exécution, le montant demandé et la date souhaitée (la date souhaitée n'est pas proposée à l'import : saisissez-la pour chaque demande, elle est obligatoire et ne peut pas être passée) ;
+   - choisissez le **mode de dépôt** : électronique (dépôt sur le portail des marchés publics) ou physique (dépôt à la banque par le coursier). Aucun mode n'est choisi d'avance : faites ce choix pour chaque ligne ;
    - choisissez le **modèle** : standard ou spécifique (dans ce cas, joignez l'exemple).
    La liste « Ce qui reste à renseigner » sous le formulaire indique ce qui manque. Le bouton **Récapitulatif** s'active quand toutes les lignes sont complètes.
-5. **Étape 4 – Créer** : vérifiez le récapitulatif (nombre de demandes, montant total) puis cliquez sur **Créer N demandes**. G-Banque contrôle une dernière fois ; s'il trouve un problème, il liste les lignes concernées avec un lien **Corriger**.
+5. **Étape 4 – Créer** : vérifiez le récapitulatif (nombre de demandes, montant total ; le tableau rappelle la nature, le montant, la date souhaitée, le mode de dépôt et le modèle de chaque ligne) puis cliquez sur **Créer N demandes**. G-Banque contrôle une dernière fois ; s'il trouve un problème, il liste les lignes concernées avec un lien **Corriger**.
 6. Une fois les demandes créées, l'écran de fin affiche chacune avec un bouton **Télécharger seule**, et un bouton **Télécharger le PDF de toutes les demandes**.
 
 **À savoir**

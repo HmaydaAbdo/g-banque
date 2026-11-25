@@ -6,6 +6,8 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import {
   DemandeCautionCreateDto,
+  ModeDepot,
+  OPTIONS_MODE_DEPOT,
 } from '../../dtos/demande-caution-create.dto';
 import { DemandeCautionService } from '../../services/demande-caution.service';
 import { DossierSignatureService } from '../../services/dossier-signature.service';
@@ -51,7 +53,11 @@ export class DemandeCautionFormComponent implements OnInit {
     dateOuverture: [null as string | null, Validators.required],
     marcheId: [null as number | null],
     modeleCaution: ['STANDARD' as 'STANDARD' | 'SPECIFIQUE', Validators.required],
+    /** Aucune valeur par défaut : le mode de dépôt est un choix voulu pour chaque demande. */
+    modeDepot: [null as ModeDepot | null, Validators.required],
   });
+
+  readonly modesDepot = OPTIONS_MODE_DEPOT;
 
   loading = false;
   etape = 1;
@@ -107,10 +113,11 @@ export class DemandeCautionFormComponent implements OnInit {
           montantCaution: demande.montantCaution,
           maitreOuvrage: demande.maitreOuvrage,
           dateSouhaitee: demande.dateSouhaitee,
-          villeExecution: demande.villeExecution ?? '',
+          villeExecution: demande.villeExecution,
           dateOuverture: demande.dateOuverture,
           marcheId: demande.marcheId,
           modeleCaution: demande.modeleCaution,
+          modeDepot: demande.modeDepot,
         });
         this.exempleExistant = demande.exempleNomFichier;
         this.appliquerContexte();
@@ -179,6 +186,7 @@ export class DemandeCautionFormComponent implements OnInit {
       montantCaution: Number(value.montantCaution),
       marcheId: value.marcheId,
       modeleCaution: value.modeleCaution,
+      modeDepot: value.modeDepot as ModeDepot,
     };
 
     this.loading = true;

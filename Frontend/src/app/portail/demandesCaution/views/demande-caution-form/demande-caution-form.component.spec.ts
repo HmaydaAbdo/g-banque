@@ -53,7 +53,7 @@ describe('DemandeCautionFormComponent — champs repris du marché (GBAN-59)', (
     const f = fixture.componentInstance;
     f.marcheChange(marche);
     f.form.patchValue({ nomMarche: 'Nom corrigé pour la demande', villeExecution: 'Meknès', montantCaution: 1000,
-      dateSouhaitee: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10), modeleCaution: 'STANDARD' });
+      dateSouhaitee: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10), modeleCaution: 'STANDARD', modeDepot: 'PHYSIQUE' });
     f.deposer();
 
     expect(creerDemande).toHaveBeenCalledTimes(1);
@@ -61,5 +61,49 @@ describe('DemandeCautionFormComponent — champs repris du marché (GBAN-59)', (
     expect(dto.nomMarche).toBe('Nom corrigé pour la demande');
     expect(dto.referenceContexte).toBe('M-2026-01');
     expect(dto.marcheId).toBe(12);
+  });
+});
+
+describe('DemandeCautionFormComponent — mode de dépôt (GBAN-73)', () => {
+  const creer = (service: Partial<DemandeCautionService> = {}) => {
+    TestBed.configureTestingModule({
+      imports: [DemandeCautionFormComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: DemandeCautionService, useValue: service },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DemandeCautionFormComponent);
+    const f = fixture.componentInstance;
+    f.form.patchValue({ referenceContexte: 'AO-1', nomMarche: 'Objet', montantMarche: 100000, villeExecution: 'Rabat',
+      maitreOuvrage: 'DPETL', dateOuverture: new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10),
+      montantCaution: 1000, dateSouhaitee: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10), modeleCaution: 'STANDARD' });
+    f.etape = 2;
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  it('aucun mode n’est choisi par défaut : la demande n’est pas envoyée et un message le signale', () => {
+    const creerDemande = jasmine.createSpy('creer').and.returnValue(of({ id: 1 }));
+    const fixture = creer({ creer: creerDemande } as Partial<DemandeCautionService>);
+    expect(fixture.componentInstance.form.controls.modeDepot.value).toBeNull();
+    fixture.componentInstance.deposer();
+    fixture.detectChanges();
+    expect(creerDemande).not.toHaveBeenCalled();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Choisissez le mode de dépôt de cette demande.');
+  });
+
+  it('les deux modes sont proposés en boutons radio et le mode choisi part avec la demande', () => {
+    const creerDemande = jasmine.createSpy('creer').and.returnValue(of({ id: 1 }));
+    const fixture = creer({ creer: creerDemande } as Partial<DemandeCautionService>);
+    const radios = (fixture.nativeElement as HTMLElement).querySelectorAll('input[type="radio"][formControlName="modeDepot"]') as NodeListOf<HTMLInputElement>;
+    expect(radios.length).toBe(2);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('portail des marchés publics');
+    radios[0].click();
+    fixture.detectChanges();
+    fixture.componentInstance.deposer();
+    expect(creerDemande).toHaveBeenCalledTimes(1);
+    expect(creerDemande.calls.mostRecent().args[0].modeDepot).toBe('ELECTRONIQUE');
   });
 });

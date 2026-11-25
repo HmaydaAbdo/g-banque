@@ -97,6 +97,21 @@
     <section class="demand-caution-section">
       <h2>Caution demandée</h2>
       <div class="demand-caution-grid">
+        <fieldset class="demand-caution-field f-depot" [class.invalide]="form.controls.modeDepot.touched && form.controls.modeDepot.invalid">
+          <legend>Mode de dépôt <b aria-hidden="true">*</b></legend>
+          <div class="depot-choix" role="radiogroup">
+            @for (mode of modesDepot; track mode.value) {
+              <label class="depot-option" [class.choisi]="form.controls.modeDepot.value === mode.value">
+                <input type="radio" formControlName="modeDepot" [value]="mode.value" />
+                <span><strong>{{ mode.label }}</strong><small>{{ mode.aide }}</small></span>
+              </label>
+            }
+          </div>
+          @if (form.controls.modeDepot.touched && form.controls.modeDepot.invalid) {
+            <small>Choisissez le mode de dépôt de cette demande.</small>
+          }
+        </fieldset>
+
         <label class="demand-caution-field f-modele">
           <span>Modèle à utiliser par la banque <b aria-hidden="true">*</b></span>
           <select formControlName="modeleCaution">

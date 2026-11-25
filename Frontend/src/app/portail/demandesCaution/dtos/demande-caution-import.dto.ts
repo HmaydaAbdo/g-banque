@@ -1,4 +1,4 @@
-import { DemandeCautionCreateDto } from './demande-caution-create.dto';
+import { DemandeCautionCreateDto, ModeDepot } from './demande-caution-create.dto';
 
 export interface AnomalieImport {
   /** Propriété de la ligne concernée (ex. « villeExecution »). */
@@ -94,5 +94,7 @@ export interface LigneBrouillon {
   montantCaution: number | null;
   dateSouhaitee: string | null;
   modeleCaution: ModeleCaution | null;
+  /** Mode de dépôt choisi pour cette ligne ; aucun par défaut. */
+  modeDepot: ModeDepot | null;
   exemple: File | null;
 }

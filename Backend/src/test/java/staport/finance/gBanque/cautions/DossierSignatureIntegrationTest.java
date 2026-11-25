@@ -109,6 +109,7 @@ class DossierSignatureIntegrationTest extends AbstractIntegrationTest {
         m.put("dateOuverture", LocalDate.now().plusDays(7).toString());
         m.put("marcheId", null);
         m.put("modeleCaution", "STANDARD");
+        m.put("modeDepot", "PHYSIQUE");
         return m;
     }
 
@@ -320,8 +321,8 @@ class DossierSignatureIntegrationTest extends AbstractIntegrationTest {
         String texte = texte(telechargerDocument(dossier));
 
         assertThat(texte).contains("Demande d’émission de cautions bancaires", "2 cautions")
-                .contains("N°", "Objet", "Ville", "Nature", "Montant (MAD)", "Date d’ouverture", "Date souhaitée", "Banque")
-                .contains("Travaux de test", "Meknès", "Provisoire", "800 000,00", "500 000,00",
+                .contains("N°", "Objet", "Ville", "Nature", "Montant (MAD)", "Date d’ouverture", "Date souhaitée", "Dépôt", "Banque")
+                .contains("Travaux de test", "Meknès", "Provisoire", "Physique", "800 000,00", "500 000,00",
                         LocalDate.now().plusDays(7).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")))
                 .contains("Total des cautions demandées", "1 300 000,00")
                 .contains("Direction technique (DT)", "Direction financière (DF)", "Nom, date et signature")

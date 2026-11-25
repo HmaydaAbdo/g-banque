@@ -3,6 +3,7 @@ package staport.finance.gBanque.demandesCaution.dtos.response;
 import staport.finance.gBanque.demandesCaution.enums.ContexteDemandeCaution;
 import staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution;
 import staport.finance.gBanque.demandesCaution.enums.TypeCautionDemande;
+import staport.finance.gBanque.demandesCaution.enums.ModeDepotCaution;
 import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
 
 import java.math.BigDecimal;
@@ -19,6 +20,7 @@ public record DemandeCautionResponseDto(
         Long marcheId,
         ModeleCautionDemande modeleCaution,
         String exempleNomFichier,
+        ModeDepotCaution modeDepot,
         TypeCautionDemande typeCaution,
         BigDecimal montantCaution,
         String maitreOuvrage,

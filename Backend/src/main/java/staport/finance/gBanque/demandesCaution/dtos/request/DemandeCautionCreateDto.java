@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.AssertTrue;
 import staport.finance.gBanque.demandesCaution.enums.ContexteDemandeCaution;
 import staport.finance.gBanque.demandesCaution.enums.TypeCautionDemande;
+import staport.finance.gBanque.demandesCaution.enums.ModeDepotCaution;
 import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
 
 import java.math.BigDecimal;
@@ -58,7 +59,10 @@ public record DemandeCautionCreateDto(
         Long marcheId,
 
         @NotNull(message = "Le choix du modèle bancaire est obligatoire")
-        ModeleCautionDemande modeleCaution
+        ModeleCautionDemande modeleCaution,
+
+        @NotNull(message = "Le mode de dépôt (électronique ou physique) est obligatoire")
+        ModeDepotCaution modeDepot
 ) {
     @AssertTrue(message = "Un marché G-Banque doit être sélectionné pour toute caution autre que provisoire")
     public boolean isMarcheSelectionnePourMarcheAcquis() {

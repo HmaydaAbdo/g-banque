@@ -11,7 +11,23 @@ export interface DemandeCautionCreateDto {
   dateOuverture: string | null;
   marcheId: number | null;
   modeleCaution: 'STANDARD' | 'SPECIFIQUE';
+  /** Électronique : Marchés dépose sur le portail des marchés publics ; physique : le coursier dépose à la banque. */
+  modeDepot: ModeDepot;
 }
+
+export type ModeDepot = 'ELECTRONIQUE' | 'PHYSIQUE';
+
+/** Libellés du mode de dépôt, partagés par le formulaire, la liste et l'import. */
+export const LIBELLES_MODE_DEPOT: Record<ModeDepot, string> = {
+  ELECTRONIQUE: 'Électronique (portail)',
+  PHYSIQUE: 'Physique (banque)',
+};
+
+/** Options proposées à la saisie, avec l'explication de chaque mode. */
+export const OPTIONS_MODE_DEPOT: { value: ModeDepot; label: string; aide: string }[] = [
+  { value: 'ELECTRONIQUE', label: 'Dépôt électronique', aide: 'Marchés dépose la demande sur le portail des marchés publics.' },
+  { value: 'PHYSIQUE', label: 'Dépôt physique', aide: 'Le coursier dépose la demande papier à la banque.' },
+];
 
 export interface DemandeCautionResponseDto extends DemandeCautionCreateDto {
   id: number;
@@ -28,4 +44,5 @@ export interface DemandeCautionResponseDto extends DemandeCautionCreateDto {
   marcheId: number | null;
   modeleCaution: 'STANDARD' | 'SPECIFIQUE';
   exempleNomFichier: string | null;
+  modeDepot: ModeDepot;
 }

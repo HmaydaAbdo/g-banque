@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import staport.finance.gBanque.demandesCaution.entities.DemandeCaution;
 import staport.finance.gBanque.demandesCaution.entities.DossierSignature;
 import staport.finance.gBanque.demandesCaution.enums.ContexteDemandeCaution;
+import staport.finance.gBanque.demandesCaution.enums.ModeDepotCaution;
 import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
 import staport.finance.gBanque.demandesCaution.enums.TypeCautionDemande;
 import staport.finance.gBanque.reports.service.StaportPdfReportService;
@@ -65,8 +66,8 @@ public class DossierSignaturePdfService {
     private static final Font F_LIBELLE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, GRIS_TEXTE);
     private static final Font F_VALEUR = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, Color.decode("#18212b"));
 
-    private static final String[] ENTETES = {"N°", "Objet", "Ville", "Nature", "Montant (MAD)", "Date d’ouverture", "Date souhaitée", "Banque"};
-    private static final float[] LARGEURS = {11, 28, 9, 10, 10, 9, 9, 14};
+    private static final String[] ENTETES = {"N°", "Objet", "Ville", "Nature", "Montant (MAD)", "Date d’ouverture", "Date souhaitée", "Dépôt", "Banque"};
+    private static final float[] LARGEURS = {11, 23, 9, 10, 10, 9, 9, 8, 11};
 
     private final StaportPdfReportService reportService;
 
@@ -131,6 +132,7 @@ public class DossierSignaturePdfService {
             table.addCell(ligne(MontantFormatter.format(d.getMontantCaution()), F_CELLULE, Element.ALIGN_RIGHT));
             table.addCell(ligne(d.getDateOuverture() == null ? VIDE : d.getDateOuverture().format(DATE_FMT), F_CELLULE, Element.ALIGN_LEFT));
             table.addCell(ligne(d.getDateSouhaitee().format(DATE_FMT), F_CELLULE, Element.ALIGN_LEFT));
+            table.addCell(ligne(modeDepotCourt(d.getModeDepot()), F_CELLULE, Element.ALIGN_LEFT));
             PdfPCell banque = ligne("", F_CELLULE, Element.ALIGN_LEFT);
             banque.setBackgroundColor(FOND_BANQUE);
             banque.setMinimumHeight(30f);
@@ -146,7 +148,7 @@ public class DossierSignaturePdfService {
         pied(montantTotal);
         table.addCell(montantTotal);
         PdfPCell reste = new PdfPCell(new Phrase(""));
-        reste.setColspan(3);
+        reste.setColspan(LARGEURS.length - 5);
         pied(reste);
         table.addCell(reste);
         doc.add(table);
@@ -184,6 +186,7 @@ public class DossierSignaturePdfService {
         champ(caution, "Date souhaitée", d.getDateSouhaitee().format(DATE_FMT));
         champ(caution, "Modèle", d.getModeleCaution() == ModeleCautionDemande.STANDARD
                 ? "Modèle standard de la banque" : "Modèle spécifique — exemple joint à la demande");
+        champ(caution, "Mode de dépôt", modeDepotLong(d.getModeDepot()));
         champ(caution, "Banque émettrice", "À compléter par la Direction financière");
         doc.add(caution);
 
@@ -193,6 +196,15 @@ public class DossierSignaturePdfService {
     }
 
     // ── Éléments communs ─────────────────────────────────────────────────────
+
+    private static String modeDepotCourt(ModeDepotCaution mode) {
+        return mode == ModeDepotCaution.ELECTRONIQUE ? "Électronique" : "Physique";
+    }
+
+    private static String modeDepotLong(ModeDepotCaution mode) {
+        return mode == ModeDepotCaution.ELECTRONIQUE ? "Électronique — via le portail des marchés publics"
+                : "Physique — dépôt à la banque";
+    }
 
     private void entete(Document doc, String titre, String reference) throws DocumentException {
         doc.add(new Paragraph("DIRECTION · DEMANDE INTERNE", F_ETIQUETTE));

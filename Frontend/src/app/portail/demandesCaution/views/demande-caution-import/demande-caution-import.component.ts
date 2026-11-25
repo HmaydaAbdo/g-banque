@@ -4,7 +4,7 @@ import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { DemandeCautionCreateDto, DemandeCautionResponseDto } from '../../dtos/demande-caution-create.dto';
+import { DemandeCautionCreateDto, DemandeCautionResponseDto, LIBELLES_MODE_DEPOT, ModeDepot, OPTIONS_MODE_DEPOT } from '../../dtos/demande-caution-create.dto';
 import {
   DecisionDoublon,
   DoublonImport,
@@ -27,7 +27,7 @@ type Etape = 1 | 2 | 3 | 4;
 
 /** Ce qui empêche encore de créer une ligne, à l'issue du contrôle de l'étape 4. */
 /** Champ de la ligne concerné par une erreur (sert à surligner le champ à renseigner). */
-type ChampLigne = 'nature' | 'marche' | 'reference' | 'nom' | 'budget' | 'ville' | 'maitre' | 'ouverture' | 'montant' | 'souhaitee' | 'modele' | 'exemple';
+type ChampLigne = 'nature' | 'marche' | 'reference' | 'nom' | 'budget' | 'ville' | 'maitre' | 'ouverture' | 'montant' | 'souhaitee' | 'modele' | 'depot' | 'exemple';
 
 interface ErreurLigne {
   champ: ChampLigne;
@@ -201,6 +201,7 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
       montantCaution: ligne.montantDemande,
       dateSouhaitee: ligne.dateSouhaitee,
       modeleCaution: null,
+      modeDepot: null,
       exemple: null,
     };
   }
@@ -315,6 +316,7 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     if (!ligne.montantCaution || ligne.montantCaution <= 0) ajouter('montant', 'Le montant demandé doit être supérieur à zéro.');
     if (!ligne.dateSouhaitee) ajouter('souhaitee', 'La date souhaitée de réception est obligatoire.');
     else if (ligne.dateSouhaitee < aujourdhui()) ajouter('souhaitee', 'La date souhaitée ne peut pas être passée.');
+    if (!ligne.modeDepot) ajouter('depot', 'Choisissez le mode de dépôt (électronique ou physique).');
     if (!ligne.modeleCaution) ajouter('modele', 'Choisissez le modèle de caution.');
     else if (ligne.modeleCaution === 'SPECIFIQUE' && !ligne.exemple) ajouter('exemple', 'Joignez l’exemple du modèle spécifique.');
     return erreurs;
@@ -401,6 +403,12 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     return this.natures.find(nature => nature.value === type)?.label ?? 'Nature à choisir';
   }
 
+  readonly modesDepot = OPTIONS_MODE_DEPOT;
+
+  libelleDepot(mode: ModeDepot | null): string {
+    return mode ? LIBELLES_MODE_DEPOT[mode] : 'Mode à choisir';
+  }
+
   libelleModele(modele: ModeleCaution | null): string {
     return modele === 'STANDARD' ? 'Modèle standard' : modele === 'SPECIFIQUE' ? 'Modèle spécifique' : 'Modèle à choisir';
   }
@@ -452,6 +460,7 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
       dateOuverture: appelOffres ? ligne.dateOuverture : null,
       marcheId: appelOffres ? null : ligne.marcheId,
       modeleCaution: ligne.modeleCaution as ModeleCaution,
+      modeDepot: ligne.modeDepot as ModeDepot,
     };
   }
 

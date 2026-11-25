@@ -31,6 +31,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -92,6 +94,7 @@ class DemandeCautionParcoursIntegrationTest extends AbstractIntegrationTest {
         m.put("dateOuverture", LocalDate.now().plusDays(7).toString());
         m.put("marcheId", null);
         m.put("modeleCaution", "STANDARD");
+        m.put("modeDepot", "PHYSIQUE");
         return m;
     }
 
@@ -253,6 +256,27 @@ class DemandeCautionParcoursIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(requete(HttpMethod.POST, "/demandes-caution", specifique, exemple)).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.exempleNomFichier").value("modele.pdf"));
         mockMvc.perform(requete(HttpMethod.POST, "/demandes-caution", appelOffres(), exemple)).andExpect(status().isBadRequest());
+    }
+
+    // ── Mode de dépôt (GBAN-73) ─────────────────────────────────────────────
+
+    @Test
+    @DisplayName("Mode de dépôt : obligatoire à la création et à la modification, enregistré et modifiable tant que la demande est À signer DT")
+    void modeDepot() throws Exception {
+        Map<String, Object> sansMode = appelOffres();
+        sansMode.remove("modeDepot");
+        creer(sansMode).andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("mode de dépôt")));
+        Map<String, Object> electronique = appelOffres();
+        electronique.put("modeDepot", "ELECTRONIQUE");
+        long id = id(creer(electronique).andExpect(status().isCreated()).andExpect(jsonPath("$.modeDepot").value("ELECTRONIQUE")));
+        consulter(id).andExpect(jsonPath("$.modeDepot").value("ELECTRONIQUE"));
+
+        electronique.put("modeDepot", "PHYSIQUE");
+        modifier(id, electronique).andExpect(status().isOk()).andExpect(jsonPath("$.modeDepot").value("PHYSIQUE"));
+        electronique.remove("modeDepot");
+        modifier(id, electronique).andExpect(status().isBadRequest());
+        consulter(id).andExpect(jsonPath("$.modeDepot").value("PHYSIQUE"));
     }
 
     // ── Limites de saisie ───────────────────────────────────────────────────

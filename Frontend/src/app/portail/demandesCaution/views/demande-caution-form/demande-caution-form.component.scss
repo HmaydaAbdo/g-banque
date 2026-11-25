@@ -89,6 +89,28 @@
 .f-mc { grid-column: span 3 !important; }
 .f-date { grid-column: span 3 !important; }
 .f-exemple { grid-column: 1 / -1 !important; }
+.f-depot { grid-column: 1 / -1 !important; }
+
+/* Mode de dépôt : deux cartes de choix côte à côte, la carte choisie est soulignée par la couleur primaire. */
+fieldset.demand-caution-field { margin: 0; padding: 0; border: 0; }
+.f-depot legend { padding: 0; margin-bottom: 0.4rem; font-weight: 600; }
+.depot-choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.depot-option {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 6px;
+  background: var(--surface-card);
+  cursor: pointer;
+}
+.depot-option:hover { border-color: var(--primary-color); }
+.depot-option.choisi { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 6%, var(--surface-card)); }
+.demand-caution-field .depot-option input { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0.15rem 0 0; accent-color: var(--primary-color); }
+.depot-option span { display: grid; gap: 0.2rem; }
+.demand-caution-field .depot-option small { color: var(--text-color-secondary); }
+.f-depot.invalide .depot-option { border-color: var(--red-400); }
 
 .demand-caution-field {
   display: grid;
@@ -154,5 +176,9 @@
 
   .demand-caution-grid .demand-caution-field {
     grid-column: 1 / -1 !important;
+  }
+
+  .depot-choix {
+    grid-template-columns: 1fr;
   }
 }

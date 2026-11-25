@@ -256,6 +256,18 @@
                     <option value="SPECIFIQUE">Modèle spécifique (joindre un exemple)</option>
                   </select>
                 </label>
+                <label class="imp-champ">
+                  <span>Mode de dépôt <b aria-hidden="true">*</b></span>
+                  <select [(ngModel)]="courante.modeDepot" [class.imp-manquant]="aCompleter('depot')">
+                    <option [ngValue]="null">Choisir le mode de dépôt</option>
+                    @for (mode of modesDepot; track mode.value) {
+                      <option [ngValue]="mode.value">{{ mode.label }}</option>
+                    }
+                  </select>
+                  @if (courante.modeDepot) {
+                    <small>{{ courante.modeDepot === 'ELECTRONIQUE' ? modesDepot[0].aide : modesDepot[1].aide }}</small>
+                  }
+                </label>
                 @if (courante.modeleCaution === 'SPECIFIQUE') {
                   <label class="imp-champ">
                     <span>Exemple du modèle spécifique <b aria-hidden="true">*</b></span>
@@ -306,7 +318,7 @@
           <p class="imp-aide">Une seule opération : si une ligne est refusée, aucune demande n’est créée.</p>
           <div class="imp-table">
             <table>
-              <thead><tr><th>Ligne</th><th>Référence</th><th>Nature</th><th>Montant demandé</th><th>Date souhaitée</th><th>Modèle</th></tr></thead>
+              <thead><tr><th>Ligne</th><th>Référence</th><th>Nature</th><th>Montant demandé</th><th>Date souhaitée</th><th>Dépôt</th><th>Modèle</th></tr></thead>
               <tbody>
                 @for (ligne of actives; track ligne.origine.ligne) {
                   <tr>
@@ -315,6 +327,7 @@
                     <td>{{ libelleNature(ligne.typeCaution) }}</td>
                     <td>{{ ligne.montantCaution | number:'1.2-2' }} MAD</td>
                     <td>{{ ligne.dateSouhaitee }}</td>
+                    <td>{{ libelleDepot(ligne.modeDepot) }}</td>
                     <td>{{ libelleModele(ligne.modeleCaution) }}</td>
                   </tr>
                 }

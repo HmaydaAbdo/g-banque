@@ -351,6 +351,7 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
         m.put("dateOuverture", "PROVISOIRE".equals(type) ? LocalDate.now().plusDays(7).toString() : null);
         m.put("marcheId", marcheId);
         m.put("modeleCaution", "STANDARD");
+        m.put("modeDepot", "PHYSIQUE");
         return m;
     }
 
@@ -418,16 +419,19 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Contrôle : erreurs par ligne (nature autre que provisoire sans marché, exemple manquant) et doublon dans le lot, sans rien enregistrer")
+    @DisplayName("Contrôle : erreurs par ligne (nature autre que provisoire sans marché, exemple manquant, mode de dépôt absent) et doublon dans le lot, sans rien enregistrer")
     void controle() throws Exception {
         String prefixe = ref("CTL-") + "-";
         Map<String, Object> specifique = demande(prefixe + "1", "PROVISOIRE", null);
         specifique.put("modeleCaution", "SPECIFIQUE");
+        Map<String, Object> sansModeDepot = demande(prefixe + "4", "PROVISOIRE", null);
+        sansModeDepot.put("modeDepot", null);
         List<Map<String, Object>> lignes = List.of(
                 Map.of("demande", demande(prefixe + "0", "PROVISOIRE", null), "exempleJoint", false),
                 Map.of("demande", demande(prefixe + "0", "DEFINITIVE", null), "exempleJoint", false),
                 Map.of("demande", specifique, "exempleJoint", false),
-                Map.of("demande", demande(prefixe + "3", "PROVISOIRE", marche()), "exempleJoint", false));
+                Map.of("demande", demande(prefixe + "3", "PROVISOIRE", marche()), "exempleJoint", false),
+                Map.of("demande", sansModeDepot, "exempleJoint", false));
         mockMvc.perform(post("/demandes-caution/lot/controle").contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsBytes(lignes)).cookie(access, xsrf).header("X-XSRF-TOKEN", xsrf.getValue()))
                 .andExpect(status().isOk())
@@ -435,7 +439,8 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$[0].doublon.autresLignes[0]").value(2))
                 .andExpect(jsonPath("$[1].erreurs[0]").value(containsString("marché")))
                 .andExpect(jsonPath("$[2].erreurs[0]").value(containsString("Joignez l'exemple")))
-                .andExpect(jsonPath("$[3].erreurs[0]").value(containsString("Aucun marché")));
+                .andExpect(jsonPath("$[3].erreurs[0]").value(containsString("Aucun marché")))
+                .andExpect(jsonPath("$[4].erreurs[0]").value(containsString("mode de dépôt")));
         assertThat(compter(prefixe)).isZero();
     }
 
