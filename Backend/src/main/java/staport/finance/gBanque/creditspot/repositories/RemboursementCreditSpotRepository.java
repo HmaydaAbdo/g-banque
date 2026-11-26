@@ -1,6 +1,7 @@
 package staport.finance.gBanque.creditspot.repositories;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -53,4 +54,10 @@ public interface RemboursementCreditSpotRepository
             + "where r.creditSpot.id = :creditId and r.statut = :statut and (:exclureId is null or r.id <> :exclureId)")
     BigDecimal totalRembourseParStatut(@Param("creditId") Long creditId, @Param("statut") StatutRemboursementCreditSpot statut,
                                        @Param("exclureId") Long exclureId);
+
+    /** Premier remboursement du crédit émis avant la date donnée (garde de la modification du crédit, GBAN-84). */
+    @Query("select r from RemboursementCreditSpot r where r.creditSpot.id = :creditId and r.dateEmission < :debut "
+            + "order by r.dateEmission asc, r.id asc")
+    List<RemboursementCreditSpot> emisAvant(@Param("creditId") Long creditId, @Param("debut") LocalDate debut,
+                                            Pageable pageable);
 }

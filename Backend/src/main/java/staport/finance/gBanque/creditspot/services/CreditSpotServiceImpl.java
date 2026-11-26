@@ -26,7 +26,7 @@ import staport.finance.gBanque.creditspot.repositories.RemboursementCreditSpotRe
 import staport.finance.gBanque.creditspot.spec.CreditSpotSpecification;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
 import staport.finance.gBanque.exception.customExceptions.ValidationException;
-import staport.finance.gBanque.reports.utils.MontantFormatter;
+import staport.finance.gBanque.creditspot.entities.RemboursementCreditSpot;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -40,7 +40,8 @@ import org.springframework.data.domain.PageRequest;
  * Crédit spot : la ligne de crédit. La banque est résolue par {@link IBanqueService} (encapsulation des domaines).
  * Un crédit qui a reçu un déblocage ou un remboursement ne se supprime pas, et ne s'archive pas tant qu'un déblocage ou
  * un remboursement reste prévu (GBAN-67, GBAN-68). Sa modification ne peut pas trahir ses mouvements (GBAN-69) : banque
- * figée dès le premier mouvement, plafond au moins égal à l'engagé, période contenant l'émission de chaque déblocage.
+ * figée dès le premier mouvement, plafond au moins égal au plus haut encours prévisionnel, période contenant l'émission de
+ * chaque déblocage et commençant au plus tard à l'émission du premier remboursement.
  */
 @Service
 public class CreditSpotServiceImpl implements ICreditSpotService {
@@ -203,9 +204,9 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
     }
 
     /**
-     * Garde de la modification d'un crédit qui a des mouvements : la banque ne change plus, le plafond couvre l'engagé
-     * (déblocages moins remboursements, prévus et payés) et la période contient l'émission de chaque déblocage. Le taux
-     * reste libre.
+     * Garde de la modification d'un crédit qui a des mouvements : la banque ne change plus, un plafond baissé couvre le plus
+     * haut encours prévisionnel daté (GBAN-84), la période contient l'émission de chaque déblocage et ne commence pas après
+     * celle d'un remboursement. Le taux reste libre.
      */
     private void verifierMouvements(CreditSpot credit, CreditSpotRequestDto dto) {
         Long id = credit.getId();
@@ -217,16 +218,18 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
             throw new ValidationException("La banque du crédit spot " + id
                     + " ne peut plus changer : des déblocages ou des remboursements lui sont rattachés.");
         }
-        BigDecimal engage = reglesDeblocage.engage(id, null, null);
-        if (dto.plafond().compareTo(engage) < 0) {
-            throw new ValidationException("Le plafond ne peut pas descendre sous l'engagé du crédit spot ("
-                    + MontantFormatter.format(engage) + " DH : déblocages moins remboursements, prévus et payés).");
-        }
+        reglesDeblocage.verifierBaissePlafond(credit, dto.plafond());
         List<DeblocageCreditSpot> horsPeriode = deblocageRepository.horsPeriode(id, dto.dateDebut(), dto.dateFin(),
                 PageRequest.of(0, 1));
         if (!horsPeriode.isEmpty()) {
             DeblocageCreditSpot premier = horsPeriode.get(0);
             throw new ValidationException("La période doit contenir la date d'émission de chaque déblocage : le déblocage « "
+                    + premier.getLibelle() + " » est émis le " + premier.getDateEmission().format(DATE_FMT) + ".");
+        }
+        List<RemboursementCreditSpot> emisAvant = remboursementRepository.emisAvant(id, dto.dateDebut(), PageRequest.of(0, 1));
+        if (!emisAvant.isEmpty()) {
+            RemboursementCreditSpot premier = emisAvant.get(0);
+            throw new ValidationException("La date de début ne peut pas dépasser la date d'émission d'un remboursement : le remboursement « "
                     + premier.getLibelle() + " » est émis le " + premier.getDateEmission().format(DATE_FMT) + ".");
         }
     }

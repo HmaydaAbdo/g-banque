@@ -97,7 +97,7 @@ public class CreditSpotController {
 
     @Operation(summary = "Modifier un crédit spot", description = "Refusé si le crédit est archivé.")
     @ApiResponse(responseCode = "400",
-            description = "Crédit archivé, banque changée malgré des mouvements, plafond sous l'engagé ou période trop courte")
+            description = "Crédit archivé, banque changée malgré des mouvements, plafond sous l'encours prévisionnel le plus haut ou période trop courte")
     @ApiResponse(responseCode = "404", description = "Crédit spot ou banque introuvable")
     @PutMapping("/{id}")
     @PreAuthorize(FINANCE_OR_ADMIN)

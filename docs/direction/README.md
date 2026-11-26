@@ -573,20 +573,20 @@ G-Banque dispose désormais d'un registre fiable des lignes de crédit à court 
 - **Une vue unique des lignes de crédit** : banque, plafond, taux, dates de début et de fin et statut, filtrables par banque et par statut.
 - **Plusieurs lignes par banque** : plusieurs crédits peuvent coexister chez une même banque, sans contrainte artificielle.
 - **Historique propre** : une ligne terminée s'archive au lieu de disparaître ; elle reste consultable mais ne peut plus être modifiée, et l'activité reprend sur une nouvelle ligne.
-- **Contrôles à la saisie** : plafond strictement positif, taux entre 0 et 100 %, dates cohérentes — les erreurs de saisie sont arrêtées avant enregistrement.
+- **Contrôles à la saisie** : plafond strictement positif (au centime), taux entre 0 et 100 %, dates cohérentes — les erreurs de saisie sont arrêtées avant enregistrement.
 - **Exports prêts à partager** : PDF et Excel de la liste filtrée, en un clic.
 - **Maîtrise des accès** : réservé à l'équipe Finance ; la suppression est réservée à l'administrateur système.
 - **Traçabilité complète** : chaque création, modification, archivage ou suppression est historisé (auteur, horodatage).
 - **Les déblocages suivis ligne par ligne** : chaque somme tirée sur un crédit est enregistrée (montant, date d'émission, échéance), prévue puis payée, et apparaît dans le récapitulatif des encours comme dans le rapprochement bancaire.
-- **Plafond garanti** : l'engagé du crédit (déblocages moins remboursements, prévus comme payés) ne peut jamais dépasser le plafond, à la saisie comme après paiement ; réduire ou supprimer un remboursement qui le ferait dépasser est refusé, si bien que la dérive est impossible, pas seulement signalée.
+- **Plafond garanti jour par jour** : l'encours prévisionnel du crédit ne peut dépasser le plafond à aucune date ; deux tirages qui se chevaucheraient au-delà du plafond sont refusés, alors qu'un tirage émis le jour où le précédent est remboursé passe. Réduire, reporter ou supprimer un remboursement qui ferait dépasser le plafond est refusé, si bien que la dérive est impossible, pas seulement signalée.
 - **Les remboursements suivis au même niveau** : chaque somme rendue à la banque est enregistrée sur le crédit, prévue puis payée, et apparaît en décaissement dans le récapitulatif des encours comme dans le rapprochement bancaire.
 - **Aucun oubli d'échéance** : chaque déblocage crée de lui-même son remboursement prévu à l'échéance ; la trésorerie à venir montre dès la saisie la sortie de fonds correspondante.
 - **Remboursements jamais supérieurs aux déblocages** : la règle est tenue à la saisie comme au paiement, et dans les deux sens (un déblocage ne peut pas être réduit ou supprimé sous ses remboursements).
-- **Une ligne de crédit protégée** : dès qu'elle porte des opérations, sa banque est figée, son plafond ne descend pas sous l'engagé et sa période couvre toujours les déblocages enregistrés.
+- **Une ligne de crédit protégée** : dès qu'elle porte des opérations, sa banque est figée, son plafond ne descend pas sous l'encours le plus haut qu'elle atteint, sa période couvre toujours les déblocages enregistrés et ne commence jamais après un remboursement.
 - **Une seule vérité chiffrée** : une fois payés, déblocage et remboursement suivent la transaction du rapprochement ; corriger la transaction les met à jour.
 - **Agios calculés automatiquement** : dès qu'un remboursement est payé, G-Banque calcule son agios au taux du crédit, en suivant la règle « premier débloqué, premier remboursé » et les dates de valeur de la banque ; le montant toutes taxes est visible directement dans la liste des remboursements.
 - **Toujours à jour, jamais réécrit après coup** : toute correction d'un déblocage, d'un remboursement ou du taux recalcule les agios non encore rapprochés ; un agios rapproché reste figé sur le montant facturé par la banque.
-- **Chronologie impossible arrêtée** : un remboursement qui dépasserait ce qui était débloqué à sa date de valeur est refusé, ce qui protège la justesse des agios.
+- **Chronologie impossible arrêtée** : un remboursement qui dépasserait ce qui était débloqué à sa date de valeur est refusé, une date de valeur antérieure à la date d'émission de l'opération l'est aussi, ce qui protège la justesse de l'encours et des agios.
 - **Fiche de calcul lisible** : pour chaque agios, la part de chaque déblocage remboursé et son nombre de jours sont détaillés, pour contrôler la facture de la banque.
 - **Encours et disponible en un coup d'œil** : la liste des crédits montre, pour chacun, ce qui est utilisé et ce qui reste disponible, aujourd'hui ou à toute date passée, en prévisionnel (payé + prévu) ou sur le seul payé ; un dépassement ressort en rouge.
 - **Un détail qui se justifie** : pour chaque crédit, une page liste les déblocages et remboursements qui composent l'encours à la date choisie, et leur total retombe exactement sur l'encours affiché.

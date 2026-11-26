@@ -97,9 +97,10 @@ class AgiosCreditSpotIntegrationTest extends AbstractIntegrationTest {
         return jdbc.queryForList("SELECT id FROM remboursement_credit_spot WHERE credit_spot_id = ? ORDER BY id", Long.class, creditId);
     }
 
+    /** Fixe le montant du remboursement, émis le 09/01 : sa date de valeur ne précède jamais son émission (GBAN-84). */
     private void montant(long creditId, long remboursementId, String montant) {
         remboursementController.modifier(remboursementId, new RemboursementCreditSpotRequestDto(creditId, "Retour", "Retour banque",
-                new BigDecimal(montant), LocalDate.of(2027, 1, 10)));
+                new BigDecimal(montant), LocalDate.of(2027, 1, 9)));
     }
 
     private long rapprochement(long banqueId) {

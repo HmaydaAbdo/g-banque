@@ -83,13 +83,21 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
     }
 
     private DeblocageCreditSpotResponseDto deblocage(long creditId, String montant) {
+        return deblocage(creditId, montant, LocalDate.of(2026, 12, 10), LocalDate.of(2027, 1, 10));
+    }
+
+    private DeblocageCreditSpotResponseDto deblocage(long creditId, String montant, LocalDate emission, LocalDate echeance) {
         return deblocageController.creer(new DeblocageCreditSpotRequestDto(creditId, "Tirage chantier", "Premier tirage",
-                new BigDecimal(montant), LocalDate.of(2026, 12, 10), LocalDate.of(2027, 1, 10))).getBody();
+                new BigDecimal(montant), emission, echeance)).getBody();
     }
 
     private static RemboursementCreditSpotRequestDto demande(long creditId, String montant) {
+        return demandeLe(creditId, montant, LocalDate.of(2027, 1, 20));
+    }
+
+    private static RemboursementCreditSpotRequestDto demandeLe(long creditId, String montant, LocalDate emission) {
         return new RemboursementCreditSpotRequestDto(creditId, "Retour banque", "Remboursement partiel", new BigDecimal(montant),
-                LocalDate.of(2027, 1, 20));
+                emission);
     }
 
     private RemboursementCreditSpotResponseDto remboursement(long creditId, String montant) {
@@ -364,39 +372,40 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
     // --- Effets sur les déblocages ------------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("Plafond (GBAN-71) : un remboursement prévu ou payé libère le plafond, et le retirer est refusé au-delà")
-    void plafondAvecLesPrevus() {
+    @DisplayName("Plafond daté (GBAN-84) : un remboursement libère le plafond à sa date ; le réduire, le reporter, le déplacer ou le supprimer est refusé au-delà")
+    void plafondDate() {
         connecter(FINANCE);
         long banqueId = banque();
         CreditSpotResponseDto credit = credit(banqueId, "1000000.00");
+        // 1 000 000 du 10/12 au 10/01 (remboursement automatique au 10/01).
         DeblocageCreditSpotResponseDto d = deblocage(credit.id(), "1000000.00");
         RemboursementCreditSpotResponseDto r = remboursementAuto(credit.id());
-        controller.modifier(r.id(), demande(credit.id(), "400000.00"));
 
-        // Engagé = 1 000 000 − 400 000 prévus = 600 000 : il reste 400 000.
-        assertThatThrownBy(() -> deblocage(credit.id(), "400000.01")).isInstanceOf(ValidationException.class)
-                .hasMessageContaining("plafond").hasMessageContaining("prévus et payés");
-        deblocage(credit.id(), "400000.00");
-        connecter(ADMIN);
-        Long autoDuSecond = jdbc.queryForObject("SELECT max(id) FROM remboursement_credit_spot WHERE credit_spot_id = ?",
-                Long.class, credit.id());
-        controller.supprimer(autoDuSecond);
-        connecter(FINANCE);
+        // Un second tirage avant le 10/01 ferait 1 000 000 + 1 : refusé, même si son remboursement suit.
+        assertThatThrownBy(() -> deblocage(credit.id(), "1.00", LocalDate.of(2026, 12, 20), LocalDate.of(2027, 1, 5)))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("plafond").hasMessageContaining("le 20/12/2026");
+        // Émis le jour du remboursement, il prend la place libérée : accepté.
+        deblocage(credit.id(), "400000.00", LocalDate.of(2027, 1, 10), LocalDate.of(2027, 2, 10));
 
-        // Engagé = 1 400 000 − 400 000 = plafond atteint : baisser, supprimer ou déplacer le remboursement est refusé.
-        assertThatThrownBy(() -> controller.modifier(r.id(), demande(credit.id(), "399999.99")))
+        // Au 10/01, l'encours vaut 1 000 000 − 1 000 000 + 400 000 = 400 000 : le remboursement ne baisse pas sous 400 000.
+        assertThatThrownBy(() -> controller.modifier(r.id(), demandeLe(credit.id(), "399999.99", LocalDate.of(2027, 1, 10))))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
+        // Reporté au 20/01, il laisserait 1 400 000 au 10/01 : refusé.
+        assertThatThrownBy(() -> controller.modifier(r.id(), demandeLe(credit.id(), "1000000.00", LocalDate.of(2027, 1, 20))))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
         long autreCredit = credit(banqueId, "1000000.00").id();
         deblocage(autreCredit, "500000.00");
-        assertThatThrownBy(() -> controller.modifier(r.id(), demande(autreCredit, "400000.00")))
+        assertThatThrownBy(() -> controller.modifier(r.id(), demandeLe(autreCredit, "500000.00", LocalDate.of(2027, 1, 10))))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
         connecter(ADMIN);
         assertThatThrownBy(() -> controller.supprimer(r.id())).isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
         connecter(FINANCE);
-        // Hausse permise : l'engagé baisse.
-        assertThat(controller.modifier(r.id(), demande(credit.id(), "450000.00")).getBody().montant()).isEqualByComparingTo("450000.00");
+        // Avancé au 05/01 : l'encours baisse plus tôt, permis.
+        assertThat(controller.modifier(r.id(), demandeLe(credit.id(), "1000000.00", LocalDate.of(2027, 1, 5))).getBody().dateEmission())
+                .isEqualTo(LocalDate.of(2027, 1, 5));
 
-        // Payé, il libère toujours le plafond ; baisser le montant de sa transaction au-delà est refusé.
+        // Payés le 22/01 : déblocage et remboursement comptent à leur date de valeur ; baisser la transaction du
+        // remboursement au-delà de ce que le second tirage laisse est refusé.
         long rapprochement = rapprochement(banqueId);
         valider(TransactionSource.CREDIT_SPOT_DEBLOCAGE, d.id(), banqueId, rapprochement);
         long transactionRemboursement = valider(TransactionSource.CREDIT_SPOT_REMBOURSEMENT, r.id(), banqueId, rapprochement);
@@ -404,6 +413,34 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
                 .isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
         transactionService.updateTransactionById(transactionRemboursement, correction("420000.00"));
         assertThat(controller.getById(r.id()).getBody().montant()).isEqualByComparingTo("420000.00");
+    }
+
+    @Test
+    @DisplayName("Dates (GBAN-84) : remboursement émis dès le début du crédit, payé à une date de valeur qui ne précède pas son émission")
+    void dates() {
+        connecter(FINANCE);
+        long banqueId = banque();
+        CreditSpotResponseDto credit = credit(banqueId, "1000000.00");
+        deblocage(credit.id(), "300000.00");
+        RemboursementCreditSpotResponseDto r = remboursementAuto(credit.id());
+
+        assertThatThrownBy(() -> controller.creer(demandeLe(credit.id(), "1.00", DEBUT.minusDays(1))))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("date de début du crédit spot (01/12/2026)");
+        // Le jour du début, ou après la fin du crédit : permis.
+        controller.modifier(r.id(), demandeLe(credit.id(), "299999.00", LocalDate.of(2026, 12, 5)));
+        RemboursementCreditSpotResponseDto tardif = controller.creer(demandeLe(credit.id(), "1.00", FIN.plusDays(10))).getBody();
+
+        // La date de début du crédit ne dépasse pas l'émission d'un remboursement.
+        assertThatThrownBy(() -> creditController.modifier(credit.id(), new CreditSpotRequestDto(banqueId,
+                new BigDecimal("1000000.00"), new BigDecimal("5.5"), LocalDate.of(2026, 12, 8), FIN)))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("émis le 05/12/2026");
+        assertThat(creditController.modifier(credit.id(), new CreditSpotRequestDto(banqueId, new BigDecimal("1000000.00"),
+                new BigDecimal("5.5"), LocalDate.of(2026, 12, 5), FIN)).getBody().dateDebut()).isEqualTo(LocalDate.of(2026, 12, 5));
+
+        // Paiement : la date de valeur (22/01/2027) précède l'émission du remboursement tardif (11/03/2027) : refusé.
+        long rapprochement = rapprochement(banqueId);
+        assertThatThrownBy(() -> valider(TransactionSource.CREDIT_SPOT_REMBOURSEMENT, tardif.id(), banqueId, rapprochement))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("ne peut pas précéder la date d'émission");
     }
 
     @Test
@@ -433,13 +470,13 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
     // --- GBAN-69 : garde du crédit ------------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("Crédit avec mouvements : banque figée, plafond ≥ engagé, période contenant chaque déblocage ; taux libre")
+    @DisplayName("Crédit avec mouvements : banque figée, plafond ≥ encours prévisionnel le plus haut, période contenant chaque déblocage ; taux libre")
     void gardeDeLaModificationDuCredit() {
         connecter(FINANCE);
         long banqueId = banque();
         CreditSpotResponseDto credit = credit(banqueId, "1000000.00");
         deblocage(credit.id(), "600000.00");
-        // Sans son remboursement automatique (prévu, il se déduirait), l'engagé vaut 600 000.
+        // Sans son remboursement automatique, l'encours prévisionnel reste à 600 000 dès le 10/12.
         connecter(ADMIN);
         controller.supprimer(remboursementAuto(credit.id()).id());
         connecter(FINANCE);
@@ -449,7 +486,7 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
                 .isInstanceOf(ValidationException.class).hasMessageContaining("banque");
         assertThatThrownBy(() -> creditController.modifier(credit.id(),
                 new CreditSpotRequestDto(banqueId, new BigDecimal("599999.99"), new BigDecimal("5.5"), DEBUT, FIN)))
-                .isInstanceOf(ValidationException.class).hasMessageContaining("engagé");
+                .isInstanceOf(ValidationException.class).hasMessageContaining("le 10/12/2026");
         assertThatThrownBy(() -> creditController.modifier(credit.id(),
                 new CreditSpotRequestDto(banqueId, new BigDecimal("1000000.00"), new BigDecimal("5.5"), LocalDate.of(2026, 12, 11), FIN)))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("Tirage chantier");

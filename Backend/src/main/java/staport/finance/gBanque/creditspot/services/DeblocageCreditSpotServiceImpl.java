@@ -158,13 +158,21 @@ public class DeblocageCreditSpotServiceImpl implements IDeblocageCreditSpotServi
         return remboursement;
     }
 
-    /** Applique la saisie : les contrôles portent sur le crédit choisi, y compris quand il change à la modification. */
-    private void appliquer(DeblocageCreditSpot deblocage, DeblocageCreditSpotRequestDto dto, Long exclureId) {
+    /**
+     * Applique la saisie : les contrôles portent sur le crédit choisi, y compris quand il change à la modification. Le
+     * plafond daté se contrôle avant toute écriture sur l'entité, sur le déblocage tel qu'il sera ({@code id} nul : création,
+     * avec son remboursement automatique).
+     */
+    private void appliquer(DeblocageCreditSpot deblocage, DeblocageCreditSpotRequestDto dto, Long id) {
         CreditSpot credit = creditRepository.findById(dto.creditSpotId())
                 .orElseThrow(() -> new ResourceNotFoundException("Crédit spot introuvable avec l'ID: " + dto.creditSpotId()));
         regles.exigerCreditActif(credit);
         regles.verifierDates(credit, dto.dateEmission(), dto.dateEcheance());
-        regles.verifierPlafond(credit, dto.montant(), exclureId);
+        if (id == null) {
+            regles.verifierPlafondNouveauDeblocage(credit, dto.montant(), dto.dateEmission(), dto.dateEcheance());
+        } else {
+            regles.verifierPlafondDeblocage(credit, id, dto.montant(), false, dto.dateEmission(), null);
+        }
         deblocage.setCreditSpot(credit);
         deblocage.setLibelle(dto.libelle().trim());
         deblocage.setObservation(dto.observation().trim());

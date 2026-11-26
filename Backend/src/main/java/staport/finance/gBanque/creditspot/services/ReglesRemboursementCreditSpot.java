@@ -1,6 +1,8 @@
 package staport.finance.gBanque.creditspot.services;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import org.springframework.stereotype.Component;
 import staport.finance.gBanque.creditspot.entities.CreditSpot;
 import staport.finance.gBanque.creditspot.enums.StatutCreditSpot;
@@ -19,6 +21,8 @@ import staport.finance.gBanque.reports.utils.MontantFormatter;
 @Component
 public class ReglesRemboursementCreditSpot {
 
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     private final RemboursementCreditSpotRepository repository;
     private final DeblocageCreditSpotRepository deblocageRepository;
 
@@ -32,6 +36,17 @@ public class ReglesRemboursementCreditSpot {
     public void exigerCreditActif(CreditSpot credit) {
         if (credit.getStatut() == StatutCreditSpot.ARCHIVE) {
             throw new ValidationException("Le crédit spot " + credit.getId() + " est archivé : il ne reçoit plus de remboursement.");
+        }
+    }
+
+    /**
+     * La date d'émission d'un remboursement ne précède pas la date de début du crédit (GBAN-84) ; après sa date de fin,
+     * elle reste permise.
+     */
+    public void verifierDateEmission(CreditSpot credit, LocalDate dateEmission) {
+        if (dateEmission.isBefore(credit.getDateDebut())) {
+            throw new ValidationException("La date d'émission du remboursement (" + dateEmission.format(DATE_FMT)
+                    + ") ne peut pas précéder la date de début du crédit spot (" + credit.getDateDebut().format(DATE_FMT) + ").");
         }
     }
 

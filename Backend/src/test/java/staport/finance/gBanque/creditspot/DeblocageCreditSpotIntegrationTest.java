@@ -163,7 +163,8 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
         connecter(FINANCE);
         CreditSpotResponseDto credit = credit(banque(), "1000000.00");
         DeblocageCreditSpotResponseDto premier = deblocage(credit.id(), "600000.00");
-        // Un remboursement prévu se déduit de l'engagé (GBAN-71) : on retire le remboursement automatique.
+        // Plafond daté (GBAN-84) : les tirages ici se chevauchent ; on retire le remboursement automatique pour que le
+        // premier reste dû au-delà de l'échéance du second.
         supprimerRemboursements(credit.id());
         connecter(FINANCE);
 
@@ -177,6 +178,27 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
         assertThat(controller.modifier(premier.id(), demande(credit.id(), "600000.00")).getBody().montant()).isEqualByComparingTo("600000.00");
         assertThatThrownBy(() -> controller.modifier(premier.id(), demande(credit.id(), "600000.01")))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
+    }
+
+    @Test
+    @DisplayName("Plafond daté (GBAN-84) : deux tirages qui se chevauchent sont refusés, un tirage émis au remboursement du premier passe")
+    void plafondDate() {
+        connecter(FINANCE);
+        CreditSpotResponseDto credit = credit(banque(), "300000.00");
+        // 300 000 du 10/12 au 10/01, remboursé automatiquement le 10/01.
+        deblocage(credit.id(), "300000.00");
+
+        assertThatThrownBy(() -> controller.creer(new DeblocageCreditSpotRequestDto(credit.id(), "Second", "Chevauche",
+                new BigDecimal("300000.00"), LocalDate.of(2026, 12, 20), LocalDate.of(2027, 1, 20))))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("serait dépassé le 20/12/2026").hasMessageContaining("600 000");
+        var suivant = controller.creer(new DeblocageCreditSpotRequestDto(credit.id(), "Second", "Après le premier",
+                new BigDecimal("300000.00"), LocalDate.of(2027, 1, 10), LocalDate.of(2027, 2, 10))).getBody();
+        assertThat(suivant.montant()).isEqualByComparingTo("300000.00");
+        // L'avancer avant le 10/01 le ferait chevaucher le premier : refusé.
+        assertThatThrownBy(() -> controller.modifier(suivant.id(), new DeblocageCreditSpotRequestDto(credit.id(), "Second",
+                "Avancé", new BigDecimal("300000.00"), LocalDate.of(2027, 1, 9), LocalDate.of(2027, 2, 10))))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("le 09/01/2027");
     }
 
     @Test
@@ -299,15 +321,18 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
         DeblocageCreditSpotResponseDto d = deblocage(credit(banqueId, "1000000.00").id(), "250000.00");
         long transactionId = valider(d, rapprochement(banqueId));
 
-        transactionService.updateTransactionById(transactionId, correction("300000.00", LocalDate.of(2026, 12, 15)));
+        // La date de valeur (12/12) ne peut pas précéder la date d'émission (GBAN-84).
+        assertThatThrownBy(() -> transactionService.updateTransactionById(transactionId, correction("300000.00", LocalDate.of(2026, 12, 15))))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("ne peut pas précéder la date d'émission");
+        transactionService.updateTransactionById(transactionId, correction("300000.00", LocalDate.of(2026, 12, 11)));
 
         DeblocageCreditSpotResponseDto relu = controller.getById(d.id()).getBody();
         assertThat(relu.montant()).isEqualByComparingTo("300000.00");
-        assertThat(relu.dateEmission()).isEqualTo(LocalDate.of(2026, 12, 15));
+        assertThat(relu.dateEmission()).isEqualTo(LocalDate.of(2026, 12, 11));
         assertThat(relu.libelle()).isEqualTo("Libellé");
 
-        // Le remboursement automatique (250 000, prévu) se déduit de l'engagé (GBAN-71) : 1 250 000,01 − 250 000 dépasse.
-        assertThatThrownBy(() -> transactionService.updateTransactionById(transactionId, correction("1250000.01", null)))
+        // Plafond daté (GBAN-84) : le remboursement automatique n'intervient que le 10/01 ; payé le 12/12, 1 000 000,01 dépasse.
+        assertThatThrownBy(() -> transactionService.updateTransactionById(transactionId, correction("1000000.01", null)))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("plafond");
         assertThatThrownBy(() -> transactionService.updateTransactionById(transactionId, correction(null, FIN.plusDays(1))))
                 .isInstanceOf(ValidationException.class);

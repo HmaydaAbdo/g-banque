@@ -1206,13 +1206,13 @@ Liste vide : « Aucun déblocage ni remboursement ne compte dans l'encours » (s
 
 Bouton **Ajouter un crédit**. Champs obligatoires :
 - **Banque** : choisie dans la liste des banques.
-- **Plafond (DH)** : montant maximum du crédit, strictement supérieur à zéro.
+- **Plafond (DH)** : montant maximum du crédit, strictement supérieur à zéro, au centime près (deux décimales au plus).
 - **Taux annuel (%)** : entre 0 et 100.
 - **Date de début** et **Date de fin** : la date de fin ne peut pas être antérieure à la date de début.
 
 Une confirmation est demandée avant l'enregistrement. Le crédit créé est **Actif**. Une banque peut avoir plusieurs crédits actifs en même temps.
 
-Messages d'erreur courants : « La banque est obligatoire », « Le plafond doit être supérieur à zéro », « Le taux annuel doit être compris entre 0 et 100 % », « La date de fin ne peut pas précéder la date de début ».
+Messages d'erreur courants : « La banque est obligatoire », « Le plafond doit être supérieur à zéro », « Le taux annuel doit être compris entre 0 et 100 % », « Le plafond admet au plus deux décimales », « Le taux annuel admet au plus quatre décimales », « La date de fin ne peut pas précéder la date de début ».
 
 ### Modifier un crédit
 
@@ -1220,8 +1220,9 @@ Bouton crayon sur la ligne d'un crédit **actif**. Les mêmes champs et contrôl
 
 Dès que le crédit porte un déblocage ou un remboursement (prévu ou payé), l'enregistrement est refusé, avec un message, dans les cas suivants :
 - la **banque** a été changée : elle est figée dès la première opération ;
-- le **plafond** passe sous l'**engagé** du crédit (déblocages moins remboursements, prévus et payés) : le message rappelle l'engagé ;
-- la **période** ne contient plus la date d'émission d'un déblocage : le message nomme le déblocage et sa date (« La période doit contenir la date d'émission de chaque déblocage… »).
+- le **plafond** baisse sous l'encours prévisionnel le plus haut que le crédit atteint : le message donne cet encours et sa date (« Le plafond ne peut pas descendre sous l'encours prévisionnel du crédit spot, qui atteint … DH le jj/mm/aaaa… ») ; garder ou relever le plafond n'est jamais refusé pour cette raison ;
+- la **période** ne contient plus la date d'émission d'un déblocage : le message nomme le déblocage et sa date (« La période doit contenir la date d'émission de chaque déblocage… ») ;
+- la **date de début** dépasse la date d'émission d'un remboursement : le message nomme le remboursement et sa date (« La date de début ne peut pas dépasser la date d'émission d'un remboursement… »).
 
 Le taux annuel reste modifiable à tout moment.
 
@@ -1261,17 +1262,17 @@ Un crédit qui porte un déblocage ou un remboursement ne peut pas être supprim
 
 Un déblocage est une somme que la banque verse à Staport sur un crédit. La liste affiche : banque, crédit (plafond et période), libellé, montant, date d'émission, date d'échéance, statut (**Prévu** / **Payé**), date d'opération, date de valeur, observation. Filtres : banque, libellé, observation, statut, montant min./max. et une plage pour chaque date ; **Réinitialiser** les efface. Bouton **Exporter** : PDF ou Excel de tous les déblocages filtrés.
 
-**Ajouter un déblocage** (bouton en haut de la liste). Champs obligatoires : crédit (seuls les crédits actifs sont proposés, la liste se complète en défilant), libellé, observation, montant (supérieur à zéro), date d'émission (dans la période du crédit) et date d'échéance (après l'émission). Le formulaire rappelle le plafond du crédit, contrôlé sur les déblocages moins les remboursements, prévus et payés. Une confirmation est demandée avant l'enregistrement.
+**Ajouter un déblocage** (bouton en haut de la liste). Champs obligatoires : crédit (seuls les crédits actifs sont proposés, la liste se complète en défilant), libellé, observation, montant (supérieur à zéro), date d'émission (dans la période du crédit) et date d'échéance (après l'émission). Le formulaire rappelle le plafond du crédit : l'encours prévisionnel ne doit le dépasser à aucune date. Une confirmation est demandée avant l'enregistrement.
 
 À l'enregistrement, un **remboursement prévu** du même montant est créé automatiquement à la date d'échéance, avec le libellé « Remboursement – » suivi du libellé du déblocage (le formulaire le rappelle sous la date d'échéance). Retrouvez-le dans **Les remboursements** pour l'ajuster si besoin.
 
-Messages d'erreur courants : « Le crédit spot … est archivé : il ne reçoit plus de déblocage », « La date d'échéance doit être postérieure à la date d'émission », message de **plafond** indiquant le plafond, l'engagé du crédit (déblocages moins remboursements, prévus et payés) et le total qu'il atteindrait. Un dépassement du plafond est toujours refusé. Comme chaque déblocage crée son remboursement prévu, le plafond est surtout protégé lorsqu'on réduit ou supprime un remboursement (voir « Les remboursements »).
+Messages d'erreur courants : « Le crédit spot … est archivé : il ne reçoit plus de déblocage », « La date d'échéance doit être postérieure à la date d'émission », « La date d'émission doit être comprise dans la période du crédit spot (jj/mm/aaaa au jj/mm/aaaa) », message de **plafond** : « Le plafond du crédit spot (… DH) serait dépassé le jj/mm/aaaa : l'encours prévisionnel atteindrait … DH à cette date … ». Le plafond se contrôle **date par date** : un déblocage occupe le plafond de sa date d'émission jusqu'au remboursement créé à son échéance. Deux déblocages qui se chevauchent au-delà du plafond sont donc refusés, alors qu'un déblocage émis le jour où le précédent est remboursé passe. Exemple : crédit de 300 000 DH, déblocage de 300 000 DH du 10/12 au 10/01 ; un second de 300 000 DH émis le 20/12 est refusé, émis le 10/01 il est accepté. Un dépassement du plafond est toujours refusé.
 
 **Modifier** : crayon sur un déblocage **prévu** (tous les champs, crédit compris). Le remboursement créé avec lui n'est **pas** modifié : le formulaire le rappelle sous la date d'échéance ; ajustez-le dans « Les remboursements ». Un déblocage **payé** n'a pas de crayon : modifiez sa transaction dans le rapprochement (montant, date d'émission) ; le déblocage suit.
 
 Baisser le montant d'un déblocage, le changer de crédit, le supprimer ou annuler sa transaction est refusé si les remboursements du crédit dépasseraient alors ses déblocages : « Opération impossible : les remboursements du crédit spot (…) dépasseraient ses déblocages (…). Réduisez ou supprimez d'abord un remboursement prévu. » Pour supprimer un déblocage, supprimez ou réduisez donc d'abord son remboursement prévu.
 
-**Payer un déblocage** : dans **États des encours → Récapitulatif**, source « Crédit spot – Déblocage », bouton vert de validation sur la ligne. Renseignez la date de valeur, la date d'opération et la TVA déductible, puis confirmez : une transaction d'encaissement est créée et le déblocage passe à **Payé**.
+**Payer un déblocage** : dans **États des encours → Récapitulatif**, source « Crédit spot – Déblocage », bouton vert de validation sur la ligne. Renseignez la date de valeur, la date d'opération et la TVA déductible, puis confirmez : une transaction d'encaissement est créée et le déblocage passe à **Payé**. La date de valeur ne peut pas précéder la date d'émission du déblocage : « La date de valeur (…) ne peut pas précéder la date d'émission de l'opération (…) ». Ce contrôle vaut aussi quand vous modifiez la transaction dans le rapprochement.
 
 **Remettre à « prévu »** : il n'y a pas de bouton dans la liste. Annulez la transaction du déblocage dans l'écran **Rapprochement** (corbeille de la transaction) : le déblocage redevient prévu et ses dates d'opération et de valeur sont effacées. Impossible si le crédit est archivé ou si le rapprochement est définitivement clôturé. Le refus « Chronologie impossible … » signifie qu'un remboursement payé du crédit dépasserait alors ce qui était débloqué et payé à sa date de valeur : annulez d'abord la transaction de ce remboursement.
 
@@ -1291,15 +1292,15 @@ Un remboursement est une somme que Staport rend à la banque sur un crédit. Il 
 
 Les remboursements créés automatiquement avec un déblocage figurent dans cette liste comme les autres.
 
-**Ajouter un remboursement** (bouton en haut de la liste). Champs obligatoires : crédit (seuls les crédits actifs sont proposés), libellé, observation, montant (supérieur à zéro) et date d'émission (jour prévu du remboursement). Il n'y a pas de date d'échéance. Une confirmation est demandée avant l'enregistrement.
+**Ajouter un remboursement** (bouton en haut de la liste). Champs obligatoires : crédit (seuls les crédits actifs sont proposés), libellé, observation, montant (supérieur à zéro) et date d'émission (jour prévu du remboursement : pas avant la date de début du crédit, mais possible après sa date de fin). Il n'y a pas de date d'échéance. Une confirmation est demandée avant l'enregistrement.
 
-Règle : le total des remboursements d'un crédit ne peut jamais dépasser le total de ses déblocages. Un dépassement est refusé : « Les remboursements du crédit spot atteindraient … DH, au-delà de ses déblocages (… DH). » Autre message courant : « Le crédit spot … est archivé : il ne reçoit plus de remboursement. »
+Règle : le total des remboursements d'un crédit ne peut jamais dépasser le total de ses déblocages. Un dépassement est refusé : « Les remboursements du crédit spot atteindraient … DH, au-delà de ses déblocages (… DH). » Autres messages courants : « Le crédit spot … est archivé : il ne reçoit plus de remboursement », « La date d'émission du remboursement (…) ne peut pas précéder la date de début du crédit spot (…) ».
 
 **Modifier** : crayon sur un remboursement **prévu** (tous les champs, crédit compris). Un remboursement **payé** n'a pas de crayon : modifiez sa transaction dans le rapprochement ; le remboursement suit.
 
-**Plafond** : un remboursement, prévu ou payé, libère du plafond du crédit. Le réduire, le changer de crédit, le supprimer ou réduire le montant de sa transaction est donc refusé si les déblocages du crédit dépasseraient alors son plafond : « Opération impossible : l'engagé du crédit spot (…) passerait à … DH, au-delà de son plafond de … DH. Réduisez ou supprimez d'abord un déblocage prévu. » Augmenter un remboursement est toujours possible.
+**Plafond** : un remboursement, prévu ou payé, libère du plafond du crédit à partir de sa date (date d'émission s'il est prévu, date de valeur s'il est payé). Le réduire, le reporter à plus tard, le changer de crédit, le supprimer, ou réduire le montant ou reporter la date d'émission de sa transaction, est donc refusé si l'encours du crédit dépasserait alors son plafond à une date : « Opération impossible : l'encours prévisionnel du crédit spot atteindrait … DH le jj/mm/aaaa, au-delà de son plafond de … DH … Réduisez ou supprimez d'abord un déblocage prévu. » Augmenter ou avancer un remboursement est toujours possible.
 
-**Payer un remboursement** : dans **États des encours → Récapitulatif**, source « Crédit spot – Remboursement », bouton vert de validation sur la ligne. Renseignez la date de valeur, la date d'opération et la TVA déductible, puis confirmez : une transaction de **décaissement** est créée et le remboursement passe à **Payé**. Le paiement est refusé si les remboursements payés du crédit dépasseraient ses déblocages payés (« Les remboursements payés du crédit spot atteindraient … ») : payez d'abord le déblocage.
+**Payer un remboursement** : dans **États des encours → Récapitulatif**, source « Crédit spot – Remboursement », bouton vert de validation sur la ligne. Renseignez la date de valeur, la date d'opération et la TVA déductible, puis confirmez : une transaction de **décaissement** est créée et le remboursement passe à **Payé**. La date de valeur ne peut pas précéder la date d'émission du remboursement (même message que pour un déblocage). Le paiement est refusé si les remboursements payés du crédit dépasseraient ses déblocages payés (« Les remboursements payés du crédit spot atteindraient … ») : payez d'abord le déblocage.
 
 **Agios du remboursement** : dès qu'un remboursement est payé, son agios est créé automatiquement dans **Agios** (type **Crédit spot**, statut **À payer**), au taux annuel du crédit. Le remboursement solde les déblocages payés du crédit du plus ancien au plus récent, d'après leurs dates de valeur ; chaque part compte ses jours de la date de valeur du déblocage (non comptée) à celle du remboursement (comptée) : intérêts HT = somme des (part × jours) × taux ÷ 36 000, arrondis au centime, plus la TVA (10 % par défaut, modifiable au rapprochement de l'agios). La colonne **Agios TTC (DH)** de la liste affiche ce montant, suivi de « calculé » tant que l'agios n'est pas rapproché ; une fois rapproché, elle affiche le montant facturé par la banque. Elle affiche « — » pour un remboursement prévu.
 

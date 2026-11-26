@@ -2,11 +2,16 @@ package staport.finance.gBanque.creditspot.services;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import staport.finance.gBanque.creditspot.dtos.response.MouvementEncoursCreditSpotDto;
@@ -29,6 +34,7 @@ public class EncoursCreditSpotCalculateur {
 
     public static final String DEBLOCAGE = "DEBLOCAGE";
     public static final String REMBOURSEMENT = "REMBOURSEMENT";
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final DeblocageCreditSpotRepository deblocageRepository;
     private final RemboursementCreditSpotRepository remboursementRepository;
@@ -46,7 +52,7 @@ public class EncoursCreditSpotCalculateur {
             return aujourdhui;
         }
         if (dateReference.isAfter(aujourdhui)) {
-            throw new ValidationException("La date de consultation (" + dateReference
+            throw new ValidationException("La date de consultation (" + dateReference.format(DATE_FMT)
                     + ") ne peut pas être postérieure à aujourd'hui. Choisissez la date du jour ou une date passée.");
         }
         return dateReference;
@@ -76,6 +82,53 @@ public class EncoursCreditSpotCalculateur {
                 .toList();
     }
 
+    /**
+     * Plafond daté (GBAN-84) : première date à laquelle une opération porterait l'encours prévisionnel du crédit au-delà de
+     * {@code plafond} en le faisant monter. L'opération retire le mouvement {@code natureRetiree}/{@code idRetire} (s'il
+     * appartient à ce crédit) et ajoute {@code ajouts}. Une date où l'encours dépassait déjà autant ou plus n'est pas
+     * reprochée à l'opération.
+     */
+    public Optional<Pointe> premierDepassement(Long creditId, BigDecimal plafond, String natureRetiree, Long idRetire,
+                                               List<Mouvement> ajouts) {
+        List<Mouvement> avant = mouvements(List.of(creditId)).toList();
+        List<Mouvement> apres = Stream.concat(
+                avant.stream().filter(m -> !(m.nature().equals(natureRetiree) && m.id() != null && m.id().equals(idRetire))),
+                ajouts.stream()).toList();
+        NavigableMap<LocalDate, BigDecimal> variationsAvant = variationsParDate(avant);
+        NavigableMap<LocalDate, BigDecimal> variationsApres = variationsParDate(apres);
+        TreeSet<LocalDate> dates = new TreeSet<>(variationsAvant.keySet());
+        dates.addAll(variationsApres.keySet());
+        BigDecimal encoursAvant = BigDecimal.ZERO;
+        BigDecimal encoursApres = BigDecimal.ZERO;
+        for (LocalDate date : dates) {
+            encoursAvant = encoursAvant.add(variationsAvant.getOrDefault(date, BigDecimal.ZERO));
+            encoursApres = encoursApres.add(variationsApres.getOrDefault(date, BigDecimal.ZERO));
+            if (encoursApres.compareTo(plafond) > 0 && encoursApres.compareTo(encoursAvant) > 0) {
+                return Optional.of(new Pointe(date, encoursApres));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Plus haut encours prévisionnel du crédit, toutes dates confondues (la première date s'il est atteint plusieurs fois). */
+    public Optional<Pointe> pointe(Long creditId) {
+        Pointe pointe = null;
+        BigDecimal encours = BigDecimal.ZERO;
+        for (Map.Entry<LocalDate, BigDecimal> variation : variationsParDate(mouvements(List.of(creditId)).toList()).entrySet()) {
+            encours = encours.add(variation.getValue());
+            if (pointe == null || encours.compareTo(pointe.encours()) > 0) {
+                pointe = new Pointe(variation.getKey(), encours);
+            }
+        }
+        return Optional.ofNullable(pointe);
+    }
+
+    private static NavigableMap<LocalDate, BigDecimal> variationsParDate(List<Mouvement> mouvements) {
+        NavigableMap<LocalDate, BigDecimal> variations = new TreeMap<>();
+        mouvements.forEach(m -> variations.merge(m.dateComptee(), m.signe(), BigDecimal::add));
+        return variations;
+    }
+
     private Stream<Mouvement> mouvements(Collection<Long> creditIds) {
         Stream<Mouvement> deblocages = deblocageRepository.deCredits(creditIds).stream().map(EncoursCreditSpotCalculateur::de);
         Stream<Mouvement> remboursements = remboursementRepository.deCredits(creditIds).stream().map(EncoursCreditSpotCalculateur::de);
@@ -92,9 +145,22 @@ public class EncoursCreditSpotCalculateur {
                 r.getStatut() == StatutRemboursementCreditSpot.PAYE, r.getDateEmission(), r.getDateValeur());
     }
 
+    /** L'encours prévisionnel du crédit à une date. */
+    public record Pointe(LocalDate date, BigDecimal encours) {}
+
     /** Un déblocage ou un remboursement, avec la règle qui dit à partir de quand il compte. */
-    private record Mouvement(String nature, Long creditId, Long id, String libelle, BigDecimal montant, boolean paye,
-                             LocalDate dateEmission, LocalDate dateValeur) {
+    public record Mouvement(String nature, Long creditId, Long id, String libelle, BigDecimal montant, boolean paye,
+                            LocalDate dateEmission, LocalDate dateValeur) {
+
+        /** Déblocage tel qu'il serait après une opération (simulation du plafond daté). */
+        public static Mouvement deblocage(BigDecimal montant, boolean paye, LocalDate dateEmission, LocalDate dateValeur) {
+            return new Mouvement(DEBLOCAGE, null, null, null, montant, paye, dateEmission, dateValeur);
+        }
+
+        /** Remboursement tel qu'il serait après une opération (simulation du plafond daté). */
+        public static Mouvement remboursement(BigDecimal montant, boolean paye, LocalDate dateEmission, LocalDate dateValeur) {
+            return new Mouvement(REMBOURSEMENT, null, null, null, montant, paye, dateEmission, dateValeur);
+        }
 
         LocalDate dateComptee() {
             return paye && dateValeur != null ? dateValeur : dateEmission;

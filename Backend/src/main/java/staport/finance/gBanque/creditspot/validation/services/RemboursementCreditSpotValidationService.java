@@ -2,6 +2,8 @@ package staport.finance.gBanque.creditspot.validation.services;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Objects;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -14,6 +16,7 @@ import staport.finance.gBanque.creditspot.enums.StatutRemboursementCreditSpot;
 import staport.finance.gBanque.creditspot.repositories.RemboursementCreditSpotRepository;
 import staport.finance.gBanque.creditspot.services.AgiosCreditSpotSynchronisation;
 import staport.finance.gBanque.creditspot.services.ReglesDeblocageCreditSpot;
+import staport.finance.gBanque.creditspot.services.EncoursCreditSpotCalculateur.Mouvement;
 import staport.finance.gBanque.creditspot.services.ReglesRemboursementCreditSpot;
 import staport.finance.gBanque.creditspot.validation.dto.RemboursementCreditSpotTransactionRequest;
 import staport.finance.gBanque.creditspot.validation.mapper.RemboursementCreditSpotTransactionMapper;
@@ -24,6 +27,7 @@ import staport.finance.gBanque.rapprochement.enums.StatutRapprochement;
 import staport.finance.gBanque.rapprochement.repository.RapprochementRepository;
 import staport.finance.gBanque.rapprochement.services.SoldeCascadeService;
 import staport.finance.gBanque.transactions.entities.Transaction;
+import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.transactions.repositories.TransactionRepository;
 import staport.finance.gBanque.validation.utils.TvaResolver;
 
@@ -79,6 +83,7 @@ public class RemboursementCreditSpotValidationService implements IRemboursementC
                     + ") ne correspond pas à la banque du remboursement " + remboursement.getId() + ".");
         }
         regles.exigerCreditActif(remboursement.getCreditSpot());
+        ReglesDeblocageCreditSpot.exigerValeurApresEmission(requete.dateValeur(), remboursement.getDateEmission());
         regles.verifierPaiement(remboursement.getCreditSpot(), remboursement.getMontant(), remboursement.getId());
 
         BigDecimal montantTva = TvaResolver.resoudre(remboursement.getMontant(), requete.tauxTva(), requete.montantTva());
@@ -99,6 +104,7 @@ public class RemboursementCreditSpotValidationService implements IRemboursementC
     @Transactional
     public void synchroniser(Long remboursementId, LocalDate dateValeur, LocalDate dateOperation, String libelle, String observation) {
         RemboursementCreditSpot remboursement = trouver(remboursementId);
+        ReglesDeblocageCreditSpot.exigerValeurApresEmission(dateValeur, emissionDeLaTransaction(remboursement));
         remboursement.setDateValeur(dateValeur);
         remboursement.setDateOperation(dateOperation);
         remboursement.setLibelle(libelle);
@@ -112,15 +118,27 @@ public class RemboursementCreditSpotValidationService implements IRemboursementC
     public void synchroniserMontant(Long remboursementId, BigDecimal montant, LocalDate dateEmission) {
         RemboursementCreditSpot remboursement = trouver(remboursementId);
         LocalDate emission = dateEmission != null ? dateEmission : remboursement.getDateEmission();
+        regles.verifierDateEmission(remboursement.getCreditSpot(), emission);
+        ReglesDeblocageCreditSpot.exigerValeurApresEmission(remboursement.getDateValeur(), emission);
         regles.verifierSaisie(remboursement.getCreditSpot(), montant, remboursement.getId());
         regles.verifierPaiement(remboursement.getCreditSpot(), montant, remboursement.getId());
-        if (montant.compareTo(remboursement.getMontant()) < 0) {
-            reglesDeblocage.verifierPlafondApresRetraitRemboursement(remboursement.getCreditSpot(), remboursement.getId(), montant);
-        }
+        reglesDeblocage.verifierPlafondRemboursement(remboursement.getCreditSpot(), remboursement.getId(),
+                Mouvement.remboursement(montant, true, emission, remboursement.getDateValeur()));
         remboursement.setMontant(montant);
         remboursement.setDateEmission(emission);
         repository.save(remboursement);
         agios.recalculer(remboursement.getCreditSpot());
+    }
+
+    /**
+     * Date d'émission que portera le remboursement après la modification de sa transaction : celle de la transaction, déjà
+     * mise à jour quand elle change dans la même modification (sa propagation suit celle des dates).
+     */
+    private LocalDate emissionDeLaTransaction(RemboursementCreditSpot remboursement) {
+        return transactionRepository.findByTransactionSourceInAndReferent(
+                        Set.of(TransactionSource.CREDIT_SPOT_REMBOURSEMENT), remboursement.getId()).stream()
+                .map(Transaction::getDateEmission).filter(Objects::nonNull).findFirst()
+                .orElse(remboursement.getDateEmission());
     }
 
     private RemboursementCreditSpot trouver(Long id) {

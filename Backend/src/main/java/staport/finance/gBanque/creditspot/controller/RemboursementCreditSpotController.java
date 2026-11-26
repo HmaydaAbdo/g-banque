@@ -42,7 +42,7 @@ public class RemboursementCreditSpotController {
     }
 
     @Operation(summary = "Créer un remboursement de crédit spot", description = "Toujours créé au statut PREVU.")
-    @ApiResponse(responseCode = "400", description = "Crédit archivé ou remboursements au-delà des déblocages")
+    @ApiResponse(responseCode = "400", description = "Crédit archivé, émission avant le début du crédit ou remboursements au-delà des déblocages")
     @ApiResponse(responseCode = "404", description = "Crédit spot introuvable")
     @PostMapping
     @PreAuthorize(FINANCE_OR_ADMIN)
@@ -68,7 +68,7 @@ public class RemboursementCreditSpotController {
 
     @Operation(summary = "Modifier un remboursement de crédit spot", description = "Réservé à un remboursement PREVU ; le crédit peut changer.")
     @ApiResponse(responseCode = "400",
-            description = "Remboursement payé, crédit archivé, remboursements au-delà des déblocages ou plafond dépassé")
+            description = "Remboursement payé, crédit archivé, émission avant le début du crédit, remboursements au-delà des déblocages ou plafond dépassé")
     @ApiResponse(responseCode = "404", description = "Remboursement ou crédit spot introuvable")
     @PutMapping("/{id}")
     @PreAuthorize(FINANCE_OR_ADMIN)

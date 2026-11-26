@@ -2,6 +2,8 @@ package staport.finance.gBanque.creditspot.services;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 import org.springframework.stereotype.Component;
 import staport.finance.gBanque.creditspot.entities.CreditSpot;
 import staport.finance.gBanque.creditspot.enums.StatutCreditSpot;
@@ -9,25 +11,32 @@ import staport.finance.gBanque.creditspot.enums.StatutDeblocageCreditSpot;
 import staport.finance.gBanque.creditspot.enums.StatutRemboursementCreditSpot;
 import staport.finance.gBanque.creditspot.repositories.DeblocageCreditSpotRepository;
 import staport.finance.gBanque.creditspot.repositories.RemboursementCreditSpotRepository;
+import staport.finance.gBanque.creditspot.services.EncoursCreditSpotCalculateur.Mouvement;
 import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
 /**
  * Règles métier d'un déblocage de crédit spot, partagées par sa saisie (création, modification) et par la propagation
  * d'une modification de sa transaction (montant, date d'émission) : un seul endroit, jamais deux versions de la règle.
+ * Le plafond se contrôle daté (GBAN-84), sur l'encours prévisionnel du calculateur d'encours.
  */
 @Component
 public class ReglesDeblocageCreditSpot {
 
-    private static final String DEFINITION_ENGAGE = "déblocages moins remboursements, prévus et payés";
+    private static final String DEFINITION_ENCOURS =
+            "déblocages moins remboursements à cette date : payés à leur date de valeur, prévus à leur date d'émission";
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final DeblocageCreditSpotRepository repository;
     private final RemboursementCreditSpotRepository remboursementRepository;
+    private final EncoursCreditSpotCalculateur calculateur;
 
     public ReglesDeblocageCreditSpot(DeblocageCreditSpotRepository repository,
-                                     RemboursementCreditSpotRepository remboursementRepository) {
+                                     RemboursementCreditSpotRepository remboursementRepository,
+                                     EncoursCreditSpotCalculateur calculateur) {
         this.repository = repository;
         this.remboursementRepository = remboursementRepository;
+        this.calculateur = calculateur;
     }
 
     /** Le crédit doit être actif pour recevoir ou conserver un déblocage prévu. */
@@ -44,49 +53,79 @@ public class ReglesDeblocageCreditSpot {
         }
         if (dateEmission.isBefore(credit.getDateDebut()) || dateEmission.isAfter(credit.getDateFin())) {
             throw new ValidationException("La date d'émission doit être comprise dans la période du crédit spot ("
-                    + credit.getDateDebut() + " au " + credit.getDateFin() + ").");
+                    + credit.getDateDebut().format(DATE_FMT) + " au " + credit.getDateFin().format(DATE_FMT) + ").");
         }
     }
 
     /**
-     * Refus net du dépassement du plafond : l'engagé du crédit (déblocages moins remboursements, prévus et payés des deux
-     * côtés — GBAN-71), avec ce montant, ne dépasse pas son plafond. {@code exclureId} écarte le déblocage lui-même
-     * (modification) pour qu'il ne se compte pas deux fois.
+     * Plafond daté d'un nouveau déblocage (GBAN-84) : avec lui et le remboursement créé automatiquement à son échéance,
+     * l'encours prévisionnel du crédit ne dépasse son plafond à aucune date.
      */
-    public void verifierPlafond(CreditSpot credit, BigDecimal montant, Long exclureId) {
-        BigDecimal engage = engage(credit.getId(), exclureId, null);
-        BigDecimal total = engage.add(montant);
-        if (total.compareTo(credit.getPlafond()) > 0) {
+    public void verifierPlafondNouveauDeblocage(CreditSpot credit, BigDecimal montant, LocalDate dateEmission,
+                                                LocalDate dateEcheance) {
+        verifierPlafond(credit, null, List.of(Mouvement.deblocage(montant, false, dateEmission, null),
+                Mouvement.remboursement(montant, false, dateEcheance, null)));
+    }
+
+    /**
+     * Plafond daté d'un déblocage existant modifié (saisie, ou montant / date d'émission de sa transaction) : tel qu'il
+     * sera après l'opération, il ne porte l'encours prévisionnel du crédit au-delà du plafond à aucune date.
+     */
+    public void verifierPlafondDeblocage(CreditSpot credit, Long deblocageId, BigDecimal montant, boolean paye,
+                                         LocalDate dateEmission, LocalDate dateValeur) {
+        verifierPlafond(credit, deblocageId, List.of(Mouvement.deblocage(montant, paye, dateEmission, dateValeur)));
+    }
+
+    private void verifierPlafond(CreditSpot credit, Long deblocageId, List<Mouvement> apres) {
+        calculateur.premierDepassement(credit.getId(), credit.getPlafond(), EncoursCreditSpotCalculateur.DEBLOCAGE,
+                deblocageId, apres).ifPresent(pointe -> {
             throw new ValidationException("Le plafond du crédit spot (" + MontantFormatter.format(credit.getPlafond())
-                    + " DH) serait dépassé : " + MontantFormatter.format(engage) + " DH déjà engagés (" + DEFINITION_ENGAGE
-                    + "), ce déblocage de " + MontantFormatter.format(montant) + " DH porterait le total à "
-                    + MontantFormatter.format(total) + " DH.");
-        }
+                    + " DH) serait dépassé le " + pointe.date().format(DATE_FMT) + " : l'encours prévisionnel atteindrait "
+                    + MontantFormatter.format(pointe.encours()) + " DH à cette date (" + DEFINITION_ENCOURS + ").");
+        });
     }
 
     /**
-     * Un remboursement qui baisse ou quitte le crédit (suppression, baisse du montant, changement de crédit, baisse du
-     * montant de sa transaction) fait remonter l'engagé : refus net s'il dépasserait alors le plafond (GBAN-71).
-     * {@code montantApres} est le montant du remboursement {@code remboursementId} sur ce crédit après l'opération
-     * ({@code null} s'il le quitte).
+     * Un remboursement réduit, reporté, déplacé vers un autre crédit ou supprimé fait remonter l'encours prévisionnel de
+     * son crédit : refus net s'il dépasserait alors le plafond à une date quelconque (GBAN-84). {@code apres} est le
+     * remboursement tel qu'il sera sur ce crédit après l'opération ({@code null} s'il le quitte).
      */
-    public void verifierPlafondApresRetraitRemboursement(CreditSpot credit, Long remboursementId, BigDecimal montantApres) {
-        BigDecimal apport = montantApres != null ? montantApres : BigDecimal.ZERO;
-        BigDecimal engage = engage(credit.getId(), null, remboursementId).subtract(apport);
-        if (engage.compareTo(credit.getPlafond()) > 0) {
-            throw new ValidationException("Opération impossible : l'engagé du crédit spot (" + DEFINITION_ENGAGE
-                    + ") passerait à " + MontantFormatter.format(engage) + " DH, au-delà de son plafond de "
-                    + MontantFormatter.format(credit.getPlafond()) + " DH. Réduisez ou supprimez d'abord un déblocage prévu.");
-        }
+    public void verifierPlafondRemboursement(CreditSpot credit, Long remboursementId, Mouvement apres) {
+        calculateur.premierDepassement(credit.getId(), credit.getPlafond(), EncoursCreditSpotCalculateur.REMBOURSEMENT,
+                remboursementId, apres != null ? List.of(apres) : List.of()).ifPresent(pointe -> {
+            throw new ValidationException("Opération impossible : l'encours prévisionnel du crédit spot atteindrait "
+                    + MontantFormatter.format(pointe.encours()) + " DH le " + pointe.date().format(DATE_FMT)
+                    + ", au-delà de son plafond de " + MontantFormatter.format(credit.getPlafond()) + " DH ("
+                    + DEFINITION_ENCOURS + "). Réduisez ou supprimez d'abord un déblocage prévu.");
+        });
     }
 
     /**
-     * Engagé du crédit : déblocages (hors {@code exclureDeblocageId}) moins remboursements (hors
-     * {@code exclureRemboursementId}), prévus et payés des deux côtés.
+     * Le plafond d'un crédit ne descend pas sous le plus haut encours prévisionnel qu'il atteint (GBAN-84) : contrôlé
+     * seulement quand le plafond baisse.
      */
-    public BigDecimal engage(Long creditId, Long exclureDeblocageId, Long exclureRemboursementId) {
-        return repository.totalDebloque(creditId, exclureDeblocageId)
-                .subtract(remboursementRepository.totalRembourse(creditId, exclureRemboursementId));
+    public void verifierBaissePlafond(CreditSpot credit, BigDecimal nouveauPlafond) {
+        if (nouveauPlafond.compareTo(credit.getPlafond()) >= 0) {
+            return;
+        }
+        calculateur.pointe(credit.getId())
+                .filter(pointe -> pointe.encours().compareTo(nouveauPlafond) > 0)
+                .ifPresent(pointe -> {
+                    throw new ValidationException("Le plafond ne peut pas descendre sous l'encours prévisionnel du crédit spot, qui atteint "
+                            + MontantFormatter.format(pointe.encours()) + " DH le " + pointe.date().format(DATE_FMT)
+                            + " (" + DEFINITION_ENCOURS + ").");
+                });
+    }
+
+    /**
+     * Au paiement, et à la modification de la transaction, la date de valeur d'un déblocage ou d'un remboursement ne
+     * précède pas sa date d'émission (GBAN-84).
+     */
+    public static void exigerValeurApresEmission(LocalDate dateValeur, LocalDate dateEmission) {
+        if (dateValeur != null && dateEmission != null && dateValeur.isBefore(dateEmission)) {
+            throw new ValidationException("La date de valeur (" + dateValeur.format(DATE_FMT)
+                    + ") ne peut pas précéder la date d'émission de l'opération (" + dateEmission.format(DATE_FMT) + ").");
+        }
     }
 
     /**

@@ -23,6 +23,7 @@ import staport.finance.gBanque.creditspot.enums.StatutRemboursementCreditSpot;
 import staport.finance.gBanque.creditspot.mappers.RemboursementCreditSpotMapper;
 import staport.finance.gBanque.creditspot.repositories.CreditSpotRepository;
 import staport.finance.gBanque.creditspot.repositories.RemboursementCreditSpotRepository;
+import staport.finance.gBanque.creditspot.services.EncoursCreditSpotCalculateur.Mouvement;
 import staport.finance.gBanque.creditspot.spec.RemboursementCreditSpotSpecification;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
 import staport.finance.gBanque.exception.customExceptions.ValidationException;
@@ -100,12 +101,12 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
         if (remboursement.getStatut() != StatutRemboursementCreditSpot.PREVU) {
             throw new ValidationException("Le remboursement " + id + " est payé : modifiez sa transaction depuis le rapprochement.");
         }
-        // Le crédit quitté (ou le même crédit, montant baissé) voit son engagé remonter : il reste sous le plafond.
+        // Le crédit quitté (ou le même crédit, montant baissé ou date reportée) voit son encours prévisionnel remonter :
+        // il reste sous le plafond à toute date (GBAN-84).
         CreditSpot ancienCredit = remboursement.getCreditSpot();
         boolean memeCredit = ancienCredit.getId().equals(dto.creditSpotId());
-        if (!memeCredit || dto.montant().compareTo(remboursement.getMontant()) < 0) {
-            reglesDeblocage.verifierPlafondApresRetraitRemboursement(ancienCredit, id, memeCredit ? dto.montant() : null);
-        }
+        reglesDeblocage.verifierPlafondRemboursement(ancienCredit, id,
+                memeCredit ? Mouvement.remboursement(dto.montant(), false, dto.dateEmission(), null) : null);
         appliquer(remboursement, dto, id);
         return mapper.toResponseDto(repository.save(remboursement));
     }
@@ -120,7 +121,7 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
             throw new ValidationException("Le remboursement " + id + " est payé et ne peut plus être supprimé.");
         }
         gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.CREDIT_SPOT_REMBOURSEMENT), id);
-        reglesDeblocage.verifierPlafondApresRetraitRemboursement(remboursement.getCreditSpot(), id, null);
+        reglesDeblocage.verifierPlafondRemboursement(remboursement.getCreditSpot(), id, null);
         repository.delete(remboursement);
     }
 
@@ -158,6 +159,7 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
         CreditSpot credit = creditRepository.findById(dto.creditSpotId())
                 .orElseThrow(() -> new ResourceNotFoundException("Crédit spot introuvable avec l'ID: " + dto.creditSpotId()));
         regles.exigerCreditActif(credit);
+        regles.verifierDateEmission(credit, dto.dateEmission());
         regles.verifierSaisie(credit, dto.montant(), exclureId);
         remboursement.setCreditSpot(credit);
         remboursement.setLibelle(dto.libelle().trim());
