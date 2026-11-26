@@ -51,6 +51,8 @@ notification à tous les utilisateurs, en dehors des déclenchements automatique
 4. Valider.
 
 > **Important** : le nom du département pilote les droits d'accès dans toute l'application. Une fois créé et utilisé, renommer un département sans mettre à jour les appartenances peut bloquer des collaborateurs.
+>
+> Deux noms sont attendus tels quels par l'application : **`Finance`** et **`MARCHES`** (en majuscules, sans accent). Un département nommé autrement, par exemple « Marchés », ne donne aucun accès au module Cautions à ses membres. Ne les renommez pas.
 
 ### Modifier un département
 

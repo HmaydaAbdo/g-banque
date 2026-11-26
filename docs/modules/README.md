@@ -247,6 +247,8 @@ Le système de droits fonctionne ainsi :
 
 Les droits sont toujours liés à un département précis : un Directeur du département Finance n'a pas automatiquement les droits du département Trésorerie si le rattachement n'a pas été fait.
 
+Les droits sont reconnus par le nom exact du département. Deux noms sont attendus par l'application : `Finance` (modules financiers et Cautions) et `MARCHES` (module Cautions). Le département Marchés, créé à l'origine sous le nom « Marchés », a été renommé `MARCHES` le 26/11/2026 : sous l'ancien nom, ses membres n'avaient accès à aucun écran Cautions. Ses appartenances ont été conservées. Dans l'administration, le département s'affiche désormais « MARCHES ».
+
 ---
 
 ### 4. Cycle de vie d'un département

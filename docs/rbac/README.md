@@ -800,6 +800,12 @@ départements) depuis le 20/11/2026 : demandes de caution, cautions et modèles 
 et leur rattrapage restent réservés (Finance / administrateur système). Les suppressions
 définitives restent réservées à `SYSTEM_ADMIN` (règle transverse, `conventions/security.md`).
 
+> **Nom du département (GBAN-85, 26/11/2026)** : l'autorité est construite à partir du nom
+> enregistré (`DEPT_<nom>:<rôle>`, `UserDetailsServiceImpl`). Le département avait été créé sous le nom
+> « Marchés » : ses membres recevaient `DEPT_Marchés:MEMBER` et n'avaient accès à aucun endpoint ni
+> écran Caution. La migration `V105__departement_marches.sql` le renomme `MARCHES`. Les
+> appartenances sont conservées. Le code n'a pas changé.
+
 Rôles utilisés dans ce chapitre :
 
 ```java
