@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import staport.finance.gBanque.demandesCaution.dtos.response.DateSouhaiteeProposeeDto;
+import staport.finance.gBanque.demandesCaution.services.DateSouhaiteeRegle;
 import staport.finance.gBanque.cautions.services.ICautionService;
 import staport.finance.gBanque.demandesCaution.dtos.request.DemandeCautionCreateDto;
 import staport.finance.gBanque.demandesCaution.dtos.request.LigneLotDto;
@@ -69,11 +71,12 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
     private final ICautionService cautionService;
     private final IMarcheService marcheService;
     private final Validator validator;
+    private final DateSouhaiteeRegle dateSouhaiteeRegle;
 
     public DemandeCautionLotService(LecteurFichierDemandesExcel lecteur, ModeleImportExcelGenerateur generateurModele,
                                     IDemandeCautionService demandeService, DemandeCautionRepository repository,
                                     DemandeCautionMapper mapper, ICautionService cautionService,
-                                    IMarcheService marcheService, Validator validator) {
+                                    IMarcheService marcheService, Validator validator, DateSouhaiteeRegle dateSouhaiteeRegle) {
         this.lecteur = lecteur;
         this.generateurModele = generateurModele;
         this.demandeService = demandeService;
@@ -82,6 +85,7 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
         this.cautionService = cautionService;
         this.marcheService = marcheService;
         this.validator = validator;
+        this.dateSouhaiteeRegle = dateSouhaiteeRegle;
     }
 
     private static DateTimeFormatter format(String motif) {
@@ -198,7 +202,7 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
         if (budget != null && montant != null && montant.compareTo(budget) > 0) {
             anomalies.add(new AnomalieImportDto("montantDemande", "Le montant demandé dépasse le budget.", false));
         }
-        controlerDateSouhaitee(souhaitee, ouverture, aujourdhui, anomalies);
+        souhaitee = controlerDateSouhaitee(souhaitee, ouverture, aujourdhui, anomalies, corrections);
 
         DoublonImportDto doublon = chercherDoublon(numero, true,
                 parReference.getOrDefault(cleReference(numero), List.of()).stream()
@@ -207,15 +211,36 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
                 anomalies, corrections, doublon);
     }
 
-    /** Date souhaitée fournie par le fichier : contrôlée. Absente : laissée vide, l'utilisateur la saisit à l'étape « Compléter ». */
-    private void controlerDateSouhaitee(LocalDate souhaitee, LocalDate ouverture, LocalDate aujourdhui, List<AnomalieImportDto> anomalies) {
+    /**
+     * Date souhaitée fournie par le fichier : contrôlée (pas dans le passé, avant l'ouverture, urgence signalée).
+     * Absente : proposée selon la règle des jours ouvrés (GBAN-80) quand l'ouverture est connue et à venir, sinon
+     * laissée vide et saisie à l'étape « Compléter ».
+     */
+    private LocalDate controlerDateSouhaitee(LocalDate souhaitee, LocalDate ouverture, LocalDate aujourdhui,
+                                             List<AnomalieImportDto> anomalies, List<String> corrections) {
         if (souhaitee == null) {
-            return;
+            if (ouverture == null || ouverture.isBefore(aujourdhui)) {
+                return null;
+            }
+            DateSouhaiteeProposeeDto proposition = dateSouhaiteeRegle.proposer(ouverture);
+            corrections.add("Date souhaitée proposée : " + proposition.delaiJoursOuvres() + " jours ouvrés avant l'ouverture.");
+            signalerUrgence(proposition.urgente(), proposition.delaiJoursOuvres(), anomalies);
+            return proposition.dateSouhaitee();
         }
         if (souhaitee.isBefore(aujourdhui)) {
             anomalies.add(new AnomalieImportDto("dateSouhaitee", "La date souhaitée ne peut pas être dans le passé.", true));
-        } else if (ouverture != null && souhaitee.isAfter(ouverture)) {
-            anomalies.add(new AnomalieImportDto("dateSouhaitee", "La date souhaitée est postérieure à la date d'ouverture.", false));
+        } else if (ouverture != null && !souhaitee.isBefore(ouverture)) {
+            anomalies.add(new AnomalieImportDto("dateSouhaitee", "La date souhaitée doit être antérieure à la date d'ouverture.", true));
+        } else {
+            signalerUrgence(dateSouhaiteeRegle.estUrgente(ouverture, souhaitee), dateSouhaiteeRegle.delaiJoursOuvres(), anomalies);
+        }
+        return souhaitee;
+    }
+
+    private static void signalerUrgence(boolean urgente, int delai, List<AnomalieImportDto> anomalies) {
+        if (urgente) {
+            anomalies.add(new AnomalieImportDto("dateSouhaitee",
+                    "Moins de " + delai + " jours ouvrés avant l'ouverture : demande urgente.", false));
         }
     }
 

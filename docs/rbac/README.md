@@ -819,6 +819,7 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | GET | `/demandes-caution` | `CAUTION_ACCESS` | Liste paginée, filtres facultatifs `statut` et `recherche`, taille plafonnée côté contrôleur. |
 | GET | `/demandes-caution/{id}` | `CAUTION_ACCESS` | Consultation (formulaire de modification). |
 | GET | `/demandes-caution/compte?statut={statut}` | `CAUTION_ACCESS` | Compteur utilisé par le KPI de la liste. |
+| GET | `/demandes-caution/date-souhaitee-proposee?dateOuverture={AAAA-MM-JJ}` | `CAUTION_ACCESS` | Date souhaitée proposée au formulaire de saisie : ouverture moins le délai en jours ouvrés des paramètres des cautions, avec l'indication « urgente » (GBAN-80). |
 | PUT | `/demandes-caution/{id}` | `CAUTION_ACCESS` | Modification (nouveau, 20/11/2026) — mêmes validations que le dépôt ; nouvel exemple facultatif si un exemple de modèle spécifique est déjà enregistré. |
 | DELETE | `/demandes-caution/{id}` | `SYSTEM_ADMIN` | Suppression définitive (nouveau, 20/11/2026) — règle transverse. |
 
@@ -934,14 +935,18 @@ prorata journalier) — voir `conventions/configuration.md`. Cohérent avec `/co
 > une banque, toute génération de commission pour ses cautions échoue explicitement
 > (`CautionBusinessException`, HTTP 422) plutôt que d'utiliser une valeur par défaut silencieuse.
 
-#### Configuration du courrier de demande de caution (`CourrierCautionConfigController`, base `/demandes-caution/courrier-config`) — nouveau
+#### Paramètres des cautions (`DemandeCautionParametresController` et `CourrierCautionConfigController`) — GBAN-80
+
+Page « Les Cautions › Paramètres » : tous les réglages du domaine Caution, lus par tout le module Caution, chaque section modifiable par l'administrateur système seul (décision HMAYDA du 26/11/2026).
 
 | Méthode | URL | `@PreAuthorize` | Rôle |
 |---|---|---|---|
-| GET | `/demandes-caution/courrier-config` | `SYSTEM_ADMIN` | Lecture des adresses mises en copie de chaque courrier. |
+| GET | `/demandes-caution/parametres` | `CAUTION_ACCESS` | Lecture du délai avant ouverture (jours ouvrés). |
+| PUT | `/demandes-caution/parametres/delai` | `SYSTEM_ADMIN` | Modification du délai (entier de 1 à 30) ; opération auditée (`demande_caution_parametres_aud`). |
+| GET | `/demandes-caution/courrier-config` | `CAUTION_ACCESS` | Lecture des adresses mises en copie de chaque courrier (ouverte au module Caution par GBAN-80 pour l'affichage en lecture seule ; était `SYSTEM_ADMIN`). |
 | PUT | `/demandes-caution/courrier-config` | `SYSTEM_ADMIN` | Modification (adresses valides séparées par une virgule ou un point-virgule, 1000 caractères au plus) ; opération auditée. |
 
-Écran Angular : `/portail/admin/courrier-caution-config` (entrée sidebar « Courrier des demandes de caution » sous « Administration »), protégé par `systemAdminGuard` au niveau parent. La lecture des copies par l'aperçu du courrier passe par le service, sans exposer ce endpoint aux autres profils.
+Écran Angular : `/portail/cautions/parametres` (entrée sidebar « Paramètres » sous « Les Cautions »), protégé par `departmentGuard(['Finance', 'MARCHES'])`. Les champs et les boutons « Enregistrer » ne s'affichent que si `isSystemAdmin()` ; les autres profils voient les valeurs en lecture seule. L'ancien écran `/portail/admin/courrier-caution-config` et son entrée « Courrier des demandes de caution » sous « Administration » sont supprimés.
 
 #### Écran Angular associé — `/portail/admin/caution-commission-config`
 
@@ -969,6 +974,7 @@ déroulant (contrainte d'unicité backend — une configuration par banque).
 | `/portail/cautions/commissions/edit/:id` | `departmentGuard('Finance')` | Idem. |
 | `/portail/cautions/commissions/rattrapage` | `systemAdminGuard` | `SYSTEM_ADMIN` uniquement. |
 | `/portail/cautions/tva` | `departmentGuard('Finance')` | Finance uniquement. |
+| `/portail/cautions/parametres` | `departmentGuard(['Finance', 'MARCHES'])` | Finance ou Marchés (lecture) ; modification réservée à `SYSTEM_ADMIN` dans l'UI et le backend (GBAN-80). |
 
 **Corrigé pendant ce sweep** : les routes utilisaient auparavant `systemAdminGuard` (importé mais
 non appliqué) au lieu de `departmentGuard('Finance')` — incohérent avec le reste du module
@@ -987,6 +993,7 @@ non appliqué) au lieu de `departmentGuard('Finance')` — incohérent avec le r
 | "Modèles standards" | `CAUTION_AUTHORITIES` |
 | "Commissions sur cautions" | `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR']` |
 | "TVA sur cautions" | `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR']` |
+| "Paramètres" (GBAN-80) | `CAUTION_AUTHORITIES` |
 | Bouton « Rattraper les générations manquantes » dans la liste des commissions | `isAdmin` (`SYSTEM_ADMIN`) |
 
 ---
@@ -998,6 +1005,7 @@ non appliqué) au lieu de `departmentGuard('Finance')` — incohérent avec le r
 | Bouton "Supprimer" (caution) | `isSystemAdmin()` | `CautionListComponent` |
 | Bouton « Supprimer » (demande de caution) | `isSystemAdmin()` | `DemandesCautionDashboardComponent` |
 | Bouton « Supprimer » (modèle standard) | `isSystemAdmin()` | `ModelesStandardsListComponent` |
+| Champs et boutons « Enregistrer le délai » / « Enregistrer les adresses » (paramètres des cautions) | `isSystemAdmin()` ; lecture seule sinon | `ParametresCautionComponent` |
 | Boutons « Nouvelle demande » / « Ajouter un modèle » et liens « Modifier » | toujours affichés (accès déjà filtré par la route) | listes des demandes et des modèles |
 
 **Corrigé pendant ce sweep** : `CautionListComponent` utilisait `authService.isAdmin()` (méthode

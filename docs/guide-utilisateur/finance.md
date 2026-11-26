@@ -705,13 +705,19 @@ Ouvrez le suivi de la demande avec le lien **Suivi** de la liste. L'action propo
 
 **À récupérer par secrétariat — courrier à la banque**
 Le secrétariat remet la demande papier au coursier. G-Banque prépare **un courrier par caution** : sous **Courriers aux banques**, cliquez sur **Préparer le courrier** en face de la caution voulue.
-1. Les **destinataires** sont préremplis avec les e-mails de la fiche de la banque et les **copies** (secrétariat, Finance, Marchés) avec le paramétrage ; vous pouvez les modifier pour cet envoi (adresses séparées par des virgules ou des points-virgules). Si aucun destinataire n'apparaît, renseignez-les ou ajoutez-les à la fiche de la banque (voir ci-dessous).
+1. Les **destinataires** sont préremplis avec les e-mails de la fiche de la banque et les **copies** (secrétariat, Finance, Marchés) avec les adresses de « Les Cautions › Paramètres » ; vous pouvez les modifier pour cet envoi (adresses séparées par des virgules ou des points-virgules). Si aucun destinataire n'apparaît, renseignez-les ou ajoutez-les à la fiche de la banque (voir ci-dessous).
 2. Contrôlez l'**aperçu** : objet, corps standard et pièces jointes (document signé, modèle standard de la banque ou exemple spécifique de la demande).
 3. Cliquez sur **Envoyer le courrier**. L'envoi apparaît sous la caution (date, expéditeur, destinataires) ; **Renvoyer le courrier** permet un nouvel envoi.
 
 **Renseigner les e-mails d'une banque** : *Comptes bancaires* → modifier la banque → champ **E-mails pour les demandes de caution** (facultatif, plusieurs adresses séparées par une virgule ou un point-virgule). Le message « Adresses invalides » apparaît si une adresse est mal écrite.
 
 Messages courants : « Aucun modèle standard n'est enregistré pour la banque … » (ajoutez-le dans **Modèles standards**) ; « Renseignez la banque de chaque caution avant de déposer le document signé » (complétez l'assistant) ; « Le document signé par la DT et la DAF n'est pas encore déposé » ; échec d'envoi (le message d'erreur du serveur de messagerie est affiché, rien n'est enregistré comme envoyé). Les actions de cette étape sont réservées à Finance et à l'administrateur : Marchés les voit mais ne peut pas les déclencher.
+
+### Paramètres des cautions
+
+*Accès : sidebar → Les Cautions → Paramètres*
+
+Cette page affiche, en lecture seule, les réglages du domaine Caution : le **délai avant l'ouverture** (nombre de jours ouvrés retiré de la date d'ouverture pour proposer la date souhaitée d'une demande ; 3 par défaut, samedis et dimanches exclus) et les **adresses mises en copie** des courriers aux banques. Seul l'administrateur système peut les modifier. Si la page affiche « Les paramètres n'ont pas pu être chargés. », cliquez sur **Réessayer**.
 
 ### Consulter la liste des cautions
 

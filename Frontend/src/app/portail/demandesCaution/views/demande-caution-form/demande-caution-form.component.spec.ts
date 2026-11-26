@@ -107,3 +107,69 @@ describe('DemandeCautionFormComponent — mode de dépôt (GBAN-73)', () => {
     expect(creerDemande.calls.mostRecent().args[0].modeDepot).toBe('ELECTRONIQUE');
   });
 });
+
+describe('DemandeCautionFormComponent — date souhaitée proposée par le serveur (GBAN-80)', () => {
+  const creer = (service: Partial<DemandeCautionService>) => {
+    TestBed.configureTestingModule({
+      imports: [DemandeCautionFormComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: DemandeCautionService, useValue: service },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DemandeCautionFormComponent);
+    fixture.componentInstance.etape = 2;
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  it('la date d’ouverture saisie, le serveur propose la date souhaitée et la règle s’affiche', () => {
+    const proposer = jasmine.createSpy('proposerDateSouhaitee')
+      .and.returnValue(of({ dateSouhaitee: '2026-12-03', urgente: false, delaiJoursOuvres: 3 }));
+    const fixture = creer({ proposerDateSouhaitee: proposer } as Partial<DemandeCautionService>);
+    const f = fixture.componentInstance;
+    f.form.controls.dateOuverture.setValue('2026-12-08');
+    f.dateOuvertureChange();
+    fixture.detectChanges();
+    expect(proposer).toHaveBeenCalledOnceWith('2026-12-08');
+    expect(f.form.controls.dateSouhaitee.value).toBe('2026-12-03');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Proposée 3 jours ouvrés avant l’ouverture ; modifiable.');
+  });
+
+  it('délai impossible : la demande est signalée urgente', () => {
+    const proposer = jasmine.createSpy('proposerDateSouhaitee')
+      .and.returnValue(of({ dateSouhaitee: '2026-11-27', urgente: true, delaiJoursOuvres: 3 }));
+    const fixture = creer({ proposerDateSouhaitee: proposer } as Partial<DemandeCautionService>);
+    fixture.componentInstance.form.controls.dateOuverture.setValue('2026-11-30');
+    fixture.componentInstance.dateOuvertureChange();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Délai de 3 jours ouvrés impossible : demande urgente.');
+  });
+
+  it('une date saisie par l’utilisateur n’est pas remplacée', () => {
+    const proposer = jasmine.createSpy('proposerDateSouhaitee');
+    const fixture = creer({ proposerDateSouhaitee: proposer } as Partial<DemandeCautionService>);
+    const souhaitee = fixture.componentInstance.form.controls.dateSouhaitee;
+    souhaitee.setValue('2026-12-01');
+    souhaitee.markAsDirty();
+    fixture.componentInstance.form.controls.dateOuverture.setValue('2026-12-08');
+    fixture.componentInstance.dateOuvertureChange();
+    expect(proposer).not.toHaveBeenCalled();
+    expect(souhaitee.value).toBe('2026-12-01');
+  });
+
+  it('une date souhaitée le jour de l’ouverture ou après est refusée', () => {
+    const fixture = creer({ proposerDateSouhaitee: () => of({ dateSouhaitee: '2099-01-01', urgente: false, delaiJoursOuvres: 3 }) } as Partial<DemandeCautionService>);
+    const c = fixture.componentInstance.form.controls;
+    const ouverture = new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10);
+    c.dateOuverture.setValue(ouverture);
+    c.dateSouhaitee.setValue(ouverture);
+    c.dateSouhaitee.markAsTouched();
+    fixture.detectChanges();
+    expect(c.dateSouhaitee.errors?.['apresOuverture']).toBeTrue();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('La date souhaitée doit être antérieure à la date d’ouverture.');
+    c.dateSouhaitee.setValue(new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10));
+    expect(c.dateSouhaitee.errors).toBeNull();
+  });
+});

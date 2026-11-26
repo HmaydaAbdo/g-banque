@@ -1,6 +1,7 @@
 package staport.finance.gBanque.demandesCaution.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -23,9 +24,13 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.RequestPart;
 import staport.finance.gBanque.demandesCaution.dtos.request.DemandeCautionCreateDto;
+import staport.finance.gBanque.demandesCaution.dtos.response.DateSouhaiteeProposeeDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.DemandeCautionResponseDto;
 import staport.finance.gBanque.demandesCaution.services.IDemandeCautionService;
 import staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDate;
 
 @Tag(name = "Demandes de caution", description = "Demandes internes de caution (Marchés et Finance)")
 @SecurityRequirement(name = "bearerAuth")
@@ -96,4 +101,15 @@ public class DemandeCautionController {
     @GetMapping("/compte")
     @PreAuthorize(CAUTION_ACCESS)
     public long compter(@RequestParam StatutDemandeCaution statut) { return service.compter(statut); }
+
+    @Operation(summary = "Proposer la date souhaitée de réception",
+            description = "Date d'ouverture moins le délai en jours ouvrés fixé dans les paramètres des cautions (samedis et dimanches exclus) ; "
+                    + "si elle est déjà passée, prochain jour ouvré au plus tard la veille ouvrée de l'ouverture, et la demande est urgente.")
+    @ApiResponse(responseCode = "400", description = "Date d'ouverture absente ou mal écrite (format attendu : AAAA-MM-JJ)")
+    @GetMapping("/date-souhaitee-proposee")
+    @PreAuthorize(CAUTION_ACCESS)
+    public DateSouhaiteeProposeeDto proposerDateSouhaitee(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateOuverture) {
+        return service.proposerDateSouhaitee(dateOuverture);
+    }
 }

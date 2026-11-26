@@ -15,13 +15,20 @@ import staport.finance.gBanque.demandesCaution.config.dtos.CourrierCautionConfig
 import staport.finance.gBanque.demandesCaution.config.dtos.CourrierCautionConfigResponseDto;
 import staport.finance.gBanque.demandesCaution.config.services.ICourrierCautionConfigService;
 
-/** Administration des copies systématiques du courrier de demande de caution. Réservé à {@code SYSTEM_ADMIN}. */
+/**
+ * Copies systématiques du courrier de demande de caution (page « Paramètres des cautions ») : lues par tout le module
+ * Caution, modifiées par l'administrateur système seul.
+ */
 @Tag(name = "Configuration courrier caution", description = "Adresses mises en copie des courriers de demande de caution")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/demandes-caution/courrier-config")
-@PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
 public class CourrierCautionConfigController {
+
+    /** Module Caution partagé : Finance et Marchés (membre ou directeur), administrateur système. */
+    private static final String CAUTION_ACCESS =
+            "hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_Finance:MEMBER') or hasAuthority('DEPT_Finance:DIRECTOR')"
+                    + " or hasAuthority('DEPT_MARCHES:MEMBER') or hasAuthority('DEPT_MARCHES:DIRECTOR')";
 
     private final ICourrierCautionConfigService service;
 
@@ -31,12 +38,14 @@ public class CourrierCautionConfigController {
 
     @Operation(summary = "Récupérer la configuration du courrier de demande de caution")
     @GetMapping
+    @PreAuthorize(CAUTION_ACCESS)
     public ResponseEntity<CourrierCautionConfigResponseDto> getConfig() {
         return ResponseEntity.ok(service.getConfig());
     }
 
     @Operation(summary = "Modifier les adresses mises en copie")
     @PutMapping
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public ResponseEntity<CourrierCautionConfigResponseDto> update(@Valid @RequestBody CourrierCautionConfigRequestDto dto) {
         return ResponseEntity.ok(service.update(dto));
     }

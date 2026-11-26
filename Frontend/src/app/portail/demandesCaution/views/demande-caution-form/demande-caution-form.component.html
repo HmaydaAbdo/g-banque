@@ -135,9 +135,17 @@
           <span>Date souhaitée de réception <b aria-hidden="true">*</b></span>
           <input pInputText type="date" formControlName="dateSouhaitee" />
           @if (form.controls.dateSouhaitee.touched && form.controls.dateSouhaitee.invalid) {
-            <small>{{ form.controls.dateSouhaitee.errors?.['passee'] ? 'La date souhaitée ne peut pas être passée.' : 'La date souhaitée est obligatoire.' }}</small>
+            <small>{{ form.controls.dateSouhaitee.errors?.['passee'] ? 'La date souhaitée ne peut pas être passée.'
+              : form.controls.dateSouhaitee.errors?.['apresOuverture'] ? 'La date souhaitée doit être antérieure à la date d’ouverture.'
+              : 'La date souhaitée est obligatoire.' }}</small>
+          } @else if (contexte === 'APPEL_OFFRES' && proposition && !form.controls.dateSouhaitee.dirty) {
+            @if (proposition.urgente) {
+              <small class="demand-caution-urgent" role="status">Délai de {{ proposition.delaiJoursOuvres }} jours ouvrés impossible : demande urgente.</small>
+            } @else {
+              <small class="demand-caution-hint">Proposée {{ proposition.delaiJoursOuvres }} jours ouvrés avant l’ouverture ; modifiable.</small>
+            }
           } @else if (contexte === 'APPEL_OFFRES') {
-            <small class="demand-caution-hint">Proposée 2 jours avant l’ouverture ; modifiable.</small>
+            <small class="demand-caution-hint">Avant la date d’ouverture ; modifiable.</small>
           }
         </label>
 

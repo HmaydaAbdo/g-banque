@@ -83,4 +83,10 @@ public record DemandeCautionCreateDto(
     public boolean isAucunMarcheGbanquePourAppelOffres() {
         return typeCaution == null || typeCaution.contexte() != ContexteDemandeCaution.APPEL_OFFRES || marcheId == null;
     }
+
+    /** La caution doit arriver avant l'ouverture pour que le dossier puisse être soumis (GBAN-80). */
+    @AssertTrue(message = "La date souhaitée doit être antérieure à la date d'ouverture")
+    public boolean isDateSouhaiteeAvantOuverture() {
+        return dateOuverture == null || dateSouhaitee == null || dateSouhaitee.isBefore(dateOuverture);
+    }
 }

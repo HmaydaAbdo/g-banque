@@ -25,8 +25,8 @@ public enum ColonneImportDemande {
             "Organisme bénéficiaire de la caution."),
     BUDGET("Budget", true, "Nombre supérieur à 0, 2 décimales",
             "Budget de l'appel d'offres (montant du marché)."),
-    DATE_SOUHAITEE("Date souhaitée de réception", false, "Date (jj/mm/aaaa), pas dans le passé",
-            "Date à laquelle Marchés souhaite recevoir la caution. Si elle est vide, elle se saisit demande par demande dans l'application.");
+    DATE_SOUHAITEE("Date souhaitée de réception", false, "Date (jj/mm/aaaa), pas dans le passé, avant l'ouverture",
+            "Date à laquelle Marchés souhaite recevoir la caution. Si elle est vide, l'application propose la date d'ouverture moins le délai en jours ouvrés fixé dans les paramètres des cautions (samedis et dimanches exclus) ; elle reste modifiable.");
 
     private final String libelle;
     private final boolean obligatoire;

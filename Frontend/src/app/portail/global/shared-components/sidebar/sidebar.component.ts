@@ -193,6 +193,7 @@ export class SidebarComponent implements OnInit {
         { label: 'Modèles standards',        icon: 'pi pi-file',        routerLink: '/portail/demandes-caution/modeles-standards',  requiredAuthority: CAUTION_AUTHORITIES },
         { label: 'Commissions sur cautions', icon: 'pi pi-percentage',  routerLink: '/portail/cautions/commissions',  requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
         { label: 'TVA sur cautions',         icon: 'pi pi-receipt',     routerLink: '/portail/cautions/tva',          requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
+        { label: 'Paramètres',               icon: 'pi pi-cog',         routerLink: '/portail/cautions/parametres',   requiredAuthority: CAUTION_AUTHORITIES },
       ],
     },
     { label: "Les Commissions", icon: "pi pi-list", routerLink: '/portail/commissions', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
@@ -222,7 +223,6 @@ export class SidebarComponent implements OnInit {
         { label: 'Configuration CMT',     icon: 'pi pi-sliders-h', routerLink: '/portail/admin/cmt-config'        },
         { label: 'Configuration Lignes Fonctionnelles', icon: 'pi pi-sliders-h', routerLink: '/portail/admin/lignes-fonctionnelles-config' },
         { label: 'Commissions sur cautions', icon: 'pi pi-percentage', routerLink: '/portail/admin/caution-commission-config' },
-        { label: 'Courrier des demandes de caution', icon: 'pi pi-envelope', routerLink: '/portail/admin/courrier-caution-config' },
         { label: 'Charges fixes bancaires', icon: 'pi pi-calendar-times', routerLink: '/portail/admin/charges-fixes-config' },
         { label: 'Frais d\'arrêté de compte', icon: 'pi pi-receipt', routerLink: '/portail/admin/frais-arrete-compte-config' },
       ]

@@ -131,6 +131,11 @@ fieldset.demand-caution-field { margin: 0; padding: 0; border: 0; }
   color: var(--text-color-secondary);
 }
 
+.demand-caution-field small.demand-caution-urgent {
+  color: var(--color-warning-text);
+  font-weight: 600;
+}
+
 .demand-caution-field input,
 .demand-caution-field select {
   width: 100%;

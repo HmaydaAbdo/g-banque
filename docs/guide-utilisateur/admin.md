@@ -215,16 +215,31 @@ La caution redevient active et sa date de main levée est effacée. La commissio
 
 ---
 
-## Courrier des demandes de caution
+## Paramètres des cautions
 
-*Accès : sidebar → Administration → Courrier des demandes de caution*
+*Accès : sidebar → Les Cautions → Paramètres*
 
-Cet écran, réservé à l'administrateur système, fixe les **adresses mises en copie de chaque courrier** envoyé à une banque pour une demande de caution (secrétariat, agent Finance, agent Marchés).
+Cette page réunit les réglages du domaine Caution. Les équipes Finance et Marchés la voient en lecture seule ; seul l'administrateur système peut modifier les valeurs. Chaque modification est tracée. (L'ancien écran « Administration → Courrier des demandes de caution » n'existe plus : ses adresses en copie sont désormais ici.)
+
+### Délai avant l'ouverture
+
+Ce délai fixe la **date souhaitée proposée** pour chaque nouvelle demande de caution provisoire : date d'ouverture de l'appel d'offres moins ce nombre de **jours ouvrés** (samedis et dimanches exclus ; les jours fériés ne sont pas encore pris en compte). Il vaut 3 au départ.
+
+1. Saisir le nombre dans **Nombre de jours ouvrés** (nombre entier de 1 à 30).
+2. Cliquer sur **Enregistrer le délai**. Le message « Délai enregistré : N jours ouvrés. » confirme l'enregistrement. Une valeur hors de 1 à 30 affiche « Saisissez un nombre entier de 1 à 30. » et rien n'est enregistré.
+
+Le nouveau délai vaut pour les dates proposées ensuite (formulaire, import Excel, exemple du fichier modèle) ; les dates souhaitées déjà enregistrées ne changent pas. Si le délai ne peut plus être tenu pour une demande, l'application propose le prochain jour ouvré et la signale comme urgente.
+
+### Courrier aux banques : adresses en copie
+
+Fixe les **adresses mises en copie de chaque courrier** envoyé à une banque pour une demande de caution (secrétariat, agent Finance, agent Marchés).
 
 1. Saisir les adresses dans **Adresses mises en copie de chaque courrier**, séparées par une virgule ou un point-virgule.
-2. Cliquer sur **Enregistrer**. Un message « Adresses invalides » apparaît si une adresse est mal écrite ; le champ peut rester vide (aucune copie systématique).
+2. Cliquer sur **Enregistrer les adresses**. Un message « Adresses invalides » apparaît si une adresse est mal écrite ; le champ peut rester vide (aucune copie systématique).
 
 Ces adresses préremplissent le champ « En copie » lors de l'envoi d'un courrier et restent modifiables à chaque envoi. Les **destinataires** (la banque) se renseignent sur la fiche de chaque compte bancaire (champ « E-mails pour les demandes de caution »).
+
+Si la page affiche « Les paramètres n'ont pas pu être chargés. », cliquer sur **Réessayer**.
 
 ---
 

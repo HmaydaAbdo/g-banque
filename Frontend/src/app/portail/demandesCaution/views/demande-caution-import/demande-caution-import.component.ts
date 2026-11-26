@@ -316,6 +316,7 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     if (!ligne.montantCaution || ligne.montantCaution <= 0) ajouter('montant', 'Le montant demandé doit être supérieur à zéro.');
     if (!ligne.dateSouhaitee) ajouter('souhaitee', 'La date souhaitée de réception est obligatoire.');
     else if (ligne.dateSouhaitee < aujourdhui()) ajouter('souhaitee', 'La date souhaitée ne peut pas être passée.');
+    else if (ligne.dateOuverture && ligne.dateSouhaitee >= ligne.dateOuverture) ajouter('souhaitee', 'La date souhaitée doit être antérieure à la date d’ouverture.');
     if (!ligne.modeDepot) ajouter('depot', 'Choisissez le mode de dépôt (électronique ou physique).');
     if (!ligne.modeleCaution) ajouter('modele', 'Choisissez le modèle de caution.');
     else if (ligne.modeleCaution === 'SPECIFIQUE' && !ligne.exemple) ajouter('exemple', 'Joignez l’exemple du modèle spécifique.');

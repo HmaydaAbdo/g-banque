@@ -46,3 +46,11 @@ export interface DemandeCautionResponseDto extends DemandeCautionCreateDto {
   exempleNomFichier: string | null;
   modeDepot: ModeDepot;
 }
+
+/** Date souhaitée de réception proposée par le serveur pour une date d'ouverture (GBAN-80). */
+export interface DateSouhaiteeProposee {
+  dateSouhaitee: string;
+  /** Vrai quand le délai en jours ouvrés ne peut plus être respecté. */
+  urgente: boolean;
+  delaiJoursOuvres: number;
+}

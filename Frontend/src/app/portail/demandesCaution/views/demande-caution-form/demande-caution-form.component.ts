@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import {
+  DateSouhaiteeProposee,
   DemandeCautionCreateDto,
   ModeDepot,
   OPTIONS_MODE_DEPOT,
@@ -18,6 +19,12 @@ import { MarcheResponseDTO } from '../../../Marches/dtos/marche-response.dto';
 function datePasseeInterdite(control: AbstractControl): ValidationErrors | null {
   const aujourdhui = new Date().toLocaleDateString('en-CA');
   return control.value && control.value < aujourdhui ? { passee: true } : null;
+}
+
+/** Même règle que le serveur : la caution doit arriver avant l'ouverture (le jour même est refusé). */
+function avantOuverture(control: AbstractControl): ValidationErrors | null {
+  const ouverture = control.parent?.get('dateOuverture')?.value as string | null | undefined;
+  return control.value && ouverture && control.value >= ouverture ? { apresOuverture: true } : null;
 }
 
 @Component({
@@ -48,7 +55,7 @@ export class DemandeCautionFormComponent implements OnInit {
     typeCaution: ['PROVISOIRE' as DemandeCautionCreateDto['typeCaution'], Validators.required],
     montantCaution: [null as number | null, [Validators.required, Validators.min(0.01)]],
     maitreOuvrage: ['', [Validators.required, Validators.maxLength(255)]],
-    dateSouhaitee: ['', [Validators.required, datePasseeInterdite]],
+    dateSouhaitee: ['', [Validators.required, datePasseeInterdite, avantOuverture]],
     villeExecution: ['', [Validators.required, Validators.maxLength(100)]],
     dateOuverture: [null as string | null, Validators.required],
     marcheId: [null as number | null],
@@ -147,14 +154,24 @@ export class DemandeCautionFormComponent implements OnInit {
     ouverture.updateValueAndValidity();
   }
 
-  /** La date souhaitée de réception est proposée 2 jours avant l'ouverture, tant que l'utilisateur ne l'a pas saisie lui-même. */
+  /** Dernière date proposée par le serveur (délai en vigueur, urgence) ; null tant qu'aucune ouverture n'est saisie. */
+  proposition: DateSouhaiteeProposee | null = null;
+
+  /**
+   * La date souhaitée est proposée par le serveur (ouverture moins le délai en jours ouvrés des paramètres des cautions),
+   * tant que l'utilisateur ne l'a pas saisie lui-même. Elle reste modifiable.
+   */
   dateOuvertureChange(): void {
     const souhaitee = this.form.controls.dateSouhaitee;
     const ouverture = this.form.controls.dateOuverture.value;
+    souhaitee.updateValueAndValidity();
+    if (!ouverture) this.proposition = null;
     if (!ouverture || this.enEdition || souhaitee.dirty) return;
-    const date = new Date(`${ouverture}T00:00:00Z`);
-    date.setUTCDate(date.getUTCDate() - 2);
-    souhaitee.setValue(date.toISOString().slice(0, 10));
+    this.service.proposerDateSouhaitee(ouverture).subscribe(proposition => {
+      if (souhaitee.dirty || this.form.controls.dateOuverture.value !== ouverture) return;
+      this.proposition = proposition;
+      souhaitee.setValue(proposition.dateSouhaitee);
+    });
   }
 
   marcheChange(marche: MarcheResponseDTO | null): void {

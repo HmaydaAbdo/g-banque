@@ -49,8 +49,15 @@ Trois indicateurs en haut de l'écran comptent les demandes de chaque état ; cl
    Si vous changez de nature en cours de saisie, la saisie du marché est effacée.
 3. Cliquez sur **Continuer**.
 4. Dans **Caution & modèle**, saisissez le montant de la caution et la date à laquelle vous
-   souhaitez la recevoir (aujourd'hui ou une date future). Pour un appel d'offres, cette date est
-   proposée automatiquement 2 jours avant la date d'ouverture ; vous pouvez la modifier.
+   souhaitez la recevoir (aujourd'hui ou une date future, **avant la date d'ouverture** pour un appel
+   d'offres). Pour un appel d'offres, dès que vous saisissez la date d'ouverture, G-Banque propose la
+   date souhaitée : la date d'ouverture moins le délai en jours ouvrés fixé dans « Les Cautions ›
+   Paramètres » (3 jours ouvrés par défaut, samedis et dimanches exclus). Le message « Proposée N jours
+   ouvrés avant l'ouverture ; modifiable. » le rappelle ; vous pouvez la modifier, et une date que vous
+   avez saisie vous-même n'est jamais remplacée. Si le délai ne peut plus être tenu, G-Banque propose le
+   prochain jour ouvré et affiche « Délai de N jours ouvrés impossible : demande urgente. » : la demande
+   peut être créée, traitez-la en priorité. Une date le jour de l'ouverture ou après affiche « La date
+   souhaitée doit être antérieure à la date d'ouverture. »
 5. Choisissez le **mode de dépôt** de la demande en cliquant sur l'une des deux cartes (aucune n'est
    cochée d'avance) :
    - **Dépôt électronique** : Marchés déposera la demande sur le portail des marchés publics ;
@@ -86,7 +93,7 @@ Cette fonction crée plusieurs demandes d'un coup à partir d'un fichier Excel.
 3. **Étape 2 – Contrôler** : G-Banque résume ce qu'il a lu : lignes lues, lignes avec anomalie, doublons possibles. Les nettoyages automatiques (espaces superflus, ville mise en forme, dates et montants convertis) sont appliqués sans être détaillés. Si une valeur ne correspond pas à son champ (un montant dans une colonne de date, par exemple), la ligne est signalée comme anomalie. La case **Afficher seulement les lignes à examiner** limite la liste aux lignes avec anomalie ou doublon. Pour chaque ligne à examiner, vous pouvez cliquer sur **Exclure** (la ligne ne sera pas créée) ou **Réintégrer**. Pour chaque **doublon possible** (numéro déjà utilisé par une demande, une caution ou une autre ligne du fichier), G-Banque liste les demandes et cautions déjà enregistrées ; cliquez sur **Créer quand même** ou **Exclure cette ligne**. Vous ne pouvez pas continuer tant que tous les doublons ne sont pas tranchés.
 4. **Étape 3 – Compléter** : la liste de gauche montre chaque ligne (✔ complète, ○ incomplète, barrée si exclue) ; cliquez pour changer de ligne, ou utilisez **Ligne précédente / suivante** et **Aller à la prochaine ligne incomplète**. Pour chaque ligne :
    - choisissez la **nature** de la caution. Pour une caution **provisoire**, les informations du fichier sont reprises et modifiables. Pour une **autre nature**, choisissez le **marché G-Banque** dans la liste : tapez quelques lettres du numéro, du nom ou du maître d'ouvrage pour chercher, et faites défiler pour voir la suite. Le numéro, le nom, le montant et le maître d'ouvrage du marché se remplissent dans les champs ci-dessous : gardez-les ou modifiez-les (le marché n'est pas changé). La date d'ouverture disparaît ;
-   - complétez ou corrigez la ville d'exécution, le montant demandé et la date souhaitée (la date souhaitée n'est pas proposée à l'import : saisissez-la pour chaque demande, elle est obligatoire et ne peut pas être passée) ;
+   - complétez ou corrigez la ville d'exécution, le montant demandé et la date souhaitée (si votre fichier n'en contient pas, G-Banque la propose selon le délai en jours ouvrés des paramètres des cautions et l'étape « Contrôler » l'indique ; elle est obligatoire, ne peut pas être passée et doit être antérieure à l'ouverture ; un avertissement « demande urgente » signale une date trop proche de l'ouverture) ;
    - choisissez le **mode de dépôt** : électronique (dépôt sur le portail des marchés publics) ou physique (dépôt à la banque par le coursier). Aucun mode n'est choisi d'avance : faites ce choix pour chaque ligne ;
    - choisissez le **modèle** : standard ou spécifique (dans ce cas, joignez l'exemple).
    La liste « Ce qui reste à renseigner » sous le formulaire indique ce qui manque. Le bouton **Récapitulatif** s'active quand toutes les lignes sont complètes.
@@ -110,7 +117,8 @@ Cette fonction crée plusieurs demandes d'un coup à partir d'un fichier Excel.
 4. Cliquez sur **Enregistrer les modifications**. Vous revenez à la liste des demandes.
 
 Les contrôles sont les mêmes qu'au dépôt : en particulier, la date souhaitée ne peut pas être passée
-au moment de l'enregistrement. L'état de la demande, son auteur et sa date de dépôt ne changent pas.
+au moment de l'enregistrement et doit être antérieure à la date d'ouverture ; elle n'est pas
+recalculée en modification. L'état de la demande, son auteur et sa date de dépôt ne changent pas.
 
 ### Télécharger le PDF d'une demande
 
@@ -146,6 +154,12 @@ Le dépôt ne fait pas encore le téléversement du scan signé. Après signatur
 permettra de rattacher le scan à cette demande ; Finance traitera ensuite la demande, DF choisira la
 banque et signera, puis Finance importera le scan final pour faire évoluer l'état vers **Prête pour
 émission**. La demande interne ne crée pas à elle seule une caution bancaire dans la liste des cautions.
+
+## Paramètres des cautions
+
+*Accès : sidebar → Les Cautions → Paramètres*
+
+Cette page affiche, en lecture seule, les réglages du domaine Caution : le **délai avant l'ouverture** (nombre de jours ouvrés retiré de la date d'ouverture pour proposer la date souhaitée) et les **adresses mises en copie** des courriers aux banques. Seul l'administrateur système peut les modifier ; pour un changement, adressez-vous à lui. Si la page affiche « Les paramètres n'ont pas pu être chargés. », cliquez sur **Réessayer**.
 
 ## Modèles standards des banques
 

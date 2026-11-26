@@ -12,6 +12,7 @@ import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Component;
+import staport.finance.gBanque.demandesCaution.services.DateSouhaiteeRegle;
 import staport.finance.gBanque.exception.customExceptions.FileStorageException;
 
 import java.io.ByteArrayOutputStream;
@@ -28,6 +29,12 @@ class ModeleImportExcelGenerateur {
 
     /** Préfixe de la ligne d'exemple du modèle : l'import ignore toute ligne dont le numéro commence ainsi. */
     static final String MARQUEUR_EXEMPLE = "EXEMPLE";
+
+    private final DateSouhaiteeRegle dateSouhaiteeRegle;
+
+    ModeleImportExcelGenerateur(DateSouhaiteeRegle dateSouhaiteeRegle) {
+        this.dateSouhaiteeRegle = dateSouhaiteeRegle;
+    }
 
     byte[] generer() {
         try (Workbook classeur = new XSSFWorkbook(); ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
@@ -79,7 +86,7 @@ class ModeleImportExcelGenerateur {
                 case DATE_OUVERTURE -> { cellule.setCellValue(java.sql.Date.valueOf(ouverture)); cellule.setCellStyle(copie(classeur, date, texte)); }
                 case MAITRE_OUVRAGE -> { cellule.setCellValue("DPETL Meknès"); cellule.setCellStyle(texte); }
                 case MONTANT_DEMANDE -> { cellule.setCellValue(800000.00); cellule.setCellStyle(copie(classeur, montant, texte)); }
-                case DATE_SOUHAITEE -> { cellule.setCellValue(java.sql.Date.valueOf(ouverture.minusDays(2))); cellule.setCellStyle(copie(classeur, date, texte)); }
+                case DATE_SOUHAITEE -> { cellule.setCellValue(java.sql.Date.valueOf(dateSouhaiteeRegle.proposer(ouverture).dateSouhaitee())); cellule.setCellStyle(copie(classeur, date, texte)); }
             }
         }
     }

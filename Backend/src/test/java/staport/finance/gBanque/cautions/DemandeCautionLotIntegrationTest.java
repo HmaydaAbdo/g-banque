@@ -63,6 +63,7 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
     private static final AtomicLong UNICITE = new AtomicLong(800_000);
     private static final LocalDate ORIGINE_EXCEL = LocalDate.of(1899, 12, 30);
 
+    @Autowired private staport.finance.gBanque.demandesCaution.services.DateSouhaiteeRegle dateSouhaiteeRegle;
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper json;
     @Autowired private JdbcTemplate jdbc;
@@ -188,20 +189,22 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
         lignes.add(ligne("", "Objet C", "abc", "Rabat", "pas une date", "DPETL", -5));
         analyser("ao.xlsx", classeur("Feuil1", lignes)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.lignes.length()").value(3))
-                // ligne A : tout est propre ; la date souhaitée n'est plus proposée, l'utilisateur la saisit à l'étape suivante
+                // ligne A : tout est propre ; la date souhaitée est proposée selon la règle des jours ouvrés (GBAN-80)
                 .andExpect(jsonPath("$.lignes[0].ligne").value(4))
                 .andExpect(jsonPath("$.lignes[0].numeroAppelOffres").value("62/2026"))
                 .andExpect(jsonPath("$.lignes[0].objet").value("travaux d'élargissement"))
                 .andExpect(jsonPath("$.lignes[0].budget").value(44512054.80))
                 .andExpect(jsonPath("$.lignes[0].villeExecution").value("El Kelaa Sraghna"))
                 .andExpect(jsonPath("$.lignes[0].dateOuverture").value(ouverture.toString()))
-                .andExpect(jsonPath("$.lignes[0].dateSouhaitee").doesNotExist())
+                .andExpect(jsonPath("$.lignes[0].dateSouhaitee").value(dateSouhaiteeRegle.proposer(ouverture).dateSouhaitee().toString()))
+                .andExpect(jsonPath("$.lignes[0].corrections[?(@ =~ /Date souhaitée proposée.*/)]").exists())
                 .andExpect(jsonPath("$.lignes[0].anomalies.length()").value(0))
-                // ligne B : montants en texte relus ; date souhaitée absente, laissée vide
+                // ligne B : montants en texte relus ; ouverture demain : date proposée, demande urgente (avertissement)
                 .andExpect(jsonPath("$.lignes[1].budget").value(1234567.50))
                 .andExpect(jsonPath("$.lignes[1].montantDemande").value(800000.00))
-                .andExpect(jsonPath("$.lignes[1].dateSouhaitee").doesNotExist())
-                .andExpect(jsonPath("$.lignes[1].anomalies[?(@.champ=='dateSouhaitee')]").doesNotExist())
+                .andExpect(jsonPath("$.lignes[1].dateSouhaitee").value(
+                        dateSouhaiteeRegle.proposer(LocalDate.now().plusDays(1)).dateSouhaitee().toString()))
+                .andExpect(jsonPath("$.lignes[1].anomalies[?(@.champ=='dateSouhaitee' && @.bloquante==false)]").exists())
                 // ligne C : numéro absent, budget, date et montant invalides
                 .andExpect(jsonPath("$.lignes[2].anomalies[?(@.champ=='numeroAppelOffres')]").exists())
                 .andExpect(jsonPath("$.lignes[2].anomalies[?(@.champ=='budget')]").exists())
@@ -221,6 +224,8 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.lignes[0].anomalies[?(@.champ=='objet' && @.bloquante==true)]").exists())
                 .andExpect(jsonPath("$.lignes[0].anomalies[?(@.champ=='montantDemande' && @.bloquante==false)]").exists())
                 .andExpect(jsonPath("$.lignes[0].anomalies[?(@.champ=='dateOuverture' && @.bloquante==false)]").exists())
+                // date souhaitée après l'ouverture : bloquante (GBAN-80)
+                .andExpect(jsonPath("$.lignes[0].anomalies[?(@.champ=='dateSouhaitee' && @.bloquante==true)]").exists())
                 .andExpect(jsonPath("$.lignes[0].dateSouhaitee").value(LocalDate.now().plusDays(1).toString()));
     }
 

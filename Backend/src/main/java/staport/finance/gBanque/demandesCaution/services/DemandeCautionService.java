@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.demandesCaution.dtos.request.DemandeCautionCreateDto;
+import staport.finance.gBanque.demandesCaution.dtos.response.DateSouhaiteeProposeeDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.DemandeCautionResponseDto;
 import staport.finance.gBanque.demandesCaution.entities.DemandeCaution;
 import staport.finance.gBanque.demandesCaution.entities.DossierSignature;
@@ -22,6 +23,7 @@ import staport.finance.gBanque.exception.customExceptions.FileStorageException;
 import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
+import java.time.LocalDate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution;
@@ -36,13 +38,16 @@ public class DemandeCautionService implements IDemandeCautionService {
     private final DemandeCautionMapper mapper;
     private final IMarcheService marcheService;
     private final DossierSignatureRepository dossierRepository;
+    private final DateSouhaiteeRegle dateSouhaiteeRegle;
 
     public DemandeCautionService(DemandeCautionRepository repository, DemandeCautionMapper mapper,
-                                 IMarcheService marcheService, DossierSignatureRepository dossierRepository) {
+                                 IMarcheService marcheService, DossierSignatureRepository dossierRepository,
+                                 DateSouhaiteeRegle dateSouhaiteeRegle) {
         this.repository = repository;
         this.mapper = mapper;
         this.marcheService = marcheService;
         this.dossierRepository = dossierRepository;
+        this.dateSouhaiteeRegle = dateSouhaiteeRegle;
     }
 
     @Override
@@ -86,6 +91,11 @@ public class DemandeCautionService implements IDemandeCautionService {
             dossierRepository.delete(dossier);
         }
         log.info("Demande de caution supprimée — id: {}, référence: {}", id, demande.getReferenceContexte());
+    }
+
+    @Override
+    public DateSouhaiteeProposeeDto proposerDateSouhaitee(LocalDate dateOuverture) {
+        return dateSouhaiteeRegle.proposer(dateOuverture);
     }
 
     /**

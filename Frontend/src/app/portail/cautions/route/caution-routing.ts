@@ -11,9 +11,11 @@ import { systemAdminGuard } from '../../../auth/guards/system-admin.guard';
  *   /portail/cautions/edit/:id       → modification
  *   /portail/cautions/commissions    → liste des commissions sur cautions
  *   /portail/cautions/tva            → liste des TVA sur cautions
+ *   /portail/cautions/parametres     → paramètres du domaine Caution (délai avant ouverture, copies du courrier)
  *
  * Accès : liste, création et modification partagées Finance / Marchés (membre ou directeur) ;
- * commissions et TVA réservées à Finance ; SYSTEM_ADMIN partout (cf. docs/rbac/README.md, chapitre Caution).
+ * commissions et TVA réservées à Finance ; paramètres visibles de Finance et Marchés, modifiables par SYSTEM_ADMIN
+ * seul (conditionné dans l'UI) ; SYSTEM_ADMIN partout (cf. docs/rbac/README.md, chapitre Caution).
  * La suppression définitive (SYSTEM_ADMIN uniquement) est conditionnée dans l'UI
  * (isSystemAdmin()), pas par un guard de route dédié.
  */
@@ -65,5 +67,12 @@ export const CAUTION_ROUTES: Routes = [
     loadComponent: () =>
       import('../views/tva-caution-list/tva-caution-list.component')
         .then(m => m.TvaCautionListComponent),
+  },
+  {
+    path: 'parametres',
+    canActivate: [departmentGuard(['Finance', 'MARCHES'])],
+    loadComponent: () =>
+      import('../views/parametres-caution/parametres-caution.component')
+        .then(m => m.ParametresCautionComponent),
   },
 ];

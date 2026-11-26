@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { HttpParams } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
-import { DemandeCautionCreateDto, DemandeCautionResponseDto } from '../dtos/demande-caution-create.dto';
+import { DateSouhaiteeProposee, DemandeCautionCreateDto, DemandeCautionResponseDto } from '../dtos/demande-caution-create.dto';
 import { ControleLigne, LigneLot, ResultatAnalyseImport } from '../dtos/demande-caution-import.dto';
 
 /** Forme de la page renvoyée par le serveur (Spring Data) : le total se trouve dans `page`. */
@@ -25,6 +25,11 @@ export class DemandeCautionService {
   /** Exemple facultatif : sans nouveau fichier, l'exemple déjà enregistré est conservé (modèle spécifique). */
   modifier(id: number, dto: DemandeCautionCreateDto, exempleModele: File | null): Observable<DemandeCautionResponseDto> {
     return this.http.put<DemandeCautionResponseDto>(`${this.apiUrl}/${id}`, this.formulaire(dto, exempleModele));
+  }
+
+  /** Date souhaitée proposée : ouverture moins le délai en jours ouvrés fixé dans les paramètres des cautions. */
+  proposerDateSouhaitee(dateOuverture: string): Observable<DateSouhaiteeProposee> {
+    return this.http.get<DateSouhaiteeProposee>(`${this.apiUrl}/date-souhaitee-proposee`, { params: { dateOuverture } });
   }
 
   /** Suppression définitive — réservée à l'administrateur système. */
