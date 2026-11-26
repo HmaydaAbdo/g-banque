@@ -118,10 +118,11 @@ class ModeleImportExcelGenerateur {
         }
         numero++;
         String[] consignes = {
-                "Une ligne = une demande de caution provisoire pour un appel d'offres.",
+                "Une ligne = une demande de caution provisoire pour un appel d'offres. L'import ne crée que des cautions provisoires.",
+                "Le fichier contient d'autres demandes (définitive, restitution d'avance, retenue de garantie) ? Retirez ces lignes puis importez de nouveau le fichier : elles se créent une par une depuis « Nouvelle demande ».",
                 "Les colonnes sont lues dans l'ordre du tableau ci-dessus (7 colonnes, 8 avec la date souhaitée) : les intitulés ne sont pas interprétés, mais toute colonne en trop fait refuser le fichier.",
                 "Supprimez la ligne d'exemple avant d'importer (elle est ignorée tant que son numéro commence par « " + MARQUEUR_EXEMPLE + " »).",
-                "La nature de caution, le modèle bancaire et son exemple joint se choisissent dans l'application, ligne par ligne.",
+                "Le modèle bancaire, son exemple joint et le mode de dépôt se choisissent dans l'application, ligne par ligne.",
                 "Un fichier contient au plus 500 lignes."
         };
         for (String consigne : consignes) {

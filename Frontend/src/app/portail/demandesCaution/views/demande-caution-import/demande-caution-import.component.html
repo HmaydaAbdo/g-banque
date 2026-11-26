@@ -10,7 +10,7 @@
       <p class="imp-sous-titre">Demandes de caution déjà enregistrées</p>
       <ul>
         @for (demande of doublon.demandes; track demande.id) {
-          <li>Demande n° {{ demande.id }} — {{ demande.objet }} · {{ demande.montantCaution | number:'1.2-2' }} MAD · souhaitée le {{ demande.dateSouhaitee }} · créée par {{ demande.creePar }}</li>
+          <li>Demande n° {{ demande.id }} : {{ demande.objet }} · {{ demande.montantCaution | number:'1.2-2' }} MAD, souhaitée le {{ demande.dateSouhaitee }}, créée par {{ demande.creePar }}</li>
         }
       </ul>
     }
@@ -18,7 +18,7 @@
       <p class="imp-sous-titre">Cautions déjà liées à ce numéro</p>
       <ul>
         @for (caution of doublon.cautions; track caution.id) {
-          <li>Caution {{ caution.numeroCaution }} — {{ caution.banqueNom }} · {{ caution.montant | number:'1.2-2' }} MAD · prise le {{ caution.dateDePrise }}{{ caution.active ? '' : ' (clôturée)' }}</li>
+          <li>Caution {{ caution.numeroCaution }} : {{ caution.banqueNom }} · {{ caution.montant | number:'1.2-2' }} MAD, prise le {{ caution.dateDePrise }}{{ caution.active ? '' : ' (clôturée)' }}</li>
         }
       </ul>
     }
@@ -38,8 +38,8 @@
 <main class="imp-page">
   <header class="imp-header">
     <a routerLink="/portail/demandes-caution" class="imp-lien">Demandes de caution</a>
-    <h1>Importer des demandes depuis Excel</h1>
-    <p>Créez plusieurs demandes de caution à la fois à partir d’un fichier Excel, puis complétez ce qu’il ne contient pas.</p>
+    <h1>Importer des demandes de caution provisoire</h1>
+    <p>Créez plusieurs demandes à la fois depuis un fichier Excel d’appels d’offres, puis complétez ce qu’il ne contient pas.</p>
   </header>
 
   @if (creees) {
@@ -49,24 +49,24 @@
       <ul class="imp-liste-creees">
         @for (demande of creees; track demande.id) {
           <li>
-            <span><strong>{{ demande.referenceContexte }}</strong> — {{ demande.nomMarche }}</span>
-            <span>{{ demande.montantCaution | number:'1.2-2' }} MAD</span>
+            <span><strong>{{ demande.referenceContexte }}</strong> · {{ demande.nomMarche }}</span>
+            <span class="imp-num">{{ demande.montantCaution | number:'1.2-2' }} MAD</span>
             <button type="button" class="imp-lien-bouton" (click)="telecharger([demande.id])"><i class="pi pi-download" aria-hidden="true"></i> Télécharger seule</button>
           </li>
         }
       </ul>
       <footer class="imp-actions">
-        <a routerLink="/portail/demandes-caution" class="imp-bouton">Retour aux demandes</a>
-        <button type="button" class="imp-bouton imp-principal" (click)="telecharger(idsCreees)"><i class="pi pi-download" aria-hidden="true"></i> Télécharger le PDF de toutes les demandes</button>
+        <a routerLink="/portail/demandes-caution" class="imp-bouton imp-secondaire">Retour aux demandes</a>
+        <button type="button" class="imp-bouton" (click)="telecharger(idsCreees)"><i class="pi pi-download" aria-hidden="true"></i> Télécharger le PDF de toutes les demandes</button>
       </footer>
     </section>
   } @else {
-    <nav class="imp-etapes" aria-label="Étapes de l’import">
-      <span [class.actif]="etape === 1" [class.fait]="etape > 1"><b>1</b> Importer</span>
-      <span [class.actif]="etape === 2" [class.fait]="etape > 2"><b>2</b> Contrôler</span>
-      <span [class.actif]="etape === 3" [class.fait]="etape > 3"><b>3</b> Compléter</span>
-      <span [class.actif]="etape === 4"><b>4</b> Créer</span>
-    </nav>
+    <ol class="imp-etapes" aria-label="Étapes de l’import">
+      <li [class.actif]="etape === 1" [class.fait]="etape > 1" [attr.aria-current]="etape === 1 ? 'step' : null"><b>@if (etape > 1) {<i class="pi pi-check" aria-hidden="true"></i>} @else {1}</b> Importer</li>
+      <li [class.actif]="etape === 2" [class.fait]="etape > 2" [attr.aria-current]="etape === 2 ? 'step' : null"><b>@if (etape > 2) {<i class="pi pi-check" aria-hidden="true"></i>} @else {2}</b> Contrôler</li>
+      <li [class.actif]="etape === 3" [class.fait]="etape > 3" [attr.aria-current]="etape === 3 ? 'step' : null"><b>@if (etape > 3) {<i class="pi pi-check" aria-hidden="true"></i>} @else {3}</b> Compléter</li>
+      <li [class.actif]="etape === 4" [attr.aria-current]="etape === 4 ? 'step' : null"><b>4</b> Créer</li>
+    </ol>
 
     @if (brouillonRepris && etape > 1) {
       <p class="imp-avis" role="status">
@@ -78,26 +78,44 @@
 
     @switch (etape) {
       @case (1) {
-        <section class="imp-carte">
-          <h2>Choisissez votre fichier Excel</h2>
-          <p class="imp-aide">Le fichier doit comporter les colonnes du modèle, dans le même ordre (les intitulés de colonnes ne sont pas interprétés). Vous pourrez corriger et compléter chaque ligne ensuite ; rien n’est enregistré avant l’étape finale.</p>
-          <div class="imp-depot" [class.survol]="survol" (dragover)="survoler($event, true)" (dragleave)="survoler($event, false)" (drop)="deposerFichier($event)">
-            @if (chargement) {
-              <p role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Lecture de « {{ nomFichier }} »…</p>
-            } @else {
-              <i class="pi pi-file-excel imp-depot-icone" aria-hidden="true"></i>
-              <p>Glissez votre fichier ici, ou</p>
-              <label class="imp-bouton">
-                Parcourir
-                <input type="file" accept=".xlsx" (change)="choisirFichier($event)" hidden />
-              </label>
-              <small>Classeur Excel (.xlsx), 500 lignes et 30 Mo au maximum.</small>
+        <section class="imp-carte imp-import">
+          <div class="imp-import-principal">
+            <h2>Choisissez votre fichier Excel</h2>
+            <div class="imp-note" role="note">
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
+              <div>
+                <strong>Uniquement des cautions provisoires</strong>
+                <p>Chaque ligne du fichier doit être un appel d’offres pour lequel une caution provisoire est demandée. Si le fichier contient d’autres demandes (définitive, restitution d’avance, retenue de garantie), retirez ces lignes dans Excel puis importez de nouveau le fichier. Ces demandes se créent une par une depuis « Nouvelle demande ».</p>
+              </div>
+            </div>
+            <div class="imp-depot" [class.survol]="survol" (dragover)="survoler($event, true)" (dragleave)="survoler($event, false)" (drop)="deposerFichier($event)">
+              @if (chargement) {
+                <p role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Lecture de « {{ nomFichier }} »…</p>
+              } @else {
+                <i class="pi pi-file-excel imp-depot-icone" aria-hidden="true"></i>
+                <p>Glissez votre fichier ici, ou</p>
+                <label class="imp-bouton">
+                  Parcourir
+                  <input type="file" accept=".xlsx" (change)="choisirFichier($event)" hidden />
+                </label>
+                <small>Classeur Excel (.xlsx), 500 lignes et 30 Mo au maximum.</small>
+              }
+            </div>
+            @if (erreurFichier) {
+              <p class="imp-erreur" role="alert"><i class="pi pi-times-circle" aria-hidden="true"></i> {{ erreurFichier }}</p>
             }
+            <p class="imp-modele">Pas encore de fichier ? <button type="button" class="imp-lien-bouton" (click)="telechargerModele()">Télécharger le modèle Excel</button></p>
           </div>
-          @if (erreurFichier) {
-            <p class="imp-erreur" role="alert"><i class="pi pi-times-circle" aria-hidden="true"></i> {{ erreurFichier }}</p>
-          }
-          <p class="imp-modele">Pas encore de fichier ? <button type="button" class="imp-lien-bouton" (click)="telechargerModele()">Télécharger le modèle Excel</button></p>
+          <aside class="imp-import-aide" aria-labelledby="imp-aide-titre">
+            <h2 id="imp-aide-titre">Ce que l’assistant fera</h2>
+            <ol>
+              <li>Lire les 7 colonnes du modèle (8 avec la date souhaitée), par position.</li>
+              <li>Signaler les anomalies et les doublons d’appel d’offres.</li>
+              <li>Proposer la <strong>date souhaitée</strong> d’après le délai en jours ouvrés avant l’ouverture réglé dans les paramètres des cautions.</li>
+              <li>Vous laisser choisir, ligne par ligne, le modèle et le mode de dépôt.</li>
+            </ol>
+            <p>La nature est imposée : caution provisoire. Rien n’est enregistré avant l’étape « Créer ».</p>
+          </aside>
         </section>
       }
 
@@ -153,151 +171,132 @@
       }
 
       @case (3) {
-        <div class="imp-complement">
-          <aside class="imp-cote" aria-label="Lignes à compléter">
-            <p class="imp-compteur"><strong>{{ nbCompletes }} / {{ actives.length }}</strong> ligne{{ actives.length > 1 ? 's' : '' }} complète{{ actives.length > 1 ? 's' : '' }}</p>
-            <div class="imp-progres" role="progressbar" [attr.aria-valuenow]="nbCompletes" aria-valuemin="0" [attr.aria-valuemax]="actives.length"><span [style.width.%]="actives.length ? (nbCompletes / actives.length) * 100 : 0"></span></div>
-            <ul>
-              @for (ligne of lignes; track ligne.origine.ligne; let i = $index) {
-                <li>
-                  <button type="button" [class.courante]="i === index" [class.exclue]="ligne.exclue" (click)="ouvrirLigne(i)">
-                    @if (ligne.exclue) {
-                      <i class="pi pi-ban" aria-hidden="true"></i>
-                    } @else if (erreursLigne(ligne).length === 0) {
-                      <i class="pi pi-check-circle imp-ok" aria-hidden="true"></i>
-                    } @else {
-                      <i class="pi pi-circle" aria-hidden="true"></i>
-                    }
-                    <span class="imp-cote-libelle" [title]="ligne.referenceContexte">L{{ ligne.origine.ligne }} · {{ ligne.referenceContexte || 'sans numéro' }}</span>
-                  </button>
-                </li>
-              }
-            </ul>
-          </aside>
+        <section class="imp-carte imp-completer" aria-labelledby="imp-completer-titre">
+          <div class="imp-completer-entete">
+            <div>
+              <h2 id="imp-completer-titre">Compléter les lignes <span class="imp-compteur">· {{ nbCompletes }} / {{ actives.length }} complète{{ nbCompletes > 1 ? 's' : '' }}</span></h2>
+              <p class="imp-aide">Triées par date d’ouverture, la plus proche en premier.
+                @if (delai) { Date souhaitée proposée : <strong>{{ delai }} jours ouvrés avant l’ouverture</strong> (samedis et dimanches exclus), modifiable. }
+              </p>
+            </div>
+            <label class="imp-case">
+              <input type="checkbox" [(ngModel)]="seulementACompleter" />
+              Afficher seulement les lignes à compléter
+            </label>
+          </div>
+          <div class="imp-progres" role="progressbar" aria-label="Lignes complètes" [attr.aria-valuenow]="nbCompletes" aria-valuemin="0" [attr.aria-valuemax]="actives.length">
+            <span [style.width.%]="actives.length ? (nbCompletes / actives.length) * 100 : 0"></span>
+          </div>
 
-          <section class="imp-carte imp-edition" aria-live="polite">
-            <h2>Ligne {{ courante.origine.ligne }} — {{ courante.origine.objet || 'sans objet' }}</h2>
-
-            @if (courante.exclue) {
-              <p class="imp-aide">Cette ligne est exclue.
-                <button type="button" class="imp-lien-bouton" (click)="basculerExclusion(courante)">Réintégrer</button></p>
-            } @else {
-              @if (courante.origine.corrections.length) {
-                @for (correction of courante.origine.corrections; track $index) {
-                  <p class="imp-correction"><i class="pi pi-wrench" aria-hidden="true"></i> {{ correction }}</p>
+          <div class="imp-tableau">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Ouverture</th>
+                  <th scope="col">Appel d’offres</th>
+                  <th scope="col">Ville</th>
+                  <th scope="col" class="imp-droite">Caution (MAD)</th>
+                  <th scope="col">Date souhaitée</th>
+                  <th scope="col">Modèle</th>
+                  <th scope="col">Mode de dépôt</th>
+                  <th scope="col">Exemple</th>
+                  <th scope="col">État</th>
+                  <th scope="col" class="imp-centre">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (ligne of lignesTableau; track ligne.origine.ligne) {
+                  <tr [class.exclue]="ligne.exclue">
+                    <td class="imp-nowrap">
+                      @if (ligne.dateOuverture) {
+                        <strong>{{ ligne.dateOuverture | date:'dd/MM/yyyy' }}</strong>
+                        <span class="imp-rebours" [class.urgent]="!ligne.exclue && estUrgente(ligne)">{{ compteARebours(ligne) }}@if (!ligne.exclue && estUrgente(ligne)) { · urgent}</span>
+                      } @else {
+                        <span class="imp-manque">Date manquante</span>
+                      }
+                    </td>
+                    <td class="imp-ao">
+                      <strong>{{ ligne.referenceContexte || 'Sans numéro' }}</strong> <span class="imp-muet">· ligne {{ ligne.origine.ligne }}</span>
+                      <span class="imp-objet" [title]="ligne.nomMarche">{{ ligne.nomMarche || 'Sans objet' }}</span>
+                    </td>
+                    <td class="imp-nowrap">
+                      @if (ligne.villeExecution.trim()) { {{ ligne.villeExecution }} } @else { <span class="imp-manque">Ville manquante</span> }
+                    </td>
+                    <td class="imp-droite imp-num">{{ montantLisible(ligne.montantCaution) }}</td>
+                    <td>
+                      @if (ligne.exclue) {
+                        <span class="imp-muet">{{ ligne.dateSouhaitee ? (ligne.dateSouhaitee | date:'dd/MM/yyyy') : '—' }}</span>
+                      } @else {
+                        <input type="date" class="imp-saisie" [attr.aria-label]="'Date souhaitée, ligne ' + ligne.origine.ligne"
+                               [(ngModel)]="ligne.dateSouhaitee" (ngModelChange)="sauvegarder()" [class.imp-a-completer]="aCompleter(ligne, 'souhaitee')" />
+                        @if (noteDate(ligne); as note) {
+                          <small class="imp-note-date" [class.urgent]="estUrgente(ligne)">{{ note }}</small>
+                        }
+                      }
+                    </td>
+                    <td>
+                      @if (!ligne.exclue) {
+                        <select class="imp-saisie" [attr.aria-label]="'Modèle, ligne ' + ligne.origine.ligne"
+                                [(ngModel)]="ligne.modeleCaution" (ngModelChange)="modeleChange(ligne)" [class.imp-a-completer]="aCompleter(ligne, 'modele')">
+                          <option [ngValue]="null">À choisir</option>
+                          <option value="STANDARD" title="Modèle standard de la banque">Standard</option>
+                          <option value="SPECIFIQUE" title="Modèle spécifique : joindre un exemple">Spécifique</option>
+                        </select>
+                      }
+                    </td>
+                    <td>
+                      @if (!ligne.exclue) {
+                        <select class="imp-saisie" [attr.aria-label]="'Mode de dépôt, ligne ' + ligne.origine.ligne"
+                                [(ngModel)]="ligne.modeDepot" (ngModelChange)="sauvegarder()" [class.imp-a-completer]="aCompleter(ligne, 'depot')">
+                          <option [ngValue]="null">À choisir</option>
+                          @for (mode of modesDepot; track mode.value) {
+                            <option [ngValue]="mode.value" [title]="mode.aide">{{ mode.value === 'ELECTRONIQUE' ? 'Électronique' : 'Physique' }}</option>
+                          }
+                        </select>
+                      }
+                    </td>
+                    <td class="imp-nowrap">
+                      @if (!ligne.exclue && ligne.modeleCaution === 'SPECIFIQUE') {
+                        <label class="imp-joindre" [class.imp-a-completer]="aCompleter(ligne, 'exemple')" [title]="ligne.exemple?.name ?? ''">
+                          <i class="pi pi-paperclip" aria-hidden="true"></i>
+                          <span>{{ ligne.exemple ? ligne.exemple.name : 'Joindre l’exemple' }}</span>
+                          <input type="file" hidden (change)="choisirExemple(ligne, $event)" [attr.aria-label]="'Exemple du modèle spécifique, ligne ' + ligne.origine.ligne" />
+                        </label>
+                      } @else {
+                        <span class="imp-muet">—</span>
+                      }
+                    </td>
+                    <td class="imp-nowrap">
+                      <p-tag [value]="libellesEtat[etat(ligne)]" [severity]="severiteEtat(ligne)"></p-tag>
+                    </td>
+                    <td class="imp-centre imp-nowrap">
+                      @if (aUneAnomalie(ligne)) {
+                        <button pButton type="button" icon="pi pi-pencil" [rounded]="true" [text]="true" severity="secondary"
+                                pTooltip="Corriger les données du fichier" tooltipPosition="top"
+                                [attr.aria-label]="'Corriger la ligne ' + ligne.origine.ligne" (click)="ouvrirCorrection(ligne)"></button>
+                      }
+                      @if (ligne.exclue) {
+                        <button pButton type="button" icon="pi pi-undo" [rounded]="true" [text]="true" severity="secondary"
+                                pTooltip="Réintégrer cette ligne" tooltipPosition="top"
+                                [attr.aria-label]="'Réintégrer la ligne ' + ligne.origine.ligne" (click)="basculerExclusion(ligne)"></button>
+                      } @else {
+                        <button pButton type="button" icon="pi pi-ban" [rounded]="true" [text]="true" severity="danger"
+                                pTooltip="Exclure cette ligne" tooltipPosition="top"
+                                [attr.aria-label]="'Exclure la ligne ' + ligne.origine.ligne" (click)="basculerExclusion(ligne)"></button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="10" class="imp-vide">
+                      @if (seulementACompleter) { Toutes les lignes sont complètes. Décochez le filtre pour les revoir. } @else { Aucune ligne à compléter. }
+                    </td>
+                  </tr>
                 }
-              }
-              <div class="imp-grille">
-                <label class="imp-champ imp-large">
-                  <span>Nature de la caution <b aria-hidden="true">*</b></span>
-                  <select [(ngModel)]="courante.typeCaution" (ngModelChange)="natureChange(courante)" [class.imp-manquant]="aCompleter('nature')">
-                    <option [ngValue]="null">Choisir la nature</option>
-                    @for (nature of natures; track nature.value) {
-                      <option [ngValue]="nature.value">{{ nature.label }}</option>
-                    }
-                  </select>
-                </label>
-
-                @if (courante.typeCaution && !estAppelOffres) {
-                  <div class="imp-champ imp-large">
-                    <span>Marché G-Banque <b aria-hidden="true">*</b></span>
-                    <app-select-marche [marcheId]="courante.marcheId" (choisi)="marcheChange(courante, $event)" [class.imp-manquant]="aCompleter('marche')"></app-select-marche>
-                    <small>Choisissez le marché : son numéro, son nom, son montant et son maître d’ouvrage sont repris ci-dessous. Vous pouvez les modifier ; le marché lui-même n’est pas changé.</small>
-                  </div>
-                }
-
-                <label class="imp-champ">
-                  <span>{{ libelles.reference }} <b aria-hidden="true">*</b></span>
-                  <input type="text" maxlength="100" [(ngModel)]="courante.referenceContexte" [class.imp-manquant]="aCompleter('reference')" />
-                </label>
-                @if (estAppelOffres || courante.typeCaution === null) {
-                  <label class="imp-champ">
-                    <span>Date d’ouverture <b aria-hidden="true">*</b></span>
-                    <input type="date" [(ngModel)]="courante.dateOuverture" [class.imp-manquant]="aCompleter('ouverture')" />
-                  </label>
-                }
-                <label class="imp-champ imp-large">
-                  <span>{{ libelles.nom }} <b aria-hidden="true">*</b></span>
-                  <input type="text" maxlength="255" [(ngModel)]="courante.nomMarche" [class.imp-manquant]="aCompleter('nom')" />
-                </label>
-                <label class="imp-champ">
-                  <span>{{ libelles.montant }} <b aria-hidden="true">*</b></span>
-                  <input type="number" min="0.01" step="0.01" [(ngModel)]="courante.montantMarche" [class.imp-manquant]="aCompleter('budget')" />
-                  @if (montantLisible(courante.montantMarche); as lisible) {
-                    <small>{{ lisible }}</small>
-                  }
-                </label>
-                <label class="imp-champ">
-                  <span>Maître d’ouvrage / bénéficiaire <b aria-hidden="true">*</b></span>
-                  <input type="text" maxlength="255" [(ngModel)]="courante.maitreOuvrage" [class.imp-manquant]="aCompleter('maitre')" />
-                </label>
-
-                <label class="imp-champ">
-                  <span>Ville d’exécution <b aria-hidden="true">*</b></span>
-                  <input type="text" maxlength="100" [(ngModel)]="courante.villeExecution" [class.imp-manquant]="aCompleter('ville')" />
-                </label>
-                <label class="imp-champ">
-                  <span>Montant demandé (MAD) <b aria-hidden="true">*</b></span>
-                  <input type="number" min="0.01" step="0.01" [(ngModel)]="courante.montantCaution" [class.imp-manquant]="aCompleter('montant')" />
-                  @if (montantLisible(courante.montantCaution); as lisible) {
-                    <small>{{ lisible }}</small>
-                  }
-                </label>
-                <label class="imp-champ">
-                  <span>Date souhaitée de réception <b aria-hidden="true">*</b></span>
-                  <input type="date" [(ngModel)]="courante.dateSouhaitee" [class.imp-manquant]="aCompleter('souhaitee')" />
-                </label>
-
-                <label class="imp-champ">
-                  <span>Modèle à utiliser par la banque <b aria-hidden="true">*</b></span>
-                  <select [(ngModel)]="courante.modeleCaution" (ngModelChange)="modeleChange(courante)" [class.imp-manquant]="aCompleter('modele')">
-                    <option [ngValue]="null">Choisir le modèle</option>
-                    <option value="STANDARD">Modèle standard de la banque</option>
-                    <option value="SPECIFIQUE">Modèle spécifique (joindre un exemple)</option>
-                  </select>
-                </label>
-                <label class="imp-champ">
-                  <span>Mode de dépôt <b aria-hidden="true">*</b></span>
-                  <select [(ngModel)]="courante.modeDepot" [class.imp-manquant]="aCompleter('depot')">
-                    <option [ngValue]="null">Choisir le mode de dépôt</option>
-                    @for (mode of modesDepot; track mode.value) {
-                      <option [ngValue]="mode.value">{{ mode.label }}</option>
-                    }
-                  </select>
-                  @if (courante.modeDepot) {
-                    <small>{{ courante.modeDepot === 'ELECTRONIQUE' ? modesDepot[0].aide : modesDepot[1].aide }}</small>
-                  }
-                </label>
-                @if (courante.modeleCaution === 'SPECIFIQUE') {
-                  <label class="imp-champ">
-                    <span>Exemple du modèle spécifique <b aria-hidden="true">*</b></span>
-                    <input type="file" (change)="choisirExemple(courante, $event)" [class.imp-manquant]="aCompleter('exemple')" />
-                    @if (courante.exemple) {
-                      <small>Fichier joint : {{ courante.exemple.name }}</small>
-                    }
-                  </label>
-                }
-              </div>
-
-              @if (erreursLigne(courante).length) {
-                <p class="imp-aide imp-a-faire-titre">Ce qui reste à renseigner pour cette ligne :</p>
-                <ul class="imp-a-faire" aria-label="Ce qui reste à renseigner">
-                  @for (erreur of erreursLigne(courante); track erreur) {
-                    <li>{{ erreur }}</li>
-                  }
-                </ul>
-              }
-            }
-
-            <footer class="imp-actions">
-              <button pButton type="button" label="Ligne précédente" severity="secondary" icon="pi pi-arrow-left" [disabled]="!aPrecedente" (click)="deplacer(-1)"></button>
-              <button pButton type="button" label="Ligne suivante" severity="secondary" icon="pi pi-arrow-right" iconPos="right" [disabled]="!aSuivante" (click)="deplacer(1)"></button>
-              @if (nbIncompletes > 0) {
-                <button type="button" class="imp-lien-bouton" (click)="allerProchaineIncomplete()">Aller à la prochaine ligne incomplète</button>
-              }
-            </footer>
-          </section>
-        </div>
+              </tbody>
+            </table>
+          </div>
+        </section>
         <footer class="imp-actions">
           <button pButton type="button" label="Retour au contrôle" severity="secondary" icon="pi pi-arrow-left" (click)="aller(2)"></button>
           @if (nbIncompletes > 0) {
@@ -306,27 +305,80 @@
           <button pButton type="button" label="Récapitulatif" icon="pi pi-arrow-right" iconPos="right"
                   [disabled]="nbIncompletes > 0 || actives.length === 0" (click)="aller(4)"></button>
         </footer>
+
+        <p-sidebar [visible]="enCorrection !== null" (visibleChange)="!$event && fermerCorrection()" position="right"
+                   styleClass="imp-panneau" [blockScroll]="true" ariaCloseLabel="Fermer">
+          <ng-template pTemplate="header">
+            @if (enCorrection) {
+              <div class="imp-panneau-titre">
+                <h2>Corriger la ligne {{ enCorrection.origine.ligne }}</h2>
+                <span class="imp-aide">{{ enCorrection.referenceContexte || 'Sans numéro' }} · {{ enCorrection.nomMarche || 'Sans objet' }}</span>
+              </div>
+            }
+          </ng-template>
+          @if (correction) {
+            <div class="imp-panneau-corps">
+              @for (erreur of erreursCorrection; track erreur) {
+                <p class="imp-erreur" role="alert"><i class="pi pi-times-circle" aria-hidden="true"></i> {{ erreur }}</p>
+              }
+              <p class="imp-aide">Ces valeurs viennent du fichier. Les corriger ici ne modifie pas le fichier Excel.</p>
+              <label class="imp-champ">
+                <span>N° de l’appel d’offres <b aria-hidden="true">*</b></span>
+                <input type="text" maxlength="100" [(ngModel)]="correction.referenceContexte" />
+              </label>
+              <label class="imp-champ">
+                <span>Objet <b aria-hidden="true">*</b></span>
+                <input type="text" maxlength="255" [(ngModel)]="correction.nomMarche" />
+              </label>
+              <div class="imp-grille">
+                <label class="imp-champ">
+                  <span>Ville d’exécution <b aria-hidden="true">*</b></span>
+                  <input type="text" maxlength="100" [(ngModel)]="correction.villeExecution" />
+                </label>
+                <label class="imp-champ">
+                  <span>Date d’ouverture <b aria-hidden="true">*</b></span>
+                  <input type="date" [(ngModel)]="correction.dateOuverture" />
+                  <small>La changer recalcule la date souhaitée.</small>
+                </label>
+                <label class="imp-champ">
+                  <span>Budget (MAD) <b aria-hidden="true">*</b></span>
+                  <input type="number" min="0.01" step="0.01" [(ngModel)]="correction.montantMarche" />
+                </label>
+                <label class="imp-champ">
+                  <span>Montant de la caution (MAD) <b aria-hidden="true">*</b></span>
+                  <input type="number" min="0.01" step="0.01" [(ngModel)]="correction.montantCaution" />
+                </label>
+              </div>
+              <label class="imp-champ">
+                <span>Maître d’ouvrage / bénéficiaire <b aria-hidden="true">*</b></span>
+                <input type="text" maxlength="255" [(ngModel)]="correction.maitreOuvrage" />
+              </label>
+            </div>
+          }
+          <ng-template pTemplate="footer">
+            <div class="imp-panneau-pied">
+              <button pButton type="button" label="Annuler" severity="secondary" (click)="fermerCorrection()"></button>
+              <button pButton type="button" label="Appliquer" icon="pi pi-check" (click)="appliquerCorrection()"></button>
+            </div>
+          </ng-template>
+        </p-sidebar>
       }
 
       @case (4) {
         <section class="imp-carte">
           <h2>Récapitulatif</h2>
-          <p><strong>{{ actives.length }}</strong> demande{{ actives.length > 1 ? 's' : '' }} à créer pour un total de <strong>{{ montantTotal | number:'1.2-2' }} MAD</strong>
-            @if (lignes.length > actives.length) {
-              — {{ lignes.length - actives.length }} ligne{{ lignes.length - actives.length > 1 ? 's' : '' }} exclue{{ lignes.length - actives.length > 1 ? 's' : '' }}
-            }.</p>
+          <p><strong>{{ actives.length }}</strong> demande{{ actives.length > 1 ? 's' : '' }} de caution provisoire à créer pour un total de <strong>{{ montantTotal | number:'1.2-2' }} MAD</strong>@if (lignes.length > actives.length) {, {{ lignes.length - actives.length }} ligne{{ lignes.length - actives.length > 1 ? 's' : '' }} exclue{{ lignes.length - actives.length > 1 ? 's' : '' }}}.</p>
           <p class="imp-aide">Une seule opération : si une ligne est refusée, aucune demande n’est créée.</p>
-          <div class="imp-table">
+          <div class="imp-tableau">
             <table>
-              <thead><tr><th>Ligne</th><th>Référence</th><th>Nature</th><th>Montant demandé</th><th>Date souhaitée</th><th>Dépôt</th><th>Modèle</th></tr></thead>
+              <thead><tr><th scope="col">Ligne</th><th scope="col">Appel d’offres</th><th scope="col" class="imp-droite">Caution (MAD)</th><th scope="col">Date souhaitée</th><th scope="col">Dépôt</th><th scope="col">Modèle</th></tr></thead>
               <tbody>
                 @for (ligne of actives; track ligne.origine.ligne) {
                   <tr>
                     <td>{{ ligne.origine.ligne }}</td>
-                    <td><strong>{{ ligne.referenceContexte }}</strong><small>{{ ligne.nomMarche }}</small></td>
-                    <td>{{ libelleNature(ligne.typeCaution) }}</td>
-                    <td>{{ ligne.montantCaution | number:'1.2-2' }} MAD</td>
-                    <td>{{ ligne.dateSouhaitee }}</td>
+                    <td class="imp-ao"><strong>{{ ligne.referenceContexte }}</strong><span class="imp-objet">{{ ligne.nomMarche }}</span></td>
+                    <td class="imp-droite imp-num">{{ montantLisible(ligne.montantCaution) }}</td>
+                    <td class="imp-nowrap">{{ ligne.dateSouhaitee | date:'dd/MM/yyyy' }}</td>
                     <td>{{ libelleDepot(ligne.modeDepot) }}</td>
                     <td>{{ libelleModele(ligne.modeleCaution) }}</td>
                   </tr>

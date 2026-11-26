@@ -189,6 +189,8 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
         lignes.add(ligne("", "Objet C", "abc", "Rabat", "pas une date", "DPETL", -5));
         analyser("ao.xlsx", classeur("Feuil1", lignes)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.lignes.length()").value(3))
+                // GBAN-74 : le délai en vigueur accompagne l'analyse (notes « ouverture − N jours ouvrés »)
+                .andExpect(jsonPath("$.delaiJoursOuvres").value(dateSouhaiteeRegle.delaiJoursOuvres()))
                 // ligne A : tout est propre ; la date souhaitée est proposée selon la règle des jours ouvrés (GBAN-80)
                 .andExpect(jsonPath("$.lignes[0].ligne").value(4))
                 .andExpect(jsonPath("$.lignes[0].numeroAppelOffres").value("62/2026"))
@@ -424,7 +426,7 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Contrôle : erreurs par ligne (nature autre que provisoire sans marché, exemple manquant, mode de dépôt absent) et doublon dans le lot, sans rien enregistrer")
+    @DisplayName("Contrôle : erreurs par ligne (nature autre que provisoire, exemple manquant, mode de dépôt absent) et doublon dans le lot, sans rien enregistrer")
     void controle() throws Exception {
         String prefixe = ref("CTL-") + "-";
         Map<String, Object> specifique = demande(prefixe + "1", "PROVISOIRE", null);
@@ -442,10 +444,27 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].erreurs.length()").value(0))
                 .andExpect(jsonPath("$[0].doublon.autresLignes[0]").value(2))
-                .andExpect(jsonPath("$[1].erreurs[0]").value(containsString("marché")))
+                .andExpect(jsonPath("$[1].erreurs[0]").value(containsString("ne crée que des demandes de caution provisoire")))
                 .andExpect(jsonPath("$[2].erreurs[0]").value(containsString("Joignez l'exemple")))
                 .andExpect(jsonPath("$[3].erreurs[0]").value(containsString("Aucun marché")))
                 .andExpect(jsonPath("$[4].erreurs[0]").value(containsString("mode de dépôt")));
+        assertThat(compter(prefixe)).isZero();
+    }
+
+    @Test
+    @DisplayName("GBAN-74 : l'import ne crée que des cautions provisoires ; une autre nature, même rattachée à un marché, refuse tout le lot")
+    void provisoiresSeulement() throws Exception {
+        String prefixe = ref("PRV-") + "-";
+        Map<String, Object> definitive = demande(prefixe + "2", "DEFINITIVE", marche());
+        mockMvc.perform(post("/demandes-caution/lot/controle").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(List.of(Map.of("demande", definitive, "exempleJoint", false))))
+                        .cookie(access, xsrf).header("X-XSRF-TOKEN", xsrf.getValue()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].erreurs.length()").value(1))
+                .andExpect(jsonPath("$[0].erreurs[0]").value("L'import Excel ne crée que des demandes de caution provisoire."));
+        creerLot(List.of(demande(prefixe + "1", "PROVISOIRE", null), definitive))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("ne crée que des demandes de caution provisoire")));
         assertThat(compter(prefixe)).isZero();
     }
 

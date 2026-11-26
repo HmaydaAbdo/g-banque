@@ -55,6 +55,8 @@ export interface LigneImport {
 export interface ResultatAnalyseImport {
   lignes: LigneImport[];
   lignesExemplesIgnorees: number;
+  /** Délai en jours ouvrés avant l'ouverture, en vigueur au moment de l'analyse (GBAN-80). */
+  delaiJoursOuvres: number;
 }
 
 export interface ControleLigne {
@@ -68,23 +70,21 @@ export interface LigneLot {
   exempleJoint: boolean;
 }
 
-export type TypeCaution = DemandeCautionCreateDto['typeCaution'];
 export type ModeleCaution = DemandeCautionCreateDto['modeleCaution'];
 export type DecisionDoublon = 'garder' | 'exclure';
 
 /**
  * Ligne en cours de préparation dans l'assistant d'import : les données du fichier, complétées par les choix de
- * l'utilisateur (nature, marché, modèle, exemple joint) et sa décision sur un éventuel doublon.
+ * l'utilisateur (modèle, mode de dépôt, exemple joint) et sa décision sur un éventuel doublon. L'import ne crée que
+ * des cautions provisoires (GBAN-74) : la nature n'est pas choisie.
  */
 export interface LigneBrouillon {
   origine: LigneImport;
   exclue: boolean;
   /** Décision de l'utilisateur sur un doublon ; null tant qu'il n'a pas tranché. */
   decisionDoublon: DecisionDoublon | null;
-  /** Référence sur laquelle porte la décision : si elle change ensuite (choix d'un marché), il faut trancher de nouveau. */
+  /** Référence sur laquelle porte la décision : si elle change ensuite (correction du numéro), il faut trancher de nouveau. */
   referenceDecidee: string | null;
-  typeCaution: TypeCaution | null;
-  marcheId: number | null;
   referenceContexte: string;
   nomMarche: string;
   montantMarche: number | null;

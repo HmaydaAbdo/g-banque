@@ -23,6 +23,7 @@ import staport.finance.gBanque.demandesCaution.dtos.response.LigneImportDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.ResultatAnalyseImportDto;
 import staport.finance.gBanque.demandesCaution.enums.ContexteDemandeCaution;
 import staport.finance.gBanque.demandesCaution.enums.ModeleCautionDemande;
+import staport.finance.gBanque.demandesCaution.enums.TypeCautionDemande;
 import staport.finance.gBanque.demandesCaution.lot.FichierExcelLu.Cellule;
 import staport.finance.gBanque.demandesCaution.lot.FichierExcelLu.LigneBrute;
 import staport.finance.gBanque.demandesCaution.mappers.DemandeCautionMapper;
@@ -55,6 +56,9 @@ import java.util.regex.Pattern;
 public class DemandeCautionLotService implements IDemandeCautionLotService {
 
     private static final Logger log = LoggerFactory.getLogger(DemandeCautionLotService.class);
+
+    /** GBAN-74 : l'import Excel ne crée que des cautions provisoires ; les autres natures se saisissent une par une. */
+    static final String IMPORT_PROVISOIRE_SEULEMENT = "L'import Excel ne crée que des demandes de caution provisoire.";
 
     private static final Pattern ESPACES = Pattern.compile("\\s+");
     /** Origine des numéros de série de date d'Excel (système 1900). */
@@ -140,7 +144,7 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
         }
         List<LigneImportDto> resultat = lignes.stream().map(brute -> convertir(brute, parReference)).toList();
         log.info("Import Excel analysé — {} ligne(s), {} colonne(s) lue(s) par position", resultat.size(), lu.colonnes().size());
-        return new ResultatAnalyseImportDto(resultat, exemplesIgnores);
+        return new ResultatAnalyseImportDto(resultat, exemplesIgnores, dateSouhaiteeRegle.delaiJoursOuvres());
     }
 
     private FichierExcelLu lireFichier(MultipartFile fichier) {
@@ -434,6 +438,9 @@ public class DemandeCautionLotService implements IDemandeCautionLotService {
         TreeSet<String> erreurs = new TreeSet<>();
         for (ConstraintViolation<DemandeCautionCreateDto> violation : validator.validate(demande)) {
             erreurs.add(violation.getMessage());
+        }
+        if (demande.typeCaution() != null && demande.typeCaution() != TypeCautionDemande.PROVISOIRE) {
+            erreurs.add(IMPORT_PROVISOIRE_SEULEMENT);
         }
         if (demande.marcheId() != null) {
             try {

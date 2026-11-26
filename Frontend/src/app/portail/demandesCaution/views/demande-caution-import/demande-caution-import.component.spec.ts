@@ -1,46 +1,138 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { LigneImport } from '../../dtos/demande-caution-import.dto';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { of } from 'rxjs';
+import { LigneBrouillon, LigneImport } from '../../dtos/demande-caution-import.dto';
 import { DemandeCautionService } from '../../services/demande-caution.service';
 import { DossierSignatureService } from '../../services/dossier-signature.service';
 import { DemandeCautionImportComponent } from './demande-caution-import.component';
 
-const origine: LigneImport = {
-  ligne: 5, numeroAppelOffres: 'AO-12/2026', objet: 'Travaux', budget: 1000000, villeExecution: 'Rabat',
-  dateOuverture: new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10), maitreOuvrage: 'DPETL',
-  montantDemande: 20000, dateSouhaitee: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
-  anomalies: [], corrections: [], doublon: null,
+const dans = (jours: number): string => {
+  const date = new Date();
+  date.setDate(date.getDate() + jours);
+  return date.toLocaleDateString('en-CA');
 };
 
-describe('DemandeCautionImportComponent — mode de dépôt ligne par ligne (GBAN-73)', () => {
-  let composant: DemandeCautionImportComponent;
+const origine = (numero: number, ouverture: string | null, souhaitee: string | null = dans(5)): LigneImport => ({
+  ligne: numero, numeroAppelOffres: `AO-${numero}/2026`, objet: 'Travaux', budget: 1000000, villeExecution: 'Rabat',
+  dateOuverture: ouverture, maitreOuvrage: 'DPETL', montantDemande: 20000, dateSouhaitee: souhaitee,
+  anomalies: [], corrections: [], doublon: null,
+});
 
-  beforeEach(() => {
+const brouillon = (source: LigneImport, choix: Partial<LigneBrouillon> = {}): LigneBrouillon => ({
+  origine: source, exclue: false, decisionDoublon: 'garder', referenceDecidee: null,
+  referenceContexte: source.numeroAppelOffres, nomMarche: source.objet, montantMarche: source.budget,
+  villeExecution: source.villeExecution, dateOuverture: source.dateOuverture, maitreOuvrage: source.maitreOuvrage,
+  montantCaution: source.montantDemande, dateSouhaitee: source.dateSouhaitee, modeleCaution: 'STANDARD',
+  modeDepot: 'ELECTRONIQUE', exemple: null, ...choix,
+});
+
+describe('DemandeCautionImportComponent', () => {
+  let service: jasmine.SpyObj<DemandeCautionService>;
+
+  const creer = () => {
     try { sessionStorage.clear(); } catch { /* stockage indisponible */ }
+    service = jasmine.createSpyObj<DemandeCautionService>('DemandeCautionService', ['proposerDateSouhaitee', 'controlerLot', 'creerLot']);
+    service.proposerDateSouhaitee.and.callFake(ouverture => of({ dateSouhaitee: ouverture === dans(10) ? dans(7) : dans(1), urgente: ouverture !== dans(10), delaiJoursOuvres: 3 }));
     TestBed.configureTestingModule({
-      imports: [DemandeCautionImportComponent],
-      providers: [provideRouter([]), { provide: DemandeCautionService, useValue: {} }, { provide: DossierSignatureService, useValue: {} }],
+      imports: [DemandeCautionImportComponent, NoopAnimationsModule],
+      providers: [provideRouter([]), { provide: DemandeCautionService, useValue: service }, { provide: DossierSignatureService, useValue: {} }],
     });
-    composant = TestBed.createComponent(DemandeCautionImportComponent).componentInstance;
-  });
+    const fixture = TestBed.createComponent(DemandeCautionImportComponent);
+    return { fixture, composant: fixture.componentInstance };
+  };
 
-  const ligneComplete = () => ({
-    origine, exclue: false, decisionDoublon: 'garder' as const, referenceDecidee: null, typeCaution: 'PROVISOIRE' as const,
-    marcheId: null, referenceContexte: origine.numeroAppelOffres, nomMarche: origine.objet, montantMarche: origine.budget,
-    villeExecution: origine.villeExecution, dateOuverture: origine.dateOuverture, maitreOuvrage: origine.maitreOuvrage,
-    montantCaution: origine.montantDemande, dateSouhaitee: origine.dateSouhaitee, modeleCaution: 'STANDARD' as const,
-    modeDepot: null, exemple: null,
-  });
+  const etape3 = (lignes: LigneBrouillon[]) => {
+    const { fixture, composant } = creer();
+    composant.resultat = { lignes: lignes.map(l => l.origine), lignesExemplesIgnorees: 0, delaiJoursOuvres: 3 };
+    composant.lignes = lignes;
+    composant.aller(3);
+    fixture.detectChanges();
+    return { fixture, composant, el: fixture.nativeElement as HTMLElement };
+  };
 
-  it('une ligne sans mode de dépôt reste incomplète : aucun mode n’est proposé par défaut', () => {
-    const ligne = ligneComplete();
-    expect(composant.erreursLigne(ligne)).toEqual(['Choisissez le mode de dépôt (électronique ou physique).']);
-  });
-
-  it('une fois le mode choisi, la ligne est complète et le récapitulatif le nomme', () => {
-    const ligne = { ...ligneComplete(), modeDepot: 'ELECTRONIQUE' as const };
-    expect(composant.erreursLigne(ligne)).toEqual([]);
-    expect(composant.libelleDepot(ligne.modeDepot)).toBe('Électronique (portail)');
+  it('GBAN-73 : une ligne sans mode de dépôt reste incomplète, aucun mode n’est proposé par défaut', () => {
+    const { composant } = creer();
+    expect(composant.erreursLigne(brouillon(origine(5, dans(9)), { modeDepot: null })))
+      .toEqual(['Choisissez le mode de dépôt (électronique ou physique).']);
+    expect(composant.libelleDepot('ELECTRONIQUE')).toBe('Électronique (portail)');
     expect(composant.libelleDepot(null)).toBe('Mode à choisir');
+  });
+
+  it('GBAN-74 : chaque ligne envoyée au serveur est une caution provisoire, sans marché G-Banque', () => {
+    const { composant } = creer();
+    composant.resultat = { lignes: [], lignesExemplesIgnorees: 0, delaiJoursOuvres: 3 };
+    composant.lignes = [brouillon(origine(5, dans(9)))];
+    service.controlerLot.and.returnValue(of([{ index: 0, erreurs: ['refus'], doublon: null }]));
+    composant.creer();
+    const envoyee = service.controlerLot.calls.mostRecent().args[0][0].demande;
+    expect(envoyee.typeCaution).toBe('PROVISOIRE');
+    expect(envoyee.marcheId).toBeNull();
+    expect(envoyee.dateOuverture).toBe(dans(9));
+  });
+
+  it('GBAN-74 : le tableau est trié par ouverture, la plus proche en premier, avec compte à rebours et état', () => {
+    const { el, composant } = etape3([
+      brouillon(origine(2, dans(10), dans(7))),
+      brouillon(origine(3, null, null)),
+      brouillon(origine(4, dans(4), dans(2)), { modeDepot: null }),
+    ]);
+    const lignes = Array.from(el.querySelectorAll('tbody tr'));
+    expect(lignes.map(tr => tr.querySelector('.imp-ao strong')?.textContent?.trim())).toEqual(['AO-4/2026', 'AO-2/2026', 'AO-3/2026']);
+    expect(lignes[0].textContent).toContain('J-4');
+    expect(lignes[0].textContent).toContain('Mode de dépôt à choisir');
+    expect(lignes[1].textContent).toContain('Complète');
+    expect(lignes[2].textContent).toContain('Date manquante');
+    expect(lignes[2].textContent).toContain('Anomalie à corriger');
+    expect(composant.nbCompletes).toBe(1);
+  });
+
+  it('GBAN-74 : la date proposée est expliquée ; une date que le délai ne permet plus est signalée urgente', () => {
+    const { composant } = etape3([brouillon(origine(2, dans(10), dans(7))), brouillon(origine(4, dans(4), dans(1)))]);
+    const [normale, urgente] = composant.lignes;
+    expect(composant.noteDate(normale)).toBe('Ouverture − 3 jours ouvrés');
+    expect(composant.estUrgente(normale)).toBeFalse();
+    expect(composant.estUrgente(urgente)).toBeTrue();
+    expect(composant.noteDate(urgente)).toContain('Délai de 3 jours ouvrés impossible');
+    normale.dateSouhaitee = dans(8);
+    expect(composant.estUrgente(normale)).toBeTrue();
+  });
+
+  it('GBAN-74 : « Corriger » n’apparaît que pour une donnée du fichier en anomalie, et la correction ne s’applique qu’à « Appliquer »', async () => {
+    const { fixture, composant, el } = etape3([brouillon(origine(4, dans(10), dans(7)), { villeExecution: '' })]);
+    const corriger = el.querySelector('button[aria-label="Corriger la ligne 4"]') as HTMLButtonElement;
+    expect(corriger).not.toBeNull();
+    corriger.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.imp-panneau')?.textContent).toContain('La ville d’exécution est obligatoire.');
+
+    composant.correction!.villeExecution = 'Meknès';
+    expect(composant.lignes[0].villeExecution).toBe('');
+    composant.fermerCorrection();
+    expect(composant.lignes[0].villeExecution).toBe('');
+
+    composant.ouvrirCorrection(composant.lignes[0]);
+    composant.correction!.villeExecution = 'Meknès';
+    composant.appliquerCorrection();
+    fixture.detectChanges();
+    expect(composant.lignes[0].villeExecution).toBe('Meknès');
+    expect(el.querySelector('button[aria-label="Corriger la ligne 4"]')).toBeNull();
+    await fixture.whenStable(); // laisse le panneau finir de se fermer avant la destruction du composant
+  });
+
+  it('GBAN-74 : changer la date d’ouverture dans le panneau fait reproposer la date souhaitée par le serveur', () => {
+    const { composant } = etape3([brouillon(origine(4, dans(4), dans(1)))]);
+    composant.ouvrirCorrection(composant.lignes[0]);
+    composant.correction!.dateOuverture = dans(10);
+    composant.appliquerCorrection();
+    expect(service.proposerDateSouhaitee).toHaveBeenCalledWith(dans(10));
+    expect(composant.lignes[0].dateSouhaitee).toBe(dans(7));
+  });
+
+  it('GBAN-74 : « Afficher seulement les lignes à compléter » masque les lignes complètes et explique un tableau vide', () => {
+    const { fixture, composant, el } = etape3([brouillon(origine(2, dans(10), dans(7)))]);
+    composant.seulementACompleter = true;
+    fixture.detectChanges();
+    expect(el.querySelector('.imp-vide')?.textContent).toContain('Toutes les lignes sont complètes');
   });
 });

@@ -833,7 +833,7 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | GET | `/demandes-caution` | `CAUTION_ACCESS` | Liste paginée, filtres facultatifs `statut` et `recherche`, taille plafonnée côté contrôleur. |
 | GET | `/demandes-caution/{id}` | `CAUTION_ACCESS` | Consultation (formulaire de modification). |
 | GET | `/demandes-caution/compte?statut={statut}` | `CAUTION_ACCESS` | Compteur des indicateurs par état des tableaux de bord Finance et Marchés (GBAN-86 ; plus appelé par la liste). |
-| GET | `/demandes-caution/date-souhaitee-proposee?dateOuverture={AAAA-MM-JJ}` | `CAUTION_ACCESS` | Date souhaitée proposée au formulaire de saisie : ouverture moins le délai en jours ouvrés des paramètres des cautions, avec l'indication « urgente » (GBAN-80). |
+| GET | `/demandes-caution/date-souhaitee-proposee?dateOuverture={AAAA-MM-JJ}` | `CAUTION_ACCESS` | Date souhaitée proposée au formulaire de saisie et à l'étape « Compléter » de l'import Excel (GBAN-74) : ouverture moins le délai en jours ouvrés des paramètres des cautions, avec l'indication « urgente » (GBAN-80). |
 | PUT | `/demandes-caution/{id}` | `CAUTION_ACCESS` | Modification (nouveau, 20/11/2026) — mêmes validations que le dépôt ; nouvel exemple facultatif si un exemple de modèle spécifique est déjà enregistré. |
 | DELETE | `/demandes-caution/{id}` | `SYSTEM_ADMIN` | Suppression définitive (nouveau, 20/11/2026) — règle transverse. |
 

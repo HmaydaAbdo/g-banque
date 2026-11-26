@@ -4,7 +4,18 @@ import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { DemandeCautionCreateDto, DemandeCautionResponseDto, LIBELLES_MODE_DEPOT, ModeDepot, OPTIONS_MODE_DEPOT } from '../../dtos/demande-caution-create.dto';
+import { SidebarModule } from 'primeng/sidebar';
+import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
+import { forkJoin } from 'rxjs';
+import {
+  DateSouhaiteeProposee,
+  DemandeCautionCreateDto,
+  DemandeCautionResponseDto,
+  LIBELLES_MODE_DEPOT,
+  ModeDepot,
+  OPTIONS_MODE_DEPOT,
+} from '../../dtos/demande-caution-create.dto';
 import {
   DecisionDoublon,
   DoublonImport,
@@ -13,27 +24,47 @@ import {
   LigneLot,
   ModeleCaution,
   ResultatAnalyseImport,
-  TypeCaution,
 } from '../../dtos/demande-caution-import.dto';
 import { DemandeCautionService } from '../../services/demande-caution.service';
 import { DossierSignatureService } from '../../services/dossier-signature.service';
-import { MarcheResponseDTO } from '../../../Marches/dtos/marche-response.dto';
-import { SelectMarcheComponent } from '../../../Marches/components/select-marche/select-marche.component';
 
 const CLE_BROUILLON = 'gbanque.import-demandes-caution';
 const TAILLE_MAX_FICHIER = 30 * 1024 * 1024;
 
 type Etape = 1 | 2 | 3 | 4;
 
-/** Ce qui empêche encore de créer une ligne, à l'issue du contrôle de l'étape 4. */
-/** Champ de la ligne concerné par une erreur (sert à surligner le champ à renseigner). */
-type ChampLigne = 'nature' | 'marche' | 'reference' | 'nom' | 'budget' | 'ville' | 'maitre' | 'ouverture' | 'montant' | 'souhaitee' | 'modele' | 'depot' | 'exemple';
+/** Champ de la ligne concerné par une erreur. */
+type ChampLigne = 'reference' | 'nom' | 'budget' | 'ville' | 'maitre' | 'ouverture' | 'montant' | 'souhaitee' | 'modele' | 'depot' | 'exemple';
+
+/** Champs venus du fichier : ils se corrigent dans le panneau « Corriger la ligne », pas dans le tableau. */
+const CHAMPS_FICHIER: ChampLigne[] = ['reference', 'nom', 'budget', 'ville', 'maitre', 'ouverture', 'montant'];
+
+/** Données du fichier modifiables dans le panneau de correction (une copie : rien ne change avant « Appliquer »). */
+type Correction = Pick<LigneBrouillon,
+  'referenceContexte' | 'nomMarche' | 'villeExecution' | 'dateOuverture' | 'montantMarche' | 'montantCaution' | 'maitreOuvrage'>;
+
+/** Ce que les règles de complétude regardent dans une ligne. */
+type DonneesLigne = Correction & Pick<LigneBrouillon, 'dateSouhaitee' | 'modeleCaution' | 'modeDepot' | 'exemple'>;
+
+/** État d'une ligne à l'étape « Compléter » : la première chose à régler, dans l'ordre des colonnes du tableau. */
+export type EtatLigne = 'exclue' | 'anomalie' | 'souhaitee' | 'modele' | 'depot' | 'exemple' | 'complete';
+
+export const LIBELLES_ETAT_LIGNE: Record<EtatLigne, string> = {
+  exclue: 'Exclue',
+  anomalie: 'Anomalie à corriger',
+  souhaitee: 'Date souhaitée à revoir',
+  modele: 'Modèle à choisir',
+  depot: 'Mode de dépôt à choisir',
+  exemple: 'Exemple à joindre',
+  complete: 'Complète',
+};
 
 interface ErreurLigne {
   champ: ChampLigne;
   message: string;
 }
 
+/** Ce qui empêche encore de créer une ligne, à l'issue du contrôle de l'étape 4. */
 interface Probleme {
   ligne: LigneBrouillon;
   erreurs: string[];
@@ -44,17 +75,27 @@ interface Brouillon {
   resultat: ResultatAnalyseImport;
   lignes: LigneBrouillon[];
   etape: Etape;
-  index: number;
 }
 
 function aujourdhui(): string {
   return new Date().toLocaleDateString('en-CA');
 }
 
+/** Nombre de jours calendaires entre aujourd'hui et la date (« AAAA-MM-JJ »), négatif si elle est passée. */
+function joursAvant(date: string): number {
+  const [a, m, j] = date.split('-').map(Number);
+  const [ta, tm, tj] = aujourdhui().split('-').map(Number);
+  return Math.round((Date.UTC(a, m - 1, j) - Date.UTC(ta, tm - 1, tj)) / 86400000);
+}
+
+/**
+ * Assistant d'import Excel des demandes de caution (GBAN-74 : cautions provisoires uniquement). Quatre étapes :
+ * importer le fichier, contrôler (anomalies, doublons), compléter les lignes dans un tableau pleine largeur, créer.
+ */
 @Component({
   selector: 'app-demande-caution-import',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ButtonModule, SelectMarcheComponent],
+  imports: [CommonModule, FormsModule, RouterLink, ButtonModule, SidebarModule, TagModule, TooltipModule],
   templateUrl: './demande-caution-import.component.html',
   styleUrl: './demande-caution-import.component.scss',
 })
@@ -63,12 +104,8 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
   private readonly dossiers = inject(DossierSignatureService);
   private readonly router = inject(Router);
 
-  readonly natures: { label: string; value: TypeCaution }[] = [
-    { label: 'Caution provisoire', value: 'PROVISOIRE' },
-    { label: 'Caution définitive', value: 'DEFINITIVE' },
-    { label: 'Caution de restitution d’avance', value: 'AVANCE' },
-    { label: 'Retenue de garantie', value: 'RETENUE_GARANTIE' },
-  ];
+  readonly modesDepot = OPTIONS_MODE_DEPOT;
+  readonly libellesEtat = LIBELLES_ETAT_LIGNE;
 
   etape: Etape = 1;
   chargement = false;
@@ -80,8 +117,13 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
   lignes: LigneBrouillon[] = [];
   /** Étape 2 : n'afficher que les lignes qui demandent l'attention de l'utilisateur. */
   seulementAExaminer = true;
-  /** Étape 3 : ligne en cours d'édition (indice dans `lignes`). */
-  index = 0;
+  /** Étape 3 : n'afficher que les lignes qui restent à compléter. */
+  seulementACompleter = false;
+  /** Étape 3 : date souhaitée proposée par le serveur pour chaque date d'ouverture du fichier. */
+  propositions: Record<string, DateSouhaiteeProposee> = {};
+  /** Étape 3 : ligne ouverte dans le panneau de correction, et la copie de ses données en cours de modification. */
+  enCorrection: LigneBrouillon | null = null;
+  correction: Correction | null = null;
   /** Étape 4 : problèmes relevés par le contrôle du serveur, et résultat de la création. */
   problemes: Probleme[] = [];
   echecCreation = false;
@@ -190,8 +232,6 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
       exclue: false,
       decisionDoublon: ligne.doublon ? null : 'garder',
       referenceDecidee: null,
-      typeCaution: null,
-      marcheId: null,
       referenceContexte: ligne.numeroAppelOffres,
       nomMarche: ligne.objet,
       montantMarche: ligne.budget,
@@ -215,8 +255,9 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     this.problemes = [];
     this.echecCreation = false;
     this.brouillonRepris = false;
+    this.propositions = {};
+    this.fermerCorrection();
     this.etape = 1;
-    this.index = 0;
   }
 
   // ── Étape 2 : contrôle ───────────────────────────────────────────────────
@@ -274,18 +315,8 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
 
   // ── Étape 3 : compléter ──────────────────────────────────────────────────
 
-  get courante(): LigneBrouillon {
-    return this.lignes[this.index];
-  }
-
-  get estAppelOffres(): boolean {
-    return this.courante.typeCaution === 'PROVISOIRE';
-  }
-
-  get libelles(): { reference: string; nom: string; montant: string } {
-    return this.estAppelOffres || this.courante.typeCaution === null
-      ? { reference: 'N° de l’appel d’offres', nom: 'Objet de l’appel d’offres', montant: 'Budget (MAD)' }
-      : { reference: 'Numéro du marché', nom: 'Nom du marché', montant: 'Montant du marché (MAD)' };
+  get delai(): number {
+    return this.resultat?.delaiJoursOuvres ?? 0;
   }
 
   get nbIncompletes(): number {
@@ -296,24 +327,28 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     return this.actives.length - this.nbIncompletes;
   }
 
+  /** Lignes du tableau, triées par date d'ouverture : la plus proche en premier, les lignes sans date à la fin. */
+  get lignesTableau(): LigneBrouillon[] {
+    const triees = [...this.lignes].sort((a, b) =>
+      (a.dateOuverture ?? '9999-12-31').localeCompare(b.dateOuverture ?? '9999-12-31') || a.origine.ligne - b.origine.ligne);
+    return this.seulementACompleter ? triees.filter(ligne => !ligne.exclue && this.erreursLigne(ligne).length > 0) : triees;
+  }
+
   /** Mêmes règles que le serveur ; le serveur les revérifie avant toute création. */
-  private erreursDetail(ligne: LigneBrouillon): ErreurLigne[] {
+  private erreursDetail(ligne: DonneesLigne): ErreurLigne[] {
     const erreurs: ErreurLigne[] = [];
     const ajouter = (champ: ChampLigne, message: string): void => { erreurs.push({ champ, message }); };
-    if (!ligne.typeCaution) ajouter('nature', 'Choisissez la nature de la caution.');
-    const appelOffres = ligne.typeCaution === 'PROVISOIRE';
-    if (ligne.typeCaution && !appelOffres && ligne.marcheId === null) ajouter('marche', 'Sélectionnez le marché G-Banque.');
-    if (!ligne.referenceContexte.trim()) ajouter('reference', appelOffres ? 'Le numéro de l’appel d’offres est obligatoire.' : 'La référence est obligatoire.');
-    else if (ligne.referenceContexte.length > 100) ajouter('reference', 'La référence dépasse 100 caractères.');
-    if (!ligne.nomMarche.trim()) ajouter('nom', 'L’objet ou le nom du marché est obligatoire.');
+    if (!ligne.referenceContexte.trim()) ajouter('reference', 'Le numéro de l’appel d’offres est obligatoire.');
+    else if (ligne.referenceContexte.length > 100) ajouter('reference', 'Le numéro de l’appel d’offres dépasse 100 caractères.');
+    if (!ligne.nomMarche.trim()) ajouter('nom', 'L’objet de l’appel d’offres est obligatoire.');
     else if (ligne.nomMarche.length > 255) ajouter('nom', 'L’objet dépasse 255 caractères.');
-    if (!ligne.montantMarche || ligne.montantMarche <= 0) ajouter('budget', 'Le budget ou montant du marché doit être supérieur à zéro.');
+    if (!ligne.montantMarche || ligne.montantMarche <= 0) ajouter('budget', 'Le budget doit être supérieur à zéro.');
     if (!ligne.villeExecution.trim()) ajouter('ville', 'La ville d’exécution est obligatoire.');
     else if (ligne.villeExecution.length > 100) ajouter('ville', 'La ville dépasse 100 caractères.');
     if (!ligne.maitreOuvrage.trim()) ajouter('maitre', 'Le maître d’ouvrage est obligatoire.');
     else if (ligne.maitreOuvrage.length > 255) ajouter('maitre', 'Le maître d’ouvrage dépasse 255 caractères.');
-    if (appelOffres && !ligne.dateOuverture) ajouter('ouverture', 'La date d’ouverture est obligatoire pour un appel d’offres.');
-    if (!ligne.montantCaution || ligne.montantCaution <= 0) ajouter('montant', 'Le montant demandé doit être supérieur à zéro.');
+    if (!ligne.dateOuverture) ajouter('ouverture', 'La date d’ouverture est obligatoire pour un appel d’offres.');
+    if (!ligne.montantCaution || ligne.montantCaution <= 0) ajouter('montant', 'Le montant de la caution doit être supérieur à zéro.');
     if (!ligne.dateSouhaitee) ajouter('souhaitee', 'La date souhaitée de réception est obligatoire.');
     else if (ligne.dateSouhaitee < aujourdhui()) ajouter('souhaitee', 'La date souhaitée ne peut pas être passée.');
     else if (ligne.dateOuverture && ligne.dateSouhaitee >= ligne.dateOuverture) ajouter('souhaitee', 'La date souhaitée doit être antérieure à la date d’ouverture.');
@@ -327,84 +362,131 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     return this.erreursDetail(ligne).map(erreur => erreur.message);
   }
 
-  /** Vrai si le champ de la ligne en cours reste à renseigner ou à corriger : il est alors surligné. */
-  aCompleter(champ: ChampLigne): boolean {
-    return this.erreursDetail(this.courante).some(erreur => erreur.champ === champ);
+  /** Vrai si ce champ de la ligne reste à renseigner ou à corriger : il est alors signalé dans le tableau. */
+  aCompleter(ligne: LigneBrouillon, champ: ChampLigne): boolean {
+    return !ligne.exclue && this.erreursDetail(ligne).some(erreur => erreur.champ === champ);
   }
 
-  /** Montant lisible (« 44 512 054,80 MAD ») affiché sous un champ numérique. */
-  montantLisible(valeur: number | null): string | null {
-    return valeur && valeur > 0 ? `${new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valeur)} MAD` : null;
+  /** Vrai si une donnée venue du fichier est à corriger : le bouton « Corriger » est alors proposé. */
+  aUneAnomalie(ligne: LigneBrouillon): boolean {
+    return !ligne.exclue && this.erreursDetail(ligne).some(erreur => CHAMPS_FICHIER.includes(erreur.champ));
   }
 
-  ouvrirLigne(i: number): void {
-    this.index = i;
-    this.sauvegarder();
-  }
-
-  deplacer(sens: 1 | -1): void {
-    for (let i = this.index + sens; i >= 0 && i < this.lignes.length; i += sens) {
-      if (!this.lignes[i].exclue) {
-        this.ouvrirLigne(i);
-        return;
-      }
+  etat(ligne: LigneBrouillon): EtatLigne {
+    if (ligne.exclue) return 'exclue';
+    const champs = this.erreursDetail(ligne).map(erreur => erreur.champ);
+    if (champs.some(champ => CHAMPS_FICHIER.includes(champ))) return 'anomalie';
+    for (const champ of ['souhaitee', 'modele', 'depot', 'exemple'] as const) {
+      if (champs.includes(champ)) return champ;
     }
+    return 'complete';
   }
 
-  get aPrecedente(): boolean {
-    return this.lignes.some((ligne, i) => i < this.index && !ligne.exclue);
+  /** Sévérité du badge d'état : vert complète, rouge anomalie, orange choix restant, gris exclue. */
+  severiteEtat(ligne: LigneBrouillon): 'success' | 'danger' | 'warning' | 'secondary' {
+    const etat = this.etat(ligne);
+    return etat === 'complete' ? 'success' : etat === 'anomalie' ? 'danger' : etat === 'exclue' ? 'secondary' : 'warning';
   }
 
-  get aSuivante(): boolean {
-    return this.lignes.some((ligne, i) => i > this.index && !ligne.exclue);
+  /** Compte à rebours jusqu'à l'ouverture : « J-5 », « Aujourd’hui » ou « Passée ». */
+  compteARebours(ligne: LigneBrouillon): string {
+    if (!ligne.dateOuverture) return '';
+    const jours = joursAvant(ligne.dateOuverture);
+    return jours > 0 ? `J-${jours}` : jours === 0 ? 'Aujourd’hui' : 'Passée';
   }
 
-  allerProchaineIncomplete(): void {
-    const i = this.lignes.findIndex((ligne, position) => position !== this.index && !ligne.exclue && this.erreursLigne(ligne).length > 0);
-    if (i >= 0) this.ouvrirLigne(i);
+  /**
+   * Urgence déduite de la proposition du serveur pour l'ouverture de la ligne (règle GBAN-80) : la date souhaitée
+   * est postérieure à « ouverture − N jours ouvrés », ou ce délai n'est déjà plus tenable.
+   */
+  estUrgente(ligne: LigneBrouillon): boolean {
+    const proposition = ligne.dateOuverture ? this.propositions[ligne.dateOuverture] : undefined;
+    return !!proposition && !!ligne.dateSouhaitee && (proposition.urgente || ligne.dateSouhaitee > proposition.dateSouhaitee);
   }
 
-  /** Changer de nature change de contexte : appel d'offres (données du fichier) ou marché acquis (marché G-Banque). */
-  natureChange(ligne: LigneBrouillon): void {
-    if (ligne.typeCaution === 'PROVISOIRE') {
-      const origine = ligne.origine;
-      ligne.marcheId = null;
-      ligne.referenceContexte = origine.numeroAppelOffres;
-      ligne.nomMarche = origine.objet;
-      ligne.montantMarche = origine.budget;
-      ligne.maitreOuvrage = origine.maitreOuvrage;
-      ligne.dateOuverture = origine.dateOuverture;
-    } else {
-      ligne.dateOuverture = null;
-    }
-    this.sauvegarder();
+  /** Note sous la date souhaitée : d'où vient la date proposée, ou pourquoi la demande est urgente. */
+  noteDate(ligne: LigneBrouillon): string {
+    const proposition = ligne.dateOuverture ? this.propositions[ligne.dateOuverture] : undefined;
+    if (!proposition || !ligne.dateSouhaitee || this.aCompleter(ligne, 'souhaitee')) return '';
+    if (proposition.urgente) return `Délai de ${this.delai} jours ouvrés impossible : demande urgente`;
+    if (ligne.dateSouhaitee > proposition.dateSouhaitee) return `Moins de ${this.delai} jours ouvrés avant l’ouverture : demande urgente`;
+    return ligne.dateSouhaitee === proposition.dateSouhaitee ? `Ouverture − ${this.delai} jours ouvrés` : '';
   }
 
-  /** Marché choisi : ses données remplissent les champs, que l'utilisateur peut garder ou modifier. */
-  marcheChange(ligne: LigneBrouillon, marche: MarcheResponseDTO | null): void {
-    ligne.marcheId = marche?.id ?? null;
-    if (marche) {
-      ligne.referenceContexte = marche.numero;
-      ligne.nomMarche = marche.nom;
-      ligne.montantMarche = marche.montant;
-      ligne.maitreOuvrage = marche.maitreDouvrage;
-    }
-    this.sauvegarder();
+  /** Demande au serveur la date souhaitée proposée pour chaque date d'ouverture qu'il n'a pas encore donnée. */
+  private chargerPropositions(): void {
+    const ouvertures = [...new Set(this.lignes.map(ligne => ligne.dateOuverture).filter((date): date is string => !!date))]
+      .filter(date => !this.propositions[date]);
+    if (!ouvertures.length) return;
+    forkJoin(ouvertures.map(date => this.service.proposerDateSouhaitee(date))).subscribe({
+      next: propositions => ouvertures.forEach((date, i) => this.propositions[date] = propositions[i]),
+      // Sans proposition, le tableau reste utilisable : seules les notes et l'urgence ne s'affichent pas.
+      error: () => undefined,
+    });
+  }
+
+  /** Montant lisible : « 44 512 054,80 ». */
+  montantLisible(valeur: number | null): string {
+    return valeur && valeur > 0 ? new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valeur) : '—';
   }
 
   modeleChange(ligne: LigneBrouillon): void {
     if (ligne.modeleCaution !== 'SPECIFIQUE') ligne.exemple = null;
+    this.sauvegarder();
   }
 
   choisirExemple(ligne: LigneBrouillon, event: Event): void {
     ligne.exemple = (event.target as HTMLInputElement).files?.[0] ?? null;
   }
 
-  libelleNature(type: TypeCaution | null): string {
-    return this.natures.find(nature => nature.value === type)?.label ?? 'Nature à choisir';
+  // ── Panneau « Corriger la ligne » ──
+
+  ouvrirCorrection(ligne: LigneBrouillon): void {
+    this.enCorrection = ligne;
+    this.correction = {
+      referenceContexte: ligne.referenceContexte,
+      nomMarche: ligne.nomMarche,
+      villeExecution: ligne.villeExecution,
+      dateOuverture: ligne.dateOuverture,
+      montantMarche: ligne.montantMarche,
+      montantCaution: ligne.montantCaution,
+      maitreOuvrage: ligne.maitreOuvrage,
+    };
   }
 
-  readonly modesDepot = OPTIONS_MODE_DEPOT;
+  fermerCorrection(): void {
+    this.enCorrection = null;
+    this.correction = null;
+  }
+
+  /** Erreurs des données du fichier dans la copie en cours de correction. */
+  get erreursCorrection(): string[] {
+    if (!this.enCorrection || !this.correction) return [];
+    return this.erreursDetail({ ...this.enCorrection, ...this.correction })
+      .filter(erreur => CHAMPS_FICHIER.includes(erreur.champ))
+      .map(erreur => erreur.message);
+  }
+
+  /** Reporte la copie sur la ligne ; une nouvelle date d'ouverture fait reproposer la date souhaitée par le serveur. */
+  appliquerCorrection(): void {
+    const ligne = this.enCorrection;
+    const correction = this.correction;
+    if (!ligne || !correction) return;
+    const ouvertureChangee = correction.dateOuverture !== ligne.dateOuverture;
+    Object.assign(ligne, correction);
+    this.fermerCorrection();
+    this.sauvegarder();
+    if (ouvertureChangee && ligne.dateOuverture) {
+      const ouverture = ligne.dateOuverture;
+      this.service.proposerDateSouhaitee(ouverture).subscribe(proposition => {
+        this.propositions[ouverture] = proposition;
+        if (ligne.dateOuverture === ouverture) {
+          ligne.dateSouhaitee = proposition.dateSouhaitee;
+          this.sauvegarder();
+        }
+      });
+    }
+  }
 
   libelleDepot(mode: ModeDepot | null): string {
     return mode ? LIBELLES_MODE_DEPOT[mode] : 'Mode à choisir';
@@ -417,13 +499,7 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
   // ── Navigation entre étapes ──────────────────────────────────────────────
 
   aller(etape: Etape): void {
-    if (etape === 3) {
-      const premiere = this.lignes.findIndex(ligne => !ligne.exclue && this.erreursLigne(ligne).length > 0);
-      const courante = this.lignes[this.index];
-      if (!courante || courante.exclue) {
-        this.index = premiere >= 0 ? premiere : Math.max(0, this.lignes.findIndex(ligne => !ligne.exclue));
-      }
-    }
+    if (etape === 3) this.chargerPropositions();
     if (etape === 4) {
       this.problemes = [];
       this.echecCreation = false;
@@ -432,9 +508,10 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     this.sauvegarder();
   }
 
+  /** Depuis le récapitulatif : retour au tableau, la ligne ouverte dans le panneau de correction. */
   corriger(ligne: LigneBrouillon): void {
-    this.index = this.lignes.indexOf(ligne);
     this.aller(3);
+    this.ouvrirCorrection(ligne);
   }
 
   // ── Étape 4 : récapitulatif et création ──────────────────────────────────
@@ -448,18 +525,17 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
   }
 
   private versDemande(ligne: LigneBrouillon): DemandeCautionCreateDto {
-    const appelOffres = ligne.typeCaution === 'PROVISOIRE';
     return {
       referenceContexte: ligne.referenceContexte.trim(),
       nomMarche: ligne.nomMarche.trim(),
       montantMarche: Number(ligne.montantMarche),
-      typeCaution: ligne.typeCaution as TypeCaution,
+      typeCaution: 'PROVISOIRE',
       montantCaution: Number(ligne.montantCaution),
       maitreOuvrage: ligne.maitreOuvrage.trim(),
       dateSouhaitee: ligne.dateSouhaitee as string,
       villeExecution: ligne.villeExecution.trim(),
-      dateOuverture: appelOffres ? ligne.dateOuverture : null,
-      marcheId: appelOffres ? null : ligne.marcheId,
+      dateOuverture: ligne.dateOuverture,
+      marcheId: null,
       modeleCaution: ligne.modeleCaution as ModeleCaution,
       modeDepot: ligne.modeDepot as ModeDepot,
     };
@@ -512,13 +588,12 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
 
   // ── Brouillon (session du navigateur ; les fichiers joints ne sont pas conservés) ──
 
-  private sauvegarder(): void {
+  sauvegarder(): void {
     if (!this.resultat || this.creees) return;
     const brouillon: Brouillon = {
       resultat: this.resultat,
       lignes: this.lignes.map(ligne => ({ ...ligne, exemple: null })),
       etape: this.etape,
-      index: this.index,
     };
     try {
       sessionStorage.setItem(CLE_BROUILLON, JSON.stringify(brouillon));
@@ -536,8 +611,8 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
       this.resultat = brouillon.resultat;
       this.lignes = brouillon.lignes;
       this.etape = brouillon.etape;
-      this.index = Math.min(brouillon.index, brouillon.lignes.length - 1);
       this.brouillonRepris = true;
+      if (this.etape === 3) this.chargerPropositions();
     } catch {
       this.viderBrouillon();
     }

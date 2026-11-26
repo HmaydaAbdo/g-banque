@@ -2,245 +2,188 @@
   display: block;
   height: 100%;
   overflow: auto;
+  background: var(--color-page-bg);
 }
 
 .imp-page {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--space-5);
   align-content: start;
-  max-width: 1280px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 1.5rem 2rem;
-  color: var(--text-color);
+  padding: var(--space-6) var(--space-8) var(--space-12);
+  color: var(--color-text-primary);
+  font-size: var(--text-base);
+}
+
+.imp-header {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .imp-header h1 {
-  margin: 0.4rem 0;
-  font-size: clamp(1.4rem, 2vw, 2rem);
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+}
+
+.imp-header p {
+  margin: 0;
 }
 
 .imp-header p,
-.imp-lien,
-.imp-aide {
-  color: var(--text-color-secondary);
+.imp-aide,
+.imp-muet {
+  color: var(--color-text-secondary);
 }
 
 .imp-lien {
-  font-size: 0.875rem;
+  font-size: var(--text-breadcrumb);
+  color: var(--color-primary);
   text-decoration: none;
 }
+
+.imp-aide {
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+// ── Étapes ──────────────────────────────────────────────────────────────────
 
 .imp-etapes {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.5rem;
-  color: var(--text-color-secondary);
+  gap: var(--space-3) var(--space-7);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-secondary);
 }
 
-.imp-etapes span {
+.imp-etapes li {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .imp-etapes b {
   display: grid;
   place-items: center;
-  width: 1.8rem;
-  height: 1.8rem;
-  border-radius: 50%;
-  background: var(--surface-border);
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+  font-size: var(--text-sm);
 }
 
-.imp-etapes .fait b,
-.imp-etapes .actif b {
-  background: var(--primary-color);
-  color: var(--primary-color-text);
+.imp-etapes .fait {
+  color: var(--color-success-text);
+}
+
+.imp-etapes .fait b {
+  background: var(--color-success-light);
+  color: var(--color-success-text);
 }
 
 .imp-etapes .actif {
-  color: var(--primary-color);
-  font-weight: 700;
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
 }
+
+.imp-etapes .actif b {
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+}
+
+// ── Cartes, boutons, messages ─────────────────────────────────────────────
 
 .imp-carte {
   display: grid;
-  gap: 1rem;
-  padding: 1.25rem;
-  border: 1px solid var(--surface-border);
-  border-radius: 0.75rem;
-  background: var(--surface-card);
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
 .imp-carte h2,
-.imp-carte h3 {
-  margin: 0;
-}
-
+.imp-carte h3,
 .imp-carte p {
   margin: 0;
 }
 
-.imp-aide {
-  font-size: 0.875rem;
+.imp-carte h2 {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
 }
 
 .imp-bouton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.65rem 1.1rem;
-  border-radius: var(--border-radius);
-  background: var(--primary-color);
-  color: var(--primary-color-text);
-  font-weight: 700;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  font: inherit;
+  font-weight: var(--weight-semibold);
   text-decoration: none;
   cursor: pointer;
+}
+
+.imp-bouton.imp-secondaire {
+  background: var(--color-neutral-light);
+  color: var(--color-neutral-text);
 }
 
 .imp-lien-bouton {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--primary-color);
+  color: var(--color-primary);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
 }
 
-.imp-depot {
-  display: grid;
-  justify-items: center;
-  gap: 0.6rem;
-  padding: 2rem 1rem;
-  border: 2px dashed var(--surface-border);
-  border-radius: 0.75rem;
-  text-align: center;
-}
-
-.imp-depot.survol {
-  border-color: var(--primary-color);
-  background: var(--surface-ground);
-}
-
-.imp-depot-icone {
-  font-size: 2.2rem;
-  color: var(--primary-color);
-}
-
-.imp-modele {
-  font-size: 0.9rem;
-}
-
 .imp-erreur,
-.imp-avertissement,
-.imp-correction {
+.imp-avertissement {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: baseline;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .imp-erreur {
-  color: var(--red-600);
+  color: var(--color-danger-text);
 }
 
 .imp-avertissement {
-  color: var(--orange-700, var(--yellow-900));
+  color: var(--color-warning-text);
 }
 
-.imp-correction {
-  color: var(--text-color-secondary);
-}
-
-.imp-synthese {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 2rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.imp-synthese li {
-  display: grid;
-}
-
-.imp-synthese strong {
-  font-size: 1.6rem;
-}
-
-.imp-synthese .alerte strong {
-  color: var(--red-600);
-}
-
-.imp-case {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.imp-lignes {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.imp-ligne {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--border-radius);
-}
-
-.imp-ligne.exclue {
-  opacity: 0.6;
-}
-
-.imp-ligne header {
+.imp-avis {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 1rem;
-}
-
-.imp-ligne header span {
-  flex: 1;
-  color: var(--text-color-secondary);
-}
-
-.imp-doublon {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.8rem 1rem;
-  border-radius: var(--border-radius);
-  background: var(--yellow-50, var(--surface-ground));
-  border: 1px solid var(--yellow-300, var(--surface-border));
-  color: var(--text-color);
-}
-
-.imp-doublon ul {
+  gap: var(--space-2);
   margin: 0;
-  padding-left: 1.2rem;
-  font-size: 0.9rem;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-info-light);
+  color: var(--color-info-text);
+  font-size: var(--text-sm);
 }
 
-.imp-doublon-titre {
-  font-weight: 600;
-}
-
-.imp-sous-titre {
-  font-size: 0.85rem;
-  color: var(--text-color-secondary);
-}
-
-.imp-doublon-actions,
-.imp-actions {
+.imp-actions,
+.imp-doublon-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .imp-actions {
@@ -251,168 +194,464 @@
   margin-right: auto;
 }
 
-.imp-complement {
-  display: grid;
-  grid-template-columns: minmax(200px, 260px) 1fr;
-  gap: 1rem;
+.imp-case {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.imp-case input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-primary);
+}
+
+.imp-num {
+  font-variant-numeric: tabular-nums;
+}
+
+// ── Étape 1 : fichier ─────────────────────────────────────────────────────
+
+.imp-import {
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: var(--space-6);
   align-items: start;
 }
 
-.imp-cote {
+.imp-import-principal {
   display: grid;
-  gap: 0.5rem;
-  max-height: 70vh;
-  overflow: auto;
-  padding: 0.75rem;
-  border: 1px solid var(--surface-border);
-  border-radius: 0.75rem;
-  background: var(--surface-card);
+  gap: var(--space-4);
 }
 
-.imp-cote ul {
+.imp-note {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-info-light);
+  color: var(--color-info-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.imp-note i {
+  margin-top: 0.15rem;
+}
+
+.imp-note strong {
+  display: block;
+  margin-bottom: var(--space-1);
+}
+
+.imp-depot {
   display: grid;
-  gap: 0.15rem;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-4);
+  border: 2px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.imp-depot p {
+  margin: 0;
+}
+
+.imp-depot small {
+  color: var(--color-text-secondary);
+}
+
+.imp-depot.survol {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.imp-depot-icone {
+  font-size: var(--text-icon);
+  color: var(--color-success);
+}
+
+.imp-modele {
+  font-size: var(--text-sm);
+}
+
+.imp-import-aide {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.imp-import-aide h2 {
+  font-size: var(--text-section);
+}
+
+.imp-import-aide ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.imp-import-aide p {
+  color: var(--color-text-secondary);
+}
+
+// ── Étape 2 : contrôle ────────────────────────────────────────────────────
+
+.imp-synthese {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.imp-cote button {
+.imp-synthese li {
+  display: grid;
+}
+
+.imp-synthese strong {
+  font-size: var(--text-kpi);
+  font-variant-numeric: tabular-nums;
+}
+
+.imp-synthese .alerte strong {
+  color: var(--color-danger);
+}
+
+.imp-lignes {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.imp-ligne {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.imp-ligne.exclue {
+  opacity: 0.6;
+}
+
+.imp-ligne header {
   display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+
+.imp-ligne header span {
+  flex: 1;
+  color: var(--color-text-secondary);
+}
+
+.imp-doublon {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-light);
+  color: var(--color-text-primary);
+}
+
+.imp-doublon ul {
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.imp-doublon-titre {
+  font-weight: var(--weight-semibold);
+}
+
+.imp-sous-titre {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+// ── Étape 3 : tableau « Compléter » ───────────────────────────────────────
+
+.imp-completer {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.imp-completer-entete {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-8);
+  padding: var(--space-4) var(--space-5);
+}
+
+.imp-completer-entete > div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.imp-compteur {
+  font-weight: var(--weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.imp-progres {
+  height: 4px;
+  background: var(--color-border);
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--color-primary);
+    transition: width var(--duration-fast) ease;
+  }
+}
+
+.imp-tableau {
+  overflow-x: auto;
+}
+
+.imp-tableau table {
   width: 100%;
-  padding: 0.45rem 0.6rem;
-  border: 0;
-  border-radius: var(--border-radius);
-  background: transparent;
-  color: var(--text-color);
-  font: inherit;
+  border-collapse: collapse;
+}
+
+.imp-completer .imp-tableau table {
+  min-width: 72rem;
+}
+
+.imp-tableau th {
+  padding: var(--space-3) var(--space-2);
+  background: var(--color-surface-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wider);
   text-align: left;
-  cursor: pointer;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.imp-cote button.courante {
-  background: var(--surface-ground);
-  font-weight: 700;
-  outline: 1px solid var(--primary-color);
+.imp-tableau td {
+  padding: var(--space-3) var(--space-2);
+  border-top: 1px solid var(--color-border);
+  vertical-align: top;
 }
 
-.imp-cote button.exclue {
+.imp-tableau tbody tr:hover > td {
+  background: var(--color-surface-3);
+}
+
+// La colonne Actions reste visible quand le tableau défile horizontalement.
+.imp-completer .imp-tableau th:last-child,
+.imp-completer .imp-tableau td:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--color-surface);
+  box-shadow: -1px 0 0 var(--color-border);
+}
+
+.imp-completer .imp-tableau th:last-child {
+  background: var(--color-surface-2);
+}
+
+.imp-tableau tr.exclue > td {
+  color: var(--color-text-muted);
+}
+
+.imp-tableau tr.exclue strong {
   text-decoration: line-through;
-  color: var(--text-color-secondary);
 }
 
-.imp-ok {
-  color: var(--green-600);
+.imp-droite {
+  text-align: right !important;
+}
+
+.imp-centre {
+  text-align: center !important;
+}
+
+.imp-nowrap {
+  white-space: nowrap;
+}
+
+.imp-ao {
+  max-width: 15rem;
+}
+
+.imp-objet {
+  display: block;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.imp-rebours {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.imp-rebours.urgent,
+.imp-note-date.urgent {
+  color: var(--color-danger-text);
+  font-weight: var(--weight-semibold);
+}
+
+.imp-manque {
+  color: var(--color-danger-text);
+  font-weight: var(--weight-medium);
+}
+
+.imp-saisie {
+  width: 8.75rem;
+  height: 2.25rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.imp-saisie:focus-visible,
+.imp-joindre:focus-within,
+.imp-champ input:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 1px;
+}
+
+.imp-a-completer {
+  border-color: var(--color-warning) !important;
+  background: var(--color-warning-light) !important;
+}
+
+.imp-note-date {
+  display: block;
+  max-width: 8.75rem;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-tight);
+}
+
+.imp-joindre {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 12rem;
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  cursor: pointer;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.imp-vide {
+  padding: var(--space-8) var(--space-4) !important;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+// ── Panneau « Corriger la ligne » (p-sidebar) ────────────────────────────
+
+:host ::ng-deep .imp-panneau.p-sidebar {
+  width: min(30rem, 100vw);
+}
+
+.imp-panneau-titre h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.imp-panneau-pied {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.imp-panneau-corps {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+
+  p {
+    margin: 0;
+  }
 }
 
 .imp-grille {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .imp-champ {
   display: grid;
-  gap: 0.35rem;
+  gap: var(--space-field-gap);
   align-content: start;
+  font-size: var(--text-sm);
 }
 
-.imp-champ.imp-large,
-.imp-marche {
-  grid-column: 1 / -1;
+.imp-champ span {
+  font-weight: var(--weight-medium);
 }
 
 .imp-champ span b {
-  color: var(--red-600);
+  color: var(--color-danger);
 }
 
 .imp-champ small {
-  color: var(--text-color-secondary);
+  color: var(--color-text-secondary);
 }
 
-.imp-champ input[type='text'],
-.imp-champ input[type='number'],
-.imp-champ input[type='date'],
-.imp-champ select {
-  padding: 0.6rem;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--border-radius);
-  background: var(--surface-card);
-  color: var(--text-color);
+.imp-champ input {
+  height: 2.5rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
   font: inherit;
 }
 
-.imp-marche {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
-  margin: 0;
-  padding: 0.8rem 1rem;
-  border-radius: var(--border-radius);
-  background: var(--surface-ground);
-}
-
-.imp-marche dt {
-  font-size: 0.8rem;
-  color: var(--text-color-secondary);
-}
-
-.imp-marche dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-.imp-a-faire {
-  margin: 0;
-  padding-left: 1.2rem;
-  color: var(--red-600);
-  font-size: 0.9rem;
-}
-
-.imp-table {
-  overflow: auto;
-}
-
-.imp-table table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.imp-table th,
-.imp-table td {
-  padding: 0.7rem 0.6rem;
-  border-bottom: 1px solid var(--surface-border);
-  text-align: left;
-  white-space: nowrap;
-}
-
-.imp-table th {
-  font-size: 0.8rem;
-  color: var(--text-color-secondary);
-}
-
-.imp-table small {
-  display: block;
-  color: var(--text-color-secondary);
-}
+// ── Étape 4 et succès ─────────────────────────────────────────────────────
 
 .imp-problemes {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .imp-succes h2 {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  color: var(--green-600);
+  gap: var(--space-2);
+  color: var(--color-success-text);
 }
 
 .imp-liste-creees {
   display: grid;
-  gap: 0.4rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -421,75 +660,36 @@
 .imp-liste-creees li {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--surface-border);
+  gap: var(--space-1) var(--space-6);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .imp-liste-creees li span:first-child {
   flex: 1;
 }
 
-.imp-avis {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.7rem 1rem;
-  border-radius: var(--border-radius);
-  background: var(--surface-ground);
-  font-size: 0.9rem;
-}
-
 @media (max-width: 800px) {
   .imp-page {
-    padding: 1rem;
+    padding: var(--space-4);
   }
 
-  .imp-complement,
-  .imp-grille,
-  .imp-marche {
+  .imp-import,
+  .imp-grille {
     grid-template-columns: 1fr;
   }
+}
 
-  .imp-cote {
-    max-height: 14rem;
+@media (prefers-reduced-motion: reduce) {
+  .imp-progres span {
+    transition: none;
   }
 }
 
-
-.imp-compteur {
-  margin: 0;
-}
-
-.imp-progres {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--surface-border);
-  overflow: hidden;
-
-  span {
-    display: block;
-    height: 100%;
-    background: var(--green-600);
-    transition: width 0.2s ease;
+// Thème sombre : icônes natives des champs date et listes lisibles sur fond sombre.
+:host-context([data-theme="dark"]) {
+  input,
+  select {
+    color-scheme: dark;
   }
-}
-
-.imp-cote button .imp-cote-libelle {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.imp-champ input.imp-manquant,
-.imp-champ select.imp-manquant,
-.imp-champ app-select-marche.imp-manquant ::ng-deep .sm-declencheur {
-  border-color: var(--orange-500, #f59e0b);
-  background: color-mix(in srgb, var(--orange-500, #f59e0b) 8%, var(--surface-card));
-}
-
-.imp-a-faire-titre {
-  margin: 0.25rem 0 0;
 }

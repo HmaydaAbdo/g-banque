@@ -105,7 +105,7 @@ class DemandeCautionModeDepotBoutEnBoutIntegrationTest extends AbstractIntegrati
         }
     }
 
-    /** Ce que l'étape « Compléter » envoie pour une ligne analysée : le fichier, plus la nature, le modèle et le mode choisis. */
+    /** Ce que l'étape « Compléter » envoie pour une ligne analysée : le fichier, la nature imposée (provisoire, GBAN-74), le modèle et le mode choisis. */
     private Map<String, Object> versDemande(JsonNode ligne, String modeDepot) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("referenceContexte", ligne.get("numeroAppelOffres").asText());
