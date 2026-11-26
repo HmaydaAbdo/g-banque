@@ -112,6 +112,15 @@ describe('DemandesCautionDashboardComponent — circuit et impression', () => {
     expect(el.querySelector('select')).not.toBeNull();
   });
 
+  it('GBAN-86 : arrivée depuis une carte du tableau de bord (?statut=) : la liste État affiche cet état', async () => {
+    await TestBed.inject(Router).navigateByUrl('/?statut=A_SIGNER_DAF');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.filtre).toBe('A_SIGNER_DAF');
+    expect((fixture.nativeElement.querySelector('select') as HTMLSelectElement).value).toBe('A_SIGNER_DAF');
+  });
+
   it('sans sélection, aucune barre d’action', () => {
     expect(fixture.nativeElement.querySelector('.barre-selection')).toBeNull();
   });
