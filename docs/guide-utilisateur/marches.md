@@ -9,7 +9,14 @@
 Votre compte doit être rattaché au département `MARCHES`, avec le rôle **Membre** ou **Directeur**.
 L'administrateur système conserve son accès transversal.
 
-Après connexion, ouvrez **Les Cautions** dans le menu latéral. Ce groupe contient :
+À la connexion, vous arrivez sur le **tableau de bord Marchés** (menu latéral → **Accueil**). Trois
+cartes y donnent le nombre de demandes de caution dans chaque état du circuit : **À signer DT**,
+**À signer DAF** et **À récupérer par secrétariat**, avec ce qui reste à faire. Cliquer sur une carte
+ouvre la liste des demandes filtrée sur cet état ; **Voir toutes les demandes** ouvre la liste
+complète. Si les nombres ne peuvent pas être chargés, un message s'affiche avec un bouton
+**Réessayer**.
+
+Ouvrez ensuite **Les Cautions** dans le menu latéral. Ce groupe contient :
 
 | Sous-élément | Ce que vous y faites |
 |---|---|
@@ -32,7 +39,7 @@ L'écran **Demandes de caution** propose deux vues :
   d'ouvrage ; la liste **État** filtre par état.
 - **Kanban** : trois colonnes, une par état du circuit (**À signer DT**, **À signer DAF**, **À récupérer par secrétariat**). Chaque carte rappelle le mode de dépôt et propose les mêmes actions que le tableau. Les cartes ne peuvent pas être déplacées : l'état change tout seul.
 
-Trois indicateurs en haut de l'écran comptent les demandes de chaque état ; cliquer dessus filtre le tableau. Dans le tableau, **cliquez sur une ligne** pour afficher l'objet de la demande (et la banque une fois choisie) ; cliquez de nouveau pour le masquer. Les actions de la ligne sont des icônes avec infobulle : modifier, télécharger le PDF (ou **suivre la signature** une fois le PDF téléchargé) et supprimer. Le tableau se pagine (10, 20 ou 50 lignes).
+Le nombre de demandes de chaque état est sur votre tableau de bord (voir « Accès requis ») ; dans la liste, filtrez par état avec la liste **État**. Dans le tableau, **cliquez sur une ligne** pour afficher l'objet de la demande (et la banque une fois choisie) ; cliquez de nouveau pour le masquer. Les actions de la ligne sont des icônes avec infobulle : modifier, télécharger le PDF (ou **suivre la signature** une fois le PDF téléchargé) et supprimer. Le tableau se pagine (10, 20 ou 50 lignes).
 
 ### Déposer une demande
 

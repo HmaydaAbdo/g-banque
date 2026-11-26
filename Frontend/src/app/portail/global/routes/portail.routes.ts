@@ -10,7 +10,7 @@ export const PORTAIL_ROUTES: Routes = [
   /**
    * Accueil dispatcher — redirige chaque utilisateur vers l'accueil de son département.
    * Le guard retourne toujours un UrlTree (redirection) : le composant '' n'est jamais rendu.
-   * Pour ajouter un accueil Marchés : ajouter l'entrée dans accueilDispatchGuard + ici.
+   * Pour ajouter l'accueil d'un autre département : ajouter l'entrée dans accueilDispatchGuard + ici.
    */
   {
     path: 'accueil',
@@ -26,6 +26,12 @@ export const PORTAIL_ROUTES: Routes = [
         canActivate: [departmentGuard('Finance')],
         loadComponent: () => import('../../accueil/views/acceuil/acceuil.component')
           .then(m => m.AcceuilComponent)
+      },
+      {
+        path: 'marches',
+        canActivate: [departmentGuard('MARCHES')],
+        loadComponent: () => import('../../accueil/views/accueil-marches/accueil-marches.component')
+          .then(m => m.AccueilMarchesComponent)
       },
       {
         path: 'bienvenue',

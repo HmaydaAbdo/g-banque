@@ -78,3 +78,10 @@ export const LIBELLES_STATUT: Record<StatutDemande, string> = {
 };
 
 export const STATUTS_DU_CIRCUIT: StatutDemande[] = ['A_SIGNER_DT', 'A_SIGNER_DAF', 'A_RECUPERER_SECRETARIAT'];
+
+/** Ce qui reste à faire dans chaque état, partagé par le Kanban et les indicateurs des tableaux de bord. */
+export const AIDES_STATUT: Record<StatutDemande, string> = {
+  A_SIGNER_DT: 'Demande enregistrée, document à télécharger, imprimer et faire signer par la DT',
+  A_SIGNER_DAF: 'Signée par la DT : la DAF choisit la banque et signe',
+  A_RECUPERER_SECRETARIAT: 'Signée par la DT et la DAF : le secrétariat remet la demande au coursier',
+};

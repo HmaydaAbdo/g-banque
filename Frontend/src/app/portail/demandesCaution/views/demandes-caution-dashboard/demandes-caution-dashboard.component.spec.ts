@@ -15,14 +15,13 @@ describe('DemandesCautionDashboardComponent — circuit et impression', () => {
   let dossiers: jasmine.SpyObj<DossierSignatureService>;
 
   beforeEach(() => {
-    const service = jasmine.createSpyObj<DemandeCautionService>('DemandeCautionService', ['lister', 'compter']);
+    const service = jasmine.createSpyObj<DemandeCautionService>('DemandeCautionService', ['lister']);
     service.lister.and.callFake(((statut: string | null) => {
       if (statut === 'A_SIGNER_DAF') return of({ content: [d(9, 'A_SIGNER_DAF', 4)], totalElements: 1 });
       if (statut === 'A_RECUPERER_SECRETARIAT') return of({ content: [], totalElements: 0 });
       if (statut === 'A_SIGNER_DT') return of({ content: toutes, totalElements: toutes.length });
       return of({ content: toutes, totalElements: toutes.length });
     }) as never);
-    service.compter.and.returnValue(of(3));
     dossiers = jasmine.createSpyObj<DossierSignatureService>('DossierSignatureService', ['ouvrirEtTelecharger']);
     dossiers.ouvrirEtTelecharger.and.returnValue(of({ id: 21 } as unknown as DossierSignature));
     TestBed.configureTestingModule({
@@ -105,6 +104,12 @@ describe('DemandesCautionDashboardComponent — circuit et impression', () => {
     expect(depots).toContain('Dépôt électronique (portail)');
     expect(depots).toContain('Dépôt physique (banque)');
     expect(depots.length).toBe(5);
+  });
+
+  it('GBAN-86 : plus de cartes d’indicateurs sur la liste (elles sont sur les tableaux de bord)', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.kpis, .kpi')).toBeNull();
+    expect(el.querySelector('select')).not.toBeNull();
   });
 
   it('sans sélection, aucune barre d’action', () => {

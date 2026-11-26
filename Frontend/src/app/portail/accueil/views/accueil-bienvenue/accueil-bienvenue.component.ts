@@ -6,8 +6,8 @@ import { ButtonModule } from 'primeng/button';
 /**
  * Page d'accueil générique — affiché aux utilisateurs dont le département
  * n'a pas encore son propre tableau de bord.
- * Remplacé progressivement par des accueils dédiés (Finance déjà disponible,
- * Marchés et autres à venir).
+ * Remplacé progressivement par des accueils dédiés (Finance et Marchés déjà disponibles,
+ * autres départements à venir).
  */
 @Component({
   selector: 'app-accueil-bienvenue',

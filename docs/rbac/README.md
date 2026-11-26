@@ -98,6 +98,14 @@ Cookies `Secure`, `SameSite=Strict`.
 - Intercepteur : sur 401, un seul `POST /auth/refresh` partagé puis la requête est rejouée une fois ;
   échec ⇒ message « Session expirée » et retour à `/login`.
 - Bouton de déconnexion (navbar) visible pour tout utilisateur connecté ; appelle `POST /auth/logout`.
+- `accueilDispatchGuard` (route `/portail/accueil`) redirige : `SYSTEM_ADMIN` ou membre Finance →
+  `/portail/accueil/finance` ; sinon membre `MARCHES` → `/portail/accueil/marches` (GBAN-86) ; sinon
+  `/portail/accueil/bienvenue`.
+- `/portail/accueil/marches` (tableau de bord Marchés) : `departmentGuard('MARCHES')`
+  (`SYSTEM_ADMIN` passe toujours). Il n'affiche que les indicateurs des demandes de caution par état
+  (`GET /demandes-caution/compte`, `CAUTION_ACCESS`). Les mêmes indicateurs figurent sur
+  `/portail/accueil/finance` (`departmentGuard('Finance')`) : tout utilisateur qui voit l'un des deux
+  tableaux de bord a aussi le droit `CAUTION_ACCESS`. Aucune divergence backend / frontend.
 
 ---
 
@@ -824,7 +832,7 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | POST | `/demandes-caution` | `CAUTION_ACCESS` | Dépôt d'une demande (multipart : `demande` JSON + `exempleModele` facultatif). |
 | GET | `/demandes-caution` | `CAUTION_ACCESS` | Liste paginée, filtres facultatifs `statut` et `recherche`, taille plafonnée côté contrôleur. |
 | GET | `/demandes-caution/{id}` | `CAUTION_ACCESS` | Consultation (formulaire de modification). |
-| GET | `/demandes-caution/compte?statut={statut}` | `CAUTION_ACCESS` | Compteur utilisé par le KPI de la liste. |
+| GET | `/demandes-caution/compte?statut={statut}` | `CAUTION_ACCESS` | Compteur des indicateurs par état des tableaux de bord Finance et Marchés (GBAN-86 ; plus appelé par la liste). |
 | GET | `/demandes-caution/date-souhaitee-proposee?dateOuverture={AAAA-MM-JJ}` | `CAUTION_ACCESS` | Date souhaitée proposée au formulaire de saisie : ouverture moins le délai en jours ouvrés des paramètres des cautions, avec l'indication « urgente » (GBAN-80). |
 | PUT | `/demandes-caution/{id}` | `CAUTION_ACCESS` | Modification (nouveau, 20/11/2026) — mêmes validations que le dépôt ; nouvel exemple facultatif si un exemple de modèle spécifique est déjà enregistré. |
 | DELETE | `/demandes-caution/{id}` | `SYSTEM_ADMIN` | Suppression définitive (nouveau, 20/11/2026) — règle transverse. |

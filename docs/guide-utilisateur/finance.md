@@ -25,6 +25,12 @@ Après connexion, vous êtes redirigé automatiquement vers le **tableau de bord
 
 *Accès : sidebar → Accueil (ou automatiquement à la connexion)*
 
+**Demandes de caution** *(26/11/2026)* : sous l'en-tête, trois cartes donnent le nombre de demandes
+de caution dans chaque état du circuit : **À signer DT**, **À signer DAF** et **À récupérer par
+secrétariat**. Chacune rappelle ce qui reste à faire. Cliquer sur une carte ouvre la liste des
+demandes filtrée sur cet état ; le lien **Voir toutes les demandes** ouvre la liste complète. Si les
+nombres ne peuvent pas être chargés, un message s'affiche avec un bouton **Réessayer**.
+
 Le tableau de bord affiche en temps réel la situation de chaque compte bancaire :
 
 - **Solde disponible** : calculé à la volée depuis les transactions enregistrées.

@@ -29,6 +29,7 @@ import {SensOperation} from "../../../transactions/dtos/SensOperation";
 import {SituationFc, situationFc} from "../../fc-consommation";
 import {EncoursOperationsDialogComponent} from "../encours-operations-dialog/encours-operations-dialog.component";
 import {FcBarreComponent} from "../fc-barre/fc-barre.component";
+import {IndicateursDemandesCautionComponent} from "../../../demandesCaution/components/indicateurs-demandes-caution/indicateurs-demandes-caution.component";
 
 /**
  * Vrai tant que l'accueil n'a pas été affiché depuis le chargement de la page : seul ce premier affichage peut être un
@@ -47,6 +48,7 @@ function pageRechargee(): boolean {
   standalone: true,
   imports: [
     Button,
+    IndicateursDemandesCautionComponent,
     TooltipModule,
     CommonModule,
     ToastModule,

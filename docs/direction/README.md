@@ -378,6 +378,14 @@ Finance. Demandes et modèles se gèrent entièrement dans G-Banque (ajout, modi
 impression ou téléchargement), avec les mêmes contrôles de saisie qu'à la création ; seule la
 suppression définitive est réservée à l'administrateur système, ce qui protège l'historique.
 
+### Les demandes en cours, visibles dès l'accueil
+
+Marchés dispose désormais de son propre tableau de bord, et Finance retrouve sur le sien la même
+information : le nombre de demandes de caution à chaque étape du circuit (signature DT, signature
+DAF, remise par le secrétariat). Chaque équipe voit en arrivant dans G-Banque où les demandes
+attendent, et un clic ouvre la liste de celles qui restent à traiter. Les blocages se repèrent
+sans recherche, ce qui aide à tenir les délais des appels d'offres.
+
 ### Dépôt d'une demande
 
 Un membre de Marchés ou de Finance peut enregistrer une demande de caution liée à un appel d'offres (caution provisoire) ou à un marché actif déjà acquis (autres natures de caution) ; cette règle garantit que chaque garantie hors provisoire est rattachée à un marché, comme les cautions elles-mêmes. Pour un appel d'offres, la demande précise l'objet, le budget, la ville d'exécution et la date d'ouverture (date limite d'acceptation des candidatures) ; la date à laquelle Marchés souhaite recevoir la caution est proposée un nombre de jours ouvrés avant cette ouverture (trois par défaut, réglable par l'administrateur), toujours avant l'ouverture : la caution arrive à temps pour que le dossier soit soumis, et la Finance dispose d'un délai connu pour émettre la garantie. Quand ce délai ne peut plus être tenu, G-Banque propose la date la plus proche possible et signale la demande comme urgente, pour qu'elle soit traitée en priorité. Tous les réglages des cautions sont réunis sur une seule page « Paramètres » du module, consultable par les équipes Finance et Marchés : chacun sait sur quelles règles le circuit s'appuie. Chaque demande précise aussi son **mode de dépôt** : électronique, quand Marchés la dépose sur le portail des marchés publics, ou physique, quand le coursier la remet à la banque ; ce choix, fait pour chaque demande, donne à tous la même information sur le chemin que suivra la caution et prépare un circuit adapté à chacun des deux cas. G-Banque conserve les données de la demande, l'auteur et l'heure, puis lui attribue un numéro et le statut **À signer DT**. Le tableau et le Kanban donnent accès au suivi; un formulaire professionnel peut être imprimé avec les deux emplacements de signature DT et DF et l’adresse de Staport.
