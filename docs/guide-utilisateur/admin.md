@@ -266,7 +266,7 @@ Liste des 15 fêtes appliquées chaque année : case **Appliquée**, nom, type, 
 2. Cliquer sur **Enregistrer les fêtes** (le bouton reste grisé, avec la mention « Aucune modification », tant que rien n'a changé). La fenêtre affiche l'effet sur les demandes.
 3. Cliquer sur **Confirmer et recalculer**. Le réglage vaut immédiatement, pour toutes les années.
 
-**Important** : toute modification des jours fériés (confirmation, ajout, retrait, réglage des fêtes) recalcule la date souhaitée de **toutes les demandes « À signer DT » dont l'ouverture est après aujourd'hui**, y compris les dates saisies à la main ; le compte à rebours et l'urgence suivent. Chaque modification est tracée.
+**Important** : toute modification des jours fériés (confirmation, ajout, retrait, réglage des fêtes) recalcule la date souhaitée de **toutes les demandes « À signer DT » dont l'ouverture est après aujourd'hui**, y compris les dates saisies à la main ; le compte à rebours et l'urgence suivent. Les demandes déjà signées par la DT (« À signer DAF », « À récupérer secrétariat ») ne sont pas recalculées : elles gardent la date imprimée sur le document signé. Chaque modification est tracée.
 
 ### Courrier aux banques : adresses en copie
 

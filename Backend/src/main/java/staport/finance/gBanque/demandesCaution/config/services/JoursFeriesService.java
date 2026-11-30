@@ -41,6 +41,7 @@ import java.util.Set;
  * toutes les demandes « À signer DT » dont l'ouverture est postérieure à aujourd'hui, y compris une date saisie à la
  * main : la nouvelle date est celle que propose la règle des jours ouvrés avec le nouveau calendrier. Une demande dont
  * l'ouverture est aujourd'hui ou passée n'est pas modifiée (aucune date souhaitée valable ne peut lui être proposée).
+ * Seul « À signer DT » est recalculé : au-delà, la DT a signé un document qui porte la date, qui ne doit plus changer.
  */
 @Service
 public class JoursFeriesService implements IJoursFeriesService {
