@@ -28,6 +28,21 @@ public final class SqlFixtures {
     private SqlFixtures() {
     }
 
+    /**
+     * Rapprochement EN_COURS de la banque : celui qui existe déjà, sinon un nouveau au mois donné. Une banque n'a jamais
+     * qu'un rapprochement en cours (le domaine le lit comme unique) ; en créer un second laisse en base un état
+     * impossible qui casse les tests suivants (accueil des banques, par exemple).
+     */
+    public static long rapprochementEnCours(JdbcTemplate jdbc, long banqueId, String dateRapprochement) {
+        List<Long> existants = jdbc.queryForList(
+                "SELECT id FROM rapprochement WHERE banque_id = ? AND statut = 'EN_COURS' ORDER BY id", Long.class, banqueId);
+        if (!existants.isEmpty()) {
+            return existants.get(0);
+        }
+        return jdbc.queryForObject("INSERT INTO rapprochement (banque_id, date_rapprochement, statut, created_at, updated_at) "
+                + "VALUES (?, CAST(? AS date), 'EN_COURS', now(), now()) RETURNING id", Long.class, banqueId, dateRapprochement);
+    }
+
     public static long insererLigne(JdbcTemplate jdbc, String table, Map<String, Object> valeurs) {
         return jdbc.execute((Connection con) -> {
             try (Statement st = con.createStatement()) {

@@ -1,5 +1,6 @@
 package staport.finance.gBanque.creditspot;
 
+import staport.finance.gBanque.SqlFixtures;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -105,8 +106,7 @@ class AgiosCreditSpotIntegrationTest extends AbstractIntegrationTest {
     }
 
     private long rapprochement(long banqueId) {
-        return jdbc.queryForObject("INSERT INTO rapprochement (banque_id, date_rapprochement, statut, created_at, updated_at) "
-                + "VALUES (" + banqueId + ", '2027-01-31', 'EN_COURS', now(), now()) RETURNING id", Long.class);
+        return SqlFixtures.rapprochementEnCours(jdbc, banqueId, "2027-01-31");
     }
 
     private long valider(TransactionSource source, long id, long banqueId, long rapprochementId, LocalDate dateValeur) {

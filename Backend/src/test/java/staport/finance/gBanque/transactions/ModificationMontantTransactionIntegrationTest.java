@@ -1,5 +1,6 @@
 package staport.finance.gBanque.transactions;
 
+import staport.finance.gBanque.SqlFixtures;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -176,7 +177,8 @@ class ModificationMontantTransactionIntegrationTest extends AbstractIntegrationT
     }
 
     private long transaction(long banque, String statut, long referent, int montant) {
-        long rapprochement = jdbc.queryForObject("INSERT INTO rapprochement (banque_id, date_rapprochement, statut, created_at, updated_at) "
+        long rapprochement = "EN_COURS".equals(statut) ? SqlFixtures.rapprochementEnCours(jdbc, banque, ANNEE + "-02-01")
+                : jdbc.queryForObject("INSERT INTO rapprochement (banque_id, date_rapprochement, statut, created_at, updated_at) "
                 + "VALUES (" + banque + ", '" + ANNEE + "-02-01', '" + statut + "', now(), now()) RETURNING id", Long.class);
         java.sql.Date date = java.sql.Date.valueOf(ANNEE + "-01-01");
         return jdbc.queryForObject("INSERT INTO transaction (rapprochement_id, banque_id, transaction_source, referent, debit, credit, "

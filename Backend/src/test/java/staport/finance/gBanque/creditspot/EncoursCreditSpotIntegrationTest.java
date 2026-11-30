@@ -1,5 +1,6 @@
 package staport.finance.gBanque.creditspot;
 
+import staport.finance.gBanque.SqlFixtures;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -80,8 +81,7 @@ class EncoursCreditSpotIntegrationTest extends AbstractIntegrationTest {
     }
 
     private void valider(DeblocageCreditSpotResponseDto d, long banqueId, LocalDate dateValeur) {
-        long rapprochement = jdbc.queryForObject("INSERT INTO rapprochement (banque_id, date_rapprochement, statut, created_at, "
-                + "updated_at) VALUES (" + banqueId + ", '2026-03-31', 'EN_COURS', now(), now()) RETURNING id", Long.class);
+        long rapprochement = SqlFixtures.rapprochementEnCours(jdbc, banqueId, "2026-03-31");
         batchValidation.processBatch(new BatchValidationRequestDto(TransactionSource.CREDIT_SPOT_DEBLOCAGE, null, banqueId,
                 List.of(d.id()), dateValeur, dateValeur, 0.0, null, "Obs", "Libellé", rapprochement, null, null, null));
     }

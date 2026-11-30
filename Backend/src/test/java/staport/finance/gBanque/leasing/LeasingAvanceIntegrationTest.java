@@ -1,5 +1,6 @@
 package staport.finance.gBanque.leasing;
 
+import staport.finance.gBanque.SqlFixtures;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -353,8 +354,7 @@ class LeasingAvanceIntegrationTest extends AbstractIntegrationTest {
 
     /** Transaction (dans un rapprochement en cours) issue de la validation du chèque : source CHEQUE, référent = le chèque. */
     private long transactionDuMoyen(String source, long referent, String libelle, String observation) {
-        long rapprochement = jdbc.queryForObject("INSERT INTO rapprochement (banque_id, created_at, updated_at, statut, date_rapprochement) "
-                + "VALUES (" + banque + ", now(), now(), 'EN_COURS', DATE '2026-11-01') RETURNING id", Long.class);
+        long rapprochement = SqlFixtures.rapprochementEnCours(jdbc, banque, "2026-11-01");
         return jdbc.queryForObject("INSERT INTO transaction (rapprochement_id, transaction_source, referent, banque_id, debit, credit, "
                 + "date_valeur, date_operations, date_emission, libelle, observation, created_at, updated_at) VALUES ("
                 + rapprochement + ", '" + source + "', " + referent + ", " + banque + ", 3000.00, 0, CURRENT_DATE, CURRENT_DATE, "

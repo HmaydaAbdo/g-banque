@@ -1,5 +1,6 @@
 package staport.finance.gBanque.creditspot;
 
+import staport.finance.gBanque.SqlFixtures;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -90,8 +91,7 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
     }
 
     private long rapprochement(long banqueId) {
-        return jdbc.queryForObject("INSERT INTO rapprochement (banque_id, date_rapprochement, statut, created_at, updated_at) "
-                + "VALUES (" + banqueId + ", '2026-12-31', 'EN_COURS', now(), now()) RETURNING id", Long.class);
+        return SqlFixtures.rapprochementEnCours(jdbc, banqueId, "2026-12-31");
     }
 
     /** Valide le déblocage en rapprochement et renvoie l'identifiant de sa transaction. */
