@@ -12,6 +12,7 @@ import { finalize } from 'rxjs/operators';
 
 import { AuthService } from '../../../../auth/services/auth.service';
 import { ParametresCautionService } from '../../service/parametres-caution.service';
+import { JoursFeriesCautionComponent } from './jours-feries-caution.component';
 
 /** Format accepté : adresses séparées par une virgule ou un point-virgule (vide autorisé) — même règle que le serveur. */
 export const ADRESSES_EMAIL = /^$|^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+(\s*[,;]\s*[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+)*$/;
@@ -20,14 +21,16 @@ export const ADRESSES_EMAIL = /^$|^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+(\s*[,;]\s*[^\s
 const adressesValides: ValidatorFn = control => ADRESSES_EMAIL.test(String(control.value ?? '').trim()) ? null : { pattern: true };
 
 /**
- * Paramètres du domaine Caution (GBAN-80) : délai avant l'ouverture et adresses en copie du courrier aux banques.
+ * Paramètres du domaine Caution (GBAN-80, GBAN-82) : délai avant l'ouverture, jours fériés et adresses en copie du
+ * courrier aux banques.
  * Visible de tout le module Caution ; chaque section n'est modifiable que par l'administrateur système, les autres
  * utilisateurs la voient en lecture seule.
  */
 @Component({
   selector: 'app-parametres-caution',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ButtonModule, InputTextModule, BreadcrumbModule, TagModule, ToastModule],
+  imports: [CommonModule, ReactiveFormsModule, ButtonModule, InputTextModule, BreadcrumbModule, TagModule, ToastModule,
+    JoursFeriesCautionComponent],
   providers: [MessageService],
   styles: [`
     .param-card { box-shadow: var(--shadow-sm); }
@@ -66,8 +69,8 @@ const adressesValides: ValidatorFn = control => ADRESSES_EMAIL.test(String(contr
         <p-tag severity="secondary" value="Modifiable par l’administrateur"></p-tag>
       </div>
       <p class="m-0 mb-3 text-sm text-color-secondary">
-        La date souhaitée proposée pour une demande est la date d’ouverture moins ce nombre de jours ouvrés (samedis et dimanches exclus ;
-        les jours fériés ne sont pas encore pris en compte). Si cette date est déjà passée, l’application propose le prochain jour ouvré et
+        La date souhaitée proposée pour une demande est la date d’ouverture moins ce nombre de jours ouvrés (samedis, dimanches et
+        jours fériés ci-dessous exclus). Si cette date est déjà passée, l’application propose le prochain jour ouvré et
         signale la demande comme urgente. La date reste modifiable dans chaque demande.
       </p>
       @if (estAdmin) {
@@ -92,6 +95,8 @@ const adressesValides: ValidatorFn = control => ADRESSES_EMAIL.test(String(contr
         <p class="m-0"><span class="text-700">Délai en vigueur : </span><strong class="text-900 param-valeur">{{ delaiJoursOuvres }} jours ouvrés</strong></p>
       }
     </section>
+
+    <app-jours-feries-caution></app-jours-feries-caution>
 
     <section class="surface-card border-round-xl border-1 surface-border p-3 param-card" aria-labelledby="titre-copies">
       <div class="flex align-items-center justify-content-between gap-2 flex-wrap mb-2">

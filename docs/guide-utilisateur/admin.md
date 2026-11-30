@@ -225,12 +225,48 @@ Cette page réunit les réglages du domaine Caution. Les équipes Finance et Mar
 
 ### Délai avant l'ouverture
 
-Ce délai fixe la **date souhaitée proposée** pour chaque nouvelle demande de caution provisoire : date d'ouverture de l'appel d'offres moins ce nombre de **jours ouvrés** (samedis et dimanches exclus ; les jours fériés ne sont pas encore pris en compte). Il vaut 3 au départ.
+Ce délai fixe la **date souhaitée proposée** pour chaque nouvelle demande de caution provisoire : date d'ouverture de l'appel d'offres moins ce nombre de **jours ouvrés** (samedis, dimanches et jours fériés exclus). Il vaut 3 au départ.
 
 1. Saisir le nombre dans **Nombre de jours ouvrés** (nombre entier de 1 à 30).
 2. Cliquer sur **Enregistrer le délai**. Le message « Délai enregistré : N jours ouvrés. » confirme l'enregistrement. Une valeur hors de 1 à 30 affiche « Saisissez un nombre entier de 1 à 30. » et rien n'est enregistré.
 
 Le nouveau délai vaut pour les dates proposées ensuite (formulaire, import Excel, exemple du fichier modèle) ; les dates souhaitées déjà enregistrées ne changent pas. Si le délai ne peut plus être tenu pour une demande, l'application propose le prochain jour ouvré et la signale comme urgente.
+
+### Jours fériés
+
+Les jours fériés ne comptent pas comme jours ouvrés : ils sont sautés, comme les samedis et dimanches, pour la date souhaitée proposée, le compte à rebours et l'urgence.
+
+Le tableau affiche les jours fériés de l'année choisie avec les boutons **année en cours** et **année suivante** en haut de la section : date, fête, type (Civile, Religieuse ou Ajouté) et statut :
+- **Automatique** : fête civile à date fixe, connue d'office ;
+- **Estimée** : fête religieuse dont la date est calculée d'après le calendrier hégirien ; le nombre de dates encore estimées s'affiche à côté des années (par exemple « 7 dates à confirmer en 2027 ») ;
+- **Confirmée** : fête religieuse dont vous avez confirmé ou corrigé la date ;
+- **Ajouté** : jour que vous avez ajouté.
+
+La mention **week-end** et une ligne grisée signalent un jour férié qui tombe un samedi ou un dimanche : il n'est pas reporté et ne change rien au calcul. Un jour où tombent deux fêtes (par exemple le 14 août 2027) n'occupe qu'une ligne.
+
+**Confirmer ou corriger une fête religieuse**
+1. Sur la ligne de la fête, cliquer sur **Confirmer ou corriger**. La fenêtre rappelle la date estimée.
+2. Choisir le **Premier jour** annoncé par le ministère des Habous. Pour une fête de plusieurs jours, le dernier jour s'affiche sous le champ.
+3. L'application affiche aussitôt l'**effet sur les demandes « À signer DT »** : la liste des demandes dont la date souhaitée va changer (ancienne date → nouvelle date), ou « Aucune date souhaitée ne change. ». Rien n'est encore enregistré. Si vous saisissez la date au clavier, cliquer sur **Voir l'effet**.
+4. Cliquer sur **Confirmer et recalculer**. Le message « Jours fériés enregistrés : N dates souhaitées recalculées. » confirme l'enregistrement ; la ligne porte alors le statut **Confirmée**. Une date confirmée reste modifiable de la même façon.
+
+**Ajouter un jour férié** (pont, jour décrété)
+1. Cliquer sur **Ajouter un jour férié**.
+2. Choisir la **Date** et saisir le **Libellé** (obligatoire, 120 caractères au plus ; sinon « Saisissez un libellé (120 caractères au plus). »).
+3. Cliquer sur **Voir l'effet**, vérifier la liste des demandes concernées, puis cliquer sur **Confirmer et recalculer**. Toute modification de la date ou du libellé après l'aperçu demande un nouvel aperçu. Une date déjà ajoutée est refusée.
+
+**Retirer un jour ajouté** : cliquer sur **Retirer** sur sa ligne ; la fenêtre affiche aussitôt l'effet sur les demandes ; cliquer sur **Retirer et recalculer**. Seuls les jours ajoutés se retirent ; une fête se désactive dans « Fêtes de chaque année ».
+
+Si la section affiche « Les jours fériés n'ont pas pu être chargés. », cliquer sur **Réessayer**.
+
+### Fêtes de chaque année
+
+Liste des 15 fêtes appliquées chaque année : case **Appliquée**, nom, type, repère (« 30 juillet », « 1er Chawwal ») et nombre de **Jours**.
+1. Décocher une fête pour la retirer du calcul, ou modifier le nombre de jours d'une fête religieuse (de 1 à 5 ; une fête civile dure toujours un jour).
+2. Cliquer sur **Enregistrer les fêtes** (le bouton reste grisé, avec la mention « Aucune modification », tant que rien n'a changé). La fenêtre affiche l'effet sur les demandes.
+3. Cliquer sur **Confirmer et recalculer**. Le réglage vaut immédiatement, pour toutes les années.
+
+**Important** : toute modification des jours fériés (confirmation, ajout, retrait, réglage des fêtes) recalcule la date souhaitée de **toutes les demandes « À signer DT » dont l'ouverture est après aujourd'hui**, y compris les dates saisies à la main ; le compte à rebours et l'urgence suivent. Chaque modification est tracée.
 
 ### Courrier aux banques : adresses en copie
 

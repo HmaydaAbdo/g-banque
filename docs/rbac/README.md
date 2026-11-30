@@ -960,7 +960,19 @@ Page « Les Cautions › Paramètres » : tous les réglages du domaine Caution,
 | GET | `/demandes-caution/courrier-config` | `CAUTION_ACCESS` | Lecture des adresses mises en copie de chaque courrier (ouverte au module Caution par GBAN-80 pour l'affichage en lecture seule ; était `SYSTEM_ADMIN`). |
 | PUT | `/demandes-caution/courrier-config` | `SYSTEM_ADMIN` | Modification (adresses valides séparées par une virgule ou un point-virgule, 1000 caractères au plus) ; opération auditée. |
 
-Écran Angular : `/portail/cautions/parametres` (entrée sidebar « Paramètres » sous « Les Cautions »), protégé par `departmentGuard(['Finance', 'MARCHES'])`. Les champs et les boutons « Enregistrer » ne s'affichent que si `isSystemAdmin()` ; les autres profils voient les valeurs en lecture seule. L'ancien écran `/portail/admin/courrier-caution-config` et son entrée « Courrier des demandes de caution » sous « Administration » sont supprimés.
+#### Jours fériés des cautions (`JoursFeriesController`) — GBAN-82
+
+Même partage que les paramètres : lecture par tout le module Caution, modification par l'administrateur système seul. Chaque modification accepte `?apercu=true` : elle renvoie alors les dates souhaitées des demandes « À signer DT » qui changeraient, sans rien enregistrer (même `@PreAuthorize` que l'enregistrement).
+
+| Méthode | URL | `@PreAuthorize` | Rôle |
+|---|---|---|---|
+| GET | `/demandes-caution/jours-feries?annee={AAAA}` | `CAUTION_ACCESS` | Jours fériés de l'année (1900 à 2100) et fêtes appliquées chaque année. |
+| PUT | `/demandes-caution/jours-feries/confirmations?apercu=` | `SYSTEM_ADMIN` | Confirmer ou corriger le premier jour d'une fête religieuse pour une année de l'hégire ; audité (`fete_feriee_confirmation_aud`) ; recalcule les demandes « À signer DT ». |
+| POST | `/demandes-caution/jours-feries/ponctuels?apercu=` | `SYSTEM_ADMIN` | Ajouter un jour férié ponctuel ; audité (`jour_ferie_ponctuel_aud`) ; recalcul. |
+| DELETE | `/demandes-caution/jours-feries/ponctuels/{id}?apercu=` | `SYSTEM_ADMIN` | Retirer un jour ajouté ; audité ; recalcul. |
+| PUT | `/demandes-caution/jours-feries/fetes?apercu=` | `SYSTEM_ADMIN` | Régler les fêtes (appliquée, nombre de jours d'une fête religieuse) ; audité (`fete_feriee_aud`) ; recalcul. |
+
+Écran Angular : `/portail/cautions/parametres` (entrée sidebar « Paramètres » sous « Les Cautions »), protégé par `departmentGuard(['Finance', 'MARCHES'])`. Les champs et les boutons « Enregistrer » ne s'affichent que si `isSystemAdmin()` ; les autres profils voient les valeurs en lecture seule. Sections « Jours fériés » et « Fêtes de chaque année » (GBAN-82) : le bouton « Ajouter un jour férié », la colonne d'actions (« Confirmer ou corriger », « Retirer »), les cases « Appliquée », les champs « Jours » et le bouton « Enregistrer les fêtes » ne s'affichent que si `isSystemAdmin()`. L'ancien écran `/portail/admin/courrier-caution-config` et son entrée « Courrier des demandes de caution » sous « Administration » sont supprimés.
 
 #### Écran Angular associé — `/portail/admin/caution-commission-config`
 

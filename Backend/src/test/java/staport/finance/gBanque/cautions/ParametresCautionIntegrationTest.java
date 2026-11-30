@@ -3,6 +3,7 @@ package staport.finance.gBanque.cautions;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,10 +44,17 @@ class ParametresCautionIntegrationTest extends AbstractIntegrationTest {
     @Autowired private DemandeCautionController demandes;
     @Autowired private JdbcTemplate jdbc;
 
+    /** Jours fériés écartés (GBAN-82) : les dates attendues ne dépendent que des week-ends. */
+    @BeforeEach
+    void sansJoursFeries() {
+        jdbc.update("UPDATE fete_feriee SET active = false");
+    }
+
     @AfterEach
     void retablir() {
         SecurityContextHolder.clearContext();
         jdbc.update("UPDATE demande_caution_parametres SET delai_jours_ouvres = 3 WHERE id = 1");
+        jdbc.update("UPDATE fete_feriee SET active = true");
     }
 
     private static void connecter(String... authorities) {

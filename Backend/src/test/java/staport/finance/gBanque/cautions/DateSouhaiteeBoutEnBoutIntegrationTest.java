@@ -79,11 +79,14 @@ class DateSouhaiteeBoutEnBoutIntegrationTest extends AbstractIntegrationTest {
         access = login.getResponse().getCookie(AuthCookieService.ACCESS_COOKIE);
         xsrf = login.getResponse().getCookie("XSRF-TOKEN");
         assertThat(access).isNotNull();
+        // jours fériés écartés (GBAN-82) : les dates attendues ne dépendent que des week-ends
+        jdbc.update("UPDATE fete_feriee SET active = false");
     }
 
     @AfterEach
     void retablir() {
         jdbc.update("UPDATE demande_caution_parametres SET delai_jours_ouvres = 3 WHERE id = 1");
+        jdbc.update("UPDATE fete_feriee SET active = true");
     }
 
     private MockHttpServletRequestBuilder securise(MockHttpServletRequestBuilder b) {

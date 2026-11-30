@@ -39,6 +39,7 @@ public class DemandeCautionParametresService implements IDemandeCautionParametre
         int ancien = parametres.getDelaiJoursOuvres();
         parametres.setDelaiJoursOuvres(dto.delaiJoursOuvres());
         DemandeCautionParametres enregistres = repository.save(parametres);
+        ReglesJoursOuvres.invalider();
         log.info("Délai avant ouverture des demandes de caution modifié : {} → {} jours ouvrés", ancien, dto.delaiJoursOuvres());
         return versDto(enregistres);
     }

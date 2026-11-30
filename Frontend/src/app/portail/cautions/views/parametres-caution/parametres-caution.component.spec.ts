@@ -9,7 +9,8 @@ describe('ParametresCautionComponent (GBAN-80)', () => {
 
   const creer = (admin: boolean, echec = false) => {
     service = jasmine.createSpyObj<ParametresCautionService>('ParametresCautionService',
-      ['getParametres', 'modifierDelai', 'getCourrier', 'modifierCourrier']);
+      ['getParametres', 'modifierDelai', 'getCourrier', 'modifierCourrier', 'getJoursFeries']);
+    service.getJoursFeries.and.returnValue(of({ annee: 2026, jours: [], fetes: [] }));
     service.getParametres.and.returnValue(echec ? throwError(() => new Error('réseau'))
       : of({ delaiJoursOuvres: 3, dateModification: '2026-11-26T10:00:00Z' }));
     service.getCourrier.and.returnValue(of({ copies: 'secretariat@staport.ma', dateModification: '2026-11-23T10:00:00Z' }));

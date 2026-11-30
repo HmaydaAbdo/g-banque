@@ -67,7 +67,7 @@ Le nombre de demandes de chaque état est sur votre tableau de bord (voir « Acc
    souhaitez la recevoir (aujourd'hui ou une date future, **avant la date d'ouverture** pour un appel
    d'offres). Pour un appel d'offres, dès que vous saisissez la date d'ouverture, G-Banque propose la
    date souhaitée : la date d'ouverture moins le délai en jours ouvrés fixé dans « Les Cautions ›
-   Paramètres » (3 jours ouvrés par défaut, samedis et dimanches exclus). Le message « Proposée N jours
+   Paramètres » (3 jours ouvrés par défaut, samedis, dimanches et jours fériés exclus). Le message « Proposée N jours
    ouvrés avant l'ouverture ; modifiable. » le rappelle ; vous pouvez la modifier, et une date que vous
    avez saisie vous-même n'est jamais remplacée. Si le délai ne peut plus être tenu, G-Banque propose le
    prochain jour ouvré et affiche « Délai de N jours ouvrés impossible : demande urgente. » : la demande
@@ -176,7 +176,7 @@ banque et signera, puis Finance importera le scan final pour faire évoluer l'é
 
 *Accès : sidebar → Les Cautions → Paramètres*
 
-Cette page affiche, en lecture seule, les réglages du domaine Caution : le **délai avant l'ouverture** (nombre de jours ouvrés retiré de la date d'ouverture pour proposer la date souhaitée) et les **adresses mises en copie** des courriers aux banques. Seul l'administrateur système peut les modifier ; pour un changement, adressez-vous à lui. Si la page affiche « Les paramètres n'ont pas pu être chargés. », cliquez sur **Réessayer**.
+Cette page affiche, en lecture seule, les réglages du domaine Caution : le **délai avant l'ouverture** (nombre de jours ouvrés retiré de la date d'ouverture pour proposer la date souhaitée ; samedis, dimanches et jours fériés exclus), les **jours fériés** de l'année en cours ou de l'année suivante (fêtes civiles « Automatique », fêtes religieuses « Estimée » d'après le calendrier hégirien ou « Confirmée » par l'administrateur, jours « Ajouté » ; un jour férié qui tombe un week-end est grisé et n'est pas reporté), les **fêtes de chaque année** avec leur nombre de jours, et les **adresses mises en copie** des courriers aux banques. Quand l'administrateur confirme une fête ou modifie les jours fériés, la date souhaitée de vos demandes « À signer DT » dont l'ouverture est à venir est recalculée, même si vous l'aviez saisie vous-même. Seul l'administrateur système peut les modifier ; pour un changement, adressez-vous à lui. Si la page affiche « Les paramètres n'ont pas pu être chargés. », cliquez sur **Réessayer**.
 
 ## Modèles standards des banques
 

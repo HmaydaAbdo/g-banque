@@ -15,4 +15,8 @@ public interface DemandeCautionRepository extends JpaRepository<DemandeCaution, 
     /** Demandes portant la même référence (sans casse ni espaces de bordure) — contrôle des doublons à l'import. */
     @Query("SELECT d FROM DemandeCaution d WHERE lower(trim(d.referenceContexte)) = lower(trim(:reference)) ORDER BY d.id")
     List<DemandeCaution> findByReference(@Param("reference") String reference);
+
+    /** Demandes d'un état dont l'ouverture est postérieure à une date — recalcul après un changement des jours fériés. */
+    List<DemandeCaution> findByStatutAndDateOuvertureAfterOrderByDateOuvertureAscIdAsc(
+            staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution statut, java.time.LocalDate date);
 }
