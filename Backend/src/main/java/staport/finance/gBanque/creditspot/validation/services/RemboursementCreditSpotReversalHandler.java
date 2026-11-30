@@ -13,7 +13,7 @@ import staport.finance.gBanque.validation.services.handlers.TransactionReversalH
 /**
  * Annulation de la transaction d'un remboursement : il redevient PREVU, dates d'opération et de valeur effacées. Refusé si le
  * crédit est archivé (un crédit archivé ne reçoit plus de remboursement prévu) ; un remboursement qui redevient prévu ne
- * peut jamais faire dépasser les déblocages. Son agios est supprimé (refusé s'il est rapproché) et ceux des autres
+ * peut jamais faire dépasser les déblocages. Son agios redevient prévisionnel (refusé s'il est rapproché) et ceux des autres
  * remboursements du crédit sont recalculés.
  */
 @Component

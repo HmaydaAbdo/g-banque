@@ -25,9 +25,11 @@ import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.transactions.service.TransactionReader;
 
 /**
- * Agios individuels des remboursements de crédit spot (GBAN-70). Le crédit spot fournit le calcul de chaque remboursement
- * payé ({@link CreditSpotAgiosCalcul}) ; ce service crée l'agios qui manque, recalcule celui qui n'est pas encore rapproché et
- * laisse figé celui qui l'est. La TVA réelle est saisie au rapprochement de l'agios, comme pour l'escompte de LCN.
+ * Agios individuels des remboursements de crédit spot (GBAN-70, GBAN-87). Le crédit spot fournit le calcul de chaque
+ * remboursement, payé ou prévu ({@link CreditSpotAgiosCalcul}) ; ce service crée l'agios qui manque (« À payer » dès le
+ * remboursement prévu : c'est l'agios prévisionnel, daté de l'émission du remboursement), recalcule celui qui n'est pas
+ * encore rapproché et laisse figé celui qui l'est. La TVA réelle est saisie au rapprochement de l'agios, comme pour
+ * l'escompte de LCN ; ce rapprochement attend le paiement du remboursement.
  */
 @Service
 public class AgiosCreditSpotService {
@@ -36,10 +38,10 @@ public class AgiosCreditSpotService {
     private static final int LIBELLE_MAX = 150;
     private static final int OBSERVATION_MAX = 500;
 
-    /** Calcul d'un remboursement payé, avec la banque et le taux de son crédit. */
+    /** Calcul d'un remboursement (payé ou prévu), avec la banque et le taux de son crédit. */
     public record Donnees(Long creditId, Banque banque, BigDecimal tauxAnnuel, CreditSpotAgiosCalcul.Resultat calcul) { }
 
-    /** Remboursement dont l'agios doit disparaître (annulation de sa transaction). */
+    /** Remboursement dont l'agios doit disparaître (suppression du remboursement, annulation de sa transaction). */
     public record ReferenceRemboursement(Long id) { }
 
     /** Agios d'un remboursement tel qu'affiché dans la liste des remboursements. */
@@ -64,7 +66,6 @@ public class AgiosCreditSpotService {
     public Long creer(Donnees d) {
         Agios a = new Agios();
         a.setRemboursementCreditSpotId(d.calcul().remboursement().id());
-        a.setBanque(d.banque());
         a.setTypeAgios(TypeAgios.CREDIT_SPOT);
         a.setPeriodicite(PeriodeCalculAgios.PAR_REMBOURSEMENT.name());
         a.setTauxTvaCalcul(EscompteLcnCalcul.TVA_PAR_DEFAUT);
@@ -90,10 +91,11 @@ public class AgiosCreditSpotService {
         }
         BigDecimal ttcAvant = a.getMontantCalcule();
         BigDecimal tauxAvant = a.getTauxAnnuel();
+        String libelleAvant = a.getLibelle();
         String observationAvant = a.getObservation();
         appliquer(a, d);
         if (Objects.equals(ttcAvant, a.getMontantCalcule()) && Objects.equals(tauxAvant, a.getTauxAnnuel())
-                && Objects.equals(observationAvant, a.getObservation())) {
+                && Objects.equals(libelleAvant, a.getLibelle()) && Objects.equals(observationAvant, a.getObservation())) {
             return null;
         }
         repository.save(a);
@@ -145,23 +147,24 @@ public class AgiosCreditSpotService {
         CreditSpotAgiosCalcul.Resultat calcul = d.calcul();
         var remboursement = calcul.remboursement();
         BigDecimal tva = calcul.interetsHt().multiply(a.getTauxTvaCalcul()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        a.setBanque(d.banque());
         a.setTauxAnnuel(d.tauxAnnuel());
-        a.setAnnee(remboursement.dateValeur().getYear());
-        a.setDateEmission(remboursement.dateValeur());
+        a.setAnnee(remboursement.date().getYear());
+        a.setDateEmission(remboursement.date());
         a.setMontantCalculeHt(calcul.interetsHt());
         a.setMontantCalcule(calcul.interetsHt().add(tva));
         a.setLibelle(tronquer("Agios crédit spot " + d.banque().getNom() + " – remboursement du "
-                + DATE.format(remboursement.dateValeur()) + " – crédit n° " + d.creditId(), LIBELLE_MAX));
+                + DATE.format(remboursement.date()) + " – crédit n° " + d.creditId(), LIBELLE_MAX));
         a.setObservation(tronquer(observation(d), OBSERVATION_MAX));
     }
 
     private static String observation(Donnees d) {
         var remboursement = d.calcul().remboursement();
         String parts = d.calcul().parts().stream()
-                .map(p -> MontantFormatter.format(p.montant()) + " DH du déblocage du " + DATE.format(p.dateValeurDeblocage())
+                .map(p -> MontantFormatter.format(p.montant()) + " DH du déblocage du " + DATE.format(p.dateDeblocage())
                         + " sur " + p.jours() + " jours")
                 .collect(Collectors.joining(" ; "));
-        return "Agios du remboursement de crédit spot du " + DATE.format(remboursement.dateValeur()) + " ("
+        return "Agios du remboursement de crédit spot du " + DATE.format(remboursement.date()) + " ("
                 + MontantFormatter.format(remboursement.montant()) + " DH, crédit n° " + d.creditId() + ", taux "
                 + d.tauxAnnuel().stripTrailingZeros().toPlainString().replace('.', ',') + " %) : " + parts;
     }

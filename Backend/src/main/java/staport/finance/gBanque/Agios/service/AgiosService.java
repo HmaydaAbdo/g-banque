@@ -252,16 +252,18 @@ public class AgiosService implements IAgiosService {
         }
         if (a.getRemboursementCreditSpotId() != null) {
             var fiche = creditSpotAgiosReader.fiche(a.getRemboursementCreditSpotId()).orElseThrow(() -> new ValidationException(
-                    "Le remboursement de crédit spot de cet agios n'est plus payé : sa fiche de calcul n'est pas disponible."));
+                    "Le remboursement de crédit spot de cet agios n'existe plus : sa fiche de calcul n'est pas disponible."));
             var calcul = fiche.calcul();
             var parts = calcul.parts().stream().map(p -> new AgiosFicheCalculResponseDto.Part(
-                    p.dateValeurDeblocage(), p.montant(), p.jours())).toList();
-            LocalDate fin = calcul.remboursement().dateValeur();
-            var premiere = calcul.parts().get(0);
+                    p.dateDeblocage(), p.montant(), p.jours())).toList();
+            LocalDate fin = calcul.remboursement().date();
+            // Un remboursement prévu qu'aucun déblocage ne couvre encore n'a pas de part : période réduite à sa date, 0 jour.
+            LocalDate debut = calcul.parts().isEmpty() ? fin : calcul.parts().get(0).dateDeblocage().plusDays(1);
+            long jours = calcul.parts().isEmpty() ? 0 : calcul.parts().get(0).jours();
             BigDecimal ht = a.getMontantCalculeHt();
             BigDecimal ttc = a.getMontantCalcule();
-            return new AgiosFicheCalculResponseDto(a.getPeriodicite(), fiche.origine(), premiere.dateValeurDeblocage().plusDays(1),
-                    fin, premiere.jours(), calcul.remboursement().montant(), a.getTauxAnnuel(), a.getTauxTvaCalcul(), ht,
+            return new AgiosFicheCalculResponseDto(a.getPeriodicite(), fiche.origine(), debut,
+                    fin, jours, calcul.remboursement().montant(), a.getTauxAnnuel(), a.getTauxTvaCalcul(), ht,
                     ht != null && ttc != null ? ttc.subtract(ht) : null, ttc, parts);
         }
         throw new ValidationException("Cet agios n'a pas de fiche de calcul : il n'est ni sur LCN ni sur remboursement.");

@@ -426,11 +426,13 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
 
         assertThatThrownBy(() -> controller.creer(demandeLe(credit.id(), "1.00", DEBUT.minusDays(1))))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("date de début du crédit spot (01/12/2026)");
-        // Le jour du début, ou après la fin du crédit : permis.
-        controller.modifier(r.id(), demandeLe(credit.id(), "299999.00", LocalDate.of(2026, 12, 5)));
+        // Après la fin du crédit : permis.
+        controller.modifier(r.id(), demandeLe(credit.id(), "299999.00", LocalDate.of(2026, 12, 12)));
         RemboursementCreditSpotResponseDto tardif = controller.creer(demandeLe(credit.id(), "1.00", FIN.plusDays(10))).getBody();
 
-        // La date de début du crédit ne dépasse pas l'émission d'un remboursement.
+        // La date de début du crédit ne dépasse pas l'émission d'un remboursement. Depuis la chronologie datée (GBAN-87), un
+        // remboursement ne précède plus son déblocage : seule une donnée antérieure peut le placer avant, on la simule.
+        jdbc.update("UPDATE remboursement_credit_spot SET date_emission = '2026-12-05' WHERE id = ?", r.id());
         assertThatThrownBy(() -> creditController.modifier(credit.id(), new CreditSpotRequestDto(banqueId,
                 new BigDecimal("1000000.00"), new BigDecimal("5.5"), LocalDate.of(2026, 12, 8), FIN)))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("émis le 05/12/2026");
@@ -441,6 +443,47 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
         long rapprochement = rapprochement(banqueId);
         assertThatThrownBy(() -> valider(TransactionSource.CREDIT_SPOT_REMBOURSEMENT, tardif.id(), banqueId, rapprochement))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("ne peut pas précéder la date d'émission");
+    }
+
+    @Test
+    @DisplayName("GBAN-87 : chronologie datée, un remboursement ne précède pas les déblocages qui le couvrent ; un fait bancaire n'est jamais refusé")
+    void chronologieDatee() {
+        connecter(FINANCE);
+        long banqueId = banque();
+        CreditSpotResponseDto credit = credit(banqueId, "1000000.00");
+        // 300 000 émis le 10/12, remboursement automatique au 10/01, ramené à 200 000 pour laisser place à un anticipé.
+        DeblocageCreditSpotResponseDto d = deblocage(credit.id(), "300000.00");
+        RemboursementCreditSpotResponseDto auto = remboursementAuto(credit.id());
+        controller.modifier(auto.id(), demandeLe(credit.id(), "200000.00", LocalDate.of(2027, 1, 10)));
+
+        // Les totaux tiennent (300 000 de chaque côté), mais le 05/12 rien n'est encore débloqué : refusé.
+        assertThatThrownBy(() -> controller.creer(demandeLe(credit.id(), "100000.00", LocalDate.of(2026, 12, 5))))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("le 05/12/2026")
+                .hasMessageContaining("dépasseraient ses déblocages de 100 000,00 DH")
+                .hasMessageContaining("ne peut pas précéder les déblocages qui le couvrent");
+        // Le jour du déblocage : couvert, accepté.
+        RemboursementCreditSpotResponseDto anticipe = controller.creer(demandeLe(credit.id(), "100000.00", LocalDate.of(2026, 12, 10)))
+                .getBody();
+        // L'avancer d'un jour, ou reporter le déblocage, le découvrirait : refusé.
+        assertThatThrownBy(() -> controller.modifier(anticipe.id(), demandeLe(credit.id(), "100000.00", LocalDate.of(2026, 12, 9))))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("le 09/12/2026");
+        assertThatThrownBy(() -> deblocageController.modifier(d.id(), new DeblocageCreditSpotRequestDto(credit.id(), "Tirage chantier",
+                "Premier tirage", new BigDecimal("300000.00"), LocalDate.of(2026, 12, 15), LocalDate.of(2027, 1, 10))))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("le 10/12/2026")
+                .hasMessageContaining("dépasseraient ses déblocages");
+
+        // Le déblocage payé à une valeur tardive (12/12) laisse l'anticipé à découvert : le paiement, fait bancaire, passe.
+        long rapprochement = rapprochement(banqueId);
+        var requete = new BatchValidationRequestDto(TransactionSource.CREDIT_SPOT_DEBLOCAGE, null, banqueId, List.of(d.id()),
+                LocalDate.of(2026, 12, 12), LocalDate.of(2026, 12, 12), 0.0, null, "Obs", "Libellé", rapprochement, null, null, null);
+        batchValidation.processBatch(requete);
+        assertThat(deblocageController.getById(d.id()).getBody().dateValeur()).isEqualTo(LocalDate.of(2026, 12, 12));
+        // Modifier l'anticipé sans aggraver le découvert reste permis ; l'aggraver (montant relevé ailleurs) non.
+        assertThat(controller.modifier(anticipe.id(), new RemboursementCreditSpotRequestDto(credit.id(), "Retour banque",
+                "Observation corrigée", new BigDecimal("100000.00"), LocalDate.of(2026, 12, 10))).getBody().observation())
+                .isEqualTo("Observation corrigée");
+        assertThatThrownBy(() -> controller.modifier(anticipe.id(), demandeLe(credit.id(), "100000.00", LocalDate.of(2026, 12, 9))))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("le 09/12/2026");
     }
 
     @Test

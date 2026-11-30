@@ -58,45 +58,68 @@ public class ReglesDeblocageCreditSpot {
     }
 
     /**
-     * Plafond daté d'un nouveau déblocage (GBAN-84) : avec lui et le remboursement créé automatiquement à son échéance,
-     * l'encours prévisionnel du crédit ne dépasse son plafond à aucune date.
+     * Encours daté d'un nouveau déblocage (GBAN-84, GBAN-87) : avec lui et le remboursement créé automatiquement à son
+     * échéance, l'encours prévisionnel du crédit ne dépasse son plafond à aucune date et ne devient jamais négatif.
      */
-    public void verifierPlafondNouveauDeblocage(CreditSpot credit, BigDecimal montant, LocalDate dateEmission,
+    public void verifierEncoursNouveauDeblocage(CreditSpot credit, BigDecimal montant, LocalDate dateEmission,
                                                 LocalDate dateEcheance) {
-        verifierPlafond(credit, null, List.of(Mouvement.deblocage(montant, false, dateEmission, null),
+        verifierEncoursDeblocage(credit, null, List.of(Mouvement.deblocage(montant, false, dateEmission, null),
                 Mouvement.remboursement(montant, false, dateEcheance, null)));
     }
 
     /**
-     * Plafond daté d'un déblocage existant modifié (saisie, ou montant / date d'émission de sa transaction) : tel qu'il
-     * sera après l'opération, il ne porte l'encours prévisionnel du crédit au-delà du plafond à aucune date.
+     * Encours daté d'un déblocage existant modifié (saisie, ou montant / date d'émission de sa transaction) : tel qu'il
+     * sera après l'opération, il ne porte l'encours prévisionnel du crédit ni au-delà du plafond, ni sous zéro, à aucune
+     * date.
      */
-    public void verifierPlafondDeblocage(CreditSpot credit, Long deblocageId, BigDecimal montant, boolean paye,
+    public void verifierEncoursDeblocage(CreditSpot credit, Long deblocageId, BigDecimal montant, boolean paye,
                                          LocalDate dateEmission, LocalDate dateValeur) {
-        verifierPlafond(credit, deblocageId, List.of(Mouvement.deblocage(montant, paye, dateEmission, dateValeur)));
+        verifierEncoursDeblocage(credit, deblocageId, List.of(Mouvement.deblocage(montant, paye, dateEmission, dateValeur)));
     }
 
-    private void verifierPlafond(CreditSpot credit, Long deblocageId, List<Mouvement> apres) {
+    /**
+     * Un déblocage qui quitte son crédit (suppression, changement de crédit) ne laisse aucun remboursement à découvert à
+     * une date quelconque (GBAN-87).
+     */
+    public void verifierRetraitDeblocage(CreditSpot credit, Long deblocageId) {
+        verifierEncoursDeblocage(credit, deblocageId, List.of());
+    }
+
+    private void verifierEncoursDeblocage(CreditSpot credit, Long deblocageId, List<Mouvement> apres) {
         calculateur.premierDepassement(credit.getId(), credit.getPlafond(), EncoursCreditSpotCalculateur.DEBLOCAGE,
                 deblocageId, apres).ifPresent(pointe -> {
             throw new ValidationException("Le plafond du crédit spot (" + MontantFormatter.format(credit.getPlafond())
                     + " DH) serait dépassé le " + pointe.date().format(DATE_FMT) + " : l'encours prévisionnel atteindrait "
                     + MontantFormatter.format(pointe.encours()) + " DH à cette date (" + DEFINITION_ENCOURS + ").");
         });
+        verifierDecouvert(credit, EncoursCreditSpotCalculateur.DEBLOCAGE, deblocageId, apres);
     }
 
     /**
-     * Un remboursement réduit, reporté, déplacé vers un autre crédit ou supprimé fait remonter l'encours prévisionnel de
-     * son crédit : refus net s'il dépasserait alors le plafond à une date quelconque (GBAN-84). {@code apres} est le
-     * remboursement tel qu'il sera sur ce crédit après l'opération ({@code null} s'il le quitte).
+     * Encours daté d'un remboursement saisi, modifié, déplacé ou supprimé (GBAN-84, GBAN-87) : l'encours prévisionnel de
+     * son crédit ne dépasse le plafond à aucune date (un remboursement réduit ou reporté le fait remonter) et ne devient
+     * jamais négatif (un remboursement ne précède pas les déblocages qui le couvrent). {@code apres} est le remboursement
+     * tel qu'il sera sur ce crédit après l'opération ({@code null} s'il le quitte) ; {@code remboursementId} est nul pour
+     * une création.
      */
-    public void verifierPlafondRemboursement(CreditSpot credit, Long remboursementId, Mouvement apres) {
+    public void verifierEncoursRemboursement(CreditSpot credit, Long remboursementId, Mouvement apres) {
+        List<Mouvement> ajouts = apres != null ? List.of(apres) : List.of();
         calculateur.premierDepassement(credit.getId(), credit.getPlafond(), EncoursCreditSpotCalculateur.REMBOURSEMENT,
-                remboursementId, apres != null ? List.of(apres) : List.of()).ifPresent(pointe -> {
+                remboursementId, ajouts).ifPresent(pointe -> {
             throw new ValidationException("Opération impossible : l'encours prévisionnel du crédit spot atteindrait "
                     + MontantFormatter.format(pointe.encours()) + " DH le " + pointe.date().format(DATE_FMT)
                     + ", au-delà de son plafond de " + MontantFormatter.format(credit.getPlafond()) + " DH ("
                     + DEFINITION_ENCOURS + "). Réduisez ou supprimez d'abord un déblocage prévu.");
+        });
+        verifierDecouvert(credit, EncoursCreditSpotCalculateur.REMBOURSEMENT, remboursementId, ajouts);
+    }
+
+    private void verifierDecouvert(CreditSpot credit, String natureRetiree, Long idRetire, List<Mouvement> ajouts) {
+        calculateur.premierDecouvert(credit.getId(), natureRetiree, idRetire, ajouts).ifPresent(pointe -> {
+            throw new ValidationException("Opération impossible : le " + pointe.date().format(DATE_FMT)
+                    + ", les remboursements du crédit spot dépasseraient ses déblocages de "
+                    + MontantFormatter.format(pointe.encours().negate()) + " DH (" + DEFINITION_ENCOURS
+                    + "). Un remboursement ne peut pas précéder les déblocages qui le couvrent.");
         });
     }
 

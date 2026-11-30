@@ -98,7 +98,7 @@
           <th>Crédit</th>
           <th pSortableColumn="libelle" style="min-width: 12rem;">Libellé <p-sortIcon field="libelle"></p-sortIcon></th>
           <th class="remboursement-num" pSortableColumn="montant">Montant (DH) <p-sortIcon field="montant"></p-sortIcon></th>
-          <th class="remboursement-num" pTooltip="Facturé si l'agios est rapproché, calculé sinon" tooltipPosition="top">Agios TTC (DH)</th>
+          <th class="remboursement-num" pTooltip="Facturé si l'agios est rapproché, calculé sinon, prévisionnel tant que le remboursement est prévu" tooltipPosition="top">Agios TTC (DH)</th>
           <th pSortableColumn="dateEmission">Date d'émission <p-sortIcon field="dateEmission"></p-sortIcon></th>
           <th pSortableColumn="statut">Statut <p-sortIcon field="statut"></p-sortIcon></th>
           <th pSortableColumn="dateOperation">Date d'opération <p-sortIcon field="dateOperation"></p-sortIcon></th>
@@ -120,7 +120,9 @@
           <td class="remboursement-num white-space-nowrap">
             @if (d.agiosTtc !== null) {
               {{ d.agiosTtc | number:'1.2-2' }}
-              @if (!d.agiosRapproche) {
+              @if (d.statut === 'PREVU') {
+                <span class="text-500 text-xs" pTooltip="Prévisionnel : calculé jusqu'à la date d'émission du remboursement" tooltipPosition="top">prévisionnel</span>
+              } @else if (!d.agiosRapproche) {
                 <span class="text-500 text-xs" pTooltip="Calculé, pas encore rapproché" tooltipPosition="top">calculé</span>
               }
             } @else {

@@ -12,6 +12,7 @@ import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.BiPredicate;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import staport.finance.gBanque.creditspot.dtos.response.MouvementEncoursCreditSpotDto;
@@ -90,6 +91,22 @@ public class EncoursCreditSpotCalculateur {
      */
     public Optional<Pointe> premierDepassement(Long creditId, BigDecimal plafond, String natureRetiree, Long idRetire,
                                                List<Mouvement> ajouts) {
+        return premiere(creditId, natureRetiree, idRetire, ajouts,
+                (avant, apres) -> apres.compareTo(plafond) > 0 && apres.compareTo(avant) > 0);
+    }
+
+    /**
+     * Chronologie datée (GBAN-87) : première date à laquelle une opération porterait les remboursements du crédit au-delà
+     * de ses déblocages (encours prévisionnel négatif) en le faisant baisser. Mêmes conventions que
+     * {@link #premierDepassement} : une date déjà à découvert d'autant ou plus n'est pas reprochée à l'opération.
+     */
+    public Optional<Pointe> premierDecouvert(Long creditId, String natureRetiree, Long idRetire, List<Mouvement> ajouts) {
+        return premiere(creditId, natureRetiree, idRetire, ajouts,
+                (avant, apres) -> apres.signum() < 0 && apres.compareTo(avant) < 0);
+    }
+
+    private Optional<Pointe> premiere(Long creditId, String natureRetiree, Long idRetire, List<Mouvement> ajouts,
+                                      BiPredicate<BigDecimal, BigDecimal> reproche) {
         List<Mouvement> avant = mouvements(List.of(creditId)).toList();
         List<Mouvement> apres = Stream.concat(
                 avant.stream().filter(m -> !(m.nature().equals(natureRetiree) && m.id() != null && m.id().equals(idRetire))),
@@ -103,7 +120,7 @@ public class EncoursCreditSpotCalculateur {
         for (LocalDate date : dates) {
             encoursAvant = encoursAvant.add(variationsAvant.getOrDefault(date, BigDecimal.ZERO));
             encoursApres = encoursApres.add(variationsApres.getOrDefault(date, BigDecimal.ZERO));
-            if (encoursApres.compareTo(plafond) > 0 && encoursApres.compareTo(encoursAvant) > 0) {
+            if (reproche.test(encoursAvant, encoursApres)) {
                 return Optional.of(new Pointe(date, encoursApres));
             }
         }

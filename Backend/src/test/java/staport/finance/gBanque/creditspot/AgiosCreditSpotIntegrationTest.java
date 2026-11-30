@@ -52,6 +52,7 @@ class AgiosCreditSpotIntegrationTest extends AbstractIntegrationTest {
 
     private static final AtomicLong UNICITE = new AtomicLong();
     private static final String FINANCE = "DEPT_Finance:MEMBER";
+    private static final String ADMIN = "SYSTEM_ADMIN";
     private static final LocalDate DEBUT = LocalDate.of(2026, 12, 1);
     private static final LocalDate FIN = LocalDate.of(2027, 3, 1);
 
@@ -188,6 +189,48 @@ class AgiosCreditSpotIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("GBAN-87 : l'agios prévisionnel naît avec le remboursement prévu, suit ses changements, ne se rapproche pas, disparaît avec lui")
+    void previsionnel() {
+        connecter(FINANCE);
+        long banqueId = banque();
+        long creditId = credit(banqueId, "6").id();
+        // Déblocage de 200 000 émis le 10/12, échéance le 10/01 : son remboursement automatique porte l'agios prévisionnel.
+        long d = deblocage(creditId, "200000.00").id();
+        long r = remboursements(creditId).get(0);
+
+        var a = agios(r);
+        assertThat(a.get("type_agios")).isEqualTo("CREDIT_SPOT");
+        assertThat(a.get("status")).isEqualTo("PREVU");
+        assertThat(a.get("date_emission").toString()).isEqualTo("2027-01-10");
+        assertThat((String) a.get("libelle")).contains("remboursement du 10/01/2027");
+        // 200 000 × 31 j × 6 % / 360 = 1 033,33 HT ; + 10 % = 1 136,66 TTC
+        assertThat(dec(a.get("montant_calcule_ht"))).isEqualByComparingTo("1033.33");
+        assertThat(dec(a.get("montant_calcule"))).isEqualByComparingTo("1136.66");
+        assertThat(remboursementController.getById(r).getBody().agiosTtc()).isEqualByComparingTo("1136.66");
+        long agiosId = ((Number) a.get("id")).longValue();
+        assertThat(agiosService.getFicheCalcul(agiosId).origine()).startsWith("Remboursement prévu du 10/01/2027");
+
+        // Pas de rapprochement tant que le remboursement est prévu.
+        long rapprochement = rapprochement(banqueId);
+        assertThatThrownBy(() -> rapprocherAgios(agiosId, rapprochement, "1136.66"))
+                .isInstanceOf(ValidationException.class).hasMessageContaining("prévisionnel").hasMessageContaining("Payez d'abord le remboursement");
+
+        // Remboursement avancé au 31/12 : 21 jours, 700,00 HT.
+        remboursementController.modifier(r, new RemboursementCreditSpotRequestDto(creditId, "Retour", "Retour banque",
+                new BigDecimal("200000.00"), LocalDate.of(2026, 12, 31)));
+        assertThat(dec(agios(r).get("montant_calcule_ht"))).isEqualByComparingTo("700.00");
+        assertThat(agios(r).get("date_emission").toString()).isEqualTo("2026-12-31");
+        // Déblocage payé, valeur au 12/12 : les jours partent de sa date de valeur, 19 jours, 633,33 HT.
+        valider(TransactionSource.CREDIT_SPOT_DEBLOCAGE, d, banqueId, rapprochement, LocalDate.of(2026, 12, 12));
+        assertThat(dec(agios(r).get("montant_calcule_ht"))).isEqualByComparingTo("633.33");
+        assertThat(((Number) agios(r).get("id")).longValue()).as("le même agios, recalculé").isEqualTo(agiosId);
+
+        connecter(ADMIN);
+        remboursementController.supprimer(r);
+        assertThat(nombreAgios(r)).isZero();
+    }
+
+    @Test
     @DisplayName("Fiche de calcul : les parts de déblocages remboursées, la période de la plus ancienne, les montants enregistrés")
     void ficheDeCalcul() {
         connecter(FINANCE);
@@ -250,7 +293,7 @@ class AgiosCreditSpotIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Annulation du remboursement : son agios non rapproché disparaît ; rapproché, l'annulation est refusée")
+    @DisplayName("Annulation du remboursement : son agios non rapproché redevient prévisionnel ; rapproché, l'annulation est refusée")
     void annulationDuRemboursement() {
         connecter(FINANCE);
         Scenario s = scenario();
@@ -262,8 +305,11 @@ class AgiosCreditSpotIntegrationTest extends AbstractIntegrationTest {
         assertThat(remboursementController.getById(s.r1()).getBody().statut().name()).isEqualTo("PAYE");
 
         validationController.annulerTransaction(s.transactionR2());
-        assertThat(nombreAgios(s.r2())).isZero();
-        assertThat(remboursementController.getById(s.r2()).getBody().agiosId()).isNull();
+        // Redevenu prévu, R2 garde un agios prévisionnel, jusqu'à son émission du 09/01 : 30 000 × 20 j × 6 % / 360 = 100,00 HT.
+        assertThat(nombreAgios(s.r2())).isEqualTo(1);
+        assertThat(agios(s.r2()).get("status")).isEqualTo("PREVU");
+        assertThat(agios(s.r2()).get("date_emission").toString()).isEqualTo("2027-01-09");
+        assertThat(dec(agios(s.r2()).get("montant_calcule_ht"))).isEqualByComparingTo("100.00");
         // Revalidé, le remboursement retrouve un agios neuf.
         valider(TransactionSource.CREDIT_SPOT_REMBOURSEMENT, s.r2(), s.banqueId(), s.rapprochementId(), LocalDate.of(2027, 1, 19));
         assertThat(dec(agios(s.r2()).get("montant_calcule_ht"))).isEqualByComparingTo("150.00");
@@ -283,7 +329,8 @@ class AgiosCreditSpotIntegrationTest extends AbstractIntegrationTest {
         assertThatThrownBy(() -> valider(TransactionSource.CREDIT_SPOT_REMBOURSEMENT, r, banqueId, rapprochement, LocalDate.of(2027, 1, 10)))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("Chronologie impossible");
         assertThat(remboursementController.getById(r).getBody().statut().name()).isEqualTo("PREVU");
-        assertThat(nombreAgios(r)).isZero();
+        // Prévu, émis le 10/01 avant la valeur tardive du déblocage (15/01) : agios prévisionnel nul, sans refus (GBAN-87).
+        assertThat(dec(agios(r).get("montant_calcule_ht"))).isEqualByComparingTo("0.00");
 
         valider(TransactionSource.CREDIT_SPOT_REMBOURSEMENT, r, banqueId, rapprochement, LocalDate.of(2027, 1, 20));
         // Décaler la valeur du déblocage après le remboursement est refusé, la date reste inchangée.

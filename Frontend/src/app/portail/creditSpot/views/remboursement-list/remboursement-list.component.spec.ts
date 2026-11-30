@@ -81,6 +81,16 @@ describe('RemboursementListComponent (GBAN-68)', () => {
     expect(lignes[2].textContent).not.toContain('calculé');
   });
 
+  it('GBAN-87 : un remboursement prévu affiche son agios prévisionnel', () => {
+    ouvrir();
+    charger([{ ...remboursement(1, 'PREVU'), agiosId: 8, agiosTtc: 1100, agiosRapproche: false }]);
+    const ligne: HTMLElement = fixture.nativeElement.querySelector('tbody tr');
+
+    expect(ligne.textContent).toContain('1,100.00');
+    expect(ligne.textContent).toContain('prévisionnel');
+    expect(ligne.textContent).not.toContain('calculé');
+  });
+
   it('un remboursement prévu se modifie ; payé, il se corrige depuis sa transaction', () => {
     ouvrir();
     charger([]);

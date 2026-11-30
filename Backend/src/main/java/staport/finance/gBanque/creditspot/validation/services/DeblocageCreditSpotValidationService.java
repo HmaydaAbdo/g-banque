@@ -115,7 +115,7 @@ public class DeblocageCreditSpotValidationService implements IDeblocageCreditSpo
         LocalDate emission = dateEmission != null ? dateEmission : deblocage.getDateEmission();
         regles.verifierDates(deblocage.getCreditSpot(), emission, deblocage.getDateEcheance());
         ReglesDeblocageCreditSpot.exigerValeurApresEmission(deblocage.getDateValeur(), emission);
-        regles.verifierPlafondDeblocage(deblocage.getCreditSpot(), deblocage.getId(), montant, true, emission,
+        regles.verifierEncoursDeblocage(deblocage.getCreditSpot(), deblocage.getId(), montant, true, emission,
                 deblocage.getDateValeur());
         regles.verifierCouvertureRemboursements(deblocage.getCreditSpot().getId(), deblocage.getId(), montant, true);
         deblocage.setMontant(montant);

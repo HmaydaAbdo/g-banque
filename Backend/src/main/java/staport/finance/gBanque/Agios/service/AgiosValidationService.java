@@ -13,6 +13,7 @@ import staport.finance.gBanque.Agios.repository.AgiosRepository;
 import staport.finance.gBanque.Agios.service.interfaces.IAgiosValidationService;
 import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.audit.AuditOperation;
+import staport.finance.gBanque.creditspot.services.CreditSpotAgiosReader;
 import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.prefinancement.enums.Status;
 import staport.finance.gBanque.rapprochement.entities.Rapprochement;
@@ -47,18 +48,21 @@ public class AgiosValidationService implements IAgiosValidationService {
     private final TransactionRepository transactionRepository;
     private final RapprochementRepository rapprochementRepository;
     private final SoldeCascadeService soldeCascadeService;
+    private final CreditSpotAgiosReader creditSpotAgiosReader;
 
     public AgiosValidationService(
             AgiosRepository agiosRepository,
             AgiosTransactionMapper agiosTransactionMapper,
             TransactionRepository transactionRepository,
             RapprochementRepository rapprochementRepository,
-            SoldeCascadeService soldeCascadeService) {
+            SoldeCascadeService soldeCascadeService,
+            CreditSpotAgiosReader creditSpotAgiosReader) {
         this.agiosRepository        = agiosRepository;
         this.agiosTransactionMapper = agiosTransactionMapper;
         this.transactionRepository  = transactionRepository;
         this.rapprochementRepository = rapprochementRepository;
         this.soldeCascadeService    = soldeCascadeService;
+        this.creditSpotAgiosReader  = creditSpotAgiosReader;
     }
 
     /**
@@ -79,6 +83,12 @@ public class AgiosValidationService implements IAgiosValidationService {
         if (agios.getStatus() == Status.PAYE) {
             log.warn("Tentative de validation d'un agios déjà payé — ID: {}", dto.idAgio());
             throw new AgiosBusinessException("L'agios ID " + dto.idAgio() + " est déjà payé.");
+        }
+        // L'agios d'un remboursement de crédit spot prévu est prévisionnel : la banque le facture au remboursement (GBAN-87).
+        if (agios.getRemboursementCreditSpotId() != null
+                && !creditSpotAgiosReader.remboursementPaye(agios.getRemboursementCreditSpotId())) {
+            throw new ValidationException("Cet agios est prévisionnel : son remboursement de crédit spot est encore prévu. "
+                    + "Payez d'abord le remboursement, puis rapprochez son agios.");
         }
 
         // Le facturé est le montant comptabilisé : saisi ici, ou déjà porté par l'agios (saisie manuelle).

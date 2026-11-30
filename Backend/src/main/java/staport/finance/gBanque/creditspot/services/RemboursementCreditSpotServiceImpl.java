@@ -47,6 +47,7 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
     private final RemboursementCreditSpotExportService exportService;
     private final AgiosCreditSpotService agiosService;
     private final ReglesDeblocageCreditSpot reglesDeblocage;
+    private final AgiosCreditSpotSynchronisation agios;
 
     public RemboursementCreditSpotServiceImpl(RemboursementCreditSpotRepository repository,
                                               CreditSpotRepository creditRepository,
@@ -54,7 +55,8 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
                                               GardeLienTransactionService gardeLienTransaction,
                                               RemboursementCreditSpotExportService exportService,
                                               AgiosCreditSpotService agiosService,
-                                              ReglesDeblocageCreditSpot reglesDeblocage) {
+                                              ReglesDeblocageCreditSpot reglesDeblocage,
+                                              AgiosCreditSpotSynchronisation agios) {
         this.repository = repository;
         this.creditRepository = creditRepository;
         this.mapper = mapper;
@@ -63,6 +65,7 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
         this.exportService = exportService;
         this.agiosService = agiosService;
         this.reglesDeblocage = reglesDeblocage;
+        this.agios = agios;
     }
 
     @Override
@@ -72,7 +75,10 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
         log.info("Création d'un remboursement — crédit spot {}", dto.creditSpotId());
         RemboursementCreditSpot remboursement = new RemboursementCreditSpot();
         appliquer(remboursement, dto, null);
-        return mapper.toResponseDto(repository.save(remboursement));
+        RemboursementCreditSpot enregistre = repository.save(remboursement);
+        // Agios prévisionnel du nouveau remboursement, et des autres remboursements prévus du crédit (GBAN-87).
+        agios.recalculer(enregistre.getCreditSpot());
+        return mapper.toResponseDto(enregistre);
     }
 
     @Override
@@ -101,14 +107,19 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
         if (remboursement.getStatut() != StatutRemboursementCreditSpot.PREVU) {
             throw new ValidationException("Le remboursement " + id + " est payé : modifiez sa transaction depuis le rapprochement.");
         }
-        // Le crédit quitté (ou le même crédit, montant baissé ou date reportée) voit son encours prévisionnel remonter :
-        // il reste sous le plafond à toute date (GBAN-84).
+        // Le crédit quitté voit son encours prévisionnel remonter : il reste sous le plafond à toute date (GBAN-84). Le
+        // crédit visé (le même ou un autre) est contrôlé dans appliquer, sur le remboursement tel qu'il sera.
         CreditSpot ancienCredit = remboursement.getCreditSpot();
-        boolean memeCredit = ancienCredit.getId().equals(dto.creditSpotId());
-        reglesDeblocage.verifierPlafondRemboursement(ancienCredit, id,
-                memeCredit ? Mouvement.remboursement(dto.montant(), false, dto.dateEmission(), null) : null);
+        if (!ancienCredit.getId().equals(dto.creditSpotId())) {
+            reglesDeblocage.verifierEncoursRemboursement(ancienCredit, id, null);
+        }
         appliquer(remboursement, dto, id);
-        return mapper.toResponseDto(repository.save(remboursement));
+        RemboursementCreditSpot enregistre = repository.save(remboursement);
+        agios.recalculer(enregistre.getCreditSpot());
+        if (!ancienCredit.getId().equals(enregistre.getCreditSpot().getId())) {
+            agios.recalculer(ancienCredit);
+        }
+        return mapper.toResponseDto(enregistre);
     }
 
     @Override
@@ -121,8 +132,11 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
             throw new ValidationException("Le remboursement " + id + " est payé et ne peut plus être supprimé.");
         }
         gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.CREDIT_SPOT_REMBOURSEMENT), id);
-        reglesDeblocage.verifierPlafondRemboursement(remboursement.getCreditSpot(), id, null);
+        reglesDeblocage.verifierEncoursRemboursement(remboursement.getCreditSpot(), id, null);
+        // Son agios prévisionnel disparaît avec lui ; ceux des autres remboursements du crédit sont recalculés (GBAN-87).
+        agios.supprimerAgios(id);
         repository.delete(remboursement);
+        agios.recalculer(remboursement.getCreditSpot());
     }
 
     @Override
@@ -161,6 +175,9 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
         regles.exigerCreditActif(credit);
         regles.verifierDateEmission(credit, dto.dateEmission());
         regles.verifierSaisie(credit, dto.montant(), exclureId);
+        // Sur le crédit visé, le remboursement tel qu'il sera : plafond daté (GBAN-84) et chronologie datée (GBAN-87).
+        reglesDeblocage.verifierEncoursRemboursement(credit, exclureId,
+                Mouvement.remboursement(dto.montant(), false, dto.dateEmission(), null));
         remboursement.setCreditSpot(credit);
         remboursement.setLibelle(dto.libelle().trim());
         remboursement.setObservation(dto.observation().trim());

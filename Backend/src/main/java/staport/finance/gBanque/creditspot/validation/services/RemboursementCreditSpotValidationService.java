@@ -122,7 +122,7 @@ public class RemboursementCreditSpotValidationService implements IRemboursementC
         ReglesDeblocageCreditSpot.exigerValeurApresEmission(remboursement.getDateValeur(), emission);
         regles.verifierSaisie(remboursement.getCreditSpot(), montant, remboursement.getId());
         regles.verifierPaiement(remboursement.getCreditSpot(), montant, remboursement.getId());
-        reglesDeblocage.verifierPlafondRemboursement(remboursement.getCreditSpot(), remboursement.getId(),
+        reglesDeblocage.verifierEncoursRemboursement(remboursement.getCreditSpot(), remboursement.getId(),
                 Mouvement.remboursement(montant, true, emission, remboursement.getDateValeur()));
         remboursement.setMontant(montant);
         remboursement.setDateEmission(emission);

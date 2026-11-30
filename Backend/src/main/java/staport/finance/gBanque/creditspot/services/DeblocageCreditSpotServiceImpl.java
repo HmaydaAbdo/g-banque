@@ -47,12 +47,14 @@ public class DeblocageCreditSpotServiceImpl implements IDeblocageCreditSpotServi
     private final GardeLienTransactionService gardeLienTransaction;
     private final DeblocageCreditSpotExportService exportService;
     private final RemboursementCreditSpotRepository remboursementRepository;
+    private final AgiosCreditSpotSynchronisation agios;
 
     public DeblocageCreditSpotServiceImpl(DeblocageCreditSpotRepository repository, CreditSpotRepository creditRepository,
                                           DeblocageCreditSpotMapper mapper, ReglesDeblocageCreditSpot regles,
                                           GardeLienTransactionService gardeLienTransaction,
                                           DeblocageCreditSpotExportService exportService,
-                                          RemboursementCreditSpotRepository remboursementRepository) {
+                                          RemboursementCreditSpotRepository remboursementRepository,
+                                          AgiosCreditSpotSynchronisation agios) {
         this.repository = repository;
         this.creditRepository = creditRepository;
         this.mapper = mapper;
@@ -60,6 +62,7 @@ public class DeblocageCreditSpotServiceImpl implements IDeblocageCreditSpotServi
         this.gardeLienTransaction = gardeLienTransaction;
         this.exportService = exportService;
         this.remboursementRepository = remboursementRepository;
+        this.agios = agios;
     }
 
     @Override
@@ -71,6 +74,8 @@ public class DeblocageCreditSpotServiceImpl implements IDeblocageCreditSpotServi
         appliquer(deblocage, dto, null);
         DeblocageCreditSpot enregistre = repository.save(deblocage);
         remboursementRepository.save(remboursementAutomatique(enregistre));
+        // Le remboursement automatique reçoit son agios prévisionnel, jusqu'à l'échéance du déblocage (GBAN-87).
+        agios.recalculer(enregistre.getCreditSpot());
         return mapper.toResponseDto(enregistre);
     }
 
@@ -103,8 +108,14 @@ public class DeblocageCreditSpotServiceImpl implements IDeblocageCreditSpotServi
         Long ancienCreditId = deblocage.getCreditSpot().getId();
         BigDecimal montantRestant = ancienCreditId.equals(dto.creditSpotId()) ? dto.montant() : null;
         regles.verifierCouvertureRemboursements(ancienCreditId, id, montantRestant, false);
+        if (montantRestant == null) {
+            regles.verifierRetraitDeblocage(deblocage.getCreditSpot(), id);
+        }
+        CreditSpot ancienCredit = deblocage.getCreditSpot();
         appliquer(deblocage, dto, id);
-        return mapper.toResponseDto(repository.save(deblocage));
+        DeblocageCreditSpot enregistre = repository.save(deblocage);
+        recalculerAgios(ancienCredit, enregistre.getCreditSpot());
+        return mapper.toResponseDto(enregistre);
     }
 
     @Override
@@ -118,7 +129,9 @@ public class DeblocageCreditSpotServiceImpl implements IDeblocageCreditSpotServi
         }
         gardeLienTransaction.exigerSansTransaction(Set.of(TransactionSource.CREDIT_SPOT_DEBLOCAGE), id);
         regles.verifierCouvertureRemboursements(deblocage.getCreditSpot().getId(), id, null, false);
+        regles.verifierRetraitDeblocage(deblocage.getCreditSpot(), id);
         repository.delete(deblocage);
+        agios.recalculer(deblocage.getCreditSpot());
     }
 
     @Override
@@ -136,6 +149,14 @@ public class DeblocageCreditSpotServiceImpl implements IDeblocageCreditSpotServi
     private List<DeblocageCreditSpotResponseDto> chargerPourExport(DeblocageCreditSpotSearchDto criteres) {
         return repository.findAll(DeblocageCreditSpotSpecification.searchByCriteria(criteres), Sort.by(Sort.Direction.DESC, "id"))
                 .stream().map(mapper::toResponseDto).toList();
+    }
+
+    /** Agios prévisionnels du crédit modifié, et du crédit quitté s'il change (GBAN-87). */
+    private void recalculerAgios(CreditSpot ancienCredit, CreditSpot nouveauCredit) {
+        agios.recalculer(nouveauCredit);
+        if (!ancienCredit.getId().equals(nouveauCredit.getId())) {
+            agios.recalculer(ancienCredit);
+        }
     }
 
     private DeblocageCreditSpot trouver(Long id) {
@@ -169,9 +190,9 @@ public class DeblocageCreditSpotServiceImpl implements IDeblocageCreditSpotServi
         regles.exigerCreditActif(credit);
         regles.verifierDates(credit, dto.dateEmission(), dto.dateEcheance());
         if (id == null) {
-            regles.verifierPlafondNouveauDeblocage(credit, dto.montant(), dto.dateEmission(), dto.dateEcheance());
+            regles.verifierEncoursNouveauDeblocage(credit, dto.montant(), dto.dateEmission(), dto.dateEcheance());
         } else {
-            regles.verifierPlafondDeblocage(credit, id, dto.montant(), false, dto.dateEmission(), null);
+            regles.verifierEncoursDeblocage(credit, id, dto.montant(), false, dto.dateEmission(), null);
         }
         deblocage.setCreditSpot(credit);
         deblocage.setLibelle(dto.libelle().trim());
