@@ -50,7 +50,7 @@ class SynchronisationDatesTransactionIntegrationTest extends AbstractIntegration
     /** Source de transaction → table de l'opération source, plus les valeurs propres à ce type pour que sa ligne soit chargeable. */
     static Stream<Arguments> sources() {
         return Stream.of(
-                cas(TransactionSource.LEASING, "echeance_leasing"),
+                cas(TransactionSource.LEASING, "echeance_leasing", "contrat_leasing_id", "AUTO"),
                 cas(TransactionSource.CMT, "echeance_cmt"),
                 cas(TransactionSource.CHEQUE, "cheques"),
                 cas(TransactionSource.LCN_DECAISSEMENT, "lcns"),
@@ -92,6 +92,9 @@ class SynchronisationDatesTransactionIntegrationTest extends AbstractIntegration
         valeurs.put("banque_id", banque);
         if ("AUTO".equals(valeurs.get("marche_id"))) {
             valeurs.put("marche_id", nouveauMarche(banque));
+        }
+        if ("AUTO".equals(valeurs.get("contrat_leasing_id"))) {
+            valeurs.put("contrat_leasing_id", nouveauContratLeasing(banque));
         }
         valeurs.put("date_valeur", ANCIENNE.toString());
         valeurs.put("date_operation", ANCIENNE.toString());
@@ -137,6 +140,17 @@ class SynchronisationDatesTransactionIntegrationTest extends AbstractIntegration
     /** Opération portée par un marché (la synchronisation lit la banque du marché). */
     private long nouveauMarche(long banque) {
         return SqlFixtures.insererLigne(jdbc, "marches", Map.of("banque_id", banque));
+    }
+
+    /**
+     * Contrat de leasing réel (organisme et contrat cadre compris) pour l'échéance : sans lui, l'échéance pointerait vers
+     * le contrat n°1 par défaut et resterait en base, prévue et orpheline, pour les tests leasing exécutés après (le
+     * rattrapage des commissions lit toutes les échéances prévues, et un contrat n°1 créé ensuite aurait deux échéances n°1).
+     */
+    private long nouveauContratLeasing(long banque) {
+        long organisme = SqlFixtures.insererLigne(jdbc, "organisme_leasing", Map.of());
+        long cadre = SqlFixtures.insererLigne(jdbc, "contrat_cadre", Map.of("organisme_id", organisme));
+        return SqlFixtures.insererLigne(jdbc, "contrat_leasing", Map.of("banque_id", banque, "contrat_cadre_id", cadre));
     }
 
     private long transaction(long banque, TransactionSource source, long referent) {

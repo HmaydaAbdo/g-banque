@@ -42,6 +42,7 @@ Répartition cible : beaucoup d'unitaires, une couche d'intégration ciblée, pe
 * Requêtes HTTP : `MockMvc` (`@AutoConfigureMockMvc` dans la base). Les requêtes modifiantes authentifiées par cookie envoient le cookie `XSRF-TOKEN` et l'en-tête `X-XSRF-TOKEN` (cf. `AuthSessionIntegrationTest`).
 * Profil `test` (`src/test/resources/application-test.yml`) : schéma créé par Hibernate, jobs planifiés désactivés. Les variables d'environnement exigées par `application.yml` reçoivent des valeurs fictives dans la configuration `maven-surefire-plugin` du `pom.xml`.
 * Les données de test sont créées par le test (builders / fixtures dédiés), jamais lues depuis la base de production ni depuis `sql/`.
+* La base est **partagée par toute la suite et jamais vidée** (tests non transactionnels, ordre des classes non garanti) : un test ne laisse pas de ligne qu'un traitement global relit avec une référence vers un parent inexistant. `SqlFixtures.insererLigne` suspend les clés étrangères et met `1` par défaut dans une colonne de référence non fournie : une ligne fille lue au-delà du test (échéance prévue relue par un rattrapage, recherche par contrat et numéro…) reçoit un vrai parent créé par le test (ex. `nouveauContratLeasing` dans `SynchronisationDatesTransactionIntegrationTest`), sinon elle pollue les tests exécutés après.
 
 ## Règles
 
