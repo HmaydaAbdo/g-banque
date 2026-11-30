@@ -8,8 +8,12 @@ import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.demandesCaution.config.dtos.DelaiOuvertureRequestDto;
 import staport.finance.gBanque.demandesCaution.config.dtos.DemandeCautionParametresResponseDto;
+import staport.finance.gBanque.demandesCaution.config.dtos.TauxTvaCommissionRequestDto;
 import staport.finance.gBanque.demandesCaution.config.entities.DemandeCautionParametres;
 import staport.finance.gBanque.demandesCaution.config.repositories.DemandeCautionParametresRepository;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Service
 public class DemandeCautionParametresService implements IDemandeCautionParametresService {
@@ -45,6 +49,24 @@ public class DemandeCautionParametresService implements IDemandeCautionParametre
     }
 
     @Override
+    @Transactional
+    @AuditableAction(operation = AuditOperation.UPDATE, entity = DemandeCautionParametres.class)
+    public DemandeCautionParametresResponseDto modifierTauxTva(TauxTvaCommissionRequestDto dto) {
+        DemandeCautionParametres parametres = singleton();
+        BigDecimal ancien = parametres.getTauxTvaCommission();
+        parametres.setTauxTvaCommission(dto.tauxTvaCommission().setScale(2, RoundingMode.HALF_UP));
+        DemandeCautionParametres enregistres = repository.save(parametres);
+        log.info("Taux de TVA des commissions sur cautions modifié : {} % → {} %", ancien, enregistres.getTauxTvaCommission());
+        return versDto(enregistres);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BigDecimal tauxTvaCommission() {
+        return singleton().getTauxTvaCommission().movePointLeft(2);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public int delaiJoursOuvres() {
         return singleton().getDelaiJoursOuvres();
@@ -56,6 +78,7 @@ public class DemandeCautionParametresService implements IDemandeCautionParametre
     }
 
     private static DemandeCautionParametresResponseDto versDto(DemandeCautionParametres parametres) {
-        return new DemandeCautionParametresResponseDto(parametres.getDelaiJoursOuvres(), parametres.getDateModification());
+        return new DemandeCautionParametresResponseDto(parametres.getDelaiJoursOuvres(), parametres.getTauxTvaCommission(),
+                parametres.getDateModification());
     }
 }

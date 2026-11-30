@@ -9,26 +9,18 @@ import staport.finance.gBanque.demandesCaution.config.dtos.ReglageFeteRequestDto
 import java.util.List;
 
 /**
- * Jours fériés du domaine Caution (GBAN-82). Chaque modification existe en aperçu (rien n'est enregistré) et en
- * version enregistrée : la modification, puis le recalcul de la date souhaitée des demandes « À signer DT ».
+ * Jours fériés du domaine Caution (GBAN-82, GBAN-89). Chaque modification est enregistrée, réenregistre les jours non
+ * ouvrés et recalcule aussitôt la date souhaitée des demandes « À signer DT » ; elle renvoie les dates changées.
  */
 public interface IJoursFeriesService {
 
     CalendrierJoursFeriesDto calendrier(int annee);
 
-    ImpactJoursFeriesDto apercuConfirmation(ConfirmationFeteRequestDto dto);
-
     ImpactJoursFeriesDto confirmer(ConfirmationFeteRequestDto dto);
-
-    ImpactJoursFeriesDto apercuAjoutPonctuel(JourFeriePonctuelRequestDto dto);
 
     ImpactJoursFeriesDto ajouterPonctuel(JourFeriePonctuelRequestDto dto);
 
-    ImpactJoursFeriesDto apercuRetraitPonctuel(Long id);
-
     ImpactJoursFeriesDto retirerPonctuel(Long id);
-
-    ImpactJoursFeriesDto apercuReglageFetes(List<ReglageFeteRequestDto> reglages);
 
     ImpactJoursFeriesDto reglerFetes(List<ReglageFeteRequestDto> reglages);
 }

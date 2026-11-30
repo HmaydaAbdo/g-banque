@@ -23,6 +23,7 @@ import staport.finance.gBanque.AbstractIntegrationTest;
 import staport.finance.gBanque.auth.services.AuthCookieService;
 import staport.finance.gBanque.demandesCaution.config.controllers.JoursFeriesController;
 import staport.finance.gBanque.demandesCaution.config.dtos.JourFeriePonctuelRequestDto;
+import staport.finance.gBanque.demandesCaution.config.services.JoursNonOuvresService;
 import staport.finance.gBanque.user.entities.User;
 import staport.finance.gBanque.user.repositories.UserRepository;
 
@@ -43,8 +44,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * GBAN-82 par HTTP avec une session réelle : calendrier des jours fériés, aperçu puis enregistrement d'une
- * modification, recalcul de la date souhaitée des demandes « À signer DT » (même saisie à la main), droits.
+ * GBAN-82 et GBAN-89 par HTTP avec une session réelle : calendrier des jours fériés, jours non ouvrés enregistrés
+ * pour l'année en cours et la suivante, modification enregistrée et recalcul direct de la date souhaitée des
+ * demandes « À signer DT » (même saisie à la main), droits.
  * Les fêtes sont désactivées pendant le test pour que les dates attendues ne dépendent que du jour ajouté.
  */
 class JoursFeriesIntegrationTest extends AbstractIntegrationTest {
@@ -54,6 +56,7 @@ class JoursFeriesIntegrationTest extends AbstractIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper json;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private JoursNonOuvresService joursNonOuvres;
     @Autowired private UserRepository userRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JoursFeriesController controller;
@@ -73,6 +76,7 @@ class JoursFeriesIntegrationTest extends AbstractIntegrationTest {
         xsrf = login.getResponse().getCookie("XSRF-TOKEN");
         jdbc.update("UPDATE demande_caution_parametres SET delai_jours_ouvres = 3 WHERE id = 1");
         jdbc.update("UPDATE fete_feriee SET active = false");
+        joursNonOuvres.reenregistrerAnnees();
     }
 
     @AfterEach
@@ -82,6 +86,7 @@ class JoursFeriesIntegrationTest extends AbstractIntegrationTest {
         jdbc.update("DELETE FROM fete_feriee_confirmation");
         jdbc.update("UPDATE fete_feriee SET active = true, nombre_jours = CASE code WHEN 'AID_AL_FITR' THEN 2 "
                 + "WHEN 'AID_AL_ADHA' THEN 2 WHEN 'AID_AL_MAWLID' THEN 2 ELSE 1 END");
+        joursNonOuvres.reenregistrerAnnees();
     }
 
     private MockHttpServletRequestBuilder securise(MockHttpServletRequestBuilder b) {
@@ -126,31 +131,25 @@ class JoursFeriesIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Jour ajouté : l'aperçu n'enregistre rien, l'enregistrement recalcule la date saisie à la main, le retrait la recalcule")
-    void ajoutApercuPuisEnregistrementPuisRetrait() throws Exception {
+    @DisplayName("Jour ajouté : enregistré dans les jours non ouvrés, recalcul direct de la date saisie à la main, puis retrait")
+    void ajoutRecalculDirectPuisRetrait() throws Exception {
         LocalDate lundi = lundiLointain();
         LocalDate vendredi = lundi.minusDays(3);
         long id = creerDemande("FER-" + UUID.randomUUID().toString().substring(0, 6), lundi, lundi.minusDays(10));
         String corps = json.writeValueAsString(new JourFeriePonctuelRequestDto(vendredi, "Pont de test"));
 
-        JsonNode apercu = json.readTree(mockMvc.perform(securise(post("/demandes-caution/jours-feries/ponctuels")
-                        .param("apercu", "true").contentType(MediaType.APPLICATION_JSON).content(corps)))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        assertThat(apercu.get("enregistre").asBoolean()).isFalse();
-        JsonNode prevu = changementDe(apercu, id);
-        assertThat(prevu).isNotNull();
-        assertThat(prevu.get("ancienneDate").asText()).isEqualTo(lundi.minusDays(10).toString());
-        // vendredi férié : jeudi, mercredi, mardi → mardi
-        assertThat(prevu.get("nouvelleDate").asText()).isEqualTo(lundi.minusDays(6).toString());
-        assertThat(dateSouhaitee(id)).isEqualTo(lundi.minusDays(10));
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM jour_ferie_ponctuel", Long.class)).isZero();
-
         JsonNode enregistre = json.readTree(mockMvc.perform(securise(post("/demandes-caution/jours-feries/ponctuels")
                         .contentType(MediaType.APPLICATION_JSON).content(corps)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        assertThat(enregistre.get("enregistre").asBoolean()).isTrue();
+        JsonNode change = changementDe(enregistre, id);
+        assertThat(change).isNotNull();
+        assertThat(change.get("ancienneDate").asText()).isEqualTo(lundi.minusDays(10).toString());
+        // vendredi férié : jeudi, mercredi, mardi → mardi, enregistré sans étape d'aperçu
+        assertThat(change.get("nouvelleDate").asText()).isEqualTo(lundi.minusDays(6).toString());
         assertThat(dateSouhaitee(id)).isEqualTo(lundi.minusDays(6));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM jour_ferie_ponctuel_aud", Long.class)).isPositive();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM jour_non_ouvre WHERE date = ? AND nature = 'JOUR_FERIE' "
+                + "AND statut = 'AJOUTE'", Long.class, vendredi)).isEqualTo(1);
 
         // le même jour ne s'ajoute pas deux fois
         mockMvc.perform(securise(post("/demandes-caution/jours-feries/ponctuels")
@@ -172,14 +171,17 @@ class JoursFeriesIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.compteARebours.urgence").value("DANS_LES_DELAIS"));
 
         mockMvc.perform(securise(delete("/demandes-caution/jours-feries/ponctuels/{id}", ajoute.get("ponctuelId").asLong())))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.enregistre").value(true));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.changements[0].demandeId").value(id));
         assertThat(dateSouhaitee(id)).isEqualTo(lundi.minusDays(5));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM jour_non_ouvre WHERE date = ? AND nature = 'JOUR_FERIE'",
+                Long.class, vendredi)).isZero();
     }
 
     @Test
     @DisplayName("Fêtes : estimation hégirienne, confirmation d'une fête religieuse, durée d'une fête civile non modifiable")
     void fetesEtConfirmations() throws Exception {
         jdbc.update("UPDATE fete_feriee SET active = true");
+        joursNonOuvres.reenregistrerAnnees();
         JsonNode annee = json.readTree(mockMvc.perform(get("/demandes-caution/jours-feries").param("annee", "2027")
                 .cookie(access)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         JsonNode fitr = annee.get("jours").get(3);
@@ -190,7 +192,7 @@ class JoursFeriesIntegrationTest extends AbstractIntegrationTest {
         String confirmation = "{\"feteId\":" + fitr.get("feteId").asLong() + ",\"anneeHegire\":"
                 + fitr.get("anneeHegire").asInt() + ",\"premierJour\":\"2027-03-10\"}";
         mockMvc.perform(securise(put("/demandes-caution/jours-feries/confirmations").contentType(MediaType.APPLICATION_JSON)
-                .content(confirmation))).andExpect(status().isOk()).andExpect(jsonPath("$.enregistre").value(true));
+                .content(confirmation))).andExpect(status().isOk()).andExpect(jsonPath("$.changements").isArray());
         mockMvc.perform(get("/demandes-caution/jours-feries").param("annee", "2027").cookie(access))
                 .andExpect(jsonPath("$.jours[3].date").value("2027-03-10"))
                 .andExpect(jsonPath("$.jours[3].statut").value("CONFIRMEE"))
@@ -213,12 +215,40 @@ class JoursFeriesIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("Jours non ouvrés : année en cours et suivante enregistrées (week-ends et fériés), rattrapage d'une année manquante")
+    void joursNonOuvresEnregistres() throws Exception {
+        int annee = LocalDate.now().getYear();
+        jdbc.update("UPDATE fete_feriee SET active = true");
+        joursNonOuvres.reenregistrerAnnees();
+        for (int a = annee; a <= annee + 1; a++) {
+            long weekEnds = LocalDate.of(a, 1, 1).datesUntil(LocalDate.of(a + 1, 1, 1))
+                    .filter(d -> d.getDayOfWeek() == DayOfWeek.SATURDAY || d.getDayOfWeek() == DayOfWeek.SUNDAY).count();
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM jour_non_ouvre WHERE nature = 'WEEK_END' "
+                    + "AND extract(year FROM date) = ?", Long.class, a)).isEqualTo(weekEnds);
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM jour_non_ouvre WHERE nature = 'JOUR_FERIE' "
+                    + "AND extract(year FROM date) = ? AND libelle = 'Fête du Trône'", Long.class, a)).isEqualTo(1);
+        }
+        JsonNode lu = json.readTree(mockMvc.perform(get("/demandes-caution/jours-feries").param("annee", String.valueOf(annee))
+                .cookie(access)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(lu.get("enregistreeLe").isNull()).isFalse();
+        assertThat(lu.get("nombreWeekEnds").asInt()).isGreaterThanOrEqualTo(104);
+
+        // année suivante effacée (serveur arrêté le 1er janvier) : le rattrapage la réenregistre, l'année en cours reste
+        jdbc.update("DELETE FROM jour_non_ouvre WHERE extract(year FROM date) = ?", annee + 1);
+        jdbc.update("DELETE FROM annee_jours_non_ouvres WHERE annee = ?", annee + 1);
+        assertThat(joursNonOuvres.enregistrerAnneesManquantes()).containsExactly(annee + 1);
+        assertThat(joursNonOuvres.enregistrerAnneesManquantes()).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM jour_non_ouvre WHERE extract(year FROM date) = ?",
+                Long.class, annee + 1)).isGreaterThan(100);
+    }
+
+    @Test
     @DisplayName("Droits : Finance et Marchés lisent le calendrier, seul l'administrateur le modifie")
     void droits() {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("marches", null,
                 java.util.List.of(new SimpleGrantedAuthority("DEPT_MARCHES:MEMBER"))));
         assertThat(controller.calendrier(2027).fetes()).hasSize(15);
-        assertThatThrownBy(() -> controller.ajouterPonctuel(new JourFeriePonctuelRequestDto(LocalDate.now(), "x"), true))
+        assertThatThrownBy(() -> controller.ajouterPonctuel(new JourFeriePonctuelRequestDto(LocalDate.now(), "x")))
                 .isInstanceOf(AccessDeniedException.class);
 
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("tresorerie", null,

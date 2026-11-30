@@ -7,6 +7,7 @@ import {
   CourrierCautionConfigResponse,
   DelaiOuvertureRequest,
   ParametresCautionResponse,
+  TauxTvaCommissionRequest,
 } from '../dtos/ParametresCaution';
 import {
   CalendrierJoursFeries,
@@ -30,6 +31,11 @@ export class ParametresCautionService {
     return this.http.put<ParametresCautionResponse>(`${this.apiUrl}/parametres/delai`, dto);
   }
 
+  /** Taux de TVA des commissions sur cautions (GBAN-83) : s'applique aux commissions calculées ensuite. */
+  modifierTauxTva(dto: TauxTvaCommissionRequest): Observable<ParametresCautionResponse> {
+    return this.http.put<ParametresCautionResponse>(`${this.apiUrl}/parametres/tva`, dto);
+  }
+
   getCourrier(): Observable<CourrierCautionConfigResponse> {
     return this.http.get<CourrierCautionConfigResponse>(`${this.apiUrl}/courrier-config`);
   }
@@ -43,20 +49,23 @@ export class ParametresCautionService {
     return this.http.get<CalendrierJoursFeries>(`${this.apiUrl}/jours-feries`, { params: { annee } });
   }
 
-  /** Chaque modification existe en aperçu (rien n'est enregistré) puis en version enregistrée avec recalcul. */
-  confirmerFete(dto: ConfirmationFeteRequest, apercu: boolean): Observable<ImpactJoursFeries> {
-    return this.http.put<ImpactJoursFeries>(`${this.apiUrl}/jours-feries/confirmations`, dto, { params: { apercu } });
+  /**
+   * Chaque modification est enregistrée aussitôt : les jours non ouvrés des années enregistrées sont réécrits et les
+   * dates souhaitées des demandes « À signer DT » recalculées (GBAN-89) ; la réponse liste celles qui ont changé.
+   */
+  confirmerFete(dto: ConfirmationFeteRequest): Observable<ImpactJoursFeries> {
+    return this.http.put<ImpactJoursFeries>(`${this.apiUrl}/jours-feries/confirmations`, dto);
   }
 
-  ajouterJourFerie(dto: JourFeriePonctuelRequest, apercu: boolean): Observable<ImpactJoursFeries> {
-    return this.http.post<ImpactJoursFeries>(`${this.apiUrl}/jours-feries/ponctuels`, dto, { params: { apercu } });
+  ajouterJourFerie(dto: JourFeriePonctuelRequest): Observable<ImpactJoursFeries> {
+    return this.http.post<ImpactJoursFeries>(`${this.apiUrl}/jours-feries/ponctuels`, dto);
   }
 
-  retirerJourFerie(id: number, apercu: boolean): Observable<ImpactJoursFeries> {
-    return this.http.delete<ImpactJoursFeries>(`${this.apiUrl}/jours-feries/ponctuels/${id}`, { params: { apercu } });
+  retirerJourFerie(id: number): Observable<ImpactJoursFeries> {
+    return this.http.delete<ImpactJoursFeries>(`${this.apiUrl}/jours-feries/ponctuels/${id}`);
   }
 
-  reglerFetes(reglages: ReglageFeteRequest[], apercu: boolean): Observable<ImpactJoursFeries> {
-    return this.http.put<ImpactJoursFeries>(`${this.apiUrl}/jours-feries/fetes`, reglages, { params: { apercu } });
+  reglerFetes(reglages: ReglageFeteRequest[]): Observable<ImpactJoursFeries> {
+    return this.http.put<ImpactJoursFeries>(`${this.apiUrl}/jours-feries/fetes`, reglages);
   }
 }

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import staport.finance.gBanque.Bank.entities.Banque;
+import staport.finance.gBanque.demandesCaution.config.services.IDemandeCautionParametresService;
 import staport.finance.gBanque.Bank.services.IBanqueService;
 import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.audit.AuditableAction;
@@ -114,9 +115,9 @@ public class CautionServiceImpl implements ICautionService {
     private final StaportExcelReportService          staportExcelReportService;
     private final ILigneFonctionnelleService         ligneFonctionnelleService;
     private final EncoursCautionService              encoursCautionService;
+    /** Taux de TVA des commissions sur cautions, réglé dans « Les Cautions › Paramètres » (GBAN-83). */
+    private final IDemandeCautionParametresService   parametresCaution;
 
-    /** Taux de TVA légal applicable aux commissions sur cautions bancaires (statutaire, non configurable). */
-    private static final BigDecimal TAUX_TVA = new BigDecimal("0.10");
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public CautionServiceImpl(
@@ -131,7 +132,8 @@ public class CautionServiceImpl implements ICautionService {
             StaportPdfReportService staportPdfReportService,
             StaportExcelReportService staportExcelReportService,
             ILigneFonctionnelleService ligneFonctionnelleService,
-            EncoursCautionService encoursCautionService) {
+            EncoursCautionService encoursCautionService,
+            IDemandeCautionParametresService parametresCaution) {
         this.cautionRepository    = cautionRepository;
         this.cautionMapper        = cautionMapper;
         this.banqueService        = banqueService;
@@ -144,6 +146,7 @@ public class CautionServiceImpl implements ICautionService {
         this.staportExcelReportService = staportExcelReportService;
         this.ligneFonctionnelleService = ligneFonctionnelleService;
         this.encoursCautionService = encoursCautionService;
+        this.parametresCaution = parametresCaution;
     }
 
     // ── Création ──────────────────────────────────────────────────────────────
@@ -1100,7 +1103,7 @@ public class CautionServiceImpl implements ICautionService {
 
         if (strategie.genererTva()) {
             BigDecimal montantTva = commissionPersistee.montant()
-                    .multiply(TAUX_TVA)
+                    .multiply(parametresCaution.tauxTvaCommission())
                     .setScale(2, RoundingMode.HALF_UP);
 
             impotEtTaxeService.creerTvaSurCommission(

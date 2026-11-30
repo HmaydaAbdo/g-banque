@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import staport.finance.gBanque.cautions.commissions.factory.CommissionCautionStrategieFactory;
+import staport.finance.gBanque.demandesCaution.config.services.IDemandeCautionParametresService;
 import staport.finance.gBanque.cautions.commissions.strategy.CommissionCautionStrategie;
 import staport.finance.gBanque.cautions.entities.Caution;
 import staport.finance.gBanque.cautions.repository.CautionRepository;
@@ -58,23 +59,24 @@ public class GenerationCommissionCautionServiceImpl implements IGenerationCommis
     private static final Logger log =
             LoggerFactory.getLogger(GenerationCommissionCautionServiceImpl.class);
 
-    /** Taux de TVA légal applicable aux commissions sur cautions bancaires (statutaire, non configurable). */
-    private static final BigDecimal TAUX_TVA_COMMISSION_CAUTION = new BigDecimal("0.10");
-
     private final CautionRepository                  cautionRepository;
     private final ICommissionService                 commissionService;
     private final IImpotEtTaxeService                impotEtTaxeService;
     private final CommissionCautionStrategieFactory  strategieFactory;
+    /** Taux de TVA des commissions sur cautions, réglé dans « Les Cautions › Paramètres » (GBAN-83). */
+    private final IDemandeCautionParametresService   parametresCaution;
 
     public GenerationCommissionCautionServiceImpl(
             CautionRepository cautionRepository,
             ICommissionService commissionService,
             IImpotEtTaxeService impotEtTaxeService,
-            CommissionCautionStrategieFactory strategieFactory) {
+            CommissionCautionStrategieFactory strategieFactory,
+            IDemandeCautionParametresService parametresCaution) {
         this.cautionRepository    = cautionRepository;
         this.commissionService    = commissionService;
         this.impotEtTaxeService   = impotEtTaxeService;
         this.strategieFactory     = strategieFactory;
+        this.parametresCaution    = parametresCaution;
     }
 
     // ── Génération ────────────────────────────────────────────────────────────
@@ -89,6 +91,7 @@ public class GenerationCommissionCautionServiceImpl implements IGenerationCommis
         List<Caution> cautions = cautionRepository.findActivesAvecBanqueEtNature();
         log.debug("{} caution(s) active(s) chargée(s)", cautions.size());
 
+        BigDecimal tauxTva = parametresCaution.tauxTvaCommission();
         List<CommissionResponseDto> commissionsCreees = new ArrayList<>();
         int ignorees = 0;
 
@@ -169,7 +172,7 @@ public class GenerationCommissionCautionServiceImpl implements IGenerationCommis
             //     inclut déjà la TVA.
             if (strategie.genererTva()) {
                 BigDecimal montantTva = commissionPersistee.montant()
-                        .multiply(TAUX_TVA_COMMISSION_CAUTION)
+                        .multiply(tauxTva)
                         .setScale(2, RoundingMode.HALF_UP);
 
                 impotEtTaxeService.creerTvaSurCommission(
@@ -328,7 +331,7 @@ public class GenerationCommissionCautionServiceImpl implements IGenerationCommis
                 commission.getDateEmission(), commission.getLibelle(), commission.getObservation(),
                 strategie.typeCommissionPeriodique());
         if (strategie.genererTva()) {
-            BigDecimal tva = persistee.montant().multiply(TAUX_TVA_COMMISSION_CAUTION)
+            BigDecimal tva = persistee.montant().multiply(parametresCaution.tauxTvaCommission())
                     .setScale(2, RoundingMode.HALF_UP);
             impotEtTaxeService.creerTvaSurCommission(caution.getBanque().getId(), tva,
                     Motif.TVA_COMMISSION_CAUTION, persistee.dateEmission(), "TVA " + persistee.libelle(),
@@ -404,7 +407,7 @@ public class GenerationCommissionCautionServiceImpl implements IGenerationCommis
 
         if (strategie.genererTva()) {
             BigDecimal montantTva = prorataPersiste.montant()
-                    .multiply(TAUX_TVA_COMMISSION_CAUTION)
+                    .multiply(parametresCaution.tauxTvaCommission())
                     .setScale(2, RoundingMode.HALF_UP);
 
             impotEtTaxeService.creerTvaSurCommission(

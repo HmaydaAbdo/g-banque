@@ -4,7 +4,7 @@ import { MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../../auth/services/auth.service';
 import { ParametresCautionService } from '../../service/parametres-caution.service';
-import { CalendrierJoursFeries, JourFerie } from '../../dtos/JoursFeries';
+import { CalendrierJoursFeries, ImpactJoursFeries, JourFerie } from '../../dtos/JoursFeries';
 import { JoursFeriesCautionComponent, lignesParDate, versDate, versIso } from './jours-feries-caution.component';
 
 const jour = (j: Partial<JourFerie>): JourFerie => ({
@@ -15,8 +15,13 @@ const jour = (j: Partial<JourFerie>): JourFerie => ({
 const FITR = jour({ date: '2027-03-09', libelle: 'Aïd Al Fitr (1er jour)', type: 'RELIGIEUSE', statut: 'ESTIMEE', feteId: 12,
   anneeHegire: 1448, premierJour: '2027-03-09', premierJourEstime: '2027-03-09', nombreJours: 2 });
 
+/** Le composant affiche l'année en cours à l'ouverture. */
+const ANNEE = new Date().getFullYear();
+
 const CALENDRIER: CalendrierJoursFeries = {
-  annee: 2027,
+  annee: ANNEE,
+  enregistreeLe: '2027-01-01T00:05:00',
+  nombreWeekEnds: 104,
   jours: [
     jour({}),
     FITR,
@@ -31,25 +36,22 @@ const CALENDRIER: CalendrierJoursFeries = {
   ],
 };
 
-const IMPACT = {
-  enregistre: false,
-  changements: [{ demandeId: 58, referenceContexte: 'AO-0412/2027', dateOuverture: '2027-03-11', ancienneDate: '2027-03-04', nouvelleDate: '2027-03-05' }],
-};
+const CHANGEMENT = { demandeId: 58, referenceContexte: 'AO-0412/2027', dateOuverture: '2027-03-11', ancienneDate: '2027-03-04', nouvelleDate: '2027-03-05' };
 
-describe('JoursFeriesCautionComponent (GBAN-82)', () => {
+describe('JoursFeriesCautionComponent (GBAN-82, GBAN-89)', () => {
   let service: jasmine.SpyObj<ParametresCautionService>;
   let messages: jasmine.SpyObj<MessageService>;
 
-  const creer = (admin: boolean, echec = false) => {
+  const creer = (admin: boolean, options: { echec?: boolean; calendrier?: CalendrierJoursFeries; impact?: ImpactJoursFeries } = {}) => {
     service = jasmine.createSpyObj<ParametresCautionService>('ParametresCautionService',
       ['getJoursFeries', 'confirmerFete', 'ajouterJourFerie', 'retirerJourFerie', 'reglerFetes']);
     messages = jasmine.createSpyObj<MessageService>('MessageService', ['add']);
-    service.getJoursFeries.and.returnValue(echec ? throwError(() => new Error('réseau')) : of(CALENDRIER));
-    const reponse = (apercu: boolean) => of({ ...IMPACT, enregistre: !apercu });
-    service.confirmerFete.and.callFake((_dto, apercu) => reponse(apercu));
-    service.ajouterJourFerie.and.callFake((_dto, apercu) => reponse(apercu));
-    service.retirerJourFerie.and.callFake((_id, apercu) => reponse(apercu));
-    service.reglerFetes.and.callFake((_r, apercu) => reponse(apercu));
+    service.getJoursFeries.and.returnValue(options.echec ? throwError(() => new Error('réseau')) : of(options.calendrier ?? CALENDRIER));
+    const impact = of(options.impact ?? { changements: [CHANGEMENT] });
+    service.confirmerFete.and.returnValue(impact);
+    service.ajouterJourFerie.and.returnValue(impact);
+    service.retirerJourFerie.and.returnValue(impact);
+    service.reglerFetes.and.returnValue(impact);
     TestBed.configureTestingModule({
       imports: [JoursFeriesCautionComponent, NoopAnimationsModule],
       providers: [
@@ -63,7 +65,7 @@ describe('JoursFeriesCautionComponent (GBAN-82)', () => {
     return fixture;
   };
 
-  it('regroupe par date, signale le week-end et compte les dates à confirmer', () => {
+  it('regroupe par date, signale le week-end, compte les dates à confirmer et affiche l’enregistrement de l’année', () => {
     const lignes = lignesParDate(CALENDRIER.jours);
     expect(lignes.map(l => l.date)).toEqual(['2027-01-01', '2027-03-09', '2027-03-10', '2027-08-14', '2027-12-31']);
     expect(lignes[3].jours.length).toBe(2);
@@ -74,11 +76,21 @@ describe('JoursFeriesCautionComponent (GBAN-82)', () => {
     const fixture = creer(true);
     const c = fixture.componentInstance;
     expect(c.aConfirmer).toBe(3);
-    expect(c.types(lignes[3])).toBe('Civile · Religieuse');
-    expect(c.libelles(lignes[3])).toBe('Allégeance d’Oued Ed-Dahab · Aïd Al Mawlid (1er jour)');
+    expect(c.types(lignes[3])).toBe('Civile, Religieuse');
+    expect(c.libelles(lignes[3])).toBe('Allégeance d’Oued Ed-Dahab, Aïd Al Mawlid (1er jour)');
+    const texte = (fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
+    expect(texte).toContain('enregistrée le 01/01/2027 à 00:05');
+    expect(texte).toContain('104 samedis et dimanches');
+    expect(texte).toContain('5 jours fériés');
+    expect(texte).toContain('3 dates à confirmer');
   });
 
-  it('administrateur : confirmer une fête passe par l’aperçu puis recalcule', () => {
+  it('année non enregistrée : le calendrier calculé est annoncé comme tel', () => {
+    const fixture = creer(false, { calendrier: { ...CALENDRIER, enregistreeLe: null, nombreWeekEnds: 0 } });
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('n’est pas encore enregistrée');
+  });
+
+  it('administrateur : confirmer une fête enregistre aussitôt, puis liste les dates souhaitées recalculées', () => {
     const fixture = creer(true);
     const c = fixture.componentInstance;
     c.ouvrirConfirmation(FITR);
@@ -86,63 +98,62 @@ describe('JoursFeriesCautionComponent (GBAN-82)', () => {
     expect(c.confirmationForm.value.premierJour).toEqual(versDate('2027-03-09'));
 
     c.confirmationForm.setValue({ premierJour: versDate('2027-03-10') });
-    c.apercu();
-    expect(service.confirmerFete).toHaveBeenCalledOnceWith({ feteId: 12, anneeHegire: 1448, premierJour: '2027-03-10' }, true);
-    expect(c.impact?.changements.length).toBe(1);
     expect(c.dernierJour).toEqual(versDate('2027-03-11'));
-
     c.enregistrer();
-    expect(service.confirmerFete).toHaveBeenCalledWith({ feteId: 12, anneeHegire: 1448, premierJour: '2027-03-10' }, false);
+    expect(service.confirmerFete).toHaveBeenCalledOnceWith({ feteId: 12, anneeHegire: 1448, premierJour: '2027-03-10' });
     expect(c.dialogueVisible).toBeFalse();
-    expect(messages.add).toHaveBeenCalledWith(jasmine.objectContaining({ detail: 'Jours fériés enregistrés : 1 date souhaitée recalculée.' }));
+    expect(c.resultatVisible).toBeTrue();
+    expect(c.changements).toEqual([CHANGEMENT]);
+    expect(messages.add).not.toHaveBeenCalled();
     expect(service.getJoursFeries).toHaveBeenCalledTimes(2);
   });
 
-  it('administrateur : une nouvelle saisie rend l’aperçu caduc ; ajout refusé sans libellé', () => {
-    const fixture = creer(true);
+  it('administrateur : sans date changée, un simple message ; ajout refusé sans libellé', () => {
+    const fixture = creer(true, { impact: { changements: [] } });
     const c = fixture.componentInstance;
     c.ouvrirAjout();
     c.ajoutForm.setValue({ date: versDate('2027-12-31'), libelle: '   ' });
-    c.apercu();
+    c.enregistrer();
     expect(service.ajouterJourFerie).not.toHaveBeenCalled();
 
     c.ajoutForm.setValue({ date: versDate('2027-12-31'), libelle: ' Pont ' });
-    c.apercu();
-    expect(service.ajouterJourFerie).toHaveBeenCalledOnceWith({ date: '2027-12-31', libelle: 'Pont' }, true);
-    expect(c.impact).not.toBeNull();
-    c.ajoutForm.controls.libelle.setValue('Pont de fin d’année');
-    expect(c.impact).toBeNull();
+    c.enregistrer();
+    expect(service.ajouterJourFerie).toHaveBeenCalledOnceWith({ date: '2027-12-31', libelle: 'Pont' });
+    expect(c.resultatVisible).toBeFalse();
+    expect(messages.add).toHaveBeenCalledWith(jasmine.objectContaining({ detail: 'Jours non ouvrés enregistrés : aucune date souhaitée ne change.' }));
   });
 
-  it('administrateur : retrait d’un jour ajouté et réglage des fêtes montrent l’effet dès l’ouverture', () => {
+  it('administrateur : retrait d’un jour ajouté ; réglage d’une fête par son bouton, envoyé avec les autres fêtes', () => {
     const fixture = creer(true);
     const c = fixture.componentInstance;
     c.ouvrirRetrait(CALENDRIER.jours[5]);
-    expect(service.retirerJourFerie).toHaveBeenCalledOnceWith(7, true);
+    c.enregistrer();
+    expect(service.retirerJourFerie).toHaveBeenCalledOnceWith(7);
 
-    expect(c.fetesModifiees).toBeFalse();
-    c.reglages[1].nombreJours = 3;
-    c.reglages[0].active = false;
-    expect(c.fetesModifiees).toBeTrue();
-    c.ouvrirReglageFetes();
+    c.ouvrirFete(CALENDRIER.fetes[1]);
+    expect(c.saisieValide).toBeFalse(); // rien de changé
+    c.feteEnCours!.nombreJours = 6;
+    expect(c.saisieValide).toBeFalse(); // hors bornes
+    c.feteEnCours!.nombreJours = 3;
+    expect(c.saisieValide).toBeTrue();
+    expect(c.fetes[1].nombreJours).toBe(2); // la fête affichée ne bouge pas avant l'enregistrement
+    c.enregistrer();
     expect(service.reglerFetes).toHaveBeenCalledOnceWith(
-      [{ id: 5, active: false, nombreJours: 1 }, { id: 12, active: true, nombreJours: 3 }], true);
-    c.reglages[1].nombreJours = 6;
-    expect(c.fetesValides).toBeFalse();
+      [{ id: 5, active: true, nombreJours: 1 }, { id: 12, active: true, nombreJours: 3 }]);
   });
 
-  it('Finance ou Marchés : lecture seule, sans action ni case à cocher', () => {
+  it('Finance ou Marchés : lecture seule, sans bouton d’action', () => {
     const fixture = creer(false);
     const hote = fixture.nativeElement as HTMLElement;
     expect(hote.textContent).toContain('Aïd Al Fitr (1er jour)');
-    expect(hote.textContent).not.toContain('Confirmer ou corriger');
     expect(hote.textContent).not.toContain('Ajouter un jour férié');
-    expect(hote.querySelector('p-checkbox')).toBeNull();
-    expect(hote.querySelector('p-inputnumber')).toBeNull();
+    expect(hote.querySelector('[aria-label^="Confirmer ou corriger"]')).toBeNull();
+    expect(hote.querySelector('[aria-label^="Modifier"]')).toBeNull();
+    expect(hote.textContent).toContain('Lecture seule');
   });
 
   it('échec du chargement : message et bouton Réessayer', () => {
-    const fixture = creer(true, true);
+    const fixture = creer(true, { echec: true });
     const hote = fixture.nativeElement as HTMLElement;
     expect(hote.textContent).toContain('Les jours fériés n’ont pas pu être chargés.');
     service.getJoursFeries.and.returnValue(of(CALENDRIER));
@@ -150,5 +161,10 @@ describe('JoursFeriesCautionComponent (GBAN-82)', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.erreur).toBeFalse();
     expect(fixture.componentInstance.lignes.length).toBe(5);
+  });
+
+  it('liste vide : le message de liste vide s’affiche', () => {
+    const fixture = creer(true, { calendrier: { ...CALENDRIER, jours: [] } });
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(`Aucun jour férié en ${ANNEE}`);
   });
 });

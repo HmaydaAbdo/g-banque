@@ -15,7 +15,9 @@ import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.Bank.dtos.request.BanqueRequest;
 import staport.finance.gBanque.Bank.dtos.request.BanqueSearchCriteria;
+import staport.finance.gBanque.Bank.dtos.request.EmailsCourrierRequest;
 import staport.finance.gBanque.Bank.dtos.response.BanqueResponse;
+import staport.finance.gBanque.Bank.dtos.response.EmailsCourrierBanqueResponse;
 import staport.finance.gBanque.Bank.entities.Banque;
 import staport.finance.gBanque.Bank.events.BanqueCreatedEvent;
 import staport.finance.gBanque.Bank.exceptions.BanqueDeletionException;
@@ -155,7 +157,6 @@ public class BanqueServiceImpl implements IBanqueService {
         banque.setDevise(request.devise());
         banque.setAdresse(request.adresse());
         banque.setAgence(request.agence());
-        banque.setEmailsCourrier(request.emailsCourrier() == null || request.emailsCourrier().isBlank() ? null : request.emailsCourrier().trim());
 
         if (logoFile != null && !logoFile.isEmpty()) {
             try {
@@ -219,6 +220,27 @@ public class BanqueServiceImpl implements IBanqueService {
     @Override
     public List<Banque> getAllBanqueEntities() {
         return banqueRepository.findAll();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EmailsCourrierBanqueResponse> listerEmailsCourrier() {
+        return banqueRepository.findAll(Sort.by("nom")).stream().map(this::emailsCourrier).toList();
+    }
+
+    @Override
+    @Transactional
+    @AuditableAction(operation = AuditOperation.UPDATE, entity = Banque.class)
+    public EmailsCourrierBanqueResponse modifierEmailsCourrier(Long id, EmailsCourrierRequest request) {
+        Banque banque = findOrThrow(id);
+        String emails = request.emailsCourrier();
+        banque.setEmailsCourrier(emails == null || emails.isBlank() ? null : emails.trim());
+        log.info("E-mails du courrier des cautions modifiés pour la banque {}", id);
+        return emailsCourrier(banqueRepository.save(banque));
+    }
+
+    private EmailsCourrierBanqueResponse emailsCourrier(Banque banque) {
+        return new EmailsCourrierBanqueResponse(banque.getId(), banque.getNom(), banque.getEmailsCourrier());
     }
 
     @Override

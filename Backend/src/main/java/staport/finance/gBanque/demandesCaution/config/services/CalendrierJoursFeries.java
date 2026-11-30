@@ -22,8 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Calendrier des jours fériés du domaine Caution (GBAN-82), calculé en mémoire à partir des fêtes, des dates
- * confirmées et des jours ajoutés. Immuable : une modification envisagée produit un nouveau calendrier, ce qui permet
- * de mesurer son effet (aperçu) avant de l'enregistrer.
+ * confirmées et des jours ajoutés. Il sert à enregistrer les jours non ouvrés de chaque année (GBAN-89,
+ * {@link JoursNonOuvresService}) et à calculer une année qui n'est pas encore enregistrée.
  *
  * <ul>
  *   <li>Fête civile : chaque année au même jour du calendrier grégorien.</li>
@@ -98,30 +98,6 @@ public final class CalendrierJoursFeries implements JoursFeries {
         } catch (DateTimeException horsCalendrier) {
             return Optional.empty();
         }
-    }
-
-    /** Même calendrier, avec la date annoncée d'une fête religieuse pour une année de l'hégire. */
-    public CalendrierJoursFeries avecConfirmation(Long feteId, int anneeHegire, LocalDate premierJour) {
-        Map<Occurrence, LocalDate> copie = new HashMap<>(confirmations);
-        copie.put(new Occurrence(feteId, anneeHegire), premierJour);
-        return new CalendrierJoursFeries(fetes, copie, ponctuels);
-    }
-
-    public CalendrierJoursFeries avecPonctuel(LocalDate date, String libelle) {
-        List<Ponctuel> copie = new ArrayList<>(ponctuels);
-        copie.add(new Ponctuel(null, date, libelle));
-        return new CalendrierJoursFeries(fetes, confirmations, copie);
-    }
-
-    public CalendrierJoursFeries sansPonctuel(Long id) {
-        return new CalendrierJoursFeries(fetes, confirmations,
-                ponctuels.stream().filter(p -> !p.id().equals(id)).toList());
-    }
-
-    /** Même calendrier avec, pour chaque fête nommée, son application et son nombre de jours. */
-    public CalendrierJoursFeries avecFetes(Map<Long, Fete> reglages) {
-        return new CalendrierJoursFeries(fetes.stream().map(f -> reglages.getOrDefault(f.id(), f)).toList(),
-                confirmations, ponctuels);
     }
 
     private CalendrierJoursFeries(List<Fete> fetes, Map<Occurrence, LocalDate> confirmations, List<Ponctuel> ponctuels) {

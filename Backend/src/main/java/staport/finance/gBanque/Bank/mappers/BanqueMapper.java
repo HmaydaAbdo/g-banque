@@ -51,7 +51,6 @@ public interface BanqueMapper {
                 banque.getDevise(),
                 banque.getAdresse(),
                 banque.getAgence(),
-                banque.getEmailsCourrier(),
                 computedSolde,
                 banque.getDateCreation(),
                 banque.getDateModification()

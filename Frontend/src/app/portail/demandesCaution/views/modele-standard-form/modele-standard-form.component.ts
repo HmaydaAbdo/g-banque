@@ -21,7 +21,7 @@ import { ModeleStandardCautionService } from '../../services/modele-standard-cau
   template: `
     <main class="page">
       <header>
-        <a routerLink="/portail/demandes-caution/modeles-standards" class="breadcrumb">Modèles standards</a>
+        <a routerLink="/portail/cautions/parametres" [queryParams]="{ onglet: 'modeles' }" class="breadcrumb">Paramètres › Modèles standards</a>
         <h1>{{ modeleId ? 'Modifier le modèle standard' : 'Ajouter un modèle standard' }}</h1>
         <p>Associez à une banque le modèle de caution qu'elle fournit.</p>
       </header>
@@ -54,7 +54,7 @@ import { ModeleStandardCautionService } from '../../services/modele-standard-cau
           }
         </label>
         <footer>
-          <button pButton type="button" label="Annuler" severity="secondary" routerLink="/portail/demandes-caution/modeles-standards"></button>
+          <button pButton type="button" label="Annuler" severity="secondary" routerLink="/portail/cautions/parametres" [queryParams]="{ onglet: 'modeles' }"></button>
           <button pButton type="submit" [label]="modeleId ? 'Enregistrer les modifications' : 'Enregistrer le modèle'"
                   icon="pi pi-check" [loading]="loading" [disabled]="loading"></button>
         </footer>
@@ -137,6 +137,6 @@ export class ModeleStandardFormComponent implements OnInit {
   }
 
   private retourListe(): void {
-    this.router.navigate(['/portail/demandes-caution/modeles-standards']);
+    this.router.navigate(['/portail/cautions/parametres'], { queryParams: { onglet: 'modeles' } });
   }
 }

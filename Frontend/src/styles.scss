@@ -272,6 +272,13 @@ div.flex.flex-column.gap-1.px-2 {
   letter-spacing: -0.01em;
 }
 .pg-header__actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+// Nombre d'éléments d'une liste, à côté de son titre (référence ERP RH).
+.liste-compteur {
+  font-size           : var(--text-sm);
+  color               : var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space         : nowrap;
+}
 
 // Filter bar
 .pg-filters {
@@ -416,6 +423,117 @@ div.flex.flex-column.gap-1.px-2 {
   border-radius: var(--radius-xl);
   overflow     : hidden;
   box-shadow   : var(--shadow-sm);
+}
+
+// Onglets de vue d'une page (référence ERP RH) : barre plate soulignée, l'onglet actif porte la couleur d'action.
+.pg-tabs {
+  display      : flex;
+  gap          : var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+  overflow-x   : auto;
+  overflow-y   : hidden;
+  flex-shrink  : 0;
+  scrollbar-width: none;
+}
+.pg-tab {
+  appearance    : none;
+  background    : transparent;
+  border        : 0;
+  border-bottom : 2px solid transparent;
+  margin-bottom : -1px;
+  padding       : var(--space-2) var(--space-3);
+  min-height    : 2.5rem;
+  font          : inherit;
+  font-size     : var(--text-sm);
+  font-weight   : var(--weight-medium);
+  color         : var(--color-text-secondary);
+  white-space   : nowrap;
+  cursor        : pointer;
+  border-radius : var(--radius-sm) var(--radius-sm) 0 0;
+  transition    : color var(--duration-fast) ease-out, border-color var(--duration-fast) ease-out, background-color var(--duration-fast) ease-out;
+
+  &:hover { color: var(--color-text-primary); background: var(--color-surface-2); }
+  &:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: -2px; }
+  &[aria-selected="true"] {
+    color       : var(--color-primary);
+    border-color: var(--color-primary);
+    font-weight : var(--weight-semibold);
+  }
+}
+
+// Section d'un écran de réglages : surface plate à bordure franche, titre, compteur et actions sur une ligne.
+.pg-section {
+  background   : var(--color-surface);
+  border       : 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding      : var(--space-4);
+  display      : flex;
+  flex-direction: column;
+  gap          : var(--space-3);
+  flex-shrink  : 0;
+}
+.pg-section__head {
+  display        : flex;
+  align-items    : center;
+  justify-content: space-between;
+  gap            : var(--space-2) var(--space-3);
+  flex-wrap      : wrap;
+}
+.pg-section__title {
+  margin     : 0;
+  font-size  : var(--text-section);
+  font-weight: var(--weight-semibold);
+  color      : var(--color-text-primary);
+  letter-spacing: -0.01em;
+}
+.pg-section__count {
+  margin-inline-start: var(--space-2);
+  font-weight : var(--weight-regular);
+  color       : var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.pg-section__desc {
+  margin     : 0;
+  max-width  : 75ch;
+  font-size  : var(--text-sm);
+  line-height: 1.55;
+  color      : var(--color-text-secondary);
+}
+.pg-section__readonly {
+  margin   : 0;
+  font-size: var(--text-xs);
+  color    : var(--color-text-muted);
+}
+// Tableau posé dans une section : la section porte déjà la bordure.
+.pg-section .pg-table { box-shadow: none; border-radius: var(--radius-md); }
+// Tableau d'une section, ou tableau de liste portant styleClass="liste-erp" (référence ERP RH) : lignes horizontales
+// seulement, texte aligné au début, nombres à droite (classe text-right), survol teinté ; remplace pour ces tableaux la
+// grille centrée héritée (« Global datatable » ci-dessous).
+.pg-section .pg-table .p-datatable,
+.p-datatable.liste-erp {
+  .p-datatable-thead > tr > th {
+    border       : 0;
+    border-bottom: 1px solid var(--color-border);
+    text-align   : start !important;
+    font-size    : var(--text-xs);
+    white-space  : nowrap;
+    .p-column-header-content { justify-content: flex-start; }
+  }
+  .p-datatable-tbody > tr > td {
+    border       : 0;
+    border-bottom: 1px solid var(--color-border);
+    text-align   : start !important;
+    max-width    : none;
+    height       : 3rem;               // lignes de hauteur égale, avec ou sans bouton d'action
+    padding      : 0.25rem 0.75rem;
+    white-space  : nowrap;             // écran étroit : le tableau défile horizontalement au lieu d'écraser ses colonnes
+  }
+  .p-datatable-tbody .p-button.p-button-icon-only.p-button-rounded { width: 2.25rem; height: 2.25rem; }
+  .p-datatable-tbody > tr:last-child > td { border-bottom: 0; }
+  .p-datatable-tbody > tr:nth-child(even) > td { background: transparent; }
+  .p-datatable-tbody > tr:hover > td { background: var(--color-surface-2); }
+  .p-datatable-thead > tr > th.text-right, .p-datatable-tbody > tr > td.text-right { text-align: end !important; }
+  .p-datatable-thead > tr > th.text-center, .p-datatable-tbody > tr > td.text-center { text-align: center !important; }
 }
 
 // =============================================================================

@@ -19,16 +19,21 @@ import staport.finance.gBanque.cautions.commissions.config.dtos.response.Caution
 import staport.finance.gBanque.cautions.commissions.config.services.interfaces.ICautionCommissionConfigService;
 
 /**
- * Endpoints d'administration des paramètres de commission caution (seuil minimum, diviseur
- * du prorata journalier, par banque). Accès réservé à {@code SYSTEM_ADMIN}, cohérent avec
- * {@code /commission-config} (module {@code commision}).
+ * Paramètres de commission caution (seuil minimum, diviseur du prorata journalier, par banque), affichés dans
+ * « Les Cautions › Paramètres », onglet Commissions (GBAN-83) : lecture pour tout le module Caution (Finance,
+ * Marchés, administrateur système), création, modification et suppression réservées à {@code SYSTEM_ADMIN}.
  */
 @Tag(name = "Configuration commission caution", description = "Seuils minimums et diviseur du prorata journalier par banque")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/cautions/commission-config")
-@PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
 public class CautionCommissionConfigController {
+
+    /** Module Caution partagé : Finance et Marchés (membre ou directeur), administrateur système. */
+    private static final String CAUTION_ACCESS =
+            "hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_Finance:MEMBER') or hasAuthority('DEPT_Finance:DIRECTOR')"
+                    + " or hasAuthority('DEPT_MARCHES:MEMBER') or hasAuthority('DEPT_MARCHES:DIRECTOR')";
+    private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
     private static final Logger log = LoggerFactory.getLogger(CautionCommissionConfigController.class);
 
@@ -40,6 +45,7 @@ public class CautionCommissionConfigController {
 
     @Operation(summary = "Lister les configurations de commission caution (paginé, triable, filtrable)")
     @GetMapping
+    @PreAuthorize(CAUTION_ACCESS)
     public ResponseEntity<Page<CautionCommissionConfigResponseDTO>> findAll(
             @ModelAttribute CautionCommissionConfigSearchCriteria criteria,
             @PageableDefault(size = 20, sort = "banque.nom") Pageable pageable) {
@@ -50,6 +56,7 @@ public class CautionCommissionConfigController {
 
     @Operation(summary = "Créer une configuration de commission caution")
     @PostMapping
+    @PreAuthorize(SYSTEM_ADMIN)
     public ResponseEntity<CautionCommissionConfigResponseDTO> create(
             @Valid @RequestBody CautionCommissionConfigRequestDTO dto) {
         log.info("POST /cautions/commission-config — banqueId={}", dto.banqueId());
@@ -58,6 +65,7 @@ public class CautionCommissionConfigController {
 
     @Operation(summary = "Modifier une configuration de commission caution")
     @PutMapping("/{id}")
+    @PreAuthorize(SYSTEM_ADMIN)
     public ResponseEntity<CautionCommissionConfigResponseDTO> update(
             @PathVariable Long id,
             @Valid @RequestBody CautionCommissionConfigRequestDTO dto) {
@@ -67,6 +75,7 @@ public class CautionCommissionConfigController {
 
     @Operation(summary = "Supprimer une configuration de commission caution")
     @DeleteMapping("/{id}")
+    @PreAuthorize(SYSTEM_ADMIN)
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         log.info("DELETE /cautions/commission-config/{}", id);
         service.delete(id);

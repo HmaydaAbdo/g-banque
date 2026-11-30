@@ -34,12 +34,6 @@ public record BanqueRequest(
         @Size(min = 2, max = 100, message = "L'agence doit avoir entre 2 et 100 caractères.")
         String agence,
 
-        @Size(max = 500, message = "Les adresses e-mail sont trop longues (500 caractères au plus).")
-        @Pattern(
-                regexp = "^$|^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+(\\s*[,;]\\s*[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+)*$",
-                message = "Les adresses e-mail du courrier doivent être valides et séparées par une virgule ou un point-virgule."
-        )
-        String emailsCourrier,
 
         @NotNull(message = "Le solde initial est obligatoire.")
         @DecimalMin(value = "0.00", message = "Le solde initial doit être positif ou nul.")

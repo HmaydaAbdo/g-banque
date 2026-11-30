@@ -125,6 +125,8 @@ Cookies `Secure`, `SameSite=Strict`.
 | GET | `/banques/accueil-info/{banqueId}` | `FINANCE_OR_ADMIN` | Idem, restreint à une banque (même paramètre `periode`). |
 | PUT | `/banques/{id}` | `FINANCE_OR_ADMIN` | Modification réservée à l'équipe Finance ou à l'admin système. |
 | DELETE | `/banques/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`, "Suppression") : suppression toujours réservée à `SYSTEM_ADMIN`. |
+| GET | `/banques/emails-courrier` | `CAUTION_ACCESS` (`FINANCE_OR_ADMIN` + `DEPT_MARCHES:MEMBER`, `DEPT_MARCHES:DIRECTOR`) | GBAN-83 : adresses e-mail de courrier de chaque banque, affichées dans « Les Cautions › Paramètres », onglet « Courrier aux banques », lisible par tout le module Caution. |
+| PUT | `/banques/{id}/emails-courrier` | `FINANCE_OR_ADMIN` | GBAN-83 : modification des seules adresses e-mail de courrier d'une banque (mêmes droits que la modification de la banque, dont elles faisaient partie) ; auditée (`banque_aud`). Le champ ne passe plus par `PUT /banques/{id}`. |
 
 RBAC posé par méthode (pas au niveau classe) — restrictions non uniformes entre lecture et écriture. Voir le Javadoc de `BanqueController`.
 
@@ -154,6 +156,7 @@ RBAC posé par méthode (pas au niveau classe) — restrictions non uniformes en
 |---|---|---|
 | Bouton "Supprimer" (liste des comptes) | `isSystemAdmin()` | `ComptesBancairesComponent` |
 | Champ "Numéro de compte" désactivé en modification pour un non-admin | `isEditMode && !authService.isSystemAdmin()` | `BanqueEditComponent` |
+| Icône « Modifier les adresses » d'une banque (onglet « Courrier aux banques » des paramètres des cautions) | `isSystemAdmin() \|\| belongsToDepartment('Finance')` — aligné sur `FINANCE_OR_ADMIN` | `OngletCourrierCautionComponent` |
 
 ---
 
@@ -931,12 +934,14 @@ Divergence assumée : la consultation, le téléchargement des scans et la défa
 
 ### Endpoints — `CautionCommissionConfigController` (base `/cautions/commission-config`) — nouveau
 
-| Méthode | URL | `@PreAuthorize` (classe) | Justification |
+| Méthode | URL | `@PreAuthorize` (méthode) | Justification |
 |---|---|---|---|
-| GET | `/cautions/commission-config` | `SYSTEM_ADMIN` | Lecture des paramètres de commission (seuil minimum, diviseur) par banque. |
+| GET | `/cautions/commission-config` | `CAUTION_ACCESS` | Lecture des règles de commission (seuil minimum, diviseur) par banque. Ouverte au module Caution par GBAN-83 (affichage en lecture seule dans l'onglet « Commissions » des paramètres) ; était `SYSTEM_ADMIN`. |
 | POST | `/cautions/commission-config` | `SYSTEM_ADMIN` | Création — une seule configuration par banque (contrainte d'unicité). |
 | PUT | `/cautions/commission-config/{id}` | `SYSTEM_ADMIN` | Modification. |
 | DELETE | `/cautions/commission-config/{id}` | `SYSTEM_ADMIN` | Suppression. |
+
+Depuis GBAN-83, le `@PreAuthorize` est posé par méthode (lecture et écriture n'ont plus le même niveau).
 
 Créé pendant le sweep de conformité 100% Caution (2026-07-12) pour remplacer les constantes Java
 auparavant codées en dur dans chaque `CommissionCautionStrategie` (seuil minimum, diviseur du
@@ -957,34 +962,43 @@ Page « Les Cautions › Paramètres » : tous les réglages du domaine Caution,
 |---|---|---|---|
 | GET | `/demandes-caution/parametres` | `CAUTION_ACCESS` | Lecture du délai avant ouverture (jours ouvrés) ; appelé aussi par la liste des demandes pour la légende du compte à rebours (GBAN-81). |
 | PUT | `/demandes-caution/parametres/delai` | `SYSTEM_ADMIN` | Modification du délai (entier de 1 à 30) ; opération auditée (`demande_caution_parametres_aud`). |
+| PUT | `/demandes-caution/parametres/tva` | `SYSTEM_ADMIN` | GBAN-83 : taux de TVA des commissions sur cautions (0 à 100, deux décimales) ; audité (`demande_caution_parametres_aud`). Le GET ci-dessus renvoie aussi ce taux. |
 | GET | `/demandes-caution/courrier-config` | `CAUTION_ACCESS` | Lecture des adresses mises en copie de chaque courrier (ouverte au module Caution par GBAN-80 pour l'affichage en lecture seule ; était `SYSTEM_ADMIN`). |
 | PUT | `/demandes-caution/courrier-config` | `SYSTEM_ADMIN` | Modification (adresses valides séparées par une virgule ou un point-virgule, 1000 caractères au plus) ; opération auditée. |
 
 #### Jours fériés des cautions (`JoursFeriesController`) — GBAN-82
 
-Même partage que les paramètres : lecture par tout le module Caution, modification par l'administrateur système seul. Chaque modification accepte `?apercu=true` : elle renvoie alors les dates souhaitées des demandes « À signer DT » qui changeraient, sans rien enregistrer (même `@PreAuthorize` que l'enregistrement).
+Même partage que les paramètres : lecture par tout le module Caution, modification par l'administrateur système seul. Chaque modification est enregistrée aussitôt, réenregistre les jours non ouvrés des années déjà enregistrées et renvoie les dates souhaitées des demandes « À signer DT » recalculées (GBAN-89 : le paramètre `?apercu=` a été supprimé). L'enregistrement annuel des jours non ouvrés (`JoursNonOuvresScheduler`, 1er janvier et démarrage) est une tâche interne sans endpoint.
 
 | Méthode | URL | `@PreAuthorize` | Rôle |
 |---|---|---|---|
 | GET | `/demandes-caution/jours-feries?annee={AAAA}` | `CAUTION_ACCESS` | Jours fériés de l'année (1900 à 2100) et fêtes appliquées chaque année. |
-| PUT | `/demandes-caution/jours-feries/confirmations?apercu=` | `SYSTEM_ADMIN` | Confirmer ou corriger le premier jour d'une fête religieuse pour une année de l'hégire ; audité (`fete_feriee_confirmation_aud`) ; recalcule les demandes « À signer DT ». |
-| POST | `/demandes-caution/jours-feries/ponctuels?apercu=` | `SYSTEM_ADMIN` | Ajouter un jour férié ponctuel ; audité (`jour_ferie_ponctuel_aud`) ; recalcul. |
-| DELETE | `/demandes-caution/jours-feries/ponctuels/{id}?apercu=` | `SYSTEM_ADMIN` | Retirer un jour ajouté ; audité ; recalcul. |
-| PUT | `/demandes-caution/jours-feries/fetes?apercu=` | `SYSTEM_ADMIN` | Régler les fêtes (appliquée, nombre de jours d'une fête religieuse) ; audité (`fete_feriee_aud`) ; recalcul. |
+| PUT | `/demandes-caution/jours-feries/confirmations` | `SYSTEM_ADMIN` | Confirmer ou corriger le premier jour d'une fête religieuse pour une année de l'hégire ; audité (`fete_feriee_confirmation_aud`) ; recalcule les demandes « À signer DT ». |
+| POST | `/demandes-caution/jours-feries/ponctuels` | `SYSTEM_ADMIN` | Ajouter un jour férié ponctuel ; audité (`jour_ferie_ponctuel_aud`) ; recalcul. |
+| DELETE | `/demandes-caution/jours-feries/ponctuels/{id}` | `SYSTEM_ADMIN` | Retirer un jour ajouté ; audité ; recalcul. |
+| PUT | `/demandes-caution/jours-feries/fetes` | `SYSTEM_ADMIN` | Régler les fêtes (appliquée, nombre de jours d'une fête religieuse) ; audité (`fete_feriee_aud`) ; recalcul. |
 
-Écran Angular : `/portail/cautions/parametres` (entrée sidebar « Paramètres » sous « Les Cautions »), protégé par `departmentGuard(['Finance', 'MARCHES'])`. Les champs et les boutons « Enregistrer » ne s'affichent que si `isSystemAdmin()` ; les autres profils voient les valeurs en lecture seule. Sections « Jours fériés » et « Fêtes de chaque année » (GBAN-82) : le bouton « Ajouter un jour férié », la colonne d'actions (« Confirmer ou corriger », « Retirer »), les cases « Appliquée », les champs « Jours » et le bouton « Enregistrer les fêtes » ne s'affichent que si `isSystemAdmin()`. L'ancien écran `/portail/admin/courrier-caution-config` et son entrée « Courrier des demandes de caution » sous « Administration » sont supprimés.
+Écran Angular : `/portail/cautions/parametres` (entrée sidebar « Paramètres » sous « Les Cautions »), protégé par `departmentGuard(['Finance', 'MARCHES'])`. Depuis GBAN-83, quatre onglets choisis par `?onglet=delai|commissions|courrier|modeles` (valeur inconnue → `delai`) ; l'onglet ne change aucun droit. Conditions d'affichage :
 
-#### Écran Angular associé — `/portail/admin/caution-commission-config`
+| Onglet / élément | Condition | Composant |
+|---|---|---|
+| Délai : champ et bouton « Enregistrer » (sinon valeur en lecture seule) | `isSystemAdmin()` | `OngletDelaiCautionComponent` |
+| Jours non ouvrés : bouton « Ajouter un jour férié », colonne Actions (« Confirmer ou corriger », « Retirer ») | `isSystemAdmin()` | `JoursFeriesCautionComponent` |
+| Fêtes de chaque année : colonne Actions (« Modifier ») | `isSystemAdmin()` | `JoursFeriesCautionComponent` |
+| Commissions : champ du taux de TVA et « Enregistrer » ; bouton « Ajouter une règle », colonne Actions (« Modifier », « Supprimer ») | `isSystemAdmin()` | `OngletCommissionsCautionComponent` |
+| Courrier : champ des adresses en copie et « Enregistrer » | `isSystemAdmin()` | `OngletCourrierCautionComponent` |
+| Courrier : colonne Actions des adresses des banques (« Modifier les adresses ») | `isSystemAdmin() \|\| belongsToDepartment('Finance')` | `OngletCourrierCautionComponent` |
+| Modèles standards : bouton « Ajouter un modèle », actions « Télécharger » et « Modifier » | aucune (tout le module Caution, comme `/demandes-caution/modeles-standards`) | `ModelesStandardsListComponent` |
+| Modèles standards : action « Supprimer » | `isSystemAdmin()` | `ModelesStandardsListComponent` |
 
-Créé après ce sweep (`CautionCommissionConfigListComponent`, mirroring
-`CommissionConfigListComponent` du module `commision`). Route déclarée dans `admin.routes.ts`,
-sous `/admin` — protégée par `systemAdminGuard` au niveau parent (`portail.routes.ts`), pas besoin
-de guard dédié sur la route enfant. Entrée sidebar "Commissions sur cautions" ajoutée sous la
-section "Administration" (déjà `requiredAuthority: 'SYSTEM_ADMIN'` au niveau de la section).
+L'ancien écran `/portail/admin/courrier-caution-config` et son entrée « Courrier des demandes de caution » sous « Administration » sont supprimés (GBAN-80).
 
-CRUD complet (liste, création, modification, suppression) sur `/cautions/commission-config`. À la
-création, seules les banques n'ayant pas encore de configuration sont proposées dans le menu
-déroulant (contrainte d'unicité backend — une configuration par banque).
+#### Anciennes adresses redirigées (GBAN-83)
+
+| Ancienne route | Redirection | Remarque |
+|---|---|---|
+| `/portail/admin/caution-commission-config` | `/portail/cautions/parametres?onglet=commissions` | `CautionCommissionConfigListComponent` et l'entrée sidebar « Commissions sur cautions » sous « Administration » sont supprimés. La redirection est déclarée sous `/admin` : elle reste derrière `systemAdminGuard` (parent), un non-admin n'y accède pas. |
+| `/portail/demandes-caution/modeles-standards` (`pathMatch: 'full'`) | `/portail/cautions/parametres?onglet=modeles` | L'entrée sidebar « Modèles standards » est supprimée. Les formulaires `/portail/demandes-caution/modeles-standards/nouveau` et `/modifier/:id` restent des routes du module Demandes de caution, avec leurs guards inchangés. |
 
 ---
 
@@ -1016,7 +1030,6 @@ non appliqué) au lieu de `departmentGuard('Finance')` — incohérent avec le r
 | "Les Cautions" (groupe unique — plus aucun item caution au premier niveau, plus d'item « Nouvelle demande ») | `CAUTION_AUTHORITIES` = `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR', 'DEPT_MARCHES:MEMBER', 'DEPT_MARCHES:DIRECTOR']` (`SYSTEM_ADMIN` voit toujours tout) |
 | "Demandes de caution" | `CAUTION_AUTHORITIES` |
 | "Liste des cautions" | `CAUTION_AUTHORITIES` |
-| "Modèles standards" | `CAUTION_AUTHORITIES` |
 | "Commissions sur cautions" | `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR']` |
 | "TVA sur cautions" | `['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR']` |
 | "Paramètres" (GBAN-80) | `CAUTION_AUTHORITIES` |
@@ -1136,7 +1149,7 @@ mémoire). Détail dans `docs/modules/decomptes.md` et la mémoire `modules_swee
 | Action | Qui peut faire | État |
 |---|---|---|
 | Consulter, créer, modifier un décompte | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` | ✅ conforme (12/07/2026) |
-| Exporter en PDF | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` | ✅ conforme (12/07/2026) |
+| Exporter en PDF ou Excel, colonnes au choix | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` | ✅ conforme (12/07/2026) |
 | Supprimer définitivement un décompte | `SYSTEM_ADMIN` uniquement | ✅ conforme (12/07/2026) |
 
 <a id="chap8"></a>
@@ -1534,6 +1547,13 @@ Aucune divergence backend/frontend : les boutons masqués reflètent des règles
 
 ---
 
+> **Listes des moyens de paiement (chapitres 11 à 17) — affichage des actions de ligne (30/11/2026).** Sur les listes
+> Chèques, LCN, Virements, Virements internationaux et Prélèvements, les boutons **Modifier** et **Supprimer** d'une
+> ligne réglée (statut `REGLE`, ou `PAYE` pour un prélèvement) ne sont plus affichés grisés mais masqués (référence UI/UX
+> ERP RH) ; **Supprimer** reste en plus réservé à `isAdmin` / `isAdmin()` (`SYSTEM_ADMIN`). Le backend reste
+> l'autorité (refus de modifier ou supprimer une opération réglée). Le bouton **Exporter** (composant commun
+> `app-export-liste`) n'a pas de garde propre : il suit l'accès à l'écran.
+
 ### Endpoints (`ChequeController`, base `/cheques`)
 
 Classe annotée `@PreAuthorize(FINANCE_OR_ADMIN)` — s'applique à toutes les méthodes sauf celles
@@ -1549,8 +1569,10 @@ explicitement réannotées.
 | GET | `/cheques/encaissements` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/cheques/decaissements/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/cheques/encaissements/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
-| GET | `/cheques/encaissements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de la liste des encaissements filtrée, sans pagination. |
-| GET | `/cheques/decaissements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de la liste des décaissements filtrée, sans pagination. |
+| GET | `/cheques/encaissements/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (22/07/2026) de la liste des encaissements filtrée, sans pagination. Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/cheques/encaissements/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/cheques/encaissements/export/pdf`. |
+| GET | `/cheques/decaissements/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (22/07/2026) de la liste des décaissements filtrée, sans pagination. Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/cheques/decaissements/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/cheques/decaissements/export/pdf`. |
 | GET | `/cheques/encaissements/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de l'encours d'encaissement filtré, sans pagination. |
 | GET | `/cheques/decaissements/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de l'encours de décaissement filtré, sans pagination. |
 
@@ -1616,8 +1638,12 @@ explicitement réannotées.
 | GET | `/lcns/encaissements` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/lcns/decaissements/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/lcns/encaissements/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
-| GET | `/lcns/encaissements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de la liste des encaissements filtrée, sans pagination. |
-| GET | `/lcns/decaissements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de la liste des décaissements filtrée, sans pagination. |
+| GET | `/lcns/encaissements/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (22/07/2026) de la liste des encaissements filtrée, sans pagination. Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/lcns/encaissements/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/lcns/encaissements/export/pdf`. |
+| GET | `/lcns/escomptes/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de la liste des escomptes filtrée, sans pagination. Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/lcns/escomptes/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/lcns/escomptes/export/pdf`. |
+| GET | `/lcns/decaissements/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (22/07/2026) de la liste des décaissements filtrée, sans pagination. Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/lcns/decaissements/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/lcns/decaissements/export/pdf`. |
 | GET | `/lcns/encaissements/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de l'encours d'encaissement filtré, sans pagination. |
 | GET | `/lcns/decaissements/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de l'encours de décaissement filtré, sans pagination. |
 
@@ -1684,8 +1710,10 @@ explicitement réannotées.
 | GET | `/virements/decaissements` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/virements/decaissement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/virements/encaissement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
-| GET | `/virements/encaissements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de la liste des encaissements filtrée, sans pagination. |
-| GET | `/virements/decaissements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de la liste des décaissements filtrée, sans pagination. |
+| GET | `/virements/encaissements/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (22/07/2026) de la liste des encaissements filtrée, sans pagination. Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/virements/encaissements/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/virements/encaissements/export/pdf`. |
+| GET | `/virements/decaissements/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (22/07/2026) de la liste des décaissements filtrée, sans pagination. Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/virements/decaissements/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/virements/decaissements/export/pdf`. |
 | GET | `/virements/encaissement/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de l'encours d'encaissement filtré, sans pagination. |
 | GET | `/virements/decaissement/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de l'encours de décaissement filtré, sans pagination. |
 
@@ -1755,7 +1783,8 @@ explicitement réannotées.
 | GET | `/virements-internationaux/decaissements` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/virements-internationaux/decaissement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
 | GET | `/virements-internationaux/encaissement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
-| GET | `/virements-internationaux/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de la liste combinée filtrée (mêmes filtres que `GET /virements-internationaux`), sans pagination. Seul écran de liste consommé par le frontend — les endpoints séparés `/encaissements` et `/decaissements` n'ont pas d'écran dédié et n'ont donc pas reçu d'export. |
+| GET | `/virements-internationaux/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (22/07/2026) de la liste combinée filtrée (mêmes filtres que `GET /virements-internationaux`), sans pagination. Seul écran de liste consommé par le frontend — les endpoints séparés `/encaissements` et `/decaissements` n'ont pas d'écran dédié et n'ont donc pas reçu d'export. Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/virements-internationaux/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/virements-internationaux/export/pdf`. |
 | GET | `/virements-internationaux/encaissement/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de l'encours d'encaissement filtré, sans pagination. |
 | GET | `/virements-internationaux/decaissement/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de l'encours de décaissement filtré, sans pagination. |
 
@@ -1811,7 +1840,8 @@ explicitement réannotée.
 |---|---|---|---|
 | GET | `/misesADisposition/{id}` | `FINANCE_OR_ADMIN` | Consultation réservée à l'équipe Finance ou à l'admin système. |
 | GET | `/misesADisposition/decaissements` | `FINANCE_OR_ADMIN` | Liste réservée à l'équipe Finance ou à l'admin système. |
-| GET | `/misesADisposition/decaissements/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de la liste des décaissements filtrée, sans pagination. |
+| GET | `/misesADisposition/decaissements/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de la liste des décaissements filtrée, sans pagination. Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/misesADisposition/decaissements/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/misesADisposition/decaissements/export/pdf`. |
 
 Le module ne gère que des décaissements, alimentés par la synchronisation FunPaiement : aucun endpoint de création, de modification, de suppression ni d'encaissement (retirés le 11/10/2026). Les encours se consultent, s'exportent et se valident depuis le Récapitulatif des États des encours (chapitre 29).
 
@@ -1863,8 +1893,10 @@ lecture seule : aucun endpoint de création, modification ou suppression.
 |---|---|---|---|
 | GET | `/recap-moyens-paiement/encaissement` | `FINANCE_OR_ADMIN` (`SYSTEM_ADMIN`, `DEPT_Finance:MEMBER`, `DEPT_Finance:DIRECTOR`) | Consultation réservée à l'équipe Finance ou à l'admin système — aligné sur les 5 modules moyens de paiement sources. |
 | GET | `/recap-moyens-paiement/decaissement` | `FINANCE_OR_ADMIN` | Idem. |
-| GET | `/recap-moyens-paiement/encaissement/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF du recap encaissement filtré, sans pagination. |
-| GET | `/recap-moyens-paiement/decaissement/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF du recap décaissement filtré, sans pagination. |
+| GET | `/recap-moyens-paiement/encaissement/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF du recap encaissement filtré, sans pagination. Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/recap-moyens-paiement/encaissement/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/recap-moyens-paiement/encaissement/export/pdf`. |
+| GET | `/recap-moyens-paiement/decaissement/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF du recap décaissement filtré, sans pagination. Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/recap-moyens-paiement/decaissement/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/recap-moyens-paiement/decaissement/export/pdf`. |
 
 ---
 
@@ -1923,7 +1955,8 @@ Virement International / Mise à Disposition.
 | PUT | `/prelevements/{id}` | `FINANCE_OR_ADMIN` | Modification réservée à l'équipe Finance ou à l'admin système. |
 | DELETE | `/prelevements/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`, "Suppression") : suppression toujours réservée à `SYSTEM_ADMIN`. |
 | GET | `/prelevements/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Idem. |
-| GET | `/prelevements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de la liste filtrée (mêmes filtres que `POST /prelevements/search`), sans pagination. |
+| GET | `/prelevements/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF (22/07/2026) de la liste filtrée (mêmes filtres que `POST /prelevements/search`), sans pagination. Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/prelevements/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/prelevements/export/pdf`. |
 | GET | `/prelevements/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (22/07/2026) — export PDF de l'encours de prélèvements filtré, sans pagination. |
 
 Endpoint de validation (rapprochement) : voir Chapitre 28 — Validation (`ValidationController`,
@@ -2014,7 +2047,8 @@ suppression ni action réservée `SYSTEM_ADMIN` dans ce module).
 | Méthode | URL | `@PreAuthorize` | Justification |
 |---|---|---|---|
 | GET | `/transactions/history` | `FINANCE_OR_ADMIN` (classe) | Historique global, paginé et filtrable. |
-| GET | `/transactions/history/export/pdf` | `FINANCE_OR_ADMIN` (classe) | Export PDF de l'historique — mêmes critères que `/transactions/history`, sans pagination. |
+| GET | `/transactions/history/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF de l'historique — mêmes critères que `/transactions/history`, sans pagination (contrôle porté par la classe). Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/transactions/history/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/transactions/history/export/pdf`. |
 | GET | `/transactions/{id}` | `FINANCE_OR_ADMIN` (classe) | Lecture d'une transaction. |
 | GET | `/transactions/{banqueId}/transactions` | `FINANCE_OR_ADMIN` (classe) | Transactions agrégées d'une banque. |
 | GET | `/transactions/{banqueId}/transactions/export/pdf` | `FINANCE_OR_ADMIN` (classe) | Nouveau (23/07/2026) — export PDF des transactions d'une banque, mêmes critères que l'endpoint ci-dessus, sans pagination. Écran "Rapprochement en cours" du module États des encours. |
@@ -2086,7 +2120,7 @@ incohérente avec le guard de route corrigé ci-dessus.
 
 Aucune — le module n'expose ni suppression ni action réservée à un sous-ensemble de Finance. La
 modification (dates, TVA) et l'export PDF sont disponibles à tout utilisateur ayant accès à l'écran
-concerné (bouton "Exporter PDF" — pas de garde supplémentaire au-delà de l'accès à l'écran).
+concerné (bouton "Exporter", composant commun `app-export-liste` — pas de garde supplémentaire au-delà de l'accès à l'écran).
 
 ---
 
@@ -2095,7 +2129,7 @@ concerné (bouton "Exporter PDF" — pas de garde supplémentaire au-delà de l'
 | Action | Qui peut faire |
 |---|---|
 | Consulter l'historique et le détail d'une transaction | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Exporter l'historique en PDF | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Exporter l'historique en PDF ou Excel, colonnes au choix | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Modifier une transaction (dates, libellé, observation, TVA ; `montant` et `dateEmission` refusés par le service si le rapprochement est `CLOTURE_DEFINITIVE`, et `dateEmission` refusée pour CMT/Leasing) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` — autorisation inchangée ; le verrou est une règle métier du service, reprise en grisé par le frontend |
 | Annuler une transaction (`DELETE /rapprochement/annuler/{id}`) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` — dérogation assumée à `security.md`, bloquée si le rapprochement est `CLOTURE_DEFINITIVE` (voir section dédiée ci-dessus) |
 
@@ -2950,7 +2984,8 @@ static final String FINANCE_OR_ADMIN =
 | GET | `/recapitulatif/banque/{banqueId}/par-source` | Indicateurs par source (nombre d'opérations, total débit, total crédit, nombre d'échues), mêmes critères que l'endpoint ci-dessous, sans pagination — alimente les cartes de la vue d'ensemble et la liste des sources de la vue focus de l'écran Récapitulatifs. |
 | GET | `/recapitulatif/banque/{banqueId}` | Encaissements **et** décaissements prévisionnels jusqu'à l'horizon, entrelacés, paginés/triés/filtrés — alimente l'écran unique Récapitulatifs. Le sens est un critère optionnel (`?sens=ENCAISSEMENT` \| `DECAISSEMENT`) : absent, les deux sens sont retournés. L'horizon est un critère optionnel (`?periode=FIN_DE_MOIS` par défaut \| `FIN_DE_TRIMESTRE`, 14/10/2026). |
 | GET | `/recapitulatif/toutes-banques` | Nouveau (17/10/2026) — encours à valider de **toutes** les banques jusqu'à l'horizon (`?periode=FIN_DE_MOIS` par défaut \| `FIN_DE_TRIMESTRE`), une ligne par encours avec sa banque (`banqueId`) et sa date de référence, en un seul appel. Lecture seule ; même `@PreAuthorize` de classe que les autres endpoints du contrôleur (`FINANCE_OR_ADMIN`) : aucun changement de droits. Alimente les filtres d'opération et les jalons de la page globale de la Trésorerie prévisionnelle. |
-| GET | `/recapitulatif/banque/{banqueId}/export/pdf` | Export PDF du récapitulatif, mêmes critères que l'endpoint ci-dessus (filtre de sens compris), sans pagination. |
+| GET | `/recapitulatif/banque/{banqueId}/export/pdf` | Export PDF du récapitulatif, mêmes critères que l'endpoint ci-dessus (filtre de sens compris), sans pagination. Paramètre `colonnes` (optionnel, répétable, 30/11/2026) : restreint et ordonne les colonnes du fichier ; absent, vide ou sans valeur reconnue ⇒ toutes. N'affecte pas le niveau d'autorisation. |
+| GET | `/recapitulatif/banque/{banqueId}/export/excel` | Nouveau (30/11/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/recapitulatif/banque/{banqueId}/export/pdf`. |
 | GET | `/recapitulatif/{banqueId}/pdf` | Récapitulatif global (PDF) d'une banque. **Aucun déclencheur dans l'UI actuellement** — `RecapService.downloadRecapGlobalByBank()` existe côté frontend mais n'est appelé par aucun composant ; endpoint disponible via Swagger uniquement. |
 | GET | `/recapitulatif/global/pdf` | Récapitulatif global consolidé (PDF, toutes banques) — bouton "Récap global" du tableau de bord Finance. `?periode=A_CE_JOUR` \| `FIN_DE_MOIS` (défaut) \| `FIN_DE_TRIMESTRE`. |
 
@@ -3105,7 +3140,7 @@ succès — aucun mécanisme de retour n'a été ajouté spécifiquement pour le
 |---|---|
 | Accéder à l'espace de travail États des encours (Angular) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Consulter le Récapitulatif, tous sens confondus ou filtré (API) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
-| Exporter en PDF le Rapprochement en cours, le Récapitulatif ou l'encours d'un type d'opération | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` — même niveau que la consultation correspondante |
+| Exporter en PDF le Rapprochement en cours ou l'encours d'un type d'opération ; exporter en PDF ou Excel, colonnes au choix, le Récapitulatif | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` — même niveau que la consultation correspondante |
 | Consulter ou télécharger le récapitulatif général détaillé (API) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Consulter la Trésorerie prévisionnelle et exporter son plan (Angular + API) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Valider un encours (individuel ou en lot) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` — voir Chapitre 28 — Validation |

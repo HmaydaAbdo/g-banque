@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import staport.finance.gBanque.AbstractIntegrationTest;
 import staport.finance.gBanque.auth.services.AuthCookieService;
+import staport.finance.gBanque.demandesCaution.config.services.JoursNonOuvresService;
 import staport.finance.gBanque.demandesCaution.services.DateSouhaiteeRegle;
 import staport.finance.gBanque.user.entities.User;
 import staport.finance.gBanque.user.repositories.UserRepository;
@@ -61,6 +62,7 @@ class DateSouhaiteeBoutEnBoutIntegrationTest extends AbstractIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper json;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private JoursNonOuvresService joursNonOuvres;
     @Autowired private UserRepository userRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private DateSouhaiteeRegle regle;
@@ -81,12 +83,14 @@ class DateSouhaiteeBoutEnBoutIntegrationTest extends AbstractIntegrationTest {
         assertThat(access).isNotNull();
         // jours fériés écartés (GBAN-82) : les dates attendues ne dépendent que des week-ends
         jdbc.update("UPDATE fete_feriee SET active = false");
+        joursNonOuvres.reenregistrerAnnees();
     }
 
     @AfterEach
     void retablir() {
         jdbc.update("UPDATE demande_caution_parametres SET delai_jours_ouvres = 3 WHERE id = 1");
         jdbc.update("UPDATE fete_feriee SET active = true");
+        joursNonOuvres.reenregistrerAnnees();
     }
 
     private MockHttpServletRequestBuilder securise(MockHttpServletRequestBuilder b) {

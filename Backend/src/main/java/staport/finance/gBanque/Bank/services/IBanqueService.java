@@ -5,7 +5,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 import staport.finance.gBanque.Bank.dtos.request.BanqueRequest;
 import staport.finance.gBanque.Bank.dtos.request.BanqueSearchCriteria;
+import staport.finance.gBanque.Bank.dtos.request.EmailsCourrierRequest;
 import staport.finance.gBanque.Bank.dtos.response.BanqueResponse;
+import staport.finance.gBanque.Bank.dtos.response.EmailsCourrierBanqueResponse;
 import staport.finance.gBanque.Bank.entities.Banque;
 
 import java.math.BigDecimal;
@@ -78,4 +80,10 @@ public interface IBanqueService {
      * {@code BanqueRepository} directement (Backend/CLAUDE.md, "Encapsulation des domaines").
      */
     List<Banque> getAllBanqueEntities();
+
+    /** Adresses e-mail du courrier des demandes de caution de chaque banque, par nom (GBAN-83). */
+    List<EmailsCourrierBanqueResponse> listerEmailsCourrier();
+
+    /** Modifie les adresses e-mail du courrier des demandes de caution d'une banque (GBAN-83) ; opération auditée. */
+    EmailsCourrierBanqueResponse modifierEmailsCourrier(Long id, EmailsCourrierRequest request);
 }

@@ -16,7 +16,6 @@ public record BanqueResponse(
         Devise devise,
         String adresse,
         String agence,
-        String emailsCourrier,
         BigDecimal soldeActuel,
         LocalDate dateCreation,
         LocalDate dateModification

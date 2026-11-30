@@ -1,7 +1,6 @@
 package staport.finance.gBanque.demandesCaution.config.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -25,9 +24,9 @@ import staport.finance.gBanque.demandesCaution.config.services.IJoursFeriesServi
 import java.util.List;
 
 /**
- * Jours fériés du domaine Caution (GBAN-82) : lus par tout le module Caution, modifiés par l'administrateur système
- * seul. Chaque modification accepte {@code apercu=true} : elle renvoie alors les dates souhaitées qui changeraient,
- * sans rien enregistrer.
+ * Jours fériés du domaine Caution (GBAN-82, GBAN-89) : lus par tout le module Caution, modifiés par l'administrateur
+ * système seul. Chaque modification est enregistrée et recalcule aussitôt la date souhaitée des demandes
+ * « À signer DT » ; la réponse liste les dates changées.
  */
 @Tag(name = "Jours fériés des cautions", description = "Calendrier des jours fériés exclus des jours ouvrés")
 @SecurityRequirement(name = "bearerAuth")
@@ -39,7 +38,6 @@ public class JoursFeriesController {
     private static final String CAUTION_ACCESS =
             "hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_Finance:MEMBER') or hasAuthority('DEPT_Finance:DIRECTOR')"
                     + " or hasAuthority('DEPT_MARCHES:MEMBER') or hasAuthority('DEPT_MARCHES:DIRECTOR')";
-    private static final String APERCU = "Vrai : renvoie l'effet sur les demandes « À signer DT » sans rien enregistrer.";
 
     private final IJoursFeriesService service;
 
@@ -57,32 +55,28 @@ public class JoursFeriesController {
     @Operation(summary = "Confirmer ou corriger la date d'une fête religieuse", description = "Réservé à l'administrateur système ; opération auditée.")
     @PutMapping("/confirmations")
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
-    public ImpactJoursFeriesDto confirmer(@Valid @RequestBody ConfirmationFeteRequestDto dto,
-                                          @Parameter(description = APERCU) @RequestParam(defaultValue = "false") boolean apercu) {
-        return apercu ? service.apercuConfirmation(dto) : service.confirmer(dto);
+    public ImpactJoursFeriesDto confirmer(@Valid @RequestBody ConfirmationFeteRequestDto dto) {
+        return service.confirmer(dto);
     }
 
     @Operation(summary = "Ajouter un jour férié ponctuel", description = "Réservé à l'administrateur système ; opération auditée.")
     @PostMapping("/ponctuels")
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
-    public ImpactJoursFeriesDto ajouterPonctuel(@Valid @RequestBody JourFeriePonctuelRequestDto dto,
-                                                @Parameter(description = APERCU) @RequestParam(defaultValue = "false") boolean apercu) {
-        return apercu ? service.apercuAjoutPonctuel(dto) : service.ajouterPonctuel(dto);
+    public ImpactJoursFeriesDto ajouterPonctuel(@Valid @RequestBody JourFeriePonctuelRequestDto dto) {
+        return service.ajouterPonctuel(dto);
     }
 
     @Operation(summary = "Retirer un jour férié ponctuel", description = "Réservé à l'administrateur système ; opération auditée.")
     @DeleteMapping("/ponctuels/{id}")
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
-    public ImpactJoursFeriesDto retirerPonctuel(@PathVariable Long id,
-                                                @Parameter(description = APERCU) @RequestParam(defaultValue = "false") boolean apercu) {
-        return apercu ? service.apercuRetraitPonctuel(id) : service.retirerPonctuel(id);
+    public ImpactJoursFeriesDto retirerPonctuel(@PathVariable Long id) {
+        return service.retirerPonctuel(id);
     }
 
     @Operation(summary = "Régler les fêtes de chaque année (application, nombre de jours)", description = "Réservé à l'administrateur système ; opération auditée.")
     @PutMapping("/fetes")
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
-    public ImpactJoursFeriesDto reglerFetes(@RequestBody List<@Valid ReglageFeteRequestDto> reglages,
-                                            @Parameter(description = APERCU) @RequestParam(defaultValue = "false") boolean apercu) {
-        return apercu ? service.apercuReglageFetes(reglages) : service.reglerFetes(reglages);
+    public ImpactJoursFeriesDto reglerFetes(@RequestBody List<@Valid ReglageFeteRequestDto> reglages) {
+        return service.reglerFetes(reglages);
     }
 }

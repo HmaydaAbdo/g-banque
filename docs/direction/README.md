@@ -388,7 +388,7 @@ sans recherche, ce qui aide à tenir les délais des appels d'offres.
 
 ### Dépôt d'une demande
 
-Un membre de Marchés ou de Finance peut enregistrer une demande de caution liée à un appel d'offres (caution provisoire) ou à un marché actif déjà acquis (autres natures de caution) ; cette règle garantit que chaque garantie hors provisoire est rattachée à un marché, comme les cautions elles-mêmes. Pour un appel d'offres, la demande précise l'objet, le budget, la ville d'exécution et la date d'ouverture (date limite d'acceptation des candidatures) ; la date à laquelle Marchés souhaite recevoir la caution est proposée un nombre de jours ouvrés avant cette ouverture (trois par défaut, réglable par l'administrateur), toujours avant l'ouverture ; les jours ouvrés tiennent compte des jours fériés marocains, connus d'office pour les fêtes civiles et estimés d'après le calendrier hégirien pour les fêtes religieuses, puis confirmés par l'administrateur dès l'annonce officielle, ce qui recalcule aussitôt les dates des demandes en attente de signature : la caution arrive à temps pour que le dossier soit soumis, et la Finance dispose d'un délai connu pour émettre la garantie. Quand ce délai ne peut plus être tenu, G-Banque propose la date la plus proche possible et signale la demande comme urgente, pour qu'elle soit traitée en priorité. Tous les réglages des cautions sont réunis sur une seule page « Paramètres » du module, consultable par les équipes Finance et Marchés : chacun sait sur quelles règles le circuit s'appuie. Chaque demande précise aussi son **mode de dépôt** : électronique, quand Marchés la dépose sur le portail des marchés publics, ou physique, quand le coursier la remet à la banque ; ce choix, fait pour chaque demande, donne à tous la même information sur le chemin que suivra la caution et prépare un circuit adapté à chacun des deux cas. G-Banque conserve les données de la demande, l'auteur et l'heure, puis lui attribue un numéro et le statut **À signer DT**. Le tableau et le Kanban classent les demandes par date d'ouverture, la plus proche en premier, avec un compte à rebours qui signale en orange les appels d'offres à quelques jours ouvrés de l'ouverture et en rouge ceux dont l'ouverture est passée : Marchés et Finance voient d'emblée quelles cautions traiter en priorité, pour qu'aucun dossier ne soit déposé sans sa caution. Ils donnent aussi accès au suivi; un formulaire professionnel peut être imprimé avec les deux emplacements de signature DT et DF et l’adresse de Staport.
+Un membre de Marchés ou de Finance peut enregistrer une demande de caution liée à un appel d'offres (caution provisoire) ou à un marché actif déjà acquis (autres natures de caution) ; cette règle garantit que chaque garantie hors provisoire est rattachée à un marché, comme les cautions elles-mêmes. Pour un appel d'offres, la demande précise l'objet, le budget, la ville d'exécution et la date d'ouverture (date limite d'acceptation des candidatures) ; la date à laquelle Marchés souhaite recevoir la caution est proposée un nombre de jours ouvrés avant cette ouverture (trois par défaut, réglable par l'administrateur), toujours avant l'ouverture ; les jours ouvrés tiennent compte des jours fériés marocains, connus d'office pour les fêtes civiles et estimés d'après le calendrier hégirien pour les fêtes religieuses, puis confirmés par l'administrateur dès l'annonce officielle, ce qui recalcule aussitôt et automatiquement les dates des demandes en attente de signature, sans étape de validation supplémentaire ; le calendrier des jours non ouvrés (samedis, dimanches et jours fériés) de l'année en cours et de la suivante est enregistré automatiquement chaque 1er janvier, si bien que chaque date proposée s'appuie sur un calendrier connu et consultable : la caution arrive à temps pour que le dossier soit soumis, et la Finance dispose d'un délai connu pour émettre la garantie. Quand ce délai ne peut plus être tenu, G-Banque propose la date la plus proche possible et signale la demande comme urgente, pour qu'elle soit traitée en priorité. Tous les réglages des cautions sont réunis sur une seule page « Paramètres » du module, organisée en quatre onglets (délai et jours fériés, commissions, courrier aux banques, modèles standards) et consultable par les équipes Finance et Marchés : chacun sait sur quelles règles le circuit et les commissions s'appuient, et chaque réglage se trouve à un seul endroit. Chaque demande précise aussi son **mode de dépôt** : électronique, quand Marchés la dépose sur le portail des marchés publics, ou physique, quand le coursier la remet à la banque ; ce choix, fait pour chaque demande, donne à tous la même information sur le chemin que suivra la caution et prépare un circuit adapté à chacun des deux cas. G-Banque conserve les données de la demande, l'auteur et l'heure, puis lui attribue un numéro et le statut **À signer DT**. Le tableau et le Kanban classent les demandes par date d'ouverture, la plus proche en premier, avec un compte à rebours qui signale en orange les appels d'offres à quelques jours ouvrés de l'ouverture et en rouge ceux dont l'ouverture est passée : Marchés et Finance voient d'emblée quelles cautions traiter en priorité, pour qu'aucun dossier ne soit déposé sans sa caution. Ils donnent aussi accès au suivi; un formulaire professionnel peut être imprimé avec les deux emplacements de signature DT et DF et l’adresse de Staport.
 
 Le circuit se poursuit dans G-Banque jusqu'à la remise à la banque : Marchés dépose le scan du document signé par la DT, Finance saisit les banques retenues par la DAF puis dépose le document signé par les deux directions, et le dossier devient « À récupérer par secrétariat » pour être remis au coursier. Chaque étape change automatiquement le statut ; les cartes Kanban reflètent l'avancement sans déplacement manuel.
 
@@ -420,9 +420,11 @@ mensuelle, et suivi du statut de chaque caution sont pris en charge directement 
   banque.
 - **TVA automatique** : calculée et enregistrée en même temps que la commission pour les banques
   qui l'exigent.
-- **Paramètres administrables** : seuils de commission minimum et mode de calcul du prorata
-  journalier configurables par banque depuis un écran d'administration dédié, sans intervention
-  technique.
+- **Paramètres administrables** : seuils de commission minimum, mode de calcul du prorata
+  journalier par banque et taux de TVA des commissions se règlent dans l'onglet « Commissions »
+  des paramètres des cautions, sans intervention technique ; Finance et Marchés les consultent,
+  l'administrateur système les modifie, et chaque changement de taux est tracé sans toucher aux
+  commissions déjà calculées.
 - **Traçabilité complète** : chaque création, modification, suppression et clôture de caution est
   historisée (auteur, date), consultable à tout moment.
 - **Correction fiabilisée après clôture** : une erreur de saisie sur une caution déjà clôturée
@@ -623,7 +625,7 @@ G-Banque centralise le suivi des chèques de Staport, qu'ils soient reçus (enca
 - **Recherche par période** : les chèques (encaissements et décaissements) se retrouvent
   instantanément sur une plage de dates d'émission, d'échéance, d'opération ou de valeur, au choix,
   utile pour tout rapprochement ou reporting périodique.
-- **Export PDF** : chaque liste (encaissements, décaissements) peut être exportée en PDF en un clic, filtres appliqués, prête à partager ou archiver ; les encours s'exportent depuis le Récapitulatif des États des encours.
+- **Export PDF ou Excel, colonnes au choix** : chaque liste (encaissements, décaissements) s'exporte en un clic, filtres appliqués, en PDF prêt à partager ou en Excel prêt à retraiter, avec seulement les colonnes utiles au destinataire ; les encours s'exportent de la même façon depuis le Récapitulatif des États des encours.
 
 ## Chapitre 15 — LCN
 
@@ -650,7 +652,7 @@ G-Banque centralise le suivi des LCN (lettres de change normalisées) de Staport
 - **Recherche par période** : les LCN (encaissements et décaissements) se retrouvent
   instantanément sur une plage de dates d'émission, d'échéance, d'opération ou de valeur, au choix,
   utile pour tout rapprochement ou reporting périodique.
-- **Export PDF** : chaque liste (encaissements, décaissements) peut être exportée en PDF en un clic, filtres appliqués, prête à partager ou archiver ; les encours s'exportent depuis le Récapitulatif des États des encours.
+- **Export PDF ou Excel, colonnes au choix** : chaque liste (encaissements, décaissements) s'exporte en un clic, filtres appliqués, en PDF prêt à partager ou en Excel prêt à retraiter, avec seulement les colonnes utiles au destinataire ; les encours s'exportent de la même façon depuis le Récapitulatif des États des encours.
 
 ## Chapitre 16 — Virements
 
@@ -676,7 +678,7 @@ complète de chaque opération.
 - **Recherche par période** : les virements (encaissements et décaissements) se retrouvent
   instantanément sur une plage de dates d'émission, d'opération ou de valeur, au choix, utile pour
   tout rapprochement ou reporting périodique.
-- **Export PDF** : chaque liste (encaissements, décaissements) peut être exportée en PDF en un clic, filtres appliqués, prête à partager ou archiver ; les encours s'exportent depuis le Récapitulatif des États des encours.
+- **Export PDF ou Excel, colonnes au choix** : chaque liste (encaissements, décaissements) s'exporte en un clic, filtres appliqués, en PDF prêt à partager ou en Excel prêt à retraiter, avec seulement les colonnes utiles au destinataire ; les encours s'exportent de la même façon depuis le Récapitulatif des États des encours.
 
 ## Chapitre 17 — Virements Internationaux
 
@@ -699,7 +701,7 @@ G-Banque centralise le suivi des virements internationaux de Staport, reçus com
 - **Recherche par période** : les virements internationaux se retrouvent instantanément sur une
   plage de dates d'émission, d'opération ou de valeur, au choix, utile pour tout rapprochement ou
   reporting périodique.
-- **Export PDF** : la liste (encaissements et décaissements confondus) peut être exportée en PDF en un clic, filtres appliqués, prête à partager ou archiver ; les encours s'exportent depuis le Récapitulatif des États des encours.
+- **Export PDF ou Excel, colonnes au choix** : la liste (encaissements et décaissements confondus) s'exporte en un clic, filtres appliqués, en PDF prêt à partager ou en Excel prêt à retraiter, avec seulement les colonnes utiles ; les encours s'exportent de la même façon depuis le Récapitulatif des États des encours.
 
 ## Chapitre 18 — Mises à Disposition
 
@@ -723,8 +725,7 @@ en permanence et une traçabilité complète de chaque opération.
 - **Recherche par période** : les mises à disposition se retrouvent instantanément sur une plage de
   dates d'émission, d'opération ou de valeur, au choix, utile pour tout rapprochement ou reporting
   périodique.
-- **Export PDF** : la liste peut être exportée en PDF en un clic, filtres appliqués, prête à partager
-  ou archiver ; les encours s'exportent depuis le Récapitulatif des États des encours.
+- **Export PDF ou Excel, colonnes au choix** : la liste s'exporte en un clic, filtres appliqués, en PDF prêt à partager ou en Excel prêt à retraiter, avec seulement les colonnes utiles ; les encours s'exportent de la même façon depuis le Récapitulatif des États des encours.
 
 ## Chapitre 19 — Recap Encaissement / Recap Décaissement
 
@@ -743,8 +744,7 @@ paiement un par un.
 - **Filtrage riche et immédiat** : par banque, par moyen de paiement, par statut, par numéro, par
   libellé, par montant ou par période (date d'opération ou date de valeur), combinables librement.
 - **Total instantané** : le montant total filtré s'affiche en continu, sans calcul manuel.
-- **Export PDF** : chaque recap s'exporte en un clic, filtres appliqués, prêt à partager avec la
-  direction ou à archiver.
+- **Export PDF ou Excel, colonnes au choix** : chaque recap s'exporte en un clic, filtres appliqués, en PDF prêt à partager avec la direction ou en Excel prêt à retraiter, avec seulement les colonnes utiles.
 
 ## Chapitre 20 — Prélèvements
 
@@ -766,7 +766,7 @@ permanence et une traçabilité complète de chaque opération.
   rapprochement du mois, sans ressaisie.
 - **Traçabilité complète** : toute création, modification ou suppression est auditée (auteur,
   horodatage).
-- **Export PDF** : la liste des prélèvements peut être exportée en PDF en un clic, filtres appliqués, prête à partager ou archiver ; les encours s'exportent depuis le Récapitulatif des États des encours.
+- **Export PDF ou Excel, colonnes au choix** : la liste des prélèvements s'exporte en un clic, filtres appliqués, en PDF prêt à partager ou en Excel prêt à retraiter, avec seulement les colonnes utiles ; les encours s'exportent de la même façon depuis le Récapitulatif des États des encours.
 
 ---
 
@@ -822,9 +822,9 @@ avoir à consulter chaque module séparément.
 - **Recherche par période** : chacune des trois dates d'une transaction (émission, opération,
   valeur) peut être filtrée indépendamment sur une plage précise, pour isoler rapidement les
   mouvements d'un intervalle donné.
-- **Export PDF à la demande** : l'historique filtré est exportable en un clic en document PDF prêt
-  à être partagé ou archivé, avec le détail des mouvements et les totaux débit/crédit — sans
-  ressaisie ni outil externe.
+- **Export PDF ou Excel à la demande** : l'historique filtré s'exporte en un clic, en PDF prêt à être
+  partagé ou archivé, ou en Excel prêt à retraiter, avec les colonnes choisies et les totaux des montants —
+  sans ressaisie ni outil externe.
 
 ---
 

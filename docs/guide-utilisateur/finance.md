@@ -265,7 +265,6 @@ La liste affiche tous les comptes bancaires avec le logo, le nom, la devise (bad
    - **Numéro de compte** : RIB exact à 24 chiffres
    - **Devise** : sélectionner dans la liste
    - **Adresse** et **Agence**
-   - **E-mails pour les demandes de caution** : facultatif, adresses séparées par une virgule ou un point-virgule (destinataires proposés lors de l'envoi d'un courrier de demande de caution)
    - **Solde initial** : montant de départ du compte (obligatoire, positif ou nul)
    - **Logo** : obligatoire — cliquer sur la zone pour téléverser l'image
 3. Valider.
@@ -688,13 +687,14 @@ Ce module permet de suivre chaque caution de sa prise jusqu'à sa main levée (c
 génération automatique des commissions bancaires dues.
 
 Le groupe **Les Cautions** du menu latéral contient cinq sous-éléments : **Demandes de caution**,
-**Liste des cautions**, **Modèles standards**, **Commissions sur cautions** et **TVA sur cautions**.
-Les trois premiers sont partagés avec le département Marchés ; les commissions et la TVA sont
-réservées à Finance.
+**Liste des cautions**, **Commissions sur cautions**, **TVA sur cautions** et **Paramètres**.
+Les demandes, la liste des cautions et les paramètres sont partagés avec le département Marchés ;
+les commissions et la TVA sont réservées à Finance. Les modèles standards se trouvent dans
+**Paramètres**, onglet **Modèles standards**.
 
 ### Demandes de caution et modèles standards
 
-*Accès : sidebar → Les Cautions → Demandes de caution / Modèles standards*
+*Accès : sidebar → Les Cautions → Demandes de caution ; sidebar → Les Cautions → Paramètres → onglet Modèles standards*
 
 Finance dispose des mêmes écrans que Marchés : consulter, déposer (**Nouvelle demande**), modifier
 et imprimer une demande ; consulter, ajouter (**Ajouter un modèle**), modifier et télécharger un
@@ -714,11 +714,11 @@ Ouvrez le suivi de la demande avec le lien **Suivi** de la liste. L'action propo
 
 **À récupérer par secrétariat — courrier à la banque**
 Le secrétariat remet la demande papier au coursier. G-Banque prépare **un courrier par caution** : sous **Courriers aux banques**, cliquez sur **Préparer le courrier** en face de la caution voulue.
-1. Les **destinataires** sont préremplis avec les e-mails de la fiche de la banque et les **copies** (secrétariat, Finance, Marchés) avec les adresses de « Les Cautions › Paramètres » ; vous pouvez les modifier pour cet envoi (adresses séparées par des virgules ou des points-virgules). Si aucun destinataire n'apparaît, renseignez-les ou ajoutez-les à la fiche de la banque (voir ci-dessous).
+1. Les **destinataires** sont préremplis avec les adresses de la banque et les **copies** (secrétariat, Finance, Marchés) avec les adresses en copie, toutes deux réglées dans « Les Cautions › Paramètres », onglet **Courrier aux banques** ; vous pouvez les modifier pour cet envoi (adresses séparées par des virgules ou des points-virgules). Si aucun destinataire n'apparaît, saisissez-les pour cet envoi ou enregistrez-les pour la banque (voir ci-dessous).
 2. Contrôlez l'**aperçu** : objet, corps standard et pièces jointes (document signé, modèle standard de la banque ou exemple spécifique de la demande).
 3. Cliquez sur **Envoyer le courrier**. L'envoi apparaît sous la caution (date, expéditeur, destinataires) ; **Renvoyer le courrier** permet un nouvel envoi.
 
-**Renseigner les e-mails d'une banque** : *Comptes bancaires* → modifier la banque → champ **E-mails pour les demandes de caution** (facultatif, plusieurs adresses séparées par une virgule ou un point-virgule). Le message « Adresses invalides » apparaît si une adresse est mal écrite.
+**Renseigner les e-mails d'une banque** : *Les Cautions → Paramètres* → onglet **Courrier aux banques** → section **Adresses des banques** → icône **crayon** (« Modifier les adresses ») de la banque → saisir les adresses (facultatives, séparées par une virgule ou un point-virgule, 500 caractères au plus) → **Enregistrer**. Le message « Adresses de … enregistrées. » confirme ; « Adresses invalides : séparez-les par une virgule ou un point-virgule (500 caractères au plus). » apparaît si une adresse est mal écrite. Ces adresses ne se saisissent plus dans la fiche de la banque (Comptes bancaires).
 
 Messages courants : « Aucun modèle standard n'est enregistré pour la banque … » (ajoutez-le dans **Modèles standards**) ; « Renseignez la banque de chaque caution avant de déposer le document signé » (complétez l'assistant) ; « Le document signé par la DT et la DAF n'est pas encore déposé » ; échec d'envoi (le message d'erreur du serveur de messagerie est affiché, rien n'est enregistré comme envoyé). Les actions de cette étape sont réservées à Finance et à l'administrateur : Marchés les voit mais ne peut pas les déclencher.
 
@@ -726,7 +726,14 @@ Messages courants : « Aucun modèle standard n'est enregistré pour la banque �
 
 *Accès : sidebar → Les Cautions → Paramètres*
 
-Cette page affiche, en lecture seule, les réglages du domaine Caution : le **délai avant l'ouverture** (nombre de jours ouvrés retiré de la date d'ouverture pour proposer la date souhaitée d'une demande ; 3 par défaut, samedis, dimanches et jours fériés exclus), les **jours fériés** de l'année en cours ou de l'année suivante (fêtes civiles « Automatique », fêtes religieuses « Estimée » d'après le calendrier hégirien ou « Confirmée » par l'administrateur, jours « Ajouté » ; un jour férié qui tombe un week-end est grisé et n'est pas reporté), les **fêtes de chaque année** avec leur nombre de jours, et les **adresses mises en copie** des courriers aux banques. Quand l'administrateur confirme une fête ou modifie les jours fériés, la date souhaitée des demandes « À signer DT » dont l'ouverture est à venir est recalculée ; une demande déjà signée par la DT garde la date imprimée sur le document signé. Seul l'administrateur système peut les modifier. Si la page affiche « Les paramètres n'ont pas pu être chargés. », cliquez sur **Réessayer**.
+Cette page réunit les réglages du domaine Caution en quatre onglets ; cliquez sur un onglet pour l'afficher (le premier s'ouvre par défaut). Les valeurs que vous ne pouvez pas modifier portent la mention « Lecture seule : modifiable par l'administrateur système ».
+
+- **Délai et jours fériés** (lecture seule) : le **délai avant l'ouverture** (nombre de jours ouvrés retiré de la date d'ouverture pour proposer la date souhaitée d'une demande ; 3 par défaut, samedis, dimanches et jours fériés exclus) ; les **jours non ouvrés** de l'année en cours ou de l'année suivante (boutons d'année en haut de la section), enregistrés automatiquement chaque 1er janvier : une ligne indique la date d'enregistrement, le nombre de samedis et dimanches et le nombre de jours fériés, puis le tableau des jours fériés (fêtes civiles « Automatique », fêtes religieuses « Estimée » d'après le calendrier hégirien ou « Confirmée » par l'administrateur, jours « Ajouté » ; un jour férié qui tombe un samedi ou un dimanche est grisé, avec une icône **i** expliquant qu'il n'est pas reporté) ; les **fêtes de chaque année** avec leur nombre de jours et si elles sont appliquées. Quand l'administrateur modifie les jours fériés, la date souhaitée des demandes « À signer DT » dont l'ouverture est à venir est recalculée automatiquement ; une demande déjà signée par la DT garde la date imprimée sur le document signé.
+- **Commissions** (lecture seule) : le **taux de TVA des commissions** (10 % au départ) et les **règles par banque** (montant minimum et diviseur du prorata) utilisés pour calculer les commissions sur cautions.
+- **Courrier aux banques** : les **adresses en copie** des courriers (lecture seule) et les **adresses des banques**, que Finance peut modifier (voir « Renseigner les e-mails d'une banque » ci-dessus).
+- **Modèles standards** : le référentiel des modèles de caution des banques (voir « Demandes de caution et modèles standards »).
+
+Si une section ne peut pas être chargée, un message l'indique : cliquez sur **Réessayer**.
 
 ### Consulter la liste des cautions
 
@@ -1009,7 +1016,7 @@ Les décomptes « Prévu » dont la date d'émission est antérieure ou égale �
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF**, disponible sur la liste des décomptes : génère un état complet selon les filtres actuellement appliqués sur l'écran — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter PDF** du tableau).
+Bouton **Exporter PDF**, disponible sur la liste des décomptes : génère un état complet selon les filtres actuellement appliqués sur l'écran — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
 
 ---
 
@@ -1389,9 +1396,17 @@ Bouton corbeille — **réservé à l'administrateur système**. Désactivé si 
 
 Les chèques « En cours » dont la date d'émission est antérieure ou égale à l'horizon du Récapitulatif (fin du mois en cours par défaut, ou fin du trimestre) ne se traitent plus dans un écran propre à ce module : ils se consultent, s'exportent en PDF et se valident (un par un ou en lot) depuis **États des encours → Récapitulatifs**, sous la carte **Chèque** — voir « Module États des encours » ci-dessous pour le pas-à-pas (champs demandés : date de valeur, date de l'opération, libellé, observation, TVA).
 
-### Exporter en PDF
+### Exporter (PDF ou Excel)
 
-Un bouton **Exporter PDF** est disponible sur les listes **Encaissements** et **Décaissements**. Le PDF reprend l'intégralité des chèques correspondant aux filtres actuellement appliqués à l'écran — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter PDF** du tableau). Le fichier est téléchargé directement dans le navigateur.
+Un bouton **Exporter** est disponible sur les listes **Encaissements** et **Décaissements** des chèques. Pour exporter :
+
+1. Appliquer les filtres voulus : l'export reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée.
+2. Cliquer sur **Exporter** : un panneau s'ouvre sous le bouton.
+3. Choisir le format : **PDF** (par défaut) ou **Excel**.
+4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
+
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
 
 ---
 
@@ -1460,9 +1475,17 @@ Les LCN « En cours » arrivés à leur date de référence (échéance, ou émi
 
 Depuis la fiche d'une ligne fonctionnelle d'escompte commercial, un écran de suivi dédié liste tous les LCN de nature Escompte qui lui sont rattachés, avec le montant total cumulé. Colonnes : ID, date d'émission, date d'échéance, émetteur, date d'opération, date de valeur, montant, nature, type, libellé, observation, statut.
 
-### Exporter en PDF
+### Exporter (PDF ou Excel)
 
-Un bouton **Exporter PDF** est disponible sur les listes **Encaissements** et **Décaissements**. Le PDF reprend l'intégralité des LCN correspondant aux filtres actuellement appliqués à l'écran — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter PDF** du tableau). Le fichier est téléchargé directement dans le navigateur.
+Un bouton **Exporter** est disponible sur les listes **Encaissements**, **Escompte** et **Décaissements** des LCN. Pour exporter :
+
+1. Appliquer les filtres voulus : l'export reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée.
+2. Cliquer sur **Exporter** : un panneau s'ouvre sous le bouton.
+3. Choisir le format : **PDF** (par défaut) ou **Excel**.
+4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
+
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
 
 ---
 
@@ -1531,9 +1554,17 @@ Les virements « En cours » dont la date d'émission est antérieure ou égale 
 
 > Si la banque retenue pour la transaction (émettrice pour un décaissement, bénéficiaire pour un encaissement) n'est pas renseignée sur le virement, la validation reste possible mais le recalcul de solde en cascade n'est pas déclenché pour cette opération.
 
-### Exporter en PDF
+### Exporter (PDF ou Excel)
 
-Un bouton **Exporter PDF** est disponible sur les listes **Encaissements** et **Décaissements**. Le PDF reprend l'intégralité des virements correspondant aux filtres actuellement appliqués à l'écran — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter PDF** du tableau). Le fichier est téléchargé directement dans le navigateur.
+Un bouton **Exporter** est disponible sur les listes **Encaissements** et **Décaissements** des virements. Pour exporter :
+
+1. Appliquer les filtres voulus : l'export reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée.
+2. Cliquer sur **Exporter** : un panneau s'ouvre sous le bouton.
+3. Choisir le format : **PDF** (par défaut) ou **Excel**.
+4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
+
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
 
 ---
 
@@ -1581,9 +1612,17 @@ Bouton corbeille — **réservé à l'administrateur système**. Désactivé si 
 
 Les virements internationaux « En cours » dont la date d'émission est antérieure ou égale à l'horizon du Récapitulatif (fin du mois en cours par défaut, ou fin du trimestre) ne se traitent plus dans un écran propre à ce module : ils se consultent, s'exportent en PDF et se valident (un par un ou en lot) depuis **États des encours → Récapitulatifs**, sous la carte **Virement international** — voir « Module États des encours » ci-dessous pour le pas-à-pas (champs demandés : date de valeur, date de l'opération, libellé, observation, TVA).
 
-### Exporter en PDF
+### Exporter (PDF ou Excel)
 
-Un bouton **Exporter PDF** est disponible sur la liste combinée (encaissements et décaissements confondus). Le PDF reprend l'intégralité des virements internationaux correspondant aux filtres actuellement appliqués à l'écran — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter PDF** du tableau). Le fichier est téléchargé directement dans le navigateur.
+Un bouton **Exporter** est disponible sur la liste combinée des virements internationaux (encaissements et décaissements confondus). Pour exporter :
+
+1. Appliquer les filtres voulus : l'export reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée.
+2. Cliquer sur **Exporter** : un panneau s'ouvre sous le bouton.
+3. Choisir le format : **PDF** (par défaut) ou **Excel**.
+4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
+
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
 
 ---
 
@@ -1624,10 +1663,17 @@ Une mise à disposition ne se supprime pas : la synchronisation relit tout l'his
 
 Les mises à disposition « En cours » dont la date d'émission est antérieure ou égale à l'horizon du Récapitulatif (fin du mois en cours par défaut, ou fin du trimestre) ne se traitent plus dans un écran propre à ce module : ils se consultent, s'exportent en PDF et se valident (un par un ou en lot) depuis **États des encours → Récapitulatifs**, sous la carte **Mise à disposition** — voir « Module États des encours » ci-dessous pour le pas-à-pas (champs demandés : date de valeur, date de l'opération, libellé, observation, TVA).
 
-### Exporter en PDF
+### Exporter (PDF ou Excel)
 
-Un bouton **Exporter PDF** est disponible sur la liste **Décaissements** — Le PDF reprend l'intégralité des mises à disposition correspondant aux filtres actuellement appliqués à l'écran — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter PDF** du tableau). Le fichier est
-téléchargé directement dans le navigateur.
+Un bouton **Exporter** est disponible sur la liste **Décaissements** des mises à disposition. Pour exporter :
+
+1. Appliquer les filtres voulus : l'export reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée.
+2. Cliquer sur **Exporter** : un panneau s'ouvre sous le bouton.
+3. Choisir le format : **PDF** (par défaut) ou **Excel**.
+4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
+
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
 
 ---
 
@@ -1656,7 +1702,7 @@ période — date d'opération et date de valeur, chacune avec sa propre plage d
 **Période**). Le tri par défaut se fait sur la date de valeur, du plus récent au plus ancien ;
 cliquer sur l'en-tête d'une colonne permet de changer le tri.
 
-Le bouton **Effacer** réinitialise tous les filtres.
+Le bouton **Réinitialiser** remet tous les filtres à vide ; il n'apparaît que lorsqu'au moins un filtre est posé.
 
 ### Ce que l'écran ne permet pas
 
@@ -1664,11 +1710,17 @@ Ces deux écrans sont strictement consultatifs : aucune création, modification,
 changement de statut n'est possible ici. Pour agir sur une opération, il faut se rendre sur l'écran
 de son moyen de paiement d'origine (par exemple "Chèques → Encaissements" pour un chèque).
 
-### Exporter en PDF
+### Exporter (PDF ou Excel)
 
-Un bouton **Exporter PDF** est disponible sur chacun des deux écrans. Le PDF reprend l'intégralité
-des lignes correspondant aux filtres actuellement appliqués — pas seulement la page affichée. Le
-fichier est téléchargé directement dans le navigateur.
+Un bouton **Exporter** est disponible sur chacun des deux écrans **Recap Encaissement** et **Recap Décaissement** (la colonne du tiers s'intitule « Émetteur » sur le premier et « Bénéficiaire » sur le second). Pour exporter :
+
+1. Appliquer les filtres voulus : l'export reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée.
+2. Cliquer sur **Exporter** : un panneau s'ouvre sous le bouton.
+3. Choisir le format : **PDF** (par défaut) ou **Excel**.
+4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
+
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
 
 ---
 
@@ -1706,12 +1758,17 @@ Bouton corbeille — **réservé à l'administrateur système**. Désactivé si 
 
 Les prélèvements « Prévu » dont la date d'émission est antérieure ou égale à l'horizon du Récapitulatif (fin du mois en cours par défaut, ou fin du trimestre) ne se traitent plus dans un écran propre à ce module : ils se consultent, s'exportent en PDF et se valident (un par un ou en lot) depuis **États des encours → Récapitulatifs**, sous la carte **Prélèvement** — voir « Module États des encours » ci-dessous pour le pas-à-pas (champs demandés : date de valeur, date de l'opération, libellé, observation, TVA).
 
-### Exporter en PDF
+### Exporter (PDF ou Excel)
 
-Un bouton **Exporter PDF** est disponible sur la liste des prélèvements ainsi que sur l'écran
-d'encours (nouveau, 22/07/2026). Le PDF reprend l'intégralité des prélèvements correspondant aux
-filtres actuellement appliqués à l'écran — pas seulement la page affichée. Le fichier est
-téléchargé directement dans le navigateur.
+Un bouton **Exporter** est disponible sur la liste des prélèvements. Pour exporter :
+
+1. Appliquer les filtres voulus : l'export reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée.
+2. Cliquer sur **Exporter** : un panneau s'ouvre sous le bouton.
+3. Choisir le format : **PDF** (par défaut) ou **Excel**.
+4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
+
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
 
 ---
 
@@ -1747,15 +1804,17 @@ et date de valeur (du/au). Chaque plage peut être ouverte (une seule borne rens
 (les deux bornes) ou laissée vide (pas de filtre sur cette date). Le bouton affiche le nombre de
 plages actives une fois au moins un filtre de date appliqué.
 
-### Exporter l'historique en PDF
+### Exporter (PDF ou Excel)
 
-Bouton **Exporter PDF** dans la barre d'outils de l'écran. Génère un document PDF reprenant toutes
-les transactions correspondant aux filtres actuellement appliqués (mêmes critères que la liste
-affichée à l'écran, sans limite de pagination) : identifiant, banque, dates d'émission/opération/
-valeur, débit, crédit, TVA déductible, TVA collectée, source, statut du rapprochement, libellé et
-observation (nouveau 2026-07-25), ainsi que les totaux débit et crédit de l'ensemble exporté. Le
-fichier est téléchargé automatiquement. Le référent n'est pas repris dans l'export PDF (uniquement
-sur l'écran).
+Un bouton **Exporter** est disponible dans la barre d'outils de l'écran **Historique des transactions** ; colonnes proposées : identifiant, banque, dates d'émission, d'opération et de valeur, débit, crédit, TVA déductible, TVA collectée, source, statut du rapprochement, libellé, observation et référent. Pour exporter :
+
+1. Appliquer les filtres voulus : l'export reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée.
+2. Cliquer sur **Exporter** : un panneau s'ouvre sous le bouton.
+3. Choisir le format : **PDF** (par défaut) ou **Excel**.
+4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
+
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
 
 ### Modifier une transaction
 
@@ -2028,7 +2087,7 @@ Les impôts et taxes « Prévu » dont la date d'émission est antérieure ou é
 
 ### Exporter en PDF
 
-Un bouton **Exporter PDF** est disponible sur l'écran liste des impôts et taxes. Le PDF reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran (banque, motif, statut, libellé, plages de dates) — pas seulement la page actuellement affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter PDF** du tableau). Le fichier
+Un bouton **Exporter PDF** est disponible sur l'écran liste des impôts et taxes. Le PDF reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran (banque, motif, statut, libellé, plages de dates) — pas seulement la page actuellement affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Le fichier
 est téléchargé directement dans le navigateur.
 
 ### Génération automatique
@@ -2159,7 +2218,7 @@ Les impayées « Prévu » dont la date d'émission est antérieure ou égale à
 
 ### Exporter en PDF
 
-Un bouton **Exporter PDF** est disponible sur l'écran liste des impayées. Le PDF reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran (banque, motif, type, statut, libellé, plages de dates) — pas seulement la page actuellement affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter PDF** du tableau). Chaque ligne inclut désormais la colonne **numéro** (2026-08-03). Le fichier
+Un bouton **Exporter PDF** est disponible sur l'écran liste des impayées. Le PDF reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran (banque, motif, type, statut, libellé, plages de dates) — pas seulement la page actuellement affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Chaque ligne inclut désormais la colonne **numéro** (2026-08-03). Le fichier
 est téléchargé directement dans le navigateur.
 
 ---
@@ -2202,7 +2261,7 @@ Les opérations erronées « Prévu » dont la date d'émission est antérieure 
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF** disponible sur l'écran liste. Le fichier généré reprend l'intégralité des opérations erronées correspondant aux filtres actuellement appliqués à l'écran (banque, statut, motif, libellé, plages de dates) — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter PDF** du tableau). Il inclut le libellé, la banque, le motif, le montant,
+Bouton **Exporter PDF** disponible sur l'écran liste. Le fichier généré reprend l'intégralité des opérations erronées correspondant aux filtres actuellement appliqués à l'écran (banque, statut, motif, libellé, plages de dates) — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Il inclut le libellé, la banque, le motif, le montant,
 la date d'émission, le statut de chaque ligne, ainsi qu'un total général.
 
 ---
@@ -2247,7 +2306,7 @@ Les provisions « Prévu » dont la date d'émission est antérieure ou égale �
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF** disponible sur l'écran liste. Le fichier généré reprend l'intégralité des provisions correspondant aux filtres actuellement appliqués à l'écran (banque, statut, motif, sens, libellé, plages de dates) — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter PDF** du tableau). Il inclut le libellé, la banque, le motif, le
+Bouton **Exporter PDF** disponible sur l'écran liste. Le fichier généré reprend l'intégralité des provisions correspondant aux filtres actuellement appliqués à l'écran (banque, statut, motif, sens, libellé, plages de dates) — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Il inclut le libellé, la banque, le motif, le
 sens, le montant, la date d'émission, le statut de chaque ligne, ainsi qu'un total général.
 
 ---
@@ -2290,7 +2349,7 @@ Les restitutions « Prévu » dont la date d'émission est antérieure ou égale
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF** disponible sur l'écran liste. Le fichier généré reprend l'intégralité des restitutions correspondant aux filtres actuellement appliqués à l'écran (banque, statut, libellé, plages de dates) — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter PDF** du tableau). Il inclut le libellé, la banque, le montant, la date d'émission, le
+Bouton **Exporter PDF** disponible sur l'écran liste. Le fichier généré reprend l'intégralité des restitutions correspondant aux filtres actuellement appliqués à l'écran (banque, statut, libellé, plages de dates) — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Il inclut le libellé, la banque, le montant, la date d'émission, le
 statut de chaque ligne, ainsi qu'un total général.
 
 ---
@@ -2442,7 +2501,7 @@ Le type ouvert occupe toute la largeur de l'écran. Son en-tête contient, de ga
 - quatre indicateurs en petites cartes — **Débit**, **Crédit**, **Net** (crédit − débit, vert ou rouge selon son signe) et **Opérations** — qui suivent
   les filtres réellement appliqués au tableau. Une petite icône de tri rappelle que le tableau est trié
   par date de référence (survol : explication) ;
-- le bouton **Ajouter** (voir « Ajouter une opération ») et le bouton **PDF** ;
+- le bouton **Ajouter** (voir « Ajouter une opération ») et le bouton **Exporter** (PDF ou Excel, colonnes au choix) ;
 
 puis une ligne de filtres propres au type (voir « Filtrer les opérations ») et le **tableau** de ses
 opérations.
@@ -2584,12 +2643,20 @@ dans les cas suivants :
 - échéances de leasing et de CMT : éditables uniquement par l'**administrateur système**, et
   seulement tant que l'échéance est « prévue ».
 
-### Exporter en PDF
+### Exporter (PDF ou Excel)
 
-Le bouton **PDF** de l'en-tête d'un type génère un PDF des lignes correspondant exactement
-aux filtres appliqués (globaux et du type), sans limite de pagination. Le fichier se télécharge directement dans le
-navigateur. L'écran **Rapprochement** dispose du même bouton, pour les transactions filtrées de la
-période.
+Le bouton **Exporter** de l'en-tête d'un type exporte les lignes correspondant exactement aux filtres appliqués
+(globaux et du type), sans limite de pagination :
+
+1. Cliquer sur **Exporter** : un panneau s'ouvre sous le bouton.
+2. Choisir le format : **PDF** (par défaut) ou **Excel**.
+3. Choisir les colonnes parmi sens, date d'émission, date d'échéance, libellé, observations, débit, crédit, source et
+   identifiant source : toutes sont cochées à chaque ouverture ; **Aucune** les décoche, **Toutes** les recoche ; au
+   moins une doit rester cochée.
+4. Cliquer sur **Exporter en PDF** ou **Exporter en Excel**. Le fichier se télécharge directement dans le navigateur.
+
+Le fichier rappelle la banque, les filtres et l'horizon ; le débit et le crédit retenus sont totalisés. L'écran
+**Rapprochement** garde son bouton **PDF**, pour les transactions filtrées de la période.
 
 ### Corriger ou annuler une transaction validée
 

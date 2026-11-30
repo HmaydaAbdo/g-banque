@@ -1524,8 +1524,9 @@ notamment :
 ### Organisation du module et accès
 
 Tout ce qui concerne la caution est regroupé dans le menu sous un seul élément **« Les Cautions »**,
-avec cinq sous-éléments : **Demandes de caution**, **Liste des cautions**, **Modèles standards**,
-**Commissions sur cautions** et **TVA sur cautions**.
+avec cinq sous-éléments : **Demandes de caution**, **Liste des cautions**, **Commissions sur cautions**,
+**TVA sur cautions** et **Paramètres** (GBAN-83 : les modèles standards et les règles de commission sur
+cautions sont des onglets de « Paramètres » ; ils n'ont plus d'entrée de menu propre).
 
 Le module est partagé entre le département **Finance** et le département **Marchés** (membres et
 directeurs des deux départements) : demandes, cautions et modèles standards sont accessibles aux deux.
@@ -1567,7 +1568,13 @@ Le système enregistre l'auteur et l'heure du dépôt au statut **À signer DT**
 - La date proposée n'est qu'une proposition : une date saisie par l'utilisateur n'est jamais remplacée, et une demande en modification garde sa date.
 - La date proposée est calculée par G-Banque à un seul endroit pour le formulaire, l'import Excel et l'exemple du fichier modèle : tous suivent la même règle.
 
-**Paramètres des cautions** (GBAN-80). La page « Les Cautions › Paramètres » réunit les réglages du domaine Caution. Elle est visible de tous les utilisateurs du module Caution (Finance et Marchés) ; chaque section n'est modifiable que par l'administrateur système, les autres utilisateurs la voient en lecture seule. Chaque modification est tracée (auteur, date, ancienne et nouvelle valeur). Sections actuelles : **Délai avant l'ouverture** (ci-dessus), **Jours fériés** et **Fêtes de chaque année** (ci-dessous) et **Courrier aux banques : adresses en copie** (voir « Courrier à la banque »). Les modèles standards, les e-mails de courrier des banques et les règles de commission sur cautions y seront regroupés ensuite (GBAN-83), les signatures avec le circuit sans papier (GBAN-76).
+**Paramètres des cautions** (GBAN-80). La page « Les Cautions › Paramètres » réunit les réglages du domaine Caution. Elle est visible de tous les utilisateurs du module Caution (Finance et Marchés) ; chaque section n'est modifiable que par l'administrateur système, les autres utilisateurs la voient en lecture seule. Chaque modification est tracée (auteur, date, ancienne et nouvelle valeur). Depuis GBAN-83 (30/11/2026), la page est organisée en **quatre onglets** :
+- **Délai et jours fériés** : délai avant l'ouverture (ci-dessus), jours non ouvrés et fêtes de chaque année (ci-dessous) ;
+- **Commissions** : taux de TVA des commissions et règles de commission par banque (voir « Valeurs de configuration ») ;
+- **Courrier aux banques** : adresses en copie et adresses e-mail de chaque banque (voir « Courrier à la banque ») ;
+- **Modèles standards** : le référentiel des modèles de caution des banques (voir « Modèles standards de caution »).
+
+Le premier onglet s'ouvre par défaut. Les anciennes adresses des écrans « Modèles standards » et « Commissions sur cautions » (administration) ouvrent directement l'onglet correspondant. Deux exceptions à la règle « seul l'administrateur système modifie » : les adresses e-mail des banques (modifiables aussi par Finance) et les modèles standards (voir leur section). Les signatures seront ajoutées avec le circuit sans papier (GBAN-76).
 
 **Jours fériés** (GBAN-82, décisions HMAYDA du 30/11/2026). Les jours fériés sont exclus des jours ouvrés, comme les samedis et dimanches, partout où la règle des jours ouvrés s'applique : date souhaitée proposée (formulaire, import Excel, exemple du fichier modèle), urgence d'une demande et seuil « urgent » du compte à rebours. Ils proviennent de trois sources :
 - **Fêtes civiles** : 11 fêtes à date fixe, connues d'office chaque année (statut « Automatique ») : Nouvel an (1er janvier), Manifeste de l'indépendance (11 janvier), Nouvel an amazigh (14 janvier), Fête du travail (1er mai), Fête du Trône (30 juillet), Allégeance d'Oued Ed-Dahab (14 août), Révolution du Roi et du Peuple (20 août), Fête de la jeunesse (21 août), Fête de l'unité (31 octobre), Marche verte (6 novembre), Fête de l'indépendance (18 novembre). Chacune dure un jour.
@@ -1578,9 +1585,11 @@ Un jour férié qui tombe un samedi ou un dimanche **n'est pas reporté** : il e
 
 **Fêtes de chaque année.** L'administrateur règle, pour chaque fête, si elle s'applique (case « Appliquée ») et, pour une fête religieuse, son nombre de jours (de 1 à 5) ; la durée d'une fête civile reste d'un jour. Ces réglages s'appliquent **dès l'enregistrement, à toutes les années**, passées comme futures : décocher une fête la retire immédiatement du calcul.
 
-**Recalcul des demandes « À signer DT ».** Contrairement au délai avant l'ouverture (dont un changement ne vaut que pour les dates proposées ensuite), **toute modification des jours fériés** (confirmation ou correction d'une date, ajout ou retrait d'un jour, réglage des fêtes) **recalcule la date souhaitée de toutes les demandes au statut « À signer DT »**, y compris celles dont la date avait été saisie à la main, puis leur compte à rebours et leur urgence. Seul ce statut est recalculé, parce que le document de la demande n'est pas encore signé : dès que la DT l'a signé (statuts « À signer DAF » et « À récupérer secrétariat »), la demande garde la date imprimée sur le document signé, pour que l'application et le papier portent toujours la même date. Seules les demandes dont la date d'ouverture est **postérieure à aujourd'hui** sont recalculées ; une demande dont l'ouverture est aujourd'hui ou passée garde sa date. La nouvelle date suit la règle des jours ouvrés avec le délai en vigueur (y compris le cas « trop tard », qui propose le prochain jour ouvré). Avant d'enregistrer, l'application montre un **aperçu** : la liste des demandes dont la date souhaitée changera (numéro, référence, ouverture, ancienne et nouvelle date) ; rien n'est enregistré tant que l'administrateur n'a pas confirmé. Les demandes dont la date ne change pas ne sont pas listées. Chaque modification des jours fériés est tracée (auteur, date, ancienne et nouvelle valeur).
+**Recalcul des demandes « À signer DT ».** Contrairement au délai avant l'ouverture (dont un changement ne vaut que pour les dates proposées ensuite), **toute modification des jours fériés** (confirmation ou correction d'une date, ajout ou retrait d'un jour, réglage des fêtes) **recalcule la date souhaitée de toutes les demandes au statut « À signer DT »**, y compris celles dont la date avait été saisie à la main, puis leur compte à rebours et leur urgence. Seul ce statut est recalculé, parce que le document de la demande n'est pas encore signé : dès que la DT l'a signé (statuts « À signer DAF » et « À récupérer secrétariat »), la demande garde la date imprimée sur le document signé, pour que l'application et le papier portent toujours la même date. Seules les demandes dont la date d'ouverture est **postérieure à aujourd'hui** sont recalculées ; une demande dont l'ouverture est aujourd'hui ou passée garde sa date. La nouvelle date suit la règle des jours ouvrés avec le délai en vigueur (y compris le cas « trop tard », qui propose le prochain jour ouvré). Le recalcul est **automatique et immédiat** (décision HMAYDA du 30/11/2026, GBAN-89) : il n'y a ni aperçu ni seconde confirmation ; l'enregistrement de la modification recalcule aussitôt les demandes. L'application affiche ensuite le résultat : la liste des demandes dont la date souhaitée a changé (référence, ouverture, ancienne et nouvelle date), ou le message « Jours non ouvrés enregistrés : aucune date souhaitée ne change. » quand aucune ne change. Les demandes dont la date ne change pas ne sont pas listées. Chaque modification des jours fériés est tracée (auteur, date, ancienne et nouvelle valeur).
 
-**Consultation.** La section « Jours fériés » de la page « Les Cautions › Paramètres » affiche les jours fériés de l'année en cours ou de l'année suivante (date, fête, type, statut, mention « week-end ») et le nombre de dates encore estimées ; la section « Fêtes de chaque année » liste les 15 fêtes, leur repère (« 30 juillet », « 1er Chawwal ») et leur nombre de jours. Finance et Marchés les voient en lecture seule.
+**Enregistrement annuel des jours non ouvrés** (GBAN-89, décisions HMAYDA du 30/11/2026). Les jours non ouvrés (samedis, dimanches et jours fériés) sont **enregistrés une fois par an**, pour **l'année en cours et l'année suivante** : ils ne sont pas ajoutés au fil des demandes. Une tâche automatique s'exécute **chaque 1er janvier à 00h05** et enregistre l'année qui commence et la suivante. Si l'application était arrêtée le 1er janvier (ou à sa première mise en service), l'année manquante est enregistrée dès le démarrage suivant. Toute modification des jours fériés par l'administrateur (confirmation d'une date, ajout ou retrait d'un jour, réglage des fêtes) réenregistre aussitôt les années déjà enregistrées, puis recalcule les demandes « À signer DT » (ci-dessus). Les jours ouvrés (date souhaitée, urgence, compte à rebours) se calculent à partir des jours enregistrés ; pour une date au-delà de l'année suivante (ouverture lointaine), les jours fériés sont calculés selon les mêmes règles, sans être enregistrés.
+
+**Consultation.** La section « Jours non ouvrés » de l'onglet « Délai et jours fériés » affiche, pour l'année en cours ou l'année suivante : la date et l'heure de son enregistrement avec le nombre de samedis et dimanches et le nombre de jours fériés enregistrés (ou la mention que l'année n'est pas encore enregistrée), le nombre de dates estimées à confirmer, puis le tableau des jours fériés (date, fête, type, statut ; un jour férié qui tombe un samedi ou un dimanche est signalé). La section « Fêtes de chaque année » liste les 15 fêtes, leur type, leur repère (« 30 juillet », « 1er Chawwal »), leur nombre de jours et si elle est appliquée. Finance et Marchés les voient en lecture seule.
 
 **Compte à rebours et tri des listes** (GBAN-81, décision HMAYDA du 30/11/2026). Les listes de demandes (Tableau et Kanban) sont **triées par date d'ouverture, la plus proche en premier** ; les demandes sans date d'ouverture (cautions hors provisoire) viennent en dernier, puis, à date égale, la plus récemment déposée en premier. Sous la date d'ouverture, un **compte à rebours** indique le nombre de **jours calendaires** restants : « J-x », « Aujourd'hui » le jour même. Trois niveaux : **gris** quand l'ouverture est dans les délais ; **orange « J-x · urgent »** quand il reste N jours ouvrés ou moins avant l'ouverture (N = le délai avant l'ouverture des paramètres des cautions, aujourd'hui compris ; exemple avec 3 jours le lundi 30/11/2026 : ouverture jusqu'au jeudi 03/12 → urgent, vendredi 04/12 → gris) ; **rouge « Dépassée »** quand la date d'ouverture est passée. Le compte à rebours est calculé à chaque affichage à partir de la date du jour et du délai en vigueur : il n'est pas enregistré. Une légende sous les onglets rappelle le tri et les trois niveaux. Le compte à rebours s'affiche sur **toute demande qui a une date d'ouverture, quel que soit son état** : la règle « il disparaît dès que la caution est reçue » attend un état « caution reçue », qui n'existe pas encore dans le circuit ; elle sera appliquée quand cet état sera créé. L'étape « Compléter » de l'import Excel affiche le même compte à rebours.
 
@@ -1616,7 +1625,7 @@ Le scan DT peut être remplacé tant que le document est « À signer DT » ou �
 
 **Assistant de saisie des banques.** Finance parcourt les cautions du document une à une (puis un récapitulatif) et choisit la banque indiquée par la DAF. Pour chaque caution, G-Banque rappelle la **ligne de caution fonctionnelle** de cette banque pour la nature demandée (provisoire, définitive, restitution d'avance, retenue de garantie) : plafond, encours actuel, **disponible avant**, montant demandé et **disponible après**. La ligne utilisée est celle qui s'appliquerait à une caution créée (ligne spécifique du marché si elle existe, sinon ligne générale de la banque). Les cautions d'un même document sur une même ligne se cumulent : la deuxième voit le disponible diminué par la première. Un **dépassement** est signalé en toute lisibilité (avec le montant dépassé) mais **ne bloque jamais** : Finance enregistre la banque quand même. Si aucune ligne n'est trouvée pour la banque et la nature, un message l'indique. Les banques peuvent être revues tant que le document n'est pas signé par la DAF.
 
-**Courrier à la banque.** À l'état « À récupérer par secrétariat », Finance prépare **un courrier par caution** (décision du 23/11/2026), adressé à la banque choisie pour cette caution. Le courrier est **toujours envoyé à la main** par l'agent Finance, après un **aperçu** : l'objet et le corps sont standard et construits à partir de la banque et de la caution (référence, numéro, objet ou marché, nature, bénéficiaire, montant, date souhaitée). Pièces jointes : le **document signé** (scan DT + DAF) et le **modèle de caution** de cette demande (modèle standard de la banque, ou exemple spécifique joint à la demande). Les adresses sont **paramétrables** : les **destinataires** viennent de la fiche de la banque (champ « E-mails pour les demandes de caution », facultatif, adresses séparées par une virgule ou un point-virgule, modifiable par Finance sur l'écran Compte bancaire) et les **copies** (secrétariat, agent Finance, agent Marchés) de la section **Courrier aux banques : adresses en copie** de la page « Les Cautions › Paramètres » (visible du module Caution, modifiable par l'administrateur système seul, adresses séparées par une virgule ou un point-virgule, modification tracée) ; ces valeurs préremplissent la fenêtre d'envoi et restent modifiables pour l'envoi en cours. Si le modèle standard de la banque est absent pour une demande à modèle standard, l'envoi est refusé avec un message explicite. Chaque envoi est tracé (caution, banque, date, auteur, destinataires, copies) et reste visible sur le document ; un nouvel envoi pour la même caution est possible. L'envoi n'est possible qu'à l'état « À récupérer par secrétariat ». Un échec du serveur de messagerie est signalé à l'agent et rien n'est tracé.
+**Courrier à la banque.** À l'état « À récupérer par secrétariat », Finance prépare **un courrier par caution** (décision du 23/11/2026), adressé à la banque choisie pour cette caution. Le courrier est **toujours envoyé à la main** par l'agent Finance, après un **aperçu** : l'objet et le corps sont standard et construits à partir de la banque et de la caution (référence, numéro, objet ou marché, nature, bénéficiaire, montant, date souhaitée). Pièces jointes : le **document signé** (scan DT + DAF) et le **modèle de caution** de cette demande (modèle standard de la banque, ou exemple spécifique joint à la demande). Les adresses sont **paramétrables** : les **destinataires** viennent des **adresses de la banque** (section « Adresses des banques » de l'onglet « Courrier aux banques » de la page « Les Cautions › Paramètres » : facultatives, adresses séparées par une virgule ou un point-virgule, 500 caractères au plus, modifiables par Finance et par l'administrateur système ; depuis GBAN-83 elles ne se saisissent plus dans la fiche de la banque) et les **copies** (secrétariat, agent Finance, agent Marchés) de la section **Adresses en copie** du même onglet (visible du module Caution, modifiable par l'administrateur système seul, adresses séparées par une virgule ou un point-virgule, modification tracée) ; ces valeurs préremplissent la fenêtre d'envoi et restent modifiables pour l'envoi en cours. Si le modèle standard de la banque est absent pour une demande à modèle standard, l'envoi est refusé avec un message explicite. Chaque envoi est tracé (caution, banque, date, auteur, destinataires, copies) et reste visible sur le document ; un nouvel envoi pour la même caution est possible. L'envoi n'est possible qu'à l'état « À récupérer par secrétariat ». Un échec du serveur de messagerie est signalé à l'agent et rien n'est tracé.
 
 **Droits.** Voir le chapitre correspondant de `docs/rbac/README.md` : le dépôt du scan DT est réservé à Marchés (et à l'administrateur), la saisie des banques, les disponibilités, le dépôt du scan DT + DAF et les courriers à Finance (et à l'administrateur) ; la consultation et l'impression restent ouvertes à Finance et Marchés.
 
@@ -1647,7 +1656,7 @@ Depuis la liste des demandes, le bouton **Importer un fichier Excel** (réservé
 #### Modèles standards de caution
 
 Le référentiel des modèles standards associe à une banque le fichier de modèle de caution qu'elle
-fournit. **Une banque ne porte qu'un seul modèle standard.** L'écran **Modèles standards** liste les
+fournit. **Une banque ne porte qu'un seul modèle standard.** L'onglet **Modèles standards** de la page « Les Cautions › Paramètres » liste les
 modèles (banque, fichier, date d'enregistrement) et permet :
 
 - **Ajouter un modèle** : choisir une banque (seules les banques sans modèle sont proposées) et le
@@ -1978,7 +1987,10 @@ générées auparavant ne sont pas recalculées automatiquement.
 
 ### 7. Valeurs de configuration
 
-#### Seuils par banque (`/cautions/commission-config`, réservé `SYSTEM_ADMIN`)
+#### Règles de commission par banque (onglet « Commissions » des paramètres des cautions)
+
+Consultables par Finance et Marchés, modifiables (ajout, modification, suppression) par l'administrateur
+système seul (GBAN-83). Une banque ne porte qu'une règle ; l'ajout ne propose que les banques sans règle.
 
 | Banque | Montant minimum de commission | Diviseur du prorata journalier |
 |---|---|---|
@@ -1997,7 +2009,7 @@ silencieusement).
 
 | Paramètre | Valeur | Administrable |
 |---|---|---|
-| Taux de TVA sur commission | 10 % | Non — taux légal statutaire, non paramétrable |
+| Taux de TVA sur commission | 10 % | Oui (GBAN-83) : onglet « Commissions » des paramètres des cautions, administrateur système, de 0 à 100 %, modification tracée. Le taux s'applique aux commissions calculées après son enregistrement ; les commissions et TVA déjà calculées ne changent pas. |
 | Génération fin de mois (AWB, BMCI) | Dernier jour du mois à 20h00 (heure Casablanca) | Non — fréquence fixe |
 | Génération début de mois (CDM) | 1er jour du mois à 03h00 (heure Casablanca) | Non — fréquence fixe |
 
@@ -2016,7 +2028,10 @@ silencieusement).
 | Consulter les commissions et TVA sur cautions (et leurs exports) | ✅ | ✅ | ❌ |
 | Générer manuellement les commissions du mois | ✅ | ✅ | ❌ |
 | Supprimer définitivement une caution | ✅ | ❌ | ❌ |
-| Consulter / modifier la configuration des commissions (seuils, diviseur) | ✅ | ❌ | ❌ |
+| Consulter les règles de commission par banque et le taux de TVA des commissions | ✅ | ✅ | ✅ |
+| Modifier les règles de commission par banque et le taux de TVA des commissions | ✅ | ❌ | ❌ |
+| Modifier les adresses e-mail de courrier d'une banque | ✅ | ✅ | ❌ |
+| Modifier le délai, les jours fériés et les adresses en copie | ✅ | ❌ | ❌ |
 
 ---
 
@@ -2028,7 +2043,8 @@ ultérieurement pour toute vérification :
 - création, modification ou suppression d'une caution ;
 - clôture (main levée) d'une caution ;
 - dépôt, modification ou suppression d'une demande de caution ;
-- ajout, modification ou suppression d'un modèle standard.
+- ajout, modification ou suppression d'un modèle standard ;
+- modification d'un paramètre des cautions (délai, taux de TVA des commissions, adresses en copie, jours fériés et fêtes) et des adresses e-mail de courrier d'une banque.
 
 La consultation seule (liste, export PDF, tableau des commissions/TVA) n'est pas historisée.
 
@@ -3128,7 +3144,7 @@ Un chèque REGLE ne peut plus être modifié, supprimé, ni annulé. Un chèque 
 
 Les chèques au statut En cours dont la date d'émission ne dépasse pas l'horizon du Récapitulatif (fin du mois en cours par défaut, ou fin du trimestre) sont consultés, filtrés, exportés en PDF et validés (un par un ou en lot) depuis l'écran **États des encours — Récapitulatif** (chapitre 31), sous la carte « Chèque ». Il n'existe plus d'écran d'encours propre au module.
 
-Les deux écrans de liste du module (encaissements, décaissements) disposent chacun d'un **export PDF** (nouveau, 22/07/2026) : le document contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée.
+Les deux écrans de liste du module (encaissements, décaissements) disposent chacun d'un bouton **Exporter** (PDF depuis le 22/07/2026, Excel et choix des colonnes depuis le 30/11/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous chaque colonne de montant retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
 
 ---
 
@@ -3137,7 +3153,7 @@ Les deux écrans de liste du module (encaissements, décaissements) disposent ch
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter / créer / modifier un chèque | Équipe Finance (membres et directeur), Administrateur système |
-| Exporter en PDF (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
+| Exporter en PDF ou Excel, colonnes au choix (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
 | Supprimer un chèque | Administrateur système uniquement |
 
 > **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
@@ -3262,7 +3278,7 @@ Un LCN REGLE ne peut plus être modifié, supprimé, ni annulé. Un LCN ANNULE n
 
 Les LCN au statut En cours dont la date de référence ne dépasse pas l'horizon du Récapitulatif (fin du mois en cours par défaut, ou fin du trimestre) sont consultés, filtrés, exportés en PDF et validés (un par un ou en lot) depuis l'écran **États des encours — Récapitulatif** (chapitre 31), sous les cartes « LCN Décaissement », « LCN Encaissement » et « LCN Escompte ». La date de référence diffère selon la nature du LCN : date d'échéance pour un décaissement ou un encaissement standard, date d'émission pour un escompte. Il n'existe plus d'écran d'encours propre au module.
 
-Les deux écrans de liste du module (encaissements, décaissements) disposent chacun d'un **export PDF** (nouveau, 22/07/2026) : le document contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée.
+Les deux écrans de liste du module (encaissements, décaissements) disposent chacun d'un bouton **Exporter** (PDF depuis le 22/07/2026, Excel et choix des colonnes depuis le 30/11/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous chaque colonne de montant retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
 
 ---
 
@@ -3277,7 +3293,7 @@ Chaque ligne fonctionnelle d'escompte commercial dispose d'un écran de suivi d�
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter / créer / modifier un LCN | Équipe Finance (membres et directeur), Administrateur système |
-| Exporter en PDF (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
+| Exporter en PDF ou Excel, colonnes au choix (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
 | Supprimer un LCN | Administrateur système uniquement |
 
 > **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
@@ -3400,7 +3416,7 @@ Un virement REGLE ne peut plus être modifié, supprimé, ni annulé. Un viremen
 
 Les virements au statut En cours dont la date d'émission ne dépasse pas l'horizon du Récapitulatif (fin du mois en cours par défaut, ou fin du trimestre) sont consultés, filtrés, exportés en PDF et validés (un par un ou en lot) depuis l'écran **États des encours — Récapitulatif** (chapitre 31), sous la carte « Virement ». Il n'existe plus d'écran d'encours propre au module.
 
-Les deux écrans de liste du module (encaissements, décaissements) disposent chacun d'un **export PDF** (nouveau, 22/07/2026) : le document contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée.
+Les deux écrans de liste du module (encaissements, décaissements) disposent chacun d'un bouton **Exporter** (PDF depuis le 22/07/2026, Excel et choix des colonnes depuis le 30/11/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous chaque colonne de montant retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
 
 ---
 
@@ -3409,7 +3425,7 @@ Les deux écrans de liste du module (encaissements, décaissements) disposent ch
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter / créer / modifier un virement | Équipe Finance (membres et directeur), Administrateur système |
-| Exporter en PDF (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
+| Exporter en PDF ou Excel, colonnes au choix (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
 | Supprimer un virement | Administrateur système uniquement |
 
 > **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
@@ -3538,9 +3554,7 @@ Un virement international REGLE ne peut plus être modifié ni supprimé.
 
 Les virements internationaux au statut En cours dont la date d'émission ne dépasse pas l'horizon du Récapitulatif (fin du mois en cours par défaut, ou fin du trimestre) sont consultés, filtrés, exportés en PDF et validés (un par un ou en lot) depuis l'écran **États des encours — Récapitulatif** (chapitre 31), sous la carte « Virement international ». Il n'existe plus d'écran d'encours propre au module.
 
-La liste combinée (encaissements et décaissements confondus) dispose d'un **export PDF** (nouveau, 22/07/2026) : le document contient l'intégralité des
-résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page
-affichée.
+La liste combinée (encaissements et décaissements confondus) dispose d'un bouton **Exporter** (PDF depuis le 22/07/2026, Excel et choix des colonnes depuis le 30/11/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous chaque colonne de montant retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
 
 ---
 
@@ -3549,7 +3563,7 @@ affichée.
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter / créer / modifier un virement international | Équipe Finance (membres et directeur), Administrateur système |
-| Exporter en PDF (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
+| Exporter en PDF ou Excel, colonnes au choix (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
 | Supprimer un virement international | Administrateur système uniquement |
 
 > **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
@@ -3658,9 +3672,7 @@ Une mise à disposition REGLE ne peut plus être annulée. Une mise à dispositi
 
 Les mises à disposition au statut En cours dont la date d'émission ne dépasse pas l'horizon du Récapitulatif (fin du mois en cours par défaut, ou fin du trimestre) sont consultées, filtrées, exportées en PDF et validées (une par une ou en lot) depuis l'écran **États des encours — Récapitulatif** (chapitre 31), sous la carte « Mise à disposition ». Il n'existe plus d'écran d'encours propre au module.
 
-L'écran de liste des décaissements dispose d'un **export PDF** : le document contient
-l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement
-la page affichée.
+L'écran de liste des décaissements dispose d'un bouton **Exporter** (Excel et choix des colonnes depuis le 30/11/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous chaque colonne de montant retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
 
 ---
 
@@ -3669,7 +3681,7 @@ la page affichée.
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter la liste, la détailler | Équipe Finance (membres et directeur), Administrateur système |
-| Exporter en PDF | Équipe Finance (membres et directeur), Administrateur système |
+| Exporter en PDF ou Excel, colonnes au choix | Équipe Finance (membres et directeur), Administrateur système |
 
 > **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
@@ -3750,7 +3762,7 @@ Chaque écran propose les filtres suivants, tous combinables : banque, moyen de 
 
 Le tri par défaut se fait sur la date de valeur, du plus récent au plus ancien ; toute colonne affichée peut être utilisée pour trier.
 
-Chaque écran peut être exporté en PDF avec les mêmes filtres appliqués (export non paginé — toutes les lignes filtrées y figurent).
+Chaque écran dispose d'un bouton **Exporter** (Excel et choix des colonnes depuis le 30/11/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous chaque colonne de montant retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). La colonne du tiers s'intitule « Émetteur » sur le Recap Encaissement et « Bénéficiaire » sur le Recap Décaissement.
 
 ---
 
@@ -3759,7 +3771,7 @@ Chaque écran peut être exporté en PDF avec les mêmes filtres appliqués (exp
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter le Recap Encaissement / Recap Décaissement | Équipe Finance (membres et directeur), Administrateur système |
-| Exporter en PDF | Équipe Finance (membres et directeur), Administrateur système |
+| Exporter en PDF ou Excel, colonnes au choix | Équipe Finance (membres et directeur), Administrateur système |
 
 ---
 
@@ -3869,9 +3881,7 @@ PREVU
 
 Les prélèvements au statut PREVU dont la date d'émission ne dépasse pas l'horizon du Récapitulatif (fin du mois en cours par défaut, ou fin du trimestre) sont consultés, filtrés, exportés en PDF et validés (un par un ou en lot) depuis l'écran **États des encours — Récapitulatif** (chapitre 31), sous la carte « Prélèvement ». Il n'existe plus d'écran d'encours propre au module.
 
-L'écran de liste dispose d'un **export PDF** (nouveau, 22/07/2026) :
-le document contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à
-l'écran, pas seulement la page affichée.
+L'écran de liste dispose d'un bouton **Exporter** (PDF depuis le 22/07/2026, Excel et choix des colonnes depuis le 30/11/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous chaque colonne de montant retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
 
 ---
 
@@ -3880,7 +3890,7 @@ l'écran, pas seulement la page affichée.
 | Action | Qui peut faire |
 |--------|----------------|
 | Consulter / créer / modifier un prélèvement | Équipe Finance (membres et directeur), Administrateur système |
-| Exporter en PDF (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
+| Exporter en PDF ou Excel, colonnes au choix (liste ou encours) | Équipe Finance (membres et directeur), Administrateur système |
 | Supprimer un prélèvement | Administrateur système uniquement |
 
 > **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
@@ -4001,10 +4011,11 @@ reste corrigeable (dates, libellé, observation, TVA) mais ni son montant ni sa 
 
 - **Consulter** l'historique complet, avec filtres et pagination.
 - **Consulter** le détail d'une transaction.
-- **Exporter en PDF** l'intégralité de l'historique correspondant aux filtres actifs (mêmes
-  critères que la consultation, sans pagination) : liste complète des transactions avec leurs
-  dates, montants, TVA, source, statut de rapprochement et libellé, ainsi que les totaux débit et
-  crédit de la sélection.
+- **Exporter** l'intégralité de l'historique correspondant aux filtres actifs (mêmes critères que la
+  consultation, sans pagination), en **PDF** ou en **Excel** (depuis le 30/11/2026), avec les colonnes
+  choisies parmi celles de la liste : identifiant, banque, dates d'émission, d'opération et de valeur,
+  débit, crédit, TVA déductible, TVA collectée, source, statut de rapprochement, libellé, observation et
+  référent (toutes cochées à chaque ouverture). Les colonnes de montants retenues sont totalisées.
 - **Modifier** la date de valeur, la date d'opération, la TVA déductible et la TVA collectée d'une
   transaction — la répercussion vers l'opération source est automatique et transparente pour
   l'utilisateur.
@@ -4798,6 +4809,8 @@ et une date d'émission.
 - TVA sur commission sur caution
 - Taxe Professionnelle
 - Vignette
+- Autre Assurance
+- Distribution dividendes
 
 **Statut** : état de l'impôt/taxe, l'un des deux suivants :
 - **PREVU** : impôt/taxe enregistré, pas encore réglé.
@@ -6144,9 +6157,11 @@ revient à la vue d'ensemble.
 d'échéance (« — » si le type n'en porte pas), libellé, observations, débit, crédit, identifiant
 source, actions (la colonne Actions reste à l'écran sans défilement horizontal sur un écran courant). Paginé (5, 10, 25 ou 50 lignes, 10 par défaut) et triable ; par défaut,
 trié par date de référence, de la plus récente à la plus ancienne (une mention l'indique tant qu'aucun
-en-tête n'a été cliqué). Le bouton **Exporter PDF** de l'espace de travail exporte exactement les lignes
-filtrées, filtres du type compris ; l'en-tête du PDF rappelle l'horizon et sa date (sauf si une borne
-« jusqu'au » a été saisie, auquel cas c'est elle qui est rappelée).
+en-tête n'a été cliqué). Le bouton **Exporter** de l'espace de travail exporte exactement les lignes
+filtrées, filtres du type compris, en **PDF** ou en **Excel** (depuis le 30/11/2026), avec les colonnes choisies
+(sens, dates d'émission et d'échéance, libellé, observations, débit, crédit, source, identifiant source ; toutes
+cochées à chaque ouverture) ; débit et crédit retenus sont totalisés, et l'en-tête du fichier rappelle l'horizon
+et sa date (sauf si une borne « jusqu'au » a été saisie, auquel cas c'est elle qui est rappelée).
 
 *Actions sur une ligne.*
 - **Valider** (coche verte) : ouvre la fenêtre « Passage au rapprochement bancaire », qui reprend la

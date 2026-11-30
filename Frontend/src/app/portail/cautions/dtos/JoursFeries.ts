@@ -35,6 +35,10 @@ export interface FeteFeriee {
 
 export interface CalendrierJoursFeries {
   annee: number;
+  /** Dernier enregistrement des jours non ouvrés de l'année ; null : année non enregistrée, jours fériés calculés. */
+  enregistreeLe: string | null;
+  /** Samedis et dimanches enregistrés pour l'année. */
+  nombreWeekEnds: number;
   jours: JourFerie[];
   fetes: FeteFeriee[];
 }
@@ -66,7 +70,6 @@ export interface ChangementDateSouhaitee {
 }
 
 export interface ImpactJoursFeries {
-  /** Faux pour un aperçu : rien n'a été enregistré. */
-  enregistre: boolean;
+  /** Demandes « À signer DT » dont la date souhaitée a été recalculée. */
   changements: ChangementDateSouhaitee[];
 }

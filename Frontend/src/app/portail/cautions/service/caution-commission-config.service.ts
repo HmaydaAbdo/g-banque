@@ -3,14 +3,18 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { CautionCommissionConfigRequest } from '../dtos/CautionCommissionConfigRequest';
 import { CautionCommissionConfigResponse } from '../dtos/CautionCommissionConfigResponse';
-import { PageResponse } from '../../../global/types/PageResponse';
-import { environment } from '../../../../../environments/environment';
+import { PageResponse } from '../../global/types/PageResponse';
+import { environment } from '../../../../environments/environment';
 
 export interface CautionCommissionConfigSearchCriteria {
   banqueId?: number | null;
   search?: string | null;
 }
 
+/**
+ * Règles de commission sur cautions par banque (« Les Cautions › Paramètres », onglet Commissions, GBAN-83) :
+ * lues par Finance et Marchés, modifiées par l'administrateur système.
+ */
 @Injectable({ providedIn: 'root' })
 export class CautionCommissionConfigService {
   private http   = inject(HttpClient);

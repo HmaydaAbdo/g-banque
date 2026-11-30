@@ -2,6 +2,8 @@
 export interface ParametresCautionResponse {
   /** Délai, en jours ouvrés, entre la date souhaitée de réception et la date d'ouverture. */
   delaiJoursOuvres: number;
+  /** Taux de TVA appliqué aux commissions sur cautions, en pourcentage (10 = 10 %). */
+  tauxTvaCommission: number;
   dateModification: string;
 }
 
@@ -17,4 +19,9 @@ export interface CourrierCautionConfigRequest {
 export interface CourrierCautionConfigResponse {
   copies: string;
   dateModification: string;
+}
+
+export interface TauxTvaCommissionRequest {
+  /** Pourcentage, de 0 à 100, deux décimales au plus. */
+  tauxTvaCommission: number;
 }

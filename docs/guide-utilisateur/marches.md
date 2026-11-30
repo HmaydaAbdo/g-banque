@@ -22,7 +22,7 @@ Ouvrez ensuite **Les Cautions** dans le menu latéral. Ce groupe contient :
 |---|---|
 | **Demandes de caution** | Consulter, déposer, modifier, imprimer les demandes internes et déposer le scan signé par la DT |
 | **Liste des cautions** | Consulter, créer, modifier, clôturer et exporter les cautions (fonctionnement décrit dans le guide Finance, section Module Caution) |
-| **Modèles standards** | Consulter, ajouter, modifier et télécharger le modèle de caution de chaque banque |
+| **Paramètres** | Consulter les réglages du domaine Caution (délai, jours fériés, commissions, courrier aux banques) ; consulter, ajouter, modifier et télécharger le modèle de caution de chaque banque (onglet **Modèles standards**) |
 
 Les sous-éléments **Commissions sur cautions** et **TVA sur cautions** n'apparaissent pas pour le
 département Marchés.
@@ -176,7 +176,14 @@ banque et signera, puis Finance importera le scan final pour faire évoluer l'é
 
 *Accès : sidebar → Les Cautions → Paramètres*
 
-Cette page affiche, en lecture seule, les réglages du domaine Caution : le **délai avant l'ouverture** (nombre de jours ouvrés retiré de la date d'ouverture pour proposer la date souhaitée ; samedis, dimanches et jours fériés exclus), les **jours fériés** de l'année en cours ou de l'année suivante (fêtes civiles « Automatique », fêtes religieuses « Estimée » d'après le calendrier hégirien ou « Confirmée » par l'administrateur, jours « Ajouté » ; un jour férié qui tombe un week-end est grisé et n'est pas reporté), les **fêtes de chaque année** avec leur nombre de jours, et les **adresses mises en copie** des courriers aux banques. Quand l'administrateur confirme une fête ou modifie les jours fériés, la date souhaitée de vos demandes « À signer DT » dont l'ouverture est à venir est recalculée, même si vous l'aviez saisie vous-même ; une demande déjà signée par la DT garde la date imprimée sur le document signé. Seul l'administrateur système peut les modifier ; pour un changement, adressez-vous à lui. Si la page affiche « Les paramètres n'ont pas pu être chargés. », cliquez sur **Réessayer**.
+Cette page réunit les réglages du domaine Caution en quatre onglets ; cliquez sur un onglet pour l'afficher (le premier s'ouvre par défaut). Hormis les modèles standards, tout y est en **lecture seule** (mention « Lecture seule : modifiable par l'administrateur système ») ; pour un changement, adressez-vous à l'administrateur système.
+
+- **Délai et jours fériés** : le **délai avant l'ouverture** (nombre de jours ouvrés retiré de la date d'ouverture pour proposer la date souhaitée ; samedis, dimanches et jours fériés exclus) ; les **jours non ouvrés** de l'année en cours ou de l'année suivante (boutons d'année en haut de la section), enregistrés automatiquement chaque 1er janvier : une ligne indique la date d'enregistrement, le nombre de samedis et dimanches et le nombre de jours fériés, puis le tableau des jours fériés (fêtes civiles « Automatique », fêtes religieuses « Estimée » d'après le calendrier hégirien ou « Confirmée » par l'administrateur, jours « Ajouté » ; un jour férié qui tombe un samedi ou un dimanche est grisé, avec une icône **i** expliquant qu'il n'est pas reporté) ; les **fêtes de chaque année** avec leur nombre de jours et si elles sont appliquées. Quand l'administrateur modifie les jours fériés, la date souhaitée de vos demandes « À signer DT » dont l'ouverture est à venir est recalculée automatiquement, même si vous l'aviez saisie vous-même ; une demande déjà signée par la DT garde la date imprimée sur le document signé.
+- **Commissions** : le taux de TVA des commissions et les règles de commission par banque.
+- **Courrier aux banques** : les adresses mises en copie et les adresses e-mail de chaque banque utilisées pour le courrier d'une demande de caution.
+- **Modèles standards** : voir ci-dessous.
+
+Si une section ne peut pas être chargée, un message l'indique : cliquez sur **Réessayer**.
 
 ## Modèles standards des banques
 
@@ -184,8 +191,12 @@ Chaque banque peut avoir **un seul** modèle standard de caution.
 
 ### Consulter les modèles
 
-L'écran **Modèles standards** liste les modèles enregistrés : banque, nom du fichier et date
-d'enregistrement. Cliquez sur **Télécharger** pour ouvrir le fichier d'un modèle.
+*Accès : sidebar → Les Cautions → Paramètres → onglet Modèles standards* (l'ancienne entrée de menu
+« Modèles standards » n'existe plus ; son ancienne adresse ouvre directement cet onglet).
+
+L'onglet liste les modèles enregistrés : banque, nom du fichier et date d'enregistrement. Cliquez sur
+l'icône **Télécharger** de la ligne pour ouvrir le fichier d'un modèle. Quand aucun modèle n'existe,
+la liste affiche « Aucun modèle standard enregistré ».
 
 ### Ajouter un modèle
 
@@ -193,13 +204,13 @@ d'enregistrement. Cliquez sur **Télécharger** pour ouvrir le fichier d'un mod�
 2. Choisissez la banque : seules les banques qui n'ont pas encore de modèle sont proposées. Si toutes
    les banques en ont déjà un, un message vous invite à modifier le modèle existant.
 3. Sélectionnez le fichier transmis par la banque.
-4. Cliquez sur **Enregistrer le modèle**. Vous revenez à la liste.
+4. Cliquez sur **Enregistrer le modèle**. Vous revenez à l'onglet **Modèles standards**.
 
 La banque et le fichier sont obligatoires.
 
 ### Modifier un modèle
 
-1. Cliquez sur **Modifier** sur la ligne du modèle.
+1. Cliquez sur l'icône **crayon** (« Modifier ») de la ligne du modèle.
 2. Vous pouvez changer la banque (seules les banques sans autre modèle sont proposées) et/ou
    choisir un nouveau fichier. Le fichier actuel est rappelé sous le champ : sans nouveau fichier,
    il est conservé.
@@ -210,5 +221,5 @@ a reçu un modèle entre-temps ; choisissez-en une autre ou modifiez le modèle 
 
 ### Supprimer un modèle
 
-Seul l'administrateur système voit le bouton **Supprimer**. Une confirmation est demandée ; la
-suppression est définitive.
+Seul l'administrateur système voit l'icône **corbeille** (« Supprimer »). Une confirmation est
+demandée ; la suppression est définitive.

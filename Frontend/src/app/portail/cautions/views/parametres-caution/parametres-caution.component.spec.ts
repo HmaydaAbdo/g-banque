@@ -1,82 +1,76 @@
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
-import { AuthService } from '../../../../auth/services/auth.service';
-import { ParametresCautionService } from '../../service/parametres-caution.service';
-import { ADRESSES_EMAIL, ParametresCautionComponent } from './parametres-caution.component';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { BreadcrumbModule } from 'primeng/breadcrumb';
+import { ToastModule } from 'primeng/toast';
+import { BehaviorSubject } from 'rxjs';
+import { ParametresCautionComponent } from './parametres-caution.component';
 
-describe('ParametresCautionComponent (GBAN-80)', () => {
-  let service: jasmine.SpyObj<ParametresCautionService>;
+describe('ParametresCautionComponent (GBAN-83)', () => {
+  let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let router: jasmine.SpyObj<Router>;
 
-  const creer = (admin: boolean, echec = false) => {
-    service = jasmine.createSpyObj<ParametresCautionService>('ParametresCautionService',
-      ['getParametres', 'modifierDelai', 'getCourrier', 'modifierCourrier', 'getJoursFeries']);
-    service.getJoursFeries.and.returnValue(of({ annee: 2026, jours: [], fetes: [] }));
-    service.getParametres.and.returnValue(echec ? throwError(() => new Error('réseau'))
-      : of({ delaiJoursOuvres: 3, dateModification: '2026-11-26T10:00:00Z' }));
-    service.getCourrier.and.returnValue(of({ copies: 'secretariat@staport.ma', dateModification: '2026-11-23T10:00:00Z' }));
-    service.modifierDelai.and.callFake(dto => of({ delaiJoursOuvres: dto.delaiJoursOuvres, dateModification: '2026-11-26T11:00:00Z' }));
-    service.modifierCourrier.and.callFake(dto => of({ copies: dto.copies, dateModification: '2026-11-26T11:00:00Z' }));
+  const creer = (onglet: string | null) => {
+    params = new BehaviorSubject(convertToParamMap(onglet ? { onglet } : {}));
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
-      imports: [ParametresCautionComponent],
+      imports: [ParametresCautionComponent, NoopAnimationsModule],
       providers: [
-        { provide: ParametresCautionService, useValue: service },
-        { provide: AuthService, useValue: { isSystemAdmin: () => admin } },
+        { provide: ActivatedRoute, useValue: { queryParamMap: params } },
+        { provide: Router, useValue: router },
       ],
+    });
+    // les onglets sont testés chacun dans leur spec : ici, seul l'aiguillage compte
+    TestBed.overrideComponent(ParametresCautionComponent, {
+      set: { imports: [BreadcrumbModule, ToastModule], schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     const fixture = TestBed.createComponent(ParametresCautionComponent);
     fixture.detectChanges();
     return fixture;
   };
 
-  it('administrateur : modifie le délai (entier de 1 à 30) et les adresses en copie', () => {
-    const fixture = creer(true);
-    const c = fixture.componentInstance;
-    expect(c.delaiForm.value.delaiJoursOuvres).toBe(3);
-    expect(c.copiesForm.value.copies).toBe('secretariat@staport.ma');
+  const onglets = (hote: HTMLElement) => Array.from(hote.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
 
-    c.delaiForm.setValue({ delaiJoursOuvres: 31 });
-    c.enregistrerDelai();
-    c.delaiForm.setValue({ delaiJoursOuvres: 0 });
-    c.enregistrerDelai();
-    expect(service.modifierDelai).not.toHaveBeenCalled();
-
-    c.delaiForm.setValue({ delaiJoursOuvres: 5 });
-    c.enregistrerDelai();
-    expect(service.modifierDelai).toHaveBeenCalledOnceWith({ delaiJoursOuvres: 5 });
-    expect(c.delaiJoursOuvres).toBe(5);
-
-    c.copiesForm.setValue({ copies: ' secretariat@staport.ma ; finance@staport.ma ' });
-    c.enregistrerCopies();
-    expect(service.modifierCourrier).toHaveBeenCalledOnceWith({ copies: 'secretariat@staport.ma ; finance@staport.ma' });
-  });
-
-  it('adresse invalide refusée sans appel au serveur', () => {
-    const fixture = creer(true);
-    fixture.componentInstance.copiesForm.setValue({ copies: 'pas-une-adresse' });
-    fixture.componentInstance.enregistrerCopies();
-    expect(service.modifierCourrier).not.toHaveBeenCalled();
-    expect(ADRESSES_EMAIL.test('a@b.ma, c@d.ma')).toBeTrue();
-    expect(ADRESSES_EMAIL.test('')).toBeTrue();
-    expect(ADRESSES_EMAIL.test('a@b')).toBeFalse();
-  });
-
-  it('utilisateur Finance ou Marchés : valeurs en lecture seule, sans champ ni bouton', () => {
-    const fixture = creer(false);
+  it('quatre onglets ; sans paramètre ou avec un onglet inconnu, « Délai et jours fériés » est affiché', () => {
+    const fixture = creer(null);
     const hote = fixture.nativeElement as HTMLElement;
-    expect(hote.querySelector('input')).toBeNull();
-    expect(hote.querySelector('button[type="submit"]')).toBeNull();
-    expect(hote.textContent).toContain('3 jours ouvrés');
-    expect(hote.textContent).toContain('secretariat@staport.ma');
-  });
+    expect(onglets(hote).map(o => o.textContent?.trim()))
+      .toEqual(['Délai et jours fériés', 'Commissions', 'Courrier aux banques', 'Modèles standards']);
+    expect(onglets(hote)[0].getAttribute('aria-selected')).toBe('true');
+    expect(hote.querySelector('app-onglet-delai-caution')).not.toBeNull();
 
-  it('échec du chargement : message et bouton Réessayer', () => {
-    const fixture = creer(true, true);
-    const hote = fixture.nativeElement as HTMLElement;
-    expect(hote.textContent).toContain('Les paramètres n’ont pas pu être chargés.');
-    service.getParametres.and.returnValue(of({ delaiJoursOuvres: 4, dateModification: '2026-11-26T10:00:00Z' }));
-    (hote.querySelector('[role="alert"] button') as HTMLButtonElement).click();
+    params.next(convertToParamMap({ onglet: 'inconnu' }));
     fixture.detectChanges();
-    expect(fixture.componentInstance.erreur).toBeFalse();
-    expect(fixture.componentInstance.delaiForm.value.delaiJoursOuvres).toBe(4);
+    expect(fixture.componentInstance.onglet).toBe('delai');
+  });
+
+  it('l’onglet vient de l’adresse : une ancienne adresse redirigée ouvre le bon onglet', () => {
+    const fixture = creer('modeles');
+    const hote = fixture.nativeElement as HTMLElement;
+    expect(hote.querySelector('app-modeles-standards-list')).not.toBeNull();
+    expect(hote.querySelector('app-onglet-delai-caution')).toBeNull();
+
+    params.next(convertToParamMap({ onglet: 'commissions' }));
+    fixture.detectChanges();
+    expect(hote.querySelector('app-onglet-commissions-caution')).not.toBeNull();
+    expect(onglets(hote)[1].getAttribute('aria-selected')).toBe('true');
+    expect(onglets(hote)[1].tabIndex).toBe(0);
+    expect(onglets(hote)[0].tabIndex).toBe(-1);
+  });
+
+  it('un clic ou les flèches changent l’onglet dans l’adresse', () => {
+    const fixture = creer('delai');
+    const hote = fixture.nativeElement as HTMLElement;
+    onglets(hote)[2].click();
+    expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { onglet: 'courrier' } }));
+
+    router.navigate.calls.reset();
+    hote.querySelector('[role="tablist"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { onglet: 'modeles' } }));
+
+    router.navigate.calls.reset();
+    onglets(hote)[0].click();
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 });

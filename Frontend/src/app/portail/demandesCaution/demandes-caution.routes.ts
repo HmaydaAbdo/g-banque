@@ -39,9 +39,10 @@ export const DEMANDES_CAUTION_ROUTES: Routes = [
       .then(m => m.DossierBanquesComponent),
   },
   {
+    // La liste des modèles standards est l'onglet « Modèles standards » de « Les Cautions › Paramètres » (GBAN-83).
     path: 'modeles-standards',
-    loadComponent: () => import('./views/modeles-standards-list/modeles-standards-list.component')
-      .then(m => m.ModelesStandardsListComponent),
+    pathMatch: 'full',
+    redirectTo: '/portail/cautions/parametres?onglet=modeles',
   },
   {
     path: 'modeles-standards/nouveau',

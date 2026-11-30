@@ -7,6 +7,7 @@ import {BanqueResponse} from "../dtos/BanqueResponse";
 import {PageResponse} from "../../global/types/PageResponse";
 import {RecapitulatifCompte} from "../../accueil/dtos/RecapitulatifCompte";
 import {BanqueSearchCriteria} from "../dtos/BanqueSearchCriteria";
+import {EmailsCourrierBanque} from "../dtos/EmailsCourrierBanque";
 import {HORIZON_PAR_DEFAUT, HorizonPrevision} from "../../etatsDesEncours/views/lesEncours/recap/dtos/PeriodeRecap";
 
 
@@ -115,5 +116,15 @@ export class BanqueService {
    */
   getAccueilBankInfoById(banqueId: number): Observable<RecapitulatifCompte> {
     return this.http.get<RecapitulatifCompte>(`${this.apiUrl}/accueil-info/${banqueId}`);
+  }
+
+  /** Adresses du courrier des demandes de caution de chaque banque (« Les Cautions › Paramètres », onglet Courrier aux banques). */
+  listerEmailsCourrier(): Observable<EmailsCourrierBanque[]> {
+    return this.http.get<EmailsCourrierBanque[]>(`${this.apiUrl}/emails-courrier`);
+  }
+
+  /** Remplace les adresses du courrier d'une banque ; une saisie vide les efface. Réservé à Finance et à l'administrateur. */
+  modifierEmailsCourrier(banqueId: number, emailsCourrier: string): Observable<EmailsCourrierBanque> {
+    return this.http.put<EmailsCourrierBanque>(`${this.apiUrl}/${banqueId}/emails-courrier`, { emailsCourrier });
   }
 }

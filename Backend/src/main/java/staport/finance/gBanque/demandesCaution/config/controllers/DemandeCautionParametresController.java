@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import staport.finance.gBanque.demandesCaution.config.dtos.DelaiOuvertureRequestDto;
 import staport.finance.gBanque.demandesCaution.config.dtos.DemandeCautionParametresResponseDto;
+import staport.finance.gBanque.demandesCaution.config.dtos.TauxTvaCommissionRequestDto;
 import staport.finance.gBanque.demandesCaution.config.services.IDemandeCautionParametresService;
 
 /** Paramètres du domaine Caution : lus par tout le module Caution, modifiés par l'administrateur système seul. */
@@ -46,5 +47,14 @@ public class DemandeCautionParametresController {
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public DemandeCautionParametresResponseDto modifierDelai(@Valid @RequestBody DelaiOuvertureRequestDto dto) {
         return service.modifierDelai(dto);
+    }
+
+    @Operation(summary = "Modifier le taux de TVA des commissions sur cautions",
+            description = "Réservé à l'administrateur système ; opération auditée. Sans effet sur les commissions déjà calculées.")
+    @ApiResponse(responseCode = "400", description = "Taux absent ou hors des bornes (0 à 100 %)")
+    @PutMapping("/tva")
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    public DemandeCautionParametresResponseDto modifierTauxTva(@Valid @RequestBody TauxTvaCommissionRequestDto dto) {
+        return service.modifierTauxTva(dto);
     }
 }

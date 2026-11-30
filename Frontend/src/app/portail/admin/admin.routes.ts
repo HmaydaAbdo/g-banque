@@ -43,9 +43,9 @@ export const ADMIN_ROUTES: Routes = [
       .then(m => m.LigneFonctionnelleConfigComponent)
   },
   {
+    // Règles de commission sur cautions : déplacées dans « Les Cautions › Paramètres », onglet Commissions (GBAN-83).
     path: 'caution-commission-config',
-    loadComponent: () => import('./caution-commission-config/views/caution-commission-config-list/caution-commission-config-list.component')
-      .then(m => m.CautionCommissionConfigListComponent)
+    redirectTo: '/portail/cautions/parametres?onglet=commissions'
   },
   {
     path: 'frais-arrete-compte-config',

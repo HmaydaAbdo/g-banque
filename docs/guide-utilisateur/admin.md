@@ -221,111 +221,115 @@ La caution redevient active et sa date de main levée est effacée. La commissio
 
 *Accès : sidebar → Les Cautions → Paramètres*
 
-Cette page réunit les réglages du domaine Caution. Les équipes Finance et Marchés la voient en lecture seule ; seul l'administrateur système peut modifier les valeurs. Chaque modification est tracée. (L'ancien écran « Administration → Courrier des demandes de caution » n'existe plus : ses adresses en copie sont désormais ici.)
+Cette page réunit les réglages du domaine Caution en **quatre onglets** : **Délai et jours fériés**, **Commissions**, **Courrier aux banques** et **Modèles standards**. Le premier s'ouvre par défaut ; cliquer sur un onglet (ou utiliser les flèches gauche et droite du clavier quand un onglet est sélectionné) pour en changer. L'onglet choisi reste dans l'adresse de la page, qui peut être enregistrée en favori.
 
-### Délai avant l'ouverture
+Les équipes Finance et Marchés voient la page ; les valeurs qu'elles ne peuvent pas modifier s'affichent en lecture seule avec la mention « Lecture seule : modifiable par l'administrateur système ». Chaque modification est tracée.
+
+Anciennes entrées : « Administration → Commissions cautions » et « Les Cautions → Modèles standards » n'existent plus dans le menu ; leurs anciennes adresses ouvrent directement l'onglet **Commissions** ou **Modèles standards**. Les adresses e-mail d'une banque ne se saisissent plus dans la fiche de la banque (Comptes bancaires) mais dans l'onglet **Courrier aux banques**.
+
+Pendant le chargement, chaque section affiche une zone grisée ; si une section ne peut pas être chargée, un message l'indique avec un bouton **Réessayer**.
+
+### Onglet « Délai et jours fériés »
+
+#### Délai avant l'ouverture
 
 Ce délai fixe la **date souhaitée proposée** pour chaque nouvelle demande de caution provisoire : date d'ouverture de l'appel d'offres moins ce nombre de **jours ouvrés** (samedis, dimanches et jours fériés exclus). Il vaut 3 au départ.
 
 1. Saisir le nombre dans **Nombre de jours ouvrés** (nombre entier de 1 à 30).
-2. Cliquer sur **Enregistrer le délai**. Le message « Délai enregistré : N jours ouvrés. » confirme l'enregistrement. Une valeur hors de 1 à 30 affiche « Saisissez un nombre entier de 1 à 30. » et rien n'est enregistré.
+2. Cliquer sur **Enregistrer**. Le message « Délai enregistré : N jours ouvrés. » confirme l'enregistrement. Une valeur hors de 1 à 30 affiche « Saisissez un nombre entier de 1 à 30. » et rien n'est enregistré.
 
 Le nouveau délai vaut pour les dates proposées ensuite (formulaire, import Excel, exemple du fichier modèle) ; les dates souhaitées déjà enregistrées ne changent pas. Si le délai ne peut plus être tenu pour une demande, l'application propose le prochain jour ouvré et la signale comme urgente.
 
-### Jours fériés
+#### Jours non ouvrés
 
-Les jours fériés ne comptent pas comme jours ouvrés : ils sont sautés, comme les samedis et dimanches, pour la date souhaitée proposée, le compte à rebours et l'urgence.
+Les samedis, dimanches et jours fériés ne comptent pas comme jours ouvrés : ils sont sautés pour la date souhaitée proposée, le compte à rebours et l'urgence.
 
-Le tableau affiche les jours fériés de l'année choisie avec les boutons **année en cours** et **année suivante** en haut de la section : date, fête, type (Civile, Religieuse ou Ajouté) et statut :
+**Enregistrement automatique chaque année.** Les jours non ouvrés de l'année en cours et de l'année suivante sont enregistrés automatiquement **chaque 1er janvier** ; vous n'avez rien à faire. Si l'application était arrêtée ce jour-là, l'enregistrement se fait à son redémarrage.
+
+En haut de la section, les boutons **année en cours** et **année suivante** choisissent l'année affichée. Sous la description, une ligne indique quand l'année a été enregistrée et ce qu'elle compte, par exemple « 2026 enregistrée le 01/01/2026 à 00:05 : 104 samedis et dimanches, 18 jours fériés. » (ou « … n'est pas encore enregistrée : jours fériés calculés, enregistrés le 1er janvier. »). Une étiquette orange rappelle le nombre de dates de fêtes religieuses encore estimées (par exemple « 7 dates à confirmer »).
+
+Le tableau liste les jours fériés de l'année : date, fête, type (Civile, Religieuse ou Ajouté) et statut :
 - **Automatique** : fête civile à date fixe, connue d'office ;
-- **Estimée** : fête religieuse dont la date est calculée d'après le calendrier hégirien ; le nombre de dates encore estimées s'affiche à côté des années (par exemple « 7 dates à confirmer en 2027 ») ;
+- **Estimée** : fête religieuse dont la date est calculée d'après le calendrier hégirien ;
 - **Confirmée** : fête religieuse dont vous avez confirmé ou corrigé la date ;
 - **Ajouté** : jour que vous avez ajouté.
 
-La mention **week-end** et une ligne grisée signalent un jour férié qui tombe un samedi ou un dimanche : il n'est pas reporté et ne change rien au calcul. Un jour où tombent deux fêtes (par exemple le 14 août 2027) n'occupe qu'une ligne.
+Un jour férié qui tombe un samedi ou un dimanche a sa date grisée avec une icône **i** : au survol, « Samedi ou dimanche : déjà non ouvré, le jour férié n'est pas reporté. » Un jour où tombent deux fêtes (par exemple le 14 août 2027) n'occupe qu'une ligne. Si l'année n'a aucun jour férié, le tableau affiche « Aucun jour férié en … » ; s'il ne peut pas être chargé, « Les jours fériés n'ont pas pu être chargés. » avec **Réessayer**.
 
 **Confirmer ou corriger une fête religieuse**
-1. Sur la ligne de la fête, cliquer sur **Confirmer ou corriger**. La fenêtre rappelle la date estimée.
-2. Choisir le **Premier jour** annoncé par le ministère des Habous. Pour une fête de plusieurs jours, le dernier jour s'affiche sous le champ.
-3. L'application affiche aussitôt l'**effet sur les demandes « À signer DT »** : la liste des demandes dont la date souhaitée va changer (ancienne date → nouvelle date), ou « Aucune date souhaitée ne change. ». Rien n'est encore enregistré. Si vous saisissez la date au clavier, cliquer sur **Voir l'effet**.
-4. Cliquer sur **Confirmer et recalculer**. Le message « Jours fériés enregistrés : N dates souhaitées recalculées. » confirme l'enregistrement ; la ligne porte alors le statut **Confirmée**. Une date confirmée reste modifiable de la même façon.
+1. Sur la ligne d'une fête **Estimée** ou **Confirmée**, cliquer sur l'icône **crayon** (« Confirmer ou corriger »). La fenêtre rappelle la date estimée.
+2. Choisir le **Premier jour annoncé** par le ministère des Habous (icône calendrier, ou saisie au format jj/mm/aa). Pour une fête de plusieurs jours, le dernier jour s'affiche sous le champ.
+3. Cliquer sur **Enregistrer**. La ligne porte alors le statut **Confirmée** ; une date confirmée reste modifiable de la même façon.
 
 **Ajouter un jour férié** (pont, jour décrété)
 1. Cliquer sur **Ajouter un jour férié**.
-2. Choisir la **Date** et saisir le **Libellé** (obligatoire, 120 caractères au plus ; sinon « Saisissez un libellé (120 caractères au plus). »).
-3. Cliquer sur **Voir l'effet**, vérifier la liste des demandes concernées, puis cliquer sur **Confirmer et recalculer**. Toute modification de la date ou du libellé après l'aperçu demande un nouvel aperçu. Une date déjà ajoutée est refusée.
+2. Choisir la **Date** (sinon « Choisissez la date dans le calendrier. ») et saisir le **Libellé** (obligatoire, 120 caractères au plus ; sinon « Saisissez un libellé (120 caractères au plus). »).
+3. Cliquer sur **Enregistrer**. Une date déjà ajoutée est refusée.
 
-**Retirer un jour ajouté** : cliquer sur **Retirer** sur sa ligne ; la fenêtre affiche aussitôt l'effet sur les demandes ; cliquer sur **Retirer et recalculer**. Seuls les jours ajoutés se retirent ; une fête se désactive dans « Fêtes de chaque année ».
+**Retirer un jour ajouté** : cliquer sur l'icône **corbeille** de sa ligne. La fenêtre rappelle le jour et son effet : il « redeviendra un jour ouvré », ou, s'il tombe un samedi ou un dimanche, il « ne sera plus férié ; il reste non ouvré ». Cliquer sur **Retirer**. Seuls les jours ajoutés se retirent ; une fête se désactive dans « Fêtes de chaque année ».
 
-Si la section affiche « Les jours fériés n'ont pas pu être chargés. », cliquer sur **Réessayer**.
+#### Fêtes de chaque année
 
-### Fêtes de chaque année
+Liste des 15 fêtes : nom, type, date de repère (« 30 juillet », « 1er Chawwal »), nombre de **Jours** et **Appliquée** (Oui ou Non).
+1. Cliquer sur l'icône **crayon** de la fête.
+2. Cocher ou décocher **Appliquer cette fête chaque année** et, pour une fête religieuse, régler le **Nombre de jours** (de 1 à 5 ; une fête civile dure toujours un jour).
+3. Cliquer sur **Enregistrer** (le bouton reste grisé tant que rien n'a changé ou si le nombre de jours sort de 1 à 5). Le réglage vaut immédiatement, pour toutes les années.
 
-Liste des 15 fêtes appliquées chaque année : case **Appliquée**, nom, type, repère (« 30 juillet », « 1er Chawwal ») et nombre de **Jours**.
-1. Décocher une fête pour la retirer du calcul, ou modifier le nombre de jours d'une fête religieuse (de 1 à 5 ; une fête civile dure toujours un jour).
-2. Cliquer sur **Enregistrer les fêtes** (le bouton reste grisé, avec la mention « Aucune modification », tant que rien n'a changé). La fenêtre affiche l'effet sur les demandes.
-3. Cliquer sur **Confirmer et recalculer**. Le réglage vaut immédiatement, pour toutes les années.
+#### Recalcul automatique des demandes « À signer DT »
 
-**Important** : toute modification des jours fériés (confirmation, ajout, retrait, réglage des fêtes) recalcule la date souhaitée de **toutes les demandes « À signer DT » dont l'ouverture est après aujourd'hui**, y compris les dates saisies à la main ; le compte à rebours et l'urgence suivent. Les demandes déjà signées par la DT (« À signer DAF », « À récupérer secrétariat ») ne sont pas recalculées : elles gardent la date imprimée sur le document signé. Chaque modification est tracée.
+Toute modification des jours fériés (confirmation, ajout, retrait, réglage d'une fête) est **enregistrée aussitôt et recalcule automatiquement** la date souhaitée de **toutes les demandes « À signer DT » dont l'ouverture est après aujourd'hui**, y compris les dates saisies à la main ; le compte à rebours et l'urgence suivent. Il n'y a pas d'aperçu à valider.
 
-### Courrier aux banques : adresses en copie
+Après l'enregistrement :
+- si des dates changent, la fenêtre **Dates souhaitées recalculées** liste les demandes concernées (demande, ouverture, ancienne et nouvelle date souhaitée) ; cliquer sur **Fermer** ;
+- sinon, le message « Jours non ouvrés enregistrés : aucune date souhaitée ne change. » s'affiche.
 
-Fixe les **adresses mises en copie de chaque courrier** envoyé à une banque pour une demande de caution (secrétariat, agent Finance, agent Marchés).
+Les demandes déjà signées par la DT (« À signer DAF », « À récupérer secrétariat ») ne sont pas recalculées : elles gardent la date imprimée sur le document signé.
 
-1. Saisir les adresses dans **Adresses mises en copie de chaque courrier**, séparées par une virgule ou un point-virgule.
-2. Cliquer sur **Enregistrer les adresses**. Un message « Adresses invalides » apparaît si une adresse est mal écrite ; le champ peut rester vide (aucune copie systématique).
+### Onglet « Commissions »
 
-Ces adresses préremplissent le champ « En copie » lors de l'envoi d'un courrier et restent modifiables à chaque envoi. Les **destinataires** (la banque) se renseignent sur la fiche de chaque compte bancaire (champ « E-mails pour les demandes de caution »).
+#### Taux de TVA des commissions
 
-Si la page affiche « Les paramètres n'ont pas pu être chargés. », cliquer sur **Réessayer**.
+Taux appliqué à la TVA de chaque commission sur caution (banques qui facturent une TVA). Il vaut 10 % au départ.
+1. Saisir le **Taux** (de 0 à 100 %, deux décimales au plus ; sinon « Saisissez un taux de 0 à 100 %, deux décimales au plus. »).
+2. Cliquer sur **Enregistrer**. Un message « Taux de TVA enregistré : … % » confirme l'enregistrement.
 
----
+Le taux vaut pour les commissions calculées ensuite ; les commissions et TVA déjà calculées gardent leur taux.
 
-## Configuration des commissions sur cautions
+#### Règles par banque
 
-*Accès : sidebar → Administration → Commissions cautions*
+Pour chaque banque, les deux valeurs du calcul des commissions sur cautions (voir `docs/modules/README.md`, chapitre Module Caution) :
+- **Montant minimum (MAD)** : si le calcul au prorata des jours donne moins, c'est ce montant qui est facturé ;
+- **Diviseur du prorata** : base du calcul au prorata des jours (valeur bancaire habituelle : 36 000).
 
-Cette page permet de configurer, pour chaque banque, les deux paramètres nécessaires au calcul
-automatique des commissions sur cautions (voir `docs/modules/README.md#chap9`, Module Caution,
-section "Calcul des commissions par banque") :
+> **Une banque dont les commissions sont calculées doit avoir sa règle** : sans elle, le calcul de
+> ses commissions s'arrête avec un message explicite.
 
-- **Montant minimum (MAD)** : si le calcul au prorata journalier donne un montant inférieur à ce
-  seuil, c'est ce seuil qui est facturé.
-- **Diviseur (prorata journalier)** : base conventionnelle utilisée pour calculer la commission au
-  prorata du nombre de jours (valeur bancaire habituelle : 36 000).
+- **Ajouter une règle** : cliquer sur **Ajouter une règle**, choisir la **Banque** (seules les banques sans règle sont proposées ; le bouton n'apparaît plus quand toutes en ont une), saisir le **Montant minimum (MAD)** et le **Diviseur du prorata journalier**, puis **Enregistrer**. Le message « Règle de commission enregistrée. » confirme.
+- **Modifier** : icône **crayon** de la ligne, modifier les valeurs, puis **Enregistrer**.
+- **Supprimer** : icône **corbeille** de la ligne, puis confirmer **Supprimer la règle**. Le message rappelle que, tant qu'une nouvelle règle n'est pas ajoutée, le calcul des commissions de cette banque s'arrêtera avec un message explicite.
 
-> **Sans configuration enregistrée pour une banque, aucune commission ne peut être calculée pour
-> ses cautions** — la génération automatique mensuelle échoue avec une erreur explicite pour cette
-> banque tant qu'aucune configuration n'est créée.
+Quand aucune règle n'existe, le tableau affiche « Ajoutez une règle par banque pour générer les commissions sur cautions. »
 
-### Créer une configuration
+### Onglet « Courrier aux banques »
 
-1. Cliquer sur **Nouvelle configuration**.
-2. Sélectionner une **banque** — seules les banques ne disposant pas encore d'une configuration sont
-   proposées (une seule configuration par banque).
-3. Saisir le **montant minimum** et le **diviseur**.
-4. Cliquer sur **Créer**.
+#### Adresses en copie
 
-Si toutes les banques disposent déjà d'une configuration, le bouton **Nouvelle configuration** est
-désactivé.
+Les **adresses mises en copie de chaque courrier** envoyé à une banque pour une demande de caution (secrétariat, agent Finance, agent Marchés).
+1. Saisir les adresses dans **Adresses mises en copie**, séparées par une virgule ou un point-virgule. Le champ peut rester vide (aucune copie systématique).
+2. Cliquer sur **Enregistrer**. Le message « Adresses en copie enregistrées. » confirme ; une adresse mal écrite affiche « Adresses invalides : séparez-les par une virgule ou un point-virgule. »
 
-### Modifier une configuration
+#### Adresses des banques
 
-Cliquer sur l'icône **crayon** de la ligne concernée, modifier les valeurs, puis **Enregistrer**.
+Le tableau liste chaque banque avec ses **Adresses e-mail** (« — » si aucune) : ce sont les destinataires proposés lors de l'envoi du courrier d'une demande de caution.
+1. Cliquer sur l'icône **crayon** (« Modifier les adresses ») de la banque.
+2. Saisir les adresses, séparées par une virgule ou un point-virgule (500 caractères au plus) ; laisser vide pour n'en garder aucune.
+3. Cliquer sur **Enregistrer**. Le message « Adresses de … enregistrées. » confirme ; une adresse mal écrite affiche « Adresses invalides : séparez-les par une virgule ou un point-virgule (500 caractères au plus). »
 
-### Supprimer une configuration
+Ces adresses (copies et destinataires) préremplissent la fenêtre d'envoi du courrier et restent modifiables à chaque envoi.
 
-Cliquer sur l'icône **corbeille** et confirmer. Un message d'avertissement rappelle que la
-génération de commission pour cette banque échouera tant qu'aucune nouvelle configuration n'est
-créée.
+### Onglet « Modèles standards »
 
-### Filtrer, trier et parcourir la liste
-
-- **Recherche libre** : filtre sur le nom de la banque.
-- **Filtre** : par banque.
-- **Tri** : cliquer sur l'en-tête d'une colonne triable (Banque, Montant minimum, Diviseur).
-- **Pagination** : 15 lignes par page par défaut, réglable à 25 ou 50 via le sélecteur en bas de la
-  liste.
+Le référentiel des modèles de caution fournis par les banques (un modèle par banque) : banque, fichier et date d'enregistrement. Il se gère comme décrit pour Finance (voir `finance.md`, « Modèles standards ») ; l'administrateur système est le seul à pouvoir **supprimer** un modèle (icône **corbeille**, après confirmation, définitif). Quand aucun modèle n'existe, le tableau affiche « Aucun modèle standard enregistré ».
 
 ---
 

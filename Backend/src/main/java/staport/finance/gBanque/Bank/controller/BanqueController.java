@@ -18,8 +18,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import staport.finance.gBanque.Bank.dtos.request.BanqueRequest;
 import staport.finance.gBanque.Bank.dtos.request.BanqueSearchCriteria;
+import staport.finance.gBanque.Bank.dtos.request.EmailsCourrierRequest;
 import staport.finance.gBanque.Bank.dtos.response.BankAccueilResponse;
 import staport.finance.gBanque.Bank.dtos.response.BanqueResponse;
+import staport.finance.gBanque.Bank.dtos.response.EmailsCourrierBanqueResponse;
 import staport.finance.gBanque.Bank.exceptions.BanqueExceptionHandler;
 import staport.finance.gBanque.Bank.services.BankAccueilAggregatorService;
 import staport.finance.gBanque.Bank.services.IBanqueService;
@@ -54,6 +56,9 @@ public class BanqueController {
             "hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_Finance:MEMBER') or hasAuthority('DEPT_Finance:DIRECTOR')";
 
     private static final String SYSTEM_ADMIN    = "hasAuthority('SYSTEM_ADMIN')";
+    /** Module Caution partagé : Finance et Marchés (membre ou directeur), administrateur système. */
+    private static final String CAUTION_ACCESS = FINANCE_OR_ADMIN
+            + " or hasAuthority('DEPT_MARCHES:MEMBER') or hasAuthority('DEPT_MARCHES:DIRECTOR')";
     private static final String AUTHENTICATED   = "isAuthenticated()";
 
     private final IBanqueService banqueService;
@@ -158,6 +163,29 @@ public class BanqueController {
             @RequestPart(value = "logoFile", required = false) MultipartFile logoFile) {
 
         return ResponseEntity.ok(banqueService.updateBanque(id, request, logoFile));
+    }
+
+    // ── E-mails du courrier des cautions (GBAN-83) ──────────────────────────
+
+    @Operation(summary = "Adresses e-mail du courrier des demandes de caution, par banque",
+            description = "Affichées dans « Les Cautions › Paramètres », onglet Courrier aux banques.")
+    @GetMapping("/emails-courrier")
+    @PreAuthorize(CAUTION_ACCESS)
+    public List<EmailsCourrierBanqueResponse> listerEmailsCourrier() {
+        return banqueService.listerEmailsCourrier();
+    }
+
+    @Operation(summary = "Modifier les adresses e-mail du courrier des demandes de caution d'une banque",
+            description = "Finance ou administrateur système ; opération auditée.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "Adresses invalides"),
+            @ApiResponse(responseCode = "404", description = "Banque introuvable")
+    })
+    @PutMapping("/{id}/emails-courrier")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public EmailsCourrierBanqueResponse modifierEmailsCourrier(@PathVariable Long id,
+                                                              @Valid @RequestBody EmailsCourrierRequest request) {
+        return banqueService.modifierEmailsCourrier(id, request);
     }
 
     // ── Delete ───────────────────────────────────────────────────────────────
