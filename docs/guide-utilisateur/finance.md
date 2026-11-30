@@ -25,11 +25,14 @@ Après connexion, vous êtes redirigé automatiquement vers le **tableau de bord
 
 *Accès : sidebar → Accueil (ou automatiquement à la connexion)*
 
-**Demandes de caution** *(26/11/2026)* : sous l'en-tête, trois cartes donnent le nombre de demandes
-de caution dans chaque état du circuit : **À signer DT**, **À signer DAF** et **À récupérer par
-secrétariat**. Chacune rappelle ce qui reste à faire. Cliquer sur une carte ouvre la liste des
-demandes filtrée sur cet état ; le lien **Voir toutes les demandes** ouvre la liste complète. Si les
-nombres ne peuvent pas être chargés, un message s'affiche avec un bouton **Réessayer**.
+**Demandes de caution** *(26/11/2026, bandeau compact le 30/11/2026)* : sous la barre d'outils et
+au-dessus des cartes banques, un bandeau d'une seule ligne donne le nombre de demandes de caution
+dans chaque état du circuit, sous forme de pastilles : **À signer DT**, **À signer DAF** et
+**À récupérer par secrétariat**. Une pastille à zéro est grisée. Survolez une pastille pour voir ce
+qui reste à faire ; cliquez dessus pour ouvrir la liste des demandes filtrée sur cet état. Cliquez
+sur **Demandes de caution**, au début du bandeau, pour ouvrir la liste complète. Si les nombres ne
+peuvent pas être chargés, le bandeau affiche « Indicateurs indisponibles » avec un bouton
+**Réessayer**.
 
 Le tableau de bord affiche en temps réel la situation de chaque compte bancaire :
 

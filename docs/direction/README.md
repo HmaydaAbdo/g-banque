@@ -380,8 +380,8 @@ suppression définitive est réservée à l'administrateur système, ce qui prot
 
 ### Les demandes en cours, visibles dès l'accueil
 
-Marchés dispose désormais de son propre tableau de bord, et Finance retrouve sur le sien la même
-information : le nombre de demandes de caution à chaque étape du circuit (signature DT, signature
+Marchés dispose désormais de son propre tableau de bord, et Finance retrouve sur le sien, dans un
+bandeau d'une ligne qui laisse la première place aux cartes banques, la même information : le nombre de demandes de caution à chaque étape du circuit (signature DT, signature
 DAF, remise par le secrétariat). Chaque équipe voit en arrivant dans G-Banque où les demandes
 attendent, et un clic ouvre la liste de celles qui restent à traiter. Les blocages se repèrent
 sans recherche, ce qui aide à tenir les délais des appels d'offres.

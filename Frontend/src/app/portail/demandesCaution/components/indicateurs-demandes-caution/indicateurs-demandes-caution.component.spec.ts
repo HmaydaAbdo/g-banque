@@ -7,7 +7,7 @@ import { IndicateursDemandesCautionComponent } from './indicateurs-demandes-caut
 describe('IndicateursDemandesCautionComponent (GBAN-86)', () => {
   let service: jasmine.SpyObj<DemandeCautionService>;
 
-  const creer = (echec = false) => {
+  const creer = (echec = false, variante?: 'cartes' | 'bandeau') => {
     service = jasmine.createSpyObj<DemandeCautionService>('DemandeCautionService', ['compter']);
     const nombres: Record<string, number> = { A_SIGNER_DT: 4, A_SIGNER_DAF: 2, A_RECUPERER_SECRETARIAT: 0 };
     service.compter.and.callFake(statut => echec ? throwError(() => new Error('réseau')) : of(nombres[statut]));
@@ -16,6 +16,7 @@ describe('IndicateursDemandesCautionComponent (GBAN-86)', () => {
       providers: [provideRouter([]), { provide: DemandeCautionService, useValue: service }],
     });
     const fixture = TestBed.createComponent(IndicateursDemandesCautionComponent);
+    if (variante) fixture.componentRef.setInput('variante', variante);
     fixture.detectChanges();
     return fixture;
   };
@@ -40,5 +41,25 @@ describe('IndicateursDemandesCautionComponent (GBAN-86)', () => {
     (el.querySelector('[role="alert"] button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelectorAll('a.carte').length).toBe(3);
+  });
+
+  it('bandeau (accueil Finance) : une seule ligne, une pastille par état, grisée à zéro', () => {
+    const el = creer(false, 'bandeau').nativeElement as HTMLElement;
+    expect(el.querySelector('a.carte')).toBeNull();
+    const pastilles = Array.from(el.querySelectorAll('nav.bandeau a.etat'));
+    expect(pastilles.map(p => p.querySelector('.n')?.textContent?.trim())).toEqual(['4', '2', '0']);
+    expect(pastilles.map(p => p.classList.contains('vide'))).toEqual([false, false, true]);
+    expect(pastilles[1].getAttribute('href')).toBe('/portail/demandes-caution?statut=A_SIGNER_DAF');
+    expect(pastilles[1].getAttribute('title')).toContain('la DAF choisit la banque');
+  });
+
+  it('bandeau : échec du chargement, mention courte et Réessayer', () => {
+    const fixture = creer(true, 'bandeau');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Indicateurs indisponibles');
+    service.compter.and.returnValue(of(1));
+    (el.querySelector('button.reessayer') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('a.etat').length).toBe(3);
   });
 });
