@@ -89,7 +89,8 @@ public class DemandeCautionController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return service.lister(statut, recherche, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
-                Sort.by(Sort.Direction.DESC, "createdAt")));
+                // GBAN-81 : ouverture la plus proche en premier (PostgreSQL place les ouvertures absentes en dernier).
+                Sort.by(Sort.Order.asc("dateOuverture"), Sort.Order.desc("createdAt"))));
     }
 
     @Operation(summary = "Consulter une demande de caution")

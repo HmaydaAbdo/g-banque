@@ -830,7 +830,7 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | Méthode | URL | `@PreAuthorize` | Justification |
 |---|---|---|---|
 | POST | `/demandes-caution` | `CAUTION_ACCESS` | Dépôt d'une demande (multipart : `demande` JSON + `exempleModele` facultatif). |
-| GET | `/demandes-caution` | `CAUTION_ACCESS` | Liste paginée, filtres facultatifs `statut` et `recherche`, taille plafonnée côté contrôleur. |
+| GET | `/demandes-caution` | `CAUTION_ACCESS` | Liste paginée, filtres facultatifs `statut` et `recherche`, taille plafonnée côté contrôleur ; triée par date d'ouverture puis date de dépôt, chaque demande porte son compte à rebours (GBAN-81, aucun changement d'accès). |
 | GET | `/demandes-caution/{id}` | `CAUTION_ACCESS` | Consultation (formulaire de modification). |
 | GET | `/demandes-caution/compte?statut={statut}` | `CAUTION_ACCESS` | Compteur des indicateurs par état des tableaux de bord Finance et Marchés (GBAN-86 ; plus appelé par la liste). |
 | GET | `/demandes-caution/date-souhaitee-proposee?dateOuverture={AAAA-MM-JJ}` | `CAUTION_ACCESS` | Date souhaitée proposée au formulaire de saisie et à l'étape « Compléter » de l'import Excel (GBAN-74) : ouverture moins le délai en jours ouvrés des paramètres des cautions, avec l'indication « urgente » (GBAN-80). |
@@ -955,7 +955,7 @@ Page « Les Cautions › Paramètres » : tous les réglages du domaine Caution,
 
 | Méthode | URL | `@PreAuthorize` | Rôle |
 |---|---|---|---|
-| GET | `/demandes-caution/parametres` | `CAUTION_ACCESS` | Lecture du délai avant ouverture (jours ouvrés). |
+| GET | `/demandes-caution/parametres` | `CAUTION_ACCESS` | Lecture du délai avant ouverture (jours ouvrés) ; appelé aussi par la liste des demandes pour la légende du compte à rebours (GBAN-81). |
 | PUT | `/demandes-caution/parametres/delai` | `SYSTEM_ADMIN` | Modification du délai (entier de 1 à 30) ; opération auditée (`demande_caution_parametres_aud`). |
 | GET | `/demandes-caution/courrier-config` | `CAUTION_ACCESS` | Lecture des adresses mises en copie de chaque courrier (ouverte au module Caution par GBAN-80 pour l'affichage en lecture seule ; était `SYSTEM_ADMIN`). |
 | PUT | `/demandes-caution/courrier-config` | `SYSTEM_ADMIN` | Modification (adresses valides séparées par une virgule ou un point-virgule, 1000 caractères au plus) ; opération auditée. |

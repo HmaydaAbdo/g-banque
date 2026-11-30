@@ -210,7 +210,7 @@
                     <td class="imp-nowrap">
                       @if (ligne.dateOuverture) {
                         <strong>{{ ligne.dateOuverture | date:'dd/MM/yyyy' }}</strong>
-                        <span class="imp-rebours" [class.urgent]="!ligne.exclue && estUrgente(ligne)">{{ compteARebours(ligne) }}@if (!ligne.exclue && estUrgente(ligne)) { · urgent}</span>
+                        <app-compte-a-rebours class="imp-rebours" [valeur]="compteARebours(ligne)"></app-compte-a-rebours>
                       } @else {
                         <span class="imp-manque">Date manquante</span>
                       }

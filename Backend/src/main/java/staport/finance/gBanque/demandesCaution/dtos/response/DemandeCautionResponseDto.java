@@ -27,6 +27,8 @@ public record DemandeCautionResponseDto(
         LocalDate dateSouhaitee,
         String villeExecution,
         LocalDate dateOuverture,
+        /** Compte à rebours avant l'ouverture (GBAN-81) ; absent sans date d'ouverture. */
+        CompteAReboursDto compteARebours,
         StatutDemandeCaution statut,
         Long dossierId,
         Long banqueId,

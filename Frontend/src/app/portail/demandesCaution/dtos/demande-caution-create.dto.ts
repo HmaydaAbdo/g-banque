@@ -31,6 +31,8 @@ export const OPTIONS_MODE_DEPOT: { value: ModeDepot; label: string; aide: string
 
 export interface DemandeCautionResponseDto extends DemandeCautionCreateDto {
   id: number;
+  /** Compte à rebours avant l'ouverture (GBAN-81) ; absent sans date d'ouverture. */
+  compteARebours: CompteARebours | null;
   /** Déduit du type : provisoire = appel d'offres, autre type = marché acquis. */
   contexte: 'APPEL_OFFRES' | 'MARCHE_ACQUIS';
   statut: 'A_SIGNER_DT' | 'A_SIGNER_DAF' | 'A_RECUPERER_SECRETARIAT';
@@ -47,10 +49,20 @@ export interface DemandeCautionResponseDto extends DemandeCautionCreateDto {
   modeDepot: ModeDepot;
 }
 
+/**
+ * Compte à rebours avant l'ouverture (GBAN-81), calculé par le serveur : jours calendaires restants (négatif une fois
+ * l'ouverture passée) et urgence (N jours ouvrés ou moins avant l'ouverture = urgente).
+ */
+export interface CompteARebours {
+  jours: number;
+  urgence: 'DANS_LES_DELAIS' | 'URGENTE' | 'DEPASSEE';
+}
+
 /** Date souhaitée de réception proposée par le serveur pour une date d'ouverture (GBAN-80). */
 export interface DateSouhaiteeProposee {
   dateSouhaitee: string;
   /** Vrai quand le délai en jours ouvrés ne peut plus être respecté. */
   urgente: boolean;
   delaiJoursOuvres: number;
+  compteARebours: CompteARebours;
 }

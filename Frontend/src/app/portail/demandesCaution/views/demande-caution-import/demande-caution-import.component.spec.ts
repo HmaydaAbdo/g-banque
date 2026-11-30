@@ -33,7 +33,10 @@ describe('DemandeCautionImportComponent', () => {
   const creer = () => {
     try { sessionStorage.clear(); } catch { /* stockage indisponible */ }
     service = jasmine.createSpyObj<DemandeCautionService>('DemandeCautionService', ['proposerDateSouhaitee', 'controlerLot', 'creerLot']);
-    service.proposerDateSouhaitee.and.callFake(ouverture => of({ dateSouhaitee: ouverture === dans(10) ? dans(7) : dans(1), urgente: ouverture !== dans(10), delaiJoursOuvres: 3 }));
+    service.proposerDateSouhaitee.and.callFake(ouverture => of({
+      dateSouhaitee: ouverture === dans(10) ? dans(7) : dans(1), urgente: ouverture !== dans(10), delaiJoursOuvres: 3,
+      compteARebours: { jours: [4, 9, 10].find(j => dans(j) === ouverture) ?? 0, urgence: ouverture === dans(10) ? 'DANS_LES_DELAIS' : 'URGENTE' },
+    }));
     TestBed.configureTestingModule({
       imports: [DemandeCautionImportComponent, NoopAnimationsModule],
       providers: [provideRouter([]), { provide: DemandeCautionService, useValue: service }, { provide: DossierSignatureService, useValue: {} }],
@@ -79,7 +82,9 @@ describe('DemandeCautionImportComponent', () => {
     ]);
     const lignes = Array.from(el.querySelectorAll('tbody tr'));
     expect(lignes.map(tr => tr.querySelector('.imp-ao strong')?.textContent?.trim())).toEqual(['AO-4/2026', 'AO-2/2026', 'AO-3/2026']);
-    expect(lignes[0].textContent).toContain('J-4');
+    expect(lignes[0].textContent).toContain('J-4 · urgent'); // compte à rebours du serveur (GBAN-81)
+    expect(lignes[1].textContent).toContain('J-10');
+    expect(lignes[1].textContent).not.toContain('urgent');
     expect(lignes[0].textContent).toContain('Mode de dépôt à choisir');
     expect(lignes[1].textContent).toContain('Complète');
     expect(lignes[2].textContent).toContain('Date manquante');

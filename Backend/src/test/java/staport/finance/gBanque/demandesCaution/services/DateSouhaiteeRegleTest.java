@@ -3,6 +3,9 @@ package staport.finance.gBanque.demandesCaution.services;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import staport.finance.gBanque.demandesCaution.dtos.response.CompteAReboursDto;
+import staport.finance.gBanque.demandesCaution.enums.UrgenceOuverture;
+
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -71,5 +74,24 @@ class DateSouhaiteeRegleTest {
         assertThat(DateSouhaiteeRegle.estOuvre(LocalDate.of(2026, 11, 28))).isFalse();
         assertThat(DateSouhaiteeRegle.estOuvre(LocalDate.of(2026, 11, 29))).isFalse();
         assertThat(DateSouhaiteeRegle.plusJoursOuvres(LocalDate.of(2026, 11, 27), 1)).isEqualTo(LocalDate.of(2026, 11, 30));
+    }
+
+    @Test
+    @DisplayName("GBAN-81 : compte à rebours en jours calendaires ; urgent dans les N prochains jours ouvrés, dépassé après l'ouverture")
+    void compteARebours() {
+        // jeudi 26/11, N = 3 : les 3 prochains jours ouvrés vont jusqu'au mardi 01/12
+        assertThat(DateSouhaiteeRegle.compteARebours(LocalDate.of(2026, 11, 30), 3, JEUDI))
+                .isEqualTo(new CompteAReboursDto(4, UrgenceOuverture.URGENTE));
+        assertThat(DateSouhaiteeRegle.compteARebours(LocalDate.of(2026, 12, 1), 3, JEUDI).urgence())
+                .isEqualTo(UrgenceOuverture.URGENTE);
+        assertThat(DateSouhaiteeRegle.compteARebours(LocalDate.of(2026, 12, 2), 3, JEUDI))
+                .isEqualTo(new CompteAReboursDto(6, UrgenceOuverture.DANS_LES_DELAIS));
+        assertThat(DateSouhaiteeRegle.compteARebours(LocalDate.of(2026, 12, 8), 3, JEUDI))
+                .isEqualTo(new CompteAReboursDto(12, UrgenceOuverture.DANS_LES_DELAIS));
+        // ouverture aujourd'hui : urgente, pas encore dépassée
+        assertThat(DateSouhaiteeRegle.compteARebours(JEUDI, 3, JEUDI)).isEqualTo(new CompteAReboursDto(0, UrgenceOuverture.URGENTE));
+        // ouverture passée
+        assertThat(DateSouhaiteeRegle.compteARebours(LocalDate.of(2026, 11, 24), 3, JEUDI))
+                .isEqualTo(new CompteAReboursDto(-2, UrgenceOuverture.DEPASSEE));
     }
 }

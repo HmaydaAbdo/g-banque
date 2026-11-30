@@ -502,11 +502,8 @@
 .imp-rebours {
   display: block;
   margin-top: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
 }
 
-.imp-rebours.urgent,
 .imp-note-date.urgent {
   color: var(--color-danger-text);
   font-weight: var(--weight-semibold);

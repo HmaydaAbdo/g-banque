@@ -4,15 +4,21 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.ObjectFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import staport.finance.gBanque.demandesCaution.dtos.request.DemandeCautionCreateDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.DemandeCautionResponseDto;
 import staport.finance.gBanque.demandesCaution.entities.DemandeCaution;
+import staport.finance.gBanque.demandesCaution.services.DateSouhaiteeRegle;
 
+/** Classe abstraite (et non interface) pour injecter la règle des jours ouvrés qui calcule le compte à rebours (GBAN-81). */
 @Mapper(componentModel = "spring")
-public interface DemandeCautionMapper {
+public abstract class DemandeCautionMapper {
+
+    @Autowired
+    protected DateSouhaiteeRegle dateSouhaiteeRegle;
 
     @ObjectFactory
-    default DemandeCaution nouvelleDemande() {
+    public DemandeCaution nouvelleDemande() {
         return DemandeCaution.nouvelleDemande();
     }
 
@@ -27,7 +33,7 @@ public interface DemandeCautionMapper {
     @Mapping(target = "exempleNomFichier", ignore = true)
     @Mapping(target = "exempleTypeContenu", ignore = true)
     @Mapping(target = "exempleContenu", ignore = true)
-    DemandeCaution toEntity(DemandeCautionCreateDto dto);
+    public abstract DemandeCaution toEntity(DemandeCautionCreateDto dto);
 
     /** Report des champs saisis sur une demande existante (statut, auteur et exemple gérés par le service). */
     @Mapping(target = "id", ignore = true)
@@ -41,11 +47,12 @@ public interface DemandeCautionMapper {
     @Mapping(target = "exempleNomFichier", ignore = true)
     @Mapping(target = "exempleTypeContenu", ignore = true)
     @Mapping(target = "exempleContenu", ignore = true)
-    void updateEntity(DemandeCautionCreateDto dto, @MappingTarget DemandeCaution demande);
+    public abstract void updateEntity(DemandeCautionCreateDto dto, @MappingTarget DemandeCaution demande);
 
     @Mapping(source = "marche.id", target = "marcheId")
     @Mapping(source = "dossier.id", target = "dossierId")
     @Mapping(source = "banque.id", target = "banqueId")
     @Mapping(source = "banque.nom", target = "banqueNom")
-    DemandeCautionResponseDto toDto(DemandeCaution demande);
+    @Mapping(target = "compteARebours", expression = "java(dateSouhaiteeRegle.compteARebours(demande.getDateOuverture()))")
+    public abstract DemandeCautionResponseDto toDto(DemandeCaution demande);
 }

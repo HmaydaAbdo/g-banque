@@ -6,10 +6,15 @@ import { DemandeCautionService } from '../../services/demande-caution.service';
 import { DossierSignature } from '../../dtos/dossier-signature.dto';
 import { DossierSignatureService } from '../../services/dossier-signature.service';
 import { AuthService } from '../../../../auth/services/auth.service';
+import { ParametresCautionService } from '../../../cautions/service/parametres-caution.service';
 import { DemandesCautionDashboardComponent } from './demandes-caution-dashboard.component';
 
+const REBOURS: Record<number, { jours: number; urgence: string } | null> = {
+  1: { jours: -2, urgence: 'DEPASSEE' }, 2: { jours: 4, urgence: 'URGENTE' }, 3: { jours: 12, urgence: 'DANS_LES_DELAIS' }, 8: null, 9: { jours: 0, urgence: 'URGENTE' },
+};
+
 describe('DemandesCautionDashboardComponent — circuit et impression', () => {
-  const d = (id: number, statut = 'A_SIGNER_DT', dossierId: number | null = null) => ({ id, referenceContexte: `AO ${id}`, nomMarche: `Objet long ${id}`, typeCaution: 'PROVISOIRE', montantCaution: 10, dateSouhaitee: '2026-12-01', statut, dossierId, banqueNom: null, modeDepot: id === 2 ? 'ELECTRONIQUE' : 'PHYSIQUE' });
+  const d = (id: number, statut = 'A_SIGNER_DT', dossierId: number | null = null) => ({ id, referenceContexte: `AO ${id}`, nomMarche: `Objet long ${id}`, typeCaution: 'PROVISOIRE', montantCaution: 10, dateSouhaitee: '2026-12-01', dateOuverture: REBOURS[id] ? '2026-12-08' : null, compteARebours: REBOURS[id] ?? null, statut, dossierId, banqueNom: null, modeDepot: id === 2 ? 'ELECTRONIQUE' : 'PHYSIQUE' });
   const toutes = [d(1), d(2), d(3), d(8, 'A_SIGNER_DT', 5)];
   let fixture: ReturnType<typeof TestBed.createComponent<DemandesCautionDashboardComponent>>;
   let dossiers: jasmine.SpyObj<DossierSignatureService>;
@@ -27,7 +32,8 @@ describe('DemandesCautionDashboardComponent — circuit et impression', () => {
     TestBed.configureTestingModule({
       imports: [DemandesCautionDashboardComponent],
       providers: [provideRouter([]), MessageService, { provide: DemandeCautionService, useValue: service }, { provide: DossierSignatureService, useValue: dossiers },
-        { provide: AuthService, useValue: { isSystemAdmin: () => false } }],
+        { provide: AuthService, useValue: { isSystemAdmin: () => false } },
+        { provide: ParametresCautionService, useValue: { getParametres: () => of({ delaiJoursOuvres: 3, dateModification: '' }) } }],
     });
     fixture = TestBed.createComponent(DemandesCautionDashboardComponent);
     fixture.detectChanges();
@@ -123,5 +129,21 @@ describe('DemandesCautionDashboardComponent — circuit et impression', () => {
 
   it('sans sélection, aucune barre d’action', () => {
     expect(fixture.nativeElement.querySelector('.barre-selection')).toBeNull();
+  });
+
+  it('GBAN-81 : colonne Ouverture avec le compte à rebours du serveur, légende avec le délai, même étiquette sur le Kanban', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const cellules = Array.from(el.querySelectorAll('tbody tr.ligne td.ouverture')).map(td => td.textContent?.replace(/\s+/g, ''));
+    expect(cellules).toEqual(['08/12/2026Dépassée', '08/12/2026J-4·urgent', '08/12/2026J-12', '—']);
+    const tags = Array.from(el.querySelectorAll('tbody td.ouverture .p-tag')).map(t => t.className);
+    expect(tags[0]).toContain('p-tag-danger');
+    expect(tags[1]).toContain('p-tag-warning');
+    expect(tags[2]).toContain('p-tag-secondary');
+    expect(el.querySelector('.legende')?.textContent).toContain('3 jours ouvrés ou moins avant l’ouverture');
+
+    fixture.componentInstance.changerVue('kanban');
+    fixture.detectChanges();
+    const carteDaf = Array.from(el.querySelectorAll('.card')).find(c => c.textContent?.includes('Demande #9'));
+    expect(carteDaf?.querySelector('.card-ouverture')?.textContent).toContain('Aujourd’hui · urgent');
   });
 });

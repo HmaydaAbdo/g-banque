@@ -160,7 +160,7 @@ describe('DemandeCautionFormComponent — date souhaitée proposée par le serve
   });
 
   it('une date souhaitée le jour de l’ouverture ou après est refusée', () => {
-    const fixture = creer({ proposerDateSouhaitee: () => of({ dateSouhaitee: '2099-01-01', urgente: false, delaiJoursOuvres: 3 }) } as Partial<DemandeCautionService>);
+    const fixture = creer({ proposerDateSouhaitee: () => of({ dateSouhaitee: '2099-01-01', urgente: false, delaiJoursOuvres: 3, compteARebours: { jours: 9, urgence: 'DANS_LES_DELAIS' as const } }) } as Partial<DemandeCautionService>);
     const c = fixture.componentInstance.form.controls;
     const ouverture = new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10);
     c.dateOuverture.setValue(ouverture);

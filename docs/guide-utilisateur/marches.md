@@ -33,11 +33,19 @@ département Marchés.
 
 L'écran **Demandes de caution** propose deux vues :
 
-- **Tableau** : numéro, numéro et objet de l'appel d'offres ou du marché, nature, **mode de dépôt**
+- **Tableau** : date d'ouverture avec son compte à rebours, numéro, numéro et objet de l'appel d'offres ou du marché, nature, **mode de dépôt**
   (« Électronique (portail) » ou « Physique (banque) »), montant de la caution, date souhaitée,
   état et actions. Le champ **Rechercher** filtre sur le numéro, l'objet ou le nom du marché ou le maître
   d'ouvrage ; la liste **État** filtre par état.
-- **Kanban** : trois colonnes, une par état du circuit (**À signer DT**, **À signer DAF**, **À récupérer par secrétariat**). Chaque carte rappelle le mode de dépôt et propose les mêmes actions que le tableau. Les cartes ne peuvent pas être déplacées : l'état change tout seul.
+- **Kanban** : trois colonnes, une par état du circuit (**À signer DT**, **À signer DAF**, **À récupérer par secrétariat**). Chaque carte rappelle le mode de dépôt et propose les mêmes actions que le tableau. Les cartes ne peuvent pas être déplacées : l'état change tout seul. Une carte d'appel d'offres rappelle aussi sa date d'ouverture et son compte à rebours.
+
+Les demandes sont **triées par date d'ouverture, la plus proche en premier** (celles sans date d'ouverture viennent en dernier). Sous chaque date d'ouverture, une étiquette indique les jours restants ; la légende sous les onglets **Tableau** / **Kanban** la rappelle :
+
+- **J-12** (gris) : l'ouverture est dans les délais ;
+- **J-2 · urgent** (orange) : il reste le délai des paramètres des cautions ou moins (3 jours ouvrés par défaut) : à traiter en priorité ;
+- **Dépassée** (rouge) : la date d'ouverture est passée.
+
+Le jour de l'ouverture, l'étiquette indique **Aujourd'hui · urgent**. Les jours sont comptés en jours calendaires (samedis et dimanches compris) ; seul le seuil « urgent » se compte en jours ouvrés.
 
 Le nombre de demandes de chaque état est sur votre tableau de bord (voir « Accès requis ») ; dans la liste, filtrez par état avec la liste **État**. Dans le tableau, **cliquez sur une ligne** pour afficher l'objet de la demande (et la banque une fois choisie) ; cliquez de nouveau pour le masquer. Les actions de la ligne sont des icônes avec infobulle : modifier, télécharger le PDF (ou **suivre la signature** une fois le PDF téléchargé) et supprimer. Le tableau se pagine (10, 20 ou 50 lignes).
 
@@ -98,7 +106,7 @@ Cette fonction crée plusieurs demandes de **caution provisoire** d'un coup à p
 1. Cliquez sur **Importer un fichier Excel**.
 2. **Étape 1 – Importer** : glissez le fichier dans la zone, ou cliquez sur **Parcourir**. Rien n'est enregistré à ce stade. Si le fichier est refusé (format, nombre de colonnes différent de 7 ou 8, donnée dans une colonne en trop, trop de lignes…), un message vous dit quoi corriger.
 3. **Étape 2 – Contrôler** : G-Banque résume ce qu'il a lu : lignes lues, lignes avec anomalie, doublons possibles. Les nettoyages automatiques (espaces superflus, ville mise en forme, dates et montants convertis) sont appliqués sans être détaillés. Si une valeur ne correspond pas à son champ (un montant dans une colonne de date, par exemple), la ligne est signalée comme anomalie. La case **Afficher seulement les lignes à examiner** limite la liste aux lignes avec anomalie ou doublon. Pour chaque ligne à examiner, vous pouvez cliquer sur **Exclure** (la ligne ne sera pas créée) ou **Réintégrer**. Pour chaque **doublon possible** (numéro déjà utilisé par une demande, une caution ou une autre ligne du fichier), G-Banque liste les demandes et cautions déjà enregistrées ; cliquez sur **Créer quand même** ou **Exclure cette ligne**. Vous ne pouvez pas continuer tant que tous les doublons ne sont pas tranchés.
-4. **Étape 3 – Compléter** : un tableau présente toutes les lignes, **la date d'ouverture la plus proche en premier**. Sous chaque date d'ouverture, le compte à rebours indique le nombre de jours restants (« J-5 », « Aujourd'hui », « Passée ») et la mention **urgent** en rouge quand le délai réglementaire ne peut plus être tenu. Pour chaque ligne :
+4. **Étape 3 – Compléter** : un tableau présente toutes les lignes, **la date d'ouverture la plus proche en premier**. Sous chaque date d'ouverture, le même compte à rebours que dans la liste indique le nombre de jours restants (« J-5 » en gris, « J-2 · urgent » en orange, « Dépassée » en rouge). Pour chaque ligne :
    - vérifiez la **date souhaitée** : si votre fichier n'en contient pas, G-Banque la propose selon le délai en jours ouvrés des paramètres des cautions. La note sous la date l'explique (« Ouverture − 3 jours ouvrés », ou « demande urgente » si le délai ne peut plus être tenu ou si vous choisissez une date trop proche de l'ouverture). Elle est obligatoire, ne peut pas être passée et doit être antérieure à l'ouverture ;
    - choisissez le **modèle** : **Standard** (modèle de la banque) ou **Spécifique**. Pour un modèle spécifique, cliquez sur **Joindre l'exemple** dans la colonne Exemple ;
    - choisissez le **mode de dépôt** : **Électronique** (dépôt sur le portail des marchés publics) ou **Physique** (dépôt à la banque par le coursier). Aucun modèle ni mode n'est choisi d'avance : faites ce choix pour chaque ligne. Survolez une option pour voir son explication.

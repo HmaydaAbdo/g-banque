@@ -6,9 +6,11 @@ import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SidebarModule } from 'primeng/sidebar';
 import { TagModule } from 'primeng/tag';
+import { CompteAReboursComponent } from '../../components/compte-a-rebours/compte-a-rebours.component';
 import { TooltipModule } from 'primeng/tooltip';
 import { forkJoin } from 'rxjs';
 import {
+  CompteARebours,
   DateSouhaiteeProposee,
   DemandeCautionCreateDto,
   DemandeCautionResponseDto,
@@ -81,13 +83,6 @@ function aujourdhui(): string {
   return new Date().toLocaleDateString('en-CA');
 }
 
-/** Nombre de jours calendaires entre aujourd'hui et la date (« AAAA-MM-JJ »), négatif si elle est passée. */
-function joursAvant(date: string): number {
-  const [a, m, j] = date.split('-').map(Number);
-  const [ta, tm, tj] = aujourdhui().split('-').map(Number);
-  return Math.round((Date.UTC(a, m - 1, j) - Date.UTC(ta, tm - 1, tj)) / 86400000);
-}
-
 /**
  * Assistant d'import Excel des demandes de caution (GBAN-74 : cautions provisoires uniquement). Quatre étapes :
  * importer le fichier, contrôler (anomalies, doublons), compléter les lignes dans un tableau pleine largeur, créer.
@@ -95,7 +90,7 @@ function joursAvant(date: string): number {
 @Component({
   selector: 'app-demande-caution-import',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ButtonModule, SidebarModule, TagModule, TooltipModule],
+  imports: [CommonModule, FormsModule, RouterLink, ButtonModule, SidebarModule, TagModule, TooltipModule, CompteAReboursComponent],
   templateUrl: './demande-caution-import.component.html',
   styleUrl: './demande-caution-import.component.scss',
 })
@@ -388,11 +383,9 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     return etat === 'complete' ? 'success' : etat === 'anomalie' ? 'danger' : etat === 'exclue' ? 'secondary' : 'warning';
   }
 
-  /** Compte à rebours jusqu'à l'ouverture : « J-5 », « Aujourd’hui » ou « Passée ». */
-  compteARebours(ligne: LigneBrouillon): string {
-    if (!ligne.dateOuverture) return '';
-    const jours = joursAvant(ligne.dateOuverture);
-    return jours > 0 ? `J-${jours}` : jours === 0 ? 'Aujourd’hui' : 'Passée';
+  /** Compte à rebours de la ligne, calculé par le serveur avec la date souhaitée proposée pour son ouverture (GBAN-81). */
+  compteARebours(ligne: LigneBrouillon): CompteARebours | null {
+    return (ligne.dateOuverture && this.propositions[ligne.dateOuverture]?.compteARebours) || null;
   }
 
   /**
