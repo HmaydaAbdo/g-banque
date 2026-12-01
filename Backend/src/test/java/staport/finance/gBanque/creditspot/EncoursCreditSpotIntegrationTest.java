@@ -93,7 +93,8 @@ class EncoursCreditSpotIntegrationTest extends AbstractIntegrationTest {
 
     /**
      * Crédit d'un million : déblocage de 300 000 émis le 01/03 et payé en valeur du 05/03 (remboursement automatique prévu le
-     * 01/06), déblocage de 200 000 prévu le 01/04 (remboursement automatique prévu le 01/12/2026, après aujourd'hui).
+     * 01/06), déblocage de 200 000 prévu le 01/04 (remboursement automatique prévu dans un an, toujours après aujourd'hui,
+     * pour que le test ne dépende pas de la date à laquelle il tourne).
      */
     private record Jeu(long banqueId, long creditId, long d1, long d2) {}
 
@@ -101,7 +102,7 @@ class EncoursCreditSpotIntegrationTest extends AbstractIntegrationTest {
         long banqueId = banque();
         CreditSpotResponseDto credit = credit(banqueId, DEBUT, FIN);
         DeblocageCreditSpotResponseDto d1 = deblocage(credit.id(), "300000.00", LocalDate.of(2026, 3, 1), LocalDate.of(2026, 6, 1));
-        DeblocageCreditSpotResponseDto d2 = deblocage(credit.id(), "200000.00", LocalDate.of(2026, 4, 1), LocalDate.of(2026, 12, 1));
+        DeblocageCreditSpotResponseDto d2 = deblocage(credit.id(), "200000.00", LocalDate.of(2026, 4, 1), LocalDate.now().plusYears(1));
         valider(d1, banqueId, LocalDate.of(2026, 3, 5));
         return new Jeu(banqueId, credit.id(), d1.id(), d2.id());
     }
@@ -121,7 +122,7 @@ class EncoursCreditSpotIntegrationTest extends AbstractIntegrationTest {
         assertThat(avril.disponible()).isEqualByComparingTo("500000.00");
         assertThat(lu(j.banqueId(), LocalDate.of(2026, 4, 15), true).encours()).isEqualByComparingTo("300000.00");
 
-        // Aujourd'hui (date absente) : le remboursement prévu du 01/06 est déduit, celui du 01/12 pas encore.
+        // Aujourd'hui (date absente) : le remboursement prévu du 01/06 est déduit, celui du second déblocage pas encore.
         CreditSpotResponseDto jour = lu(j.banqueId(), null, false);
         assertThat(jour.encours()).isEqualByComparingTo("200000.00");
         assertThat(jour.disponible()).isEqualByComparingTo("800000.00");

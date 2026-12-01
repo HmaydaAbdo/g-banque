@@ -54,12 +54,16 @@ class CalculQuotidienHorsTransactionIntegrationTest extends AbstractIntegrationT
 
         LocalDate aujourdhui = LocalDate.now();
         int annee = aujourdhui.getYear();
-        int trimestreCourant = (aujourdhui.getMonthValue() - 1) / 3 + 1;
-        assertThat(periodes("FACTORING", annee)).as("factoring : un mois par mois écoulé, courant compris")
-                .hasSize(aujourdhui.getMonthValue());
-        assertThat(periodes("PREFINANCEMENT", annee)).as("préfinancement : un trimestre par trimestre écoulé")
-                .hasSize(trimestreCourant);
-        assertThat(periodes("DROIT_CONSTATE", annee)).hasSize(trimestreCourant);
+        // Le calcul s'arrête à la veille : le 1er jour d'un mois (d'un trimestre), la période courante n'a encore aucun
+        // jour calculé et n'existe donc pas encore.
+        LocalDate hier = aujourdhui.minusDays(1);
+        int moisAttendus = hier.getYear() < annee ? 0 : hier.getMonthValue();
+        int trimestresAttendus = hier.getYear() < annee ? 0 : (hier.getMonthValue() - 1) / 3 + 1;
+        assertThat(periodes("FACTORING", annee)).as("factoring : un mois par mois commencé avant aujourd'hui")
+                .hasSize(moisAttendus);
+        assertThat(periodes("PREFINANCEMENT", annee)).as("préfinancement : un trimestre par trimestre commencé avant aujourd'hui")
+                .hasSize(trimestresAttendus);
+        assertThat(periodes("DROIT_CONSTATE", annee)).hasSize(trimestresAttendus);
 
         Integer vides = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM agios WHERE banque_id = ? AND annee = ? AND montant_calcule = 0 "
