@@ -172,6 +172,8 @@ Dev et prod écrivent, en plus de la console, dans un fichier texte lisible, **u
 * `N` vaut `0` tant que le fichier du jour reste sous 100 Mo, puis `1`, `2`…
 * Conservation : 90 jours, 5 Go maximum au total (les plus anciens sont supprimés).
 * En production, le dossier est le volume Docker nommé `backend-logs` : il survit aux redéploiements. Lecture : `docker exec gbanque-backend tail -f /app/logs/gbanque-$(date +%F).0.log`.
+* Le conteneur tourne avec l'utilisateur non-root `spring`, d'UID/GID **fixes 1001** (`Backend/Dockerfile`). Le volume conserve le propriétaire numérique de ses fichiers d'une image à l'autre : ne jamais laisser l'UID attribué automatiquement, sinon un rebuild peut rendre `/app/logs` non inscriptible et le backend ne démarre plus (`Permission denied` au démarrage de Logback). Si cela arrive (volume créé par une ancienne image), rendre le volume à `spring` puis relancer :
+  `docker compose run --rm --no-deps --user root --entrypoint sh backend -c "chown -R spring:spring /app/logs"` puis `docker compose up -d backend`.
 * Format : `date heure NIVEAU [requestId] [userId] logger — message` (même pattern que la console dev).
 * Niveau du code applicatif (`staport.finance.gBanque`) : `DEBUG` en dev ; en prod `DEBUG` dans le fichier uniquement, la console JSON restant à `INFO`. Variable `LOG_LEVEL_APP` (ex. `INFO`) pour réduire sans rebuild. Les frameworks (Hibernate, Spring) restent à `WARN`.
 * Le dossier `logs/` n'est jamais versionné.

@@ -35,8 +35,10 @@ LABEL org.opencontainers.image.title="g-banque-backend" \
 # Sans elle, le cache de build réutilise un « apk upgrade » ancien et l'image embarque des paquets
 # OS déjà corrigés en amont (échec du scan Trivy).
 ARG OS_PATCH_DATE=local
+# UID/GID fixes (1001) : le volume des logs garde le propriétaire numérique d'une image à l'autre ;
+# un UID attribué automatiquement peut changer au rebuild et rendre /app/logs non inscriptible.
 RUN apk upgrade --no-cache \
-    && addgroup -S spring && adduser -S spring -G spring
+    && addgroup -S -g 1001 spring && adduser -S -u 1001 -G spring spring
 
 WORKDIR /app
 
