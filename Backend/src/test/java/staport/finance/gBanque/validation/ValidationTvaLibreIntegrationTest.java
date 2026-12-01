@@ -277,7 +277,7 @@ class ValidationTvaLibreIntegrationTest extends AbstractIntegrationTest {
     private Contexte contexte(Cas c) {
         long banque = IDS_BANQUE.incrementAndGet();
         insererLigne("banque", Map.of("id", banque));
-        long rapprochement = insererLigne("rapprochement", Map.of("banque_id", banque, "statut", "EN_COURS"));
+        long rapprochement = SqlFixtures.rapprochementEnCours(jdbc, banque, "2026-01-01");
         return new Contexte(banque, rapprochement);
     }
 

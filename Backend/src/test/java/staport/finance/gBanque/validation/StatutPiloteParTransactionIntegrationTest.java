@@ -192,10 +192,16 @@ class StatutPiloteParTransactionIntegrationTest extends AbstractIntegrationTest 
     }
 
     private long transaction(Cas c, long referent, long banque, String statutRapprochement) {
-        Map<String, Object> rapprochement = new HashMap<>();
-        rapprochement.put("banque_id", banque);
-        rapprochement.put("statut", statutRapprochement);
-        long idRapprochement = insererLigne("rapprochement", rapprochement);
+        // Un seul rapprochement EN_COURS par banque (SqlFixtures) ; un rapprochement clôturé peut être créé à volonté.
+        long idRapprochement;
+        if ("EN_COURS".equals(statutRapprochement)) {
+            idRapprochement = SqlFixtures.rapprochementEnCours(jdbc, banque, "2026-01-01");
+        } else {
+            Map<String, Object> rapprochement = new HashMap<>();
+            rapprochement.put("banque_id", banque);
+            rapprochement.put("statut", statutRapprochement);
+            idRapprochement = insererLigne("rapprochement", rapprochement);
+        }
 
         Map<String, Object> t = new HashMap<>();
         t.put("rapprochement_id", idRapprochement);

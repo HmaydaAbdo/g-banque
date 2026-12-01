@@ -164,7 +164,7 @@ class LienTransactionIntegrationTest extends AbstractIntegrationTest {
     }
 
     private long transaction(Cas c, long referent, long banque) {
-        long rapprochement = insererLigne("rapprochement", Map.of("banque_id", banque, "statut", "EN_COURS"));
+        long rapprochement = SqlFixtures.rapprochementEnCours(jdbc, banque, "2026-01-01");
         Map<String, Object> t = new HashMap<>();
         t.put("rapprochement_id", rapprochement);
         t.put("transaction_source", c.source());

@@ -257,7 +257,7 @@ class CumulRemboursementIntegrationTest extends AbstractIntegrationTest {
     private Contexte contexte() {
         long banque = insererLigne("banque", Map.of("mode_agios_prefinancement", "TRIMESTRIEL"));
         long marche = insererLigne("marches", Map.of("banque_id", banque));
-        long rapprochement = insererLigne("rapprochement", Map.of("banque_id", banque, "statut", "EN_COURS"));
+        long rapprochement = SqlFixtures.rapprochementEnCours(jdbc, banque, "2026-01-01");
         return new Contexte(banque, marche, rapprochement);
     }
 
