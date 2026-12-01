@@ -27,15 +27,14 @@ import staport.finance.gBanque.moyensDePaiements.lcn.metrics.LcnMetrics;
 import staport.finance.gBanque.moyensDePaiements.lcn.repositories.LcnRepository;
 import staport.finance.gBanque.moyensDePaiements.lcn.specs.LcnSpecification;
 import staport.finance.gBanque.moyensDePaiements.virements.enums.Type;
-import staport.finance.gBanque.reports.service.StaportPdfReportService;
+import staport.finance.gBanque.moyensDePaiements.export.ColonnesMoyenPaiement;
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
 
-import com.lowagie.text.*;
-import com.lowagie.text.pdf.*;
-
-import java.awt.Color;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import staport.finance.gBanque.moyensDePaiements.synchronisation.enums.StatutMoyenPaiement;
@@ -54,18 +53,17 @@ import static staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnell
 public class LcnService {
 
     private static final Logger log = LoggerFactory.getLogger(LcnService.class);
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private final GardeLienTransactionService gardeLienTransaction;
     private final LcnRepository lcnRepository;
     private final IBanqueService banqueService;
     private final LigneFonctionnelleReader ligneFonctionnelleReader;
     private final LcnMapper lcnMapper;
     private final LcnMetrics lcnMetrics;
-    private final StaportPdfReportService staportPdfReportService;
+    private final TableauExportService tableauExportService;
 
     public LcnService(LcnRepository lcnRepository, IBanqueService banqueService,
                        LigneFonctionnelleReader ligneFonctionnelleReader, LcnMapper lcnMapper, LcnMetrics lcnMetrics,
-                       StaportPdfReportService staportPdfReportService,
+                       TableauExportService tableauExportService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
         this.lcnRepository = lcnRepository;
@@ -73,7 +71,7 @@ public class LcnService {
         this.ligneFonctionnelleReader = ligneFonctionnelleReader;
         this.lcnMapper = lcnMapper;
         this.lcnMetrics = lcnMetrics;
-        this.staportPdfReportService = staportPdfReportService;
+        this.tableauExportService = tableauExportService;
     }
 
 
@@ -255,17 +253,7 @@ public class LcnService {
     public Page<LcnResponseDTO> getDecaissements(LcnSearchDTO searchDto, Pageable pageable) {
         log.debug("Recherche des LCN de décaissement avec les filtres={} et pagination={}", searchDto, pageable);
 
-        Specification<Lcn> spec = Specification.where(LcnSpecification.hasNumero(searchDto.numero()))
-                .and(LcnSpecification.hasBeneficiaire(searchDto.beneficiaire()))
-                .and(LcnSpecification.hasBanqueNom(searchDto.nomBanque()))
-                .and(LcnSpecification.hasStatut(searchDto.statut()))
-                .and(LcnSpecification.byDateEmissionRange(searchDto.dateEmissionFrom(), searchDto.dateEmissionTo()))
-                .and(LcnSpecification.byDateEcheanceRange(searchDto.dateEcheanceFrom(), searchDto.dateEcheanceTo()))
-                .and(LcnSpecification.byDateOperationRange(searchDto.dateOperationFrom(), searchDto.dateOperationTo()))
-                .and(LcnSpecification.byDateValeurRange(searchDto.dateValeurFrom(), searchDto.dateValeurTo()))
-                .and(LcnSpecification.hasType(Type.DECAISSEMENT));
-
-        Page<Lcn> lcnPage = lcnRepository.findAll(spec, stablePageable(pageable));
+        Page<Lcn> lcnPage = lcnRepository.findAll(decaissementSpec(searchDto), stablePageable(pageable));
         log.debug("{} LCN de décaissement trouvé(s)", lcnPage.getTotalElements());
 
         return lcnPage.map(this::toDto);
@@ -312,21 +300,78 @@ public class LcnService {
         return lcnRepository.countEchusByBanqueId(banqueId, today);
     }
 
-    // ── Export PDF ────────────────────────────────────────────────────────────
+    // ── Export PDF / Excel ────────────────────────────────────────────────────
 
+    /** Colonnes exportables des 3 listes LCN ; clés alignées sur {@code LCN_COLONNES_EXPORT} du frontend. */
+    static final List<ColonneExport<Lcn>> COLONNES_EXPORT = List.of(
+            ColonneExport.texte("numero", "N° LCN", 9f, Lcn::getNumero),
+            ColonneExport.date("dateEmission", "Date d'émission", 8f, Lcn::getDateEmission),
+            ColonneExport.date("dateEcheance", "Date d'échéance", 8f, Lcn::getDateEcheance),
+            ColonneExport.date("dateOperation", "Date d'opération", 8f, Lcn::getDateOperation),
+            ColonneExport.date("dateValeur", "Date de valeur", 8f, Lcn::getDateValeur),
+            ColonneExport.montant("montant", "Montant (MAD)", 10f, Lcn::getMontant),
+            ColonneExport.texte("emetteur", "Émetteur", 11f, Lcn::getEmetteur),
+            ColonneExport.texte("beneficiaire", "Bénéficiaire", 11f, Lcn::getBeneficiaire),
+            ColonneExport.texte("banque", "Banque", 10f, l -> l.getBanque() != null ? l.getBanque().getNom() : null),
+            ColonneExport.centre("nature", "Nature", 8f, l -> l.getNatureLcn() != null ? libelleNature(l.getNatureLcn()) : null),
+            ColonneExport.texte("libelle", "Libellé", 11f, LcnService::libelle),
+            ColonneExport.texte("observation", "Observation", 9f, LcnService::observation),
+            ColonnesMoyenPaiement.statut(Lcn::getStatut));
+
+    /** Exporte tous les LCN d'encaissement filtrés (sans pagination), avec les colonnes demandées ({@code null} : toutes). */
     @Transactional(readOnly = true)
-    public byte[] exportEncaissementsPdf(LcnSearchDTO searchDto) {
-        return exportPdf("État des LCN d'Encaissement", encaissementSpec(searchDto), searchDto);
+    public byte[] exportEncaissements(LcnSearchDTO searchDto, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des LCN d'encaissement — critères: {}, colonnes: {}", format, searchDto, colonnes);
+        return exporter("État des LCN d'Encaissement", "LCN encaissement", encaissementSpec(searchDto), searchDto, format, colonnes);
     }
 
     @Transactional(readOnly = true)
-    public byte[] exportEscomptesPdf(LcnSearchDTO searchDto) {
-        return exportPdf("État des LCN d'Escompte", escompteSpec(searchDto), searchDto);
+    public byte[] exportEscomptes(LcnSearchDTO searchDto, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des LCN d'escompte — critères: {}, colonnes: {}", format, searchDto, colonnes);
+        return exporter("État des LCN d'Escompte", "LCN escompte", escompteSpec(searchDto), searchDto, format, colonnes);
     }
 
     @Transactional(readOnly = true)
-    public byte[] exportDecaissementsPdf(LcnSearchDTO searchDto) {
-        Specification<Lcn> spec = Specification.where(LcnSpecification.hasNumero(searchDto.numero()))
+    public byte[] exportDecaissements(LcnSearchDTO searchDto, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des LCN de décaissement — critères: {}, colonnes: {}", format, searchDto, colonnes);
+        return exporter("État des LCN de Décaissement", "LCN décaissement", decaissementSpec(searchDto), searchDto, format, colonnes);
+    }
+
+    private byte[] exporter(String titre, String feuille, Specification<Lcn> spec, LcnSearchDTO searchDto,
+                            FormatExport format, List<String> colonnes) {
+        List<Lcn> lcns = lcnRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
+        TableauExport<Lcn> export = new TableauExport<>(titre, feuille, "LCN", filtres(searchDto), lcns);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
+    }
+
+    private List<String> filtres(LcnSearchDTO dto) {
+        List<String> lignes = new ArrayList<>();
+        ColonnesMoyenPaiement.texte(lignes, "N° LCN", dto.numero());
+        ColonnesMoyenPaiement.texte(lignes, "Banque", dto.nomBanque());
+        ColonnesMoyenPaiement.texte(lignes, "Bénéficiaire", dto.beneficiaire());
+        ColonnesMoyenPaiement.texte(lignes, "Émetteur", dto.emetteur());
+        ColonnesMoyenPaiement.texte(lignes, "Statut", ColonnesMoyenPaiement.libelle(dto.statut()));
+        if (dto.montant() != null) {
+            lignes.add("Montant : " + MontantFormatter.format(dto.montant()) + " MAD");
+        }
+        ColonnesMoyenPaiement.plage(lignes, "Date émission", dto.dateEmissionFrom(), dto.dateEmissionTo());
+        ColonnesMoyenPaiement.plage(lignes, "Date échéance", dto.dateEcheanceFrom(), dto.dateEcheanceTo());
+        ColonnesMoyenPaiement.plage(lignes, "Date opération", dto.dateOperationFrom(), dto.dateOperationTo());
+        ColonnesMoyenPaiement.plage(lignes, "Date valeur", dto.dateValeurFrom(), dto.dateValeurTo());
+        return lignes;
+    }
+
+    private static String libelleNature(NatureLcn nature) {
+        return switch (nature) {
+            case ESCOMPTE -> "Escompte";
+            case ENCAISSEMENT -> "Encaissement";
+        };
+    }
+
+    // ── Helpers internes ──────────────────────────────────────────────────────
+
+    private Specification<Lcn> decaissementSpec(LcnSearchDTO searchDto) {
+        return Specification.where(LcnSpecification.hasNumero(searchDto.numero()))
                 .and(LcnSpecification.hasBeneficiaire(searchDto.beneficiaire()))
                 .and(LcnSpecification.hasBanqueNom(searchDto.nomBanque()))
                 .and(LcnSpecification.hasStatut(searchDto.statut()))
@@ -335,189 +380,7 @@ public class LcnService {
                 .and(LcnSpecification.byDateOperationRange(searchDto.dateOperationFrom(), searchDto.dateOperationTo()))
                 .and(LcnSpecification.byDateValeurRange(searchDto.dateValeurFrom(), searchDto.dateValeurTo()))
                 .and(LcnSpecification.hasType(Type.DECAISSEMENT));
-
-        return exportPdf("État des LCN de Décaissement", spec, searchDto);
     }
-
-    private byte[] exportPdf(String title, Specification<Lcn> spec, LcnSearchDTO searchDto) {
-        List<Lcn> lcns = lcnRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateEmission"));
-        BigDecimal total = sumMontant(spec);
-        List<String> filterLines = buildFilterSummary(searchDto);
-
-        return generateLcnPdf(title, lcns, total, filterLines);
-    }
-
-    private BigDecimal sumMontant(Specification<Lcn> spec) {
-        return lcnRepository.findAll(spec).stream()
-                .map(Lcn::getMontant)
-                .filter(java.util.Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    private byte[] generateLcnPdf(String title, List<Lcn> lcns, BigDecimal totalMontant, List<String> filterLines) {
-        try {
-            return staportPdfReportService.generateReport(
-                    title,
-                    PageSize.A4.rotate(),
-                    (doc, writer) -> {
-                        try {
-                            doc.add(Chunk.NEWLINE);
-                            doc.add(Chunk.NEWLINE);
-
-                            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                            Font subFont   = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                            Font hdrFont   = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                            Font cellFont  = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-                            Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
-
-                            Paragraph titlePara = new Paragraph(title, titleFont);
-                            titlePara.setAlignment(Element.ALIGN_CENTER);
-                            doc.add(titlePara);
-
-                            String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT)
-                                    + "  •  " + lcns.size() + " LCN";
-                            if (!filterLines.isEmpty()) {
-                                exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
-                            }
-                            Paragraph sub = new Paragraph(exportInfo, subFont);
-                            sub.setAlignment(Element.ALIGN_CENTER);
-                            sub.setSpacingAfter(8f);
-                            doc.add(sub);
-
-                            Color medBlue    = Color.decode("#2563eb");
-                            Color lightBlue  = Color.decode("#dbeafe");
-                            Color rowAlt     = Color.decode("#f8fafc");
-                            Color green      = Color.decode("#16a34a");
-                            Color orange     = Color.decode("#ea580c");
-                            Color borderGray = Color.decode("#e5e7eb");
-
-                            float[] colWidths = {10f, 13f, 12f, 12f, 11f, 11f, 11f, 10f, 10f};
-                            PdfPTable table = new PdfPTable(colWidths);
-                            table.setWidthPercentage(100f);
-                            table.setSpacingBefore(8f);
-                            table.setHeaderRows(1);
-
-                            for (String h : new String[]{
-                                    "N° LCN", "Banque", "Émetteur", "Bénéficiaire",
-                                    "Montant (MAD)", "Date émission", "Date échéance", "Nature", "Statut"}) {
-                                PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                                c.setBackgroundColor(medBlue);
-                                c.setPadding(5f);
-                                c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                                c.setBorderColor(Color.WHITE);
-                                c.setBorderWidth(0.5f);
-                                table.addCell(c);
-                            }
-
-                            for (int i = 0; i < lcns.size(); i++) {
-                                Lcn l = lcns.get(i);
-                                Color rowBg = i % 2 == 0 ? Color.WHITE : rowAlt;
-
-                                addPdfCell(table, l.getNumero(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, l.getBanque() != null ? l.getBanque().getNom() : "—", cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, l.getEmetteur(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, l.getBeneficiaire(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, MontantFormatter.format(l.getMontant()), cellFont, rowBg, borderGray, Element.ALIGN_RIGHT);
-                                addPdfCell(table, l.getDateEmission() != null ? l.getDateEmission().format(DATE_FMT) : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-                                addPdfCell(table, l.getDateEcheance() != null ? l.getDateEcheance().format(DATE_FMT) : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-                                addPdfCell(table, l.getNatureLcn() != null ? l.getNatureLcn().toString() : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-
-                                boolean regle = l.getStatut() == StatutMoyenPaiement.REGLE;
-                                boolean annule = l.getStatut() == StatutMoyenPaiement.ANNULE;
-                                PdfPCell statusCell = new PdfPCell(new Phrase(
-                                        regle ? "RÉGLÉ" : (annule ? "ANNULÉ" : "ENCOURS"),
-                                        FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));
-                                statusCell.setBackgroundColor(regle ? green : (annule ? Color.GRAY : orange));
-                                statusCell.setPadding(4f);
-                                statusCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-                                statusCell.setBorderColor(borderGray);
-                                statusCell.setBorderWidth(0.5f);
-                                table.addCell(statusCell);
-                            }
-
-                            PdfPCell totalLabel = new PdfPCell(new Phrase("TOTAL — " + lcns.size() + " LCN", totalFont));
-                            totalLabel.setColspan(4);
-                            totalLabel.setBackgroundColor(lightBlue);
-                            totalLabel.setPadding(5f);
-                            totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                            totalLabel.setBorderColor(medBlue);
-                            table.addCell(totalLabel);
-
-                            PdfPCell totalVal = new PdfPCell(new Phrase(MontantFormatter.format(totalMontant) + " MAD", totalFont));
-                            totalVal.setBackgroundColor(lightBlue);
-                            totalVal.setPadding(5f);
-                            totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                            totalVal.setBorderColor(medBlue);
-                            table.addCell(totalVal);
-
-                            for (int j = 0; j < 4; j++) {
-                                PdfPCell empty = new PdfPCell(new Phrase(""));
-                                empty.setBackgroundColor(lightBlue);
-                                empty.setBorderColor(medBlue);
-                                table.addCell(empty);
-                            }
-
-                            doc.add(table);
-
-                        } catch (DocumentException e) {
-                            throw new RuntimeException("Erreur génération contenu PDF LCN", e);
-                        }
-                    }
-            );
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur lors de la génération du PDF des LCN", e);
-        }
-    }
-
-    private void addPdfCell(PdfPTable table, String text, Font font, Color bg, Color border, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(4f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(border);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
-    }
-
-    private List<String> buildFilterSummary(LcnSearchDTO dto) {
-        List<String> lines = new ArrayList<>();
-        if (dto == null) return lines;
-        if (dto.numero() != null && !dto.numero().isBlank())
-            lines.add("N° LCN : " + dto.numero());
-        if (dto.nomBanque() != null && !dto.nomBanque().isBlank())
-            lines.add("Banque : " + dto.nomBanque());
-        if (dto.beneficiaire() != null && !dto.beneficiaire().isBlank())
-            lines.add("Bénéficiaire : " + dto.beneficiaire());
-        if (dto.emetteur() != null && !dto.emetteur().isBlank())
-            lines.add("Émetteur : " + dto.emetteur());
-        if (dto.statut() != null)
-            lines.add("Statut : " + dto.statut());
-        if (dto.montant() != null)
-            lines.add("Montant : " + MontantFormatter.format(dto.montant()) + " MAD");
-        if (dto.dateEmissionFrom() != null || dto.dateEmissionTo() != null) {
-            String from = dto.dateEmissionFrom() != null ? dto.dateEmissionFrom().format(DATE_FMT) : "…";
-            String to   = dto.dateEmissionTo()   != null ? dto.dateEmissionTo().format(DATE_FMT)   : "…";
-            lines.add("Date émission : " + from + " → " + to);
-        }
-        if (dto.dateEcheanceFrom() != null || dto.dateEcheanceTo() != null) {
-            String from = dto.dateEcheanceFrom() != null ? dto.dateEcheanceFrom().format(DATE_FMT) : "…";
-            String to   = dto.dateEcheanceTo()   != null ? dto.dateEcheanceTo().format(DATE_FMT)   : "…";
-            lines.add("Date échéance : " + from + " → " + to);
-        }
-        if (dto.dateOperationFrom() != null || dto.dateOperationTo() != null) {
-            String from = dto.dateOperationFrom() != null ? dto.dateOperationFrom().format(DATE_FMT) : "…";
-            String to   = dto.dateOperationTo()   != null ? dto.dateOperationTo().format(DATE_FMT)   : "…";
-            lines.add("Date opération : " + from + " → " + to);
-        }
-        if (dto.dateValeurFrom() != null || dto.dateValeurTo() != null) {
-            String from = dto.dateValeurFrom() != null ? dto.dateValeurFrom().format(DATE_FMT) : "…";
-            String to   = dto.dateValeurTo()   != null ? dto.dateValeurTo().format(DATE_FMT)   : "…";
-            lines.add("Date valeur : " + from + " → " + to);
-        }
-        return lines;
-    }
-
-    // ── Helpers internes ──────────────────────────────────────────────────────
 
     /** LCN d'encaissement simples : type ENCAISSEMENT, hors nature ESCOMPTE (nature nulle incluse). */
     private Specification<Lcn> encaissementSpec(LcnSearchDTO searchDto) {
@@ -572,8 +435,16 @@ public class LcnService {
      */
     private LcnResponseDTO toDto(Lcn lcn) {
         LcnResponseDTO dto = lcnMapper.toDto(lcn);
-        dto.setObservation(" LCN N° " + lcn.getNumero());
-        dto.setLibelle(lcn.getType() == Type.DECAISSEMENT ? lcn.getBeneficiaire() : lcn.getEmetteur());
+        dto.setObservation(observation(lcn));
+        dto.setLibelle(libelle(lcn));
         return dto;
+    }
+
+    private static String observation(Lcn lcn) {
+        return " LCN N° " + lcn.getNumero();
+    }
+
+    private static String libelle(Lcn lcn) {
+        return lcn.getType() == Type.DECAISSEMENT ? lcn.getBeneficiaire() : lcn.getEmetteur();
     }
 }

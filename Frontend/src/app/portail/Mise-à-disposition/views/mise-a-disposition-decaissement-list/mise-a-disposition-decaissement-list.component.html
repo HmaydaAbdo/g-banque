@@ -19,11 +19,10 @@
           }
         </ng-template>
       </p-breadcrumb>
+      <span class="liste-compteur">{{ totalRecords }} {{ totalRecords > 1 ? 'mises à disposition' : 'mise à disposition' }}</span>
     </div>
     <div class="flex gap-2">
-      <button pButton pRipple label="Exporter PDF" class="h-fit mt-2" size="small" icon="pi pi-file-pdf"
-              severity="secondary" [loading]="exporting" (click)="exportPdf()">
-      </button>
+      <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"></app-export-liste>
     </div>
   </div>
 
@@ -50,7 +49,7 @@
     </div>
 
     <div class="flex flex-column gap-2 flex-1" style="min-width: 150px;">
-      <label for="cinBeneficiaire">CIN Bénéficiaire</label>
+      <label for="cinBeneficiaire">CIN bénéficiaire</label>
       <span class="p-input-icon-left w-full">
         <i class="pi pi-search"></i>
         <input id="cinBeneficiaire" pInputText type="text" formControlName="cinBeneficiaire"
@@ -86,9 +85,11 @@
     </div>
 
     <div class="flex-shrink-0">
-      <p-button icon="pi pi-times" severity="secondary"
-                (onClick)="clearSearch()" [style]="{'white-space': 'nowrap'}">
-      </p-button>
+      @if (hasActiveFilter) {
+        <p-button label="Réinitialiser" icon="pi pi-filter-slash" severity="secondary"
+                  (onClick)="clearSearch()" [style]="{'white-space': 'nowrap'}">
+        </p-button>
+      }
     </div>
 
   </form>
@@ -148,17 +149,17 @@
              dataKey="numero"
              currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} mises à disposition"
              [showCurrentPageReport]="true"
-             styleClass="p-datatable-gridlines text-sm">
+             styleClass="liste-erp text-sm">
 
       <ng-template pTemplate="header">
         <tr>
           <th pSortableColumn="id">ID <p-sortIcon field="id"></p-sortIcon></th>
-          <th pSortableColumn="dateEmission">Date d'Émission <p-sortIcon field="dateEmission"></p-sortIcon></th>
-          <th pSortableColumn="dateOperation">Date d'Opération <p-sortIcon field="dateOperation"></p-sortIcon></th>
-          <th pSortableColumn="dateValeur">Date de Valeur <p-sortIcon field="dateValeur"></p-sortIcon></th>
+          <th pSortableColumn="dateEmission">Date d'émission <p-sortIcon field="dateEmission"></p-sortIcon></th>
+          <th pSortableColumn="dateOperation">Date d'opération <p-sortIcon field="dateOperation"></p-sortIcon></th>
+          <th pSortableColumn="dateValeur">Date de valeur <p-sortIcon field="dateValeur"></p-sortIcon></th>
           <th pSortableColumn="beneficiaire">Bénéficiaire <p-sortIcon field="beneficiaire"></p-sortIcon></th>
-          <th pSortableColumn="cinBeneficiaire">CIN Bénéficiaire <p-sortIcon field="cinBeneficiaire"></p-sortIcon></th>
-          <th pSortableColumn="montant">Montant <p-sortIcon field="montant"></p-sortIcon></th>
+          <th pSortableColumn="cinBeneficiaire">CIN bénéficiaire <p-sortIcon field="cinBeneficiaire"></p-sortIcon></th>
+          <th pSortableColumn="montant" class="text-right">Montant (MAD) <p-sortIcon field="montant"></p-sortIcon></th>
           <th pSortableColumn="banque.nom">Banque <p-sortIcon field="banque.nom"></p-sortIcon></th>
           <th pSortableColumn="libelle">Libellé <p-sortIcon field="libelle"></p-sortIcon></th>
           <th pSortableColumn="observation">Observation <p-sortIcon field="observation"></p-sortIcon></th>
@@ -170,11 +171,11 @@
         <tr>
           <td>{{ mad.id }}</td>
           <td>{{ mad.dateEmission | date:'dd/MM/yyyy' }}</td>
-          <td>{{ mad.dateOperation ? (mad.dateOperation | date:'dd/MM/yyyy') : 'N/A' }}</td>
-          <td>{{ mad.dateValeur ? (mad.dateValeur | date:'dd/MM/yyyy') : 'N/A' }}</td>
+          <td>{{ mad.dateOperation ? (mad.dateOperation | date:'dd/MM/yyyy') : '—' }}</td>
+          <td>{{ mad.dateValeur ? (mad.dateValeur | date:'dd/MM/yyyy') : '—' }}</td>
           <td>{{ mad.beneficiaire }}</td>
           <td>{{ mad.cinBeneficiaire }}</td>
-          <td>{{ mad.montant | number:'1.2-2' }}</td>
+          <td class="text-right">{{ mad.montant | number:'1.2-2' }}</td>
           <td>{{ mad.banqueName }}</td>
           <td>{{ mad.libelle }}</td>
           <td>{{ mad.observation }}</td>

@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { RecapMoyenPaiementSearchDto } from '../dtos/RecapMoyenPaiementSearchDto';
 import { AgregatedRecapMoyenPaiementDto } from '../dtos/AgregatedRecapMoyenPaiementDto';
 
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 @Injectable({
   providedIn: 'root'
 })
@@ -35,14 +36,14 @@ export class RecapMoyenPaiementService {
     return this.http.get<AgregatedRecapMoyenPaiementDto>(`${this.baseUrl}/decaissement`, { params });
   }
 
-  exportEncaissementsPdf(searchDto: RecapMoyenPaiementSearchDto): Observable<Blob> {
+  exportEncaissements(searchDto: RecapMoyenPaiementSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     const params = this.buildFilterParams(searchDto);
-    return this.http.get(`${this.baseUrl}/encaissement/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.baseUrl}/encaissement/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
-  exportDecaissementsPdf(searchDto: RecapMoyenPaiementSearchDto): Observable<Blob> {
+  exportDecaissements(searchDto: RecapMoyenPaiementSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     const params = this.buildFilterParams(searchDto);
-    return this.http.get(`${this.baseUrl}/decaissement/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.baseUrl}/decaissement/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   private buildParams(searchDto: RecapMoyenPaiementSearchDto, page: number, size: number, sort: string): HttpParams {

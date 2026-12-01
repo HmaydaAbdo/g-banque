@@ -1,5 +1,8 @@
 package staport.finance.gBanque.moyensDePaiements.miseADisposition.controller;
 
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import java.util.List;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -8,15 +11,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import staport.finance.gBanque.moyensDePaiements.miseADisposition.dtos.*;
 import staport.finance.gBanque.moyensDePaiements.miseADisposition.services.MiseADispositionService;
 
-import java.time.LocalDate;
 
 @Tag(name = "Mises à Disposition", description = "Gestion des mises à disposition — décaissements uniquement, alimentés par la synchronisation FunPaiement")
 @SecurityRequirement(name = "bearerAuth")
@@ -56,18 +56,26 @@ public class MiseADispositionController {
         return ResponseEntity.ok(result);
     }
 
+    private static final String COLONNES_DOC = " `colonnes` (optionnel, répétable) : numero, dateEmission, dateOperation, dateValeur, beneficiaire, cinBeneficiaire, montant, banque, libelle, observation, statut"
+            + " — absent, vide ou sans valeur reconnue : toutes les colonnes.";
+
     @Operation(summary = "Exporter les mises à disposition de décaissement en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés.")
+            description = "Mêmes critères que GET /misesADisposition/decaissements — sans pagination." + COLONNES_DOC)
     @GetMapping("/decaissements/export/pdf")
-    public ResponseEntity<byte[]> exportDecaissementsPdf(MiseADispositionSearchDto searchDto) {
-        return pdfResponse(miseADispositionService.exportDecaissementsPdf(searchDto), "mises_a_disposition_decaissements");
+    public ResponseEntity<byte[]> exportDecaissementsPdf(MiseADispositionSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportDecaissements(searchDto, FormatExport.PDF, colonnes);
     }
 
-    private ResponseEntity<byte[]> pdfResponse(byte[] pdf, String filenamePrefix) {
-        String filename = filenamePrefix + "_" + LocalDate.now() + ".pdf";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
+    @Operation(summary = "Exporter les mises à disposition de décaissement en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /decaissements/export/pdf.")
+    @GetMapping("/decaissements/export/excel")
+    public ResponseEntity<byte[]> exportDecaissementsExcel(MiseADispositionSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportDecaissements(searchDto, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exportDecaissements(MiseADispositionSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, miseADispositionService.exportDecaissements(searchDto, format, colonnes), "mises_a_disposition");
     }
 }

@@ -9,6 +9,7 @@ import { AgreratedTransactionResponseDto } from "../dtos/AgreratedTransactionRes
 import {TransactionUpdateRequestDto} from "../dtos/TransactionUpdateRequestDto";
 import {toLocalDateString} from "../../global/types/date.utils";
 
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 @Injectable({
   providedIn: 'root'
 })
@@ -35,9 +36,9 @@ export class TransactionService {
    * Exporte en PDF l'intégralité de l'historique des transactions correspondant aux filtres
    * fournis (mêmes critères que {@link getTransactionHistory}, sans pagination).
    */
-  exportTransactionHistoryPdf(searchDto: TransactionSearchDto): Observable<Blob> {
+  exportTransactionHistory(searchDto: TransactionSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     const params = this.buildFilterParams(searchDto);
-    return this.http.get(`${this.baseUrl}/history/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.baseUrl}/history/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   /**

@@ -2,12 +2,11 @@ import { Component, OnInit, ViewChild, OnDestroy, inject } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe, DecimalPipe } from '@angular/common';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
-import { ToastModule } from 'primeng/toast';
 import { ToolbarModule } from 'primeng/toolbar';
 import { InputTextModule } from 'primeng/inputtext';
 import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
-import { MenuItem, MessageService } from 'primeng/api';
+import { MenuItem } from 'primeng/api';
 import { DropdownModule } from 'primeng/dropdown';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
@@ -24,32 +23,34 @@ import { TransactionSource } from "../../dtos/TransactionSource";
 import { TransactionSearchDto } from "../../dtos/TransactionSearchDto";
 import {MultiSelectModule} from "primeng/multiselect";
 
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { HISTORIQUE_COLONNES_EXPORT } from '../../dtos/historique-colonnes-export';
+import { filtreActif } from '../../../global/utils/filtre-actif';
 @Component({
   selector: 'app-transaction-history',
   standalone: true,
   imports: [
-    CommonModule, RouterModule, TableModule, ButtonModule, ToastModule,
+    ExportListeComponent,
+    CommonModule, RouterModule, TableModule, ButtonModule,
     ToolbarModule, InputTextModule, ReactiveFormsModule,
     DropdownModule, TagModule, BreadcrumbModule, RouterLinkActive,
     TooltipModule, Ripple, MultiSelectModule, CalendarModule
   ],
   templateUrl: './transaction-history.component.html',
   styleUrl: './transaction-history.component.scss',
-  providers: [DatePipe, CurrencyPipe, DecimalPipe, MessageService]
+  providers: [DatePipe, CurrencyPipe, DecimalPipe]
 })
 export class TransactionHistoryComponent implements OnInit, OnDestroy {
 
   private readonly transactionService = inject(TransactionService);
   private readonly banqueService = inject(BanqueService);
   private readonly fb = inject(FormBuilder);
-  private readonly messageService = inject(MessageService);
 
   @ViewChild('dt') dt!: Table;
 
   transactions: TransactionResponseDto[] = [];
   totalRecords: number = 0;
   loading: boolean = false;
-  exporting: boolean = false;
 
   searchForm!: FormGroup;
   sourcesOptions: string[] = [];
@@ -81,6 +82,11 @@ export class TransactionHistoryComponent implements OnInit, OnDestroy {
 
   items: MenuItem[] | undefined;
   private subscriptions: Subscription[] = [];
+
+  /** Le bouton « Réinitialiser » n'apparaît que lorsqu'un filtre est posé. */
+  get hasActiveFilter(): boolean {
+    return filtreActif(this.searchForm.getRawValue());
+  }
 
   ngOnInit(): void {
     this.items = [
@@ -181,24 +187,12 @@ export class TransactionHistoryComponent implements OnInit, OnDestroy {
     this.onSearch();
   }
 
-  exportPdf(): void {
-    this.exporting = true;
-    const searchDto: TransactionSearchDto = this.searchForm.value;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = HISTORIQUE_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'historique_transactions';
 
-    this.transactionService.exportTransactionHistoryPdf(searchDto).subscribe({
-      next: (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `historique_transactions_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
-        this.exporting = false;
-      }
-    });
-  }
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.transactionService.exportTransactionHistory(this.searchForm.value, format, colonnes);
 }

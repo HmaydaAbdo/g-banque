@@ -19,10 +19,9 @@
           }
         </ng-template>
       </p-breadcrumb>
+      <span class="liste-compteur">{{ totalRecords }} {{ totalRecords > 1 ? 'virements' : 'virement' }}</span>
     </div>
-    <button pButton pRipple label="Exporter PDF" class="h-fit mt-2" size="small" icon="pi pi-file-pdf"
-            severity="secondary" [loading]="exporting" (click)="exportPdf()">
-    </button>
+    <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"></app-export-liste>
   </div>
 
   <div class="pg-filters">
@@ -38,7 +37,7 @@
     </div>
 
     <div class="flex flex-column gap-2 flex-1" style="min-width: 180px;">
-      <label for="banqueBeneficiaire">Banque Bénéficiaire</label>
+      <label for="banqueBeneficiaire">Banque bénéficiaire</label>
       <p-dropdown id="banqueBeneficiaire" [options]="banqueOptions" formControlName="banqueBeneficiaire"
                   optionLabel="label" optionValue="value"
                   placeholder="Sélectionner une banque"
@@ -56,7 +55,7 @@
     </div>
 
     <div class="flex flex-column gap-2 flex-1" style="min-width: 180px;">
-      <label for="nomBanqueEmettrice">Banque Émettrice</label>
+      <label for="nomBanqueEmettrice">Banque émettrice</label>
       <p-dropdown id="nomBanqueEmettrice" [options]="banqueOptions" formControlName="nomBanqueEmettrice"
                   optionLabel="label" optionValue="value"
                   placeholder="Sélectionner une banque"
@@ -83,9 +82,11 @@
     </div>
 
     <div class="flex-shrink-0">
-      <p-button icon="pi pi-times" severity="secondary"
-                (onClick)="clearSearch()" [style]="{'white-space': 'nowrap'}">
-      </p-button>
+      @if (hasActiveFilter) {
+        <p-button label="Réinitialiser" icon="pi pi-filter-slash" severity="secondary"
+                  (onClick)="clearSearch()" [style]="{'white-space': 'nowrap'}">
+        </p-button>
+      }
     </div>
 
   </form>
@@ -145,18 +146,18 @@
              dataKey="id"
              currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} virements"
              [showCurrentPageReport]="true"
-             styleClass="p-datatable-gridlines text-xs">
+             styleClass="liste-erp text-xs">
 
       <ng-template pTemplate="header">
         <tr class="white-space-nowrap">
           <th pSortableColumn="id">ID <p-sortIcon field="id"></p-sortIcon></th>
-          <th pSortableColumn="dateEmission">Date d'Émission <p-sortIcon field="dateEmission"></p-sortIcon></th>
-          <th pSortableColumn="dateOperation">Date d'Opération <p-sortIcon field="dateOperation"></p-sortIcon></th>
-          <th pSortableColumn="dateValeur">Date de Valeur <p-sortIcon field="dateValeur"></p-sortIcon></th>
+          <th pSortableColumn="dateEmission">Date d'émission <p-sortIcon field="dateEmission"></p-sortIcon></th>
+          <th pSortableColumn="dateOperation">Date d'opération <p-sortIcon field="dateOperation"></p-sortIcon></th>
+          <th pSortableColumn="dateValeur">Date de valeur <p-sortIcon field="dateValeur"></p-sortIcon></th>
           <th pSortableColumn="beneficiaire">Bénéficiaire <p-sortIcon field="beneficiaire"></p-sortIcon></th>
-          <th pSortableColumn="banqueBeneficiare.nom">Banque Bénéficiaire <p-sortIcon field="banqueBeneficiare.nom"></p-sortIcon></th>
-          <th pSortableColumn="banqueEmettrice.nom">Banque Émettrice <p-sortIcon field="banqueEmettrice.nom"></p-sortIcon></th>
-          <th pSortableColumn="montant">Montant <p-sortIcon field="montant"></p-sortIcon></th>
+          <th pSortableColumn="banqueBeneficiare.nom">Banque bénéficiaire <p-sortIcon field="banqueBeneficiare.nom"></p-sortIcon></th>
+          <th pSortableColumn="banqueEmettrice.nom">Banque émettrice <p-sortIcon field="banqueEmettrice.nom"></p-sortIcon></th>
+          <th pSortableColumn="montant" class="text-right">Montant (MAD) <p-sortIcon field="montant"></p-sortIcon></th>
           <th pSortableColumn="type">Type <p-sortIcon field="type"></p-sortIcon></th>
           <th pSortableColumn="libelle">Libellé <p-sortIcon field="libelle"></p-sortIcon></th>
           <th pSortableColumn="observation">Observation <p-sortIcon field="observation"></p-sortIcon></th>
@@ -171,12 +172,12 @@
         <tr>
           <td>{{ virement.id }}</td>
           <td>{{ virement.dateEmission | date:'dd/MM/yyyy' }}</td>
-          <td>{{ virement.dateOperation ? (virement.dateOperation | date:'dd/MM/yyyy') : 'N/A' }}</td>
-          <td>{{ virement.dateValeur ? (virement.dateValeur | date:'dd/MM/yyyy') : 'N/A' }}</td>
+          <td>{{ virement.dateOperation ? (virement.dateOperation | date:'dd/MM/yyyy') : '—' }}</td>
+          <td>{{ virement.dateValeur ? (virement.dateValeur | date:'dd/MM/yyyy') : '—' }}</td>
           <td>{{ virement.beneficiaire }}</td>
           <td>{{ virement.banqueBeneficiaire ? virement.banqueBeneficiaire : '--' }}</td>
           <td>{{ virement.banqueEmettriceNom ? virement.banqueEmettriceNom : '--' }}</td>
-          <td>{{ virement.montant | number:'1.2-2' }}</td>
+          <td class="text-right">{{ virement.montant | number:'1.2-2' }}</td>
           <td>{{ virement.type }}</td>
           <td>{{ virement.libelle }}</td>
           <td>{{ virement.observation }}</td>
@@ -187,11 +188,11 @@
           </td>
           <td class="flex flex-row align-content-center justify-content-center gap-2">
             @if (isAdmin) {
-              <button pButton pRipple icon="pi pi-trash"
-                      class="p-button-rounded p-button-outlined p-button-danger"
-                      [disabled]="virement.statut === StatutMoyenPaiement.REGLE"
-                      (click)="deleteVirement(virement)">
-              </button>
+              @if (!(virement.statut === StatutMoyenPaiement.REGLE)) {
+                <button pButton pRipple type="button" severity="danger" [rounded]="true" [text]="true" pTooltip="Supprimer" aria-label="Supprimer" icon="pi pi-trash"
+                        (click)="deleteVirement(virement)">
+                </button>
+              }
             }
           </td>
         </tr>

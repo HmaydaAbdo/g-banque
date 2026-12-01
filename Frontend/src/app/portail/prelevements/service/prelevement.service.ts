@@ -7,6 +7,7 @@ import { PrelevementResponseDto } from "../dtos/PrelevementResponseDto";
 import { PageResponse } from "../../global/types/PageResponse";
 import { PrelevementSearchDto } from "../dtos/PrelevementSearchDto";
 
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 @Injectable({
   providedIn: 'root'
 })
@@ -82,13 +83,13 @@ export class PrelevementService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  exportPdf(searchDto: PrelevementSearchDto): Observable<Blob> {
+  exporter(searchDto: PrelevementSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
     Object.entries(searchDto || {}).forEach(([key, value]) => {
       if (value !== null && value !== undefined && value !== '') {
         params = params.set(key, String(value));
       }
     });
-    return this.http.get(`${this.apiUrl}/export/pdf`, {params, responseType: 'blob'});
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob'});
   }
 }

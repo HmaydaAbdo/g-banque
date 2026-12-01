@@ -1,14 +1,7 @@
 package staport.finance.gBanque.moyensDePaiements.recap.services;
 
-import com.lowagie.text.Chunk;
-import com.lowagie.text.DocumentException;
-import com.lowagie.text.Element;
-import com.lowagie.text.Font;
-import com.lowagie.text.FontFactory;
-import com.lowagie.text.Paragraph;
-import com.lowagie.text.Phrase;
-import com.lowagie.text.pdf.PdfPCell;
-import com.lowagie.text.pdf.PdfPTable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -24,17 +17,21 @@ import staport.finance.gBanque.moyensDePaiements.recap.repositories.RecapMoyenPa
 import staport.finance.gBanque.moyensDePaiements.recap.services.interfaces.IRecapMoyenPaiementService;
 import staport.finance.gBanque.moyensDePaiements.recap.specs.RecapMoyenPaiementSpecification;
 import staport.finance.gBanque.moyensDePaiements.virements.enums.Type;
-import staport.finance.gBanque.reports.service.StaportPdfReportService;
+import staport.finance.gBanque.Bank.services.IBanqueService;
+import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
+import staport.finance.gBanque.moyensDePaiements.export.ColonnesMoyenPaiement;
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
-import java.awt.Color;
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Vue consolidée Recap Encaissement / Recap Décaissement des moyens de paiement (Chèques, LCN,
@@ -49,11 +46,7 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class RecapMoyenPaiementServiceImpl implements IRecapMoyenPaiementService {
 
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final Color MED_BLUE = Color.decode("#2563eb");
-    private static final Color LIGHT_BLUE = Color.decode("#dbeafe");
-    private static final Color ROW_ALT = Color.decode("#f8fafc");
-    private static final Color BORDER_GRAY = Color.decode("#e5e7eb");
+    private static final Logger log = LoggerFactory.getLogger(RecapMoyenPaiementServiceImpl.class);
 
     private static final Map<TransactionSource, String> SOURCE_LABELS = Map.of(
             TransactionSource.CHEQUE, "Chèque",
@@ -67,15 +60,18 @@ public class RecapMoyenPaiementServiceImpl implements IRecapMoyenPaiementService
 
     private final RecapMoyenPaiementRepository repository;
     private final RecapMoyenPaiementMapper mapper;
-    private final StaportPdfReportService staportPdfReportService;
+    private final TableauExportService tableauExportService;
+    private final IBanqueService banqueService;
 
     public RecapMoyenPaiementServiceImpl(
             RecapMoyenPaiementRepository repository,
             RecapMoyenPaiementMapper mapper,
-            StaportPdfReportService staportPdfReportService) {
+            TableauExportService tableauExportService,
+            IBanqueService banqueService) {
         this.repository = repository;
         this.mapper = mapper;
-        this.staportPdfReportService = staportPdfReportService;
+        this.tableauExportService = tableauExportService;
+        this.banqueService = banqueService;
     }
 
     @Override
@@ -99,150 +95,75 @@ public class RecapMoyenPaiementServiceImpl implements IRecapMoyenPaiementService
         return new AgregatedRecapMoyenPaiementDto(total, page);
     }
 
-    @Override
-    public byte[] exportEncaissementsPdf(RecapMoyenPaiementSearchDto searchDto) {
-        return exportPdf(searchDto, Type.ENCAISSEMENT, "Recap Encaissement — Moyens de Paiement");
+    /**
+     * Colonnes exportables, dans l'ordre de la liste ; clés alignées sur {@code RECAP_MOYENS_PAIEMENT_COLONNES_EXPORT}
+     * du frontend. La colonne « tiers » est l'émetteur à l'encaissement et le bénéficiaire au décaissement.
+     */
+    static List<ColonneExport<RecapMoyenPaiementItem>> colonnesExport(Type type) {
+        return List.of(
+                ColonneExport.texte("source", "Moyen de paiement", 10f,
+                        it -> it.source() != null ? SOURCE_LABELS.getOrDefault(it.source(), it.source().name()) : null),
+                ColonneExport.texte("banque", "Banque", 10f, RecapMoyenPaiementItem::banqueNom),
+                ColonneExport.centre("numero", "Numéro", 8f, RecapMoyenPaiementItem::numero),
+                type == Type.ENCAISSEMENT
+                        ? ColonneExport.texte("tiers", "Émetteur", 11f, RecapMoyenPaiementItem::emetteur)
+                        : ColonneExport.texte("tiers", "Bénéficiaire", 11f, RecapMoyenPaiementItem::beneficiaire),
+                ColonneExport.montant("montant", "Montant (MAD)", 10f, RecapMoyenPaiementItem::montant),
+                ColonneExport.date("dateOperation", "Date d'opération", 8f, RecapMoyenPaiementItem::dateOperation),
+                ColonneExport.date("dateValeur", "Date de valeur", 8f, RecapMoyenPaiementItem::dateValeur),
+                ColonneExport.date("dateEcheance", "Date d'échéance", 8f, RecapMoyenPaiementItem::dateEcheance),
+                ColonnesMoyenPaiement.statut(RecapMoyenPaiementItem::statut),
+                ColonneExport.texte("libelle", "Libellé", 12f, RecapMoyenPaiementItem::libelle));
     }
 
     @Override
-    public byte[] exportDecaissementsPdf(RecapMoyenPaiementSearchDto searchDto) {
-        return exportPdf(searchDto, Type.DECAISSEMENT, "Recap Décaissement — Moyens de Paiement");
+    public byte[] exportEncaissements(RecapMoyenPaiementSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return exporter(searchDto, Type.ENCAISSEMENT, "Recap Encaissement — Moyens de Paiement", "Recap encaissement", format, colonnes);
     }
 
-    private byte[] exportPdf(RecapMoyenPaiementSearchDto searchDto, Type type, String title) {
+    @Override
+    public byte[] exportDecaissements(RecapMoyenPaiementSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return exporter(searchDto, Type.DECAISSEMENT, "Recap Décaissement — Moyens de Paiement", "Recap décaissement", format, colonnes);
+    }
+
+    private byte[] exporter(RecapMoyenPaiementSearchDto searchDto, Type type, String titre, String feuille,
+                            FormatExport format, List<String> colonnes) {
+        log.info("Export {} « {} » — critères: {}, colonnes: {}", format, titre, searchDto, colonnes);
         Specification<RecapMoyenPaiementView> spec = RecapMoyenPaiementSpecification.searchByCriteria(searchDto, type);
-
         List<RecapMoyenPaiementItem> items = repository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateValeur")).stream()
                 .map(mapper::toDto)
                 .toList();
-
-        BigDecimal total = repository.sumMontant(spec);
-
-        List<String> filterLines = buildFilterLines(searchDto);
-
-        try {
-            return staportPdfReportService.generateReport(title, (doc, writer) -> {
-                try {
-                    Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                    Font subFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                    Font hdrFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 7, Color.WHITE);
-                    Font cellFont = FontFactory.getFont(FontFactory.HELVETICA, 7, Color.BLACK);
-                    Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
-
-                    doc.add(Chunk.NEWLINE);
-                    doc.add(Chunk.NEWLINE);
-
-                    Paragraph titleParagraph = new Paragraph(title, titleFont);
-                    titleParagraph.setAlignment(Element.ALIGN_CENTER);
-                    doc.add(titleParagraph);
-
-                    String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT) + "  •  " + items.size() + " ligne(s)";
-                    if (!filterLines.isEmpty()) {
-                        exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
-                    }
-                    Paragraph sub = new Paragraph(exportInfo, subFont);
-                    sub.setAlignment(Element.ALIGN_CENTER);
-                    sub.setSpacingAfter(8f);
-                    doc.add(sub);
-
-                    float[] colWidths = {12f, 10f, 8f, 12f, 10f, 9f, 9f, 9f, 8f, 13f};
-                    PdfPTable table = new PdfPTable(colWidths);
-                    table.setWidthPercentage(100f);
-                    table.setSpacingBefore(8f);
-                    table.setHeaderRows(1);
-
-                    String tiersHeader = type == Type.ENCAISSEMENT ? "Émetteur" : "Bénéficiaire";
-                    for (String h : new String[]{
-                            "Moyen de paiement", "Banque", "Numéro", tiersHeader, "Montant (MAD)",
-                            "Date opération", "Date valeur", "Date échéance", "Statut", "Libellé"}) {
-                        PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                        c.setBackgroundColor(MED_BLUE);
-                        c.setPadding(5f);
-                        c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                        c.setBorderColor(Color.WHITE);
-                        c.setBorderWidth(0.5f);
-                        table.addCell(c);
-                    }
-
-                    for (int i = 0; i < items.size(); i++) {
-                        RecapMoyenPaiementItem it = items.get(i);
-                        Color rowBg = i % 2 == 0 ? Color.WHITE : ROW_ALT;
-                        String tiers = type == Type.ENCAISSEMENT ? it.emetteur() : it.beneficiaire();
-
-                        addCell(table, SOURCE_LABELS.getOrDefault(it.source(), it.source() != null ? it.source().name() : "—"), cellFont, rowBg, Element.ALIGN_LEFT);
-                        addCell(table, it.banqueNom(), cellFont, rowBg, Element.ALIGN_LEFT);
-                        addCell(table, it.numero(), cellFont, rowBg, Element.ALIGN_CENTER);
-                        addCell(table, tiers, cellFont, rowBg, Element.ALIGN_LEFT);
-                        addCell(table, MontantFormatter.format(it.montant()), cellFont, rowBg, Element.ALIGN_RIGHT);
-                        addCell(table, it.dateOperation() != null ? it.dateOperation().format(DATE_FMT) : "—", cellFont, rowBg, Element.ALIGN_CENTER);
-                        addCell(table, it.dateValeur() != null ? it.dateValeur().format(DATE_FMT) : "—", cellFont, rowBg, Element.ALIGN_CENTER);
-                        addCell(table, it.dateEcheance() != null ? it.dateEcheance().format(DATE_FMT) : "—", cellFont, rowBg, Element.ALIGN_CENTER);
-                        addCell(table, it.statut() != null ? it.statut().name() : "—", cellFont, rowBg, Element.ALIGN_CENTER);
-                        addCell(table, it.libelle(), cellFont, rowBg, Element.ALIGN_LEFT);
-                    }
-
-                    PdfPCell totalLabel = new PdfPCell(new Phrase("TOTAL — " + items.size() + " ligne(s)", totalFont));
-                    totalLabel.setColspan(4);
-                    totalLabel.setBackgroundColor(LIGHT_BLUE);
-                    totalLabel.setPadding(5f);
-                    totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                    totalLabel.setBorderColor(MED_BLUE);
-                    table.addCell(totalLabel);
-
-                    PdfPCell totalVal = new PdfPCell(new Phrase(MontantFormatter.format(total) + " MAD", totalFont));
-                    totalVal.setBackgroundColor(LIGHT_BLUE);
-                    totalVal.setPadding(5f);
-                    totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                    totalVal.setBorderColor(MED_BLUE);
-                    table.addCell(totalVal);
-
-                    for (int j = 0; j < 5; j++) {
-                        PdfPCell empty = new PdfPCell(new Phrase(""));
-                        empty.setBackgroundColor(LIGHT_BLUE);
-                        empty.setBorderColor(MED_BLUE);
-                        table.addCell(empty);
-                    }
-
-                    doc.add(table);
-                } catch (DocumentException e) {
-                    throw new RuntimeException("Erreur lors de la génération du contenu du PDF du recap moyens de paiement.", e);
-                }
-            });
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur lors de la génération du PDF du recap moyens de paiement.", e);
-        }
+        TableauExport<RecapMoyenPaiementItem> export = new TableauExport<>(titre, feuille, "ligne(s)", filtres(searchDto), items);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(colonnesExport(type), colonnes));
     }
 
-    private List<String> buildFilterLines(RecapMoyenPaiementSearchDto searchDto) {
-        List<String> filterLines = new ArrayList<>();
-        if (searchDto == null) {
-            return filterLines;
+    private List<String> filtres(RecapMoyenPaiementSearchDto dto) {
+        List<String> lignes = new ArrayList<>();
+        if (dto == null) {
+            return lignes;
         }
-        if (searchDto.banqueId() != null) {
-            filterLines.add("Banque ID : " + searchDto.banqueId());
+        if (dto.banqueId() != null) {
+            try {
+                lignes.add("Banque : " + banqueService.findOrThrow(dto.banqueId()).getNom());
+            } catch (ResourceNotFoundException ignored) {
+                // Filtre obsolète (banque supprimée depuis) — ignoré dans le rappel des filtres.
+            }
         }
-        if (searchDto.sources() != null && !searchDto.sources().isEmpty()) {
-            filterLines.add("Moyens de paiement : " + searchDto.sources());
+        if (dto.sources() != null && !dto.sources().isEmpty()) {
+            lignes.add("Moyens de paiement : " + dto.sources().stream()
+                    .map(src -> SOURCE_LABELS.getOrDefault(src, src.name())).collect(Collectors.joining(", ")));
         }
-        if (searchDto.statuts() != null && !searchDto.statuts().isEmpty()) {
-            filterLines.add("Statuts : " + searchDto.statuts());
+        if (dto.statuts() != null && !dto.statuts().isEmpty()) {
+            lignes.add("Statuts : " + dto.statuts().stream()
+                    .map(ColonnesMoyenPaiement::libelle).collect(Collectors.joining(", ")));
         }
-        if (searchDto.libelle() != null && !searchDto.libelle().isBlank()) {
-            filterLines.add("Libellé : " + searchDto.libelle());
+        ColonnesMoyenPaiement.texte(lignes, "Libellé", dto.libelle());
+        ColonnesMoyenPaiement.texte(lignes, "Numéro", dto.numero());
+        if (dto.montant() != null) {
+            lignes.add("Montant : " + MontantFormatter.format(dto.montant()) + " MAD");
         }
-        if (searchDto.numero() != null && !searchDto.numero().isBlank()) {
-            filterLines.add("Numéro : " + searchDto.numero());
-        }
-        return filterLines;
-    }
-
-    private void addCell(PdfPTable table, String text, Font font, Color bg, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(4f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(BORDER_GRAY);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
+        ColonnesMoyenPaiement.plage(lignes, "Date opération", dto.dateOperationFrom(), dto.dateOperationTo());
+        ColonnesMoyenPaiement.plage(lignes, "Date valeur", dto.dateValeurFrom(), dto.dateValeurTo());
+        return lignes;
     }
 }

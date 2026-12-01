@@ -1,5 +1,6 @@
 package staport.finance.gBanque.recapitulatif.services.interfaces;
 
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.recapitulatif.dtos.request.RecapitulatifSearchDto;
 import staport.finance.gBanque.recapitulatif.dtos.response.AgregatedRecapDto;
@@ -32,10 +33,10 @@ public interface IRecapitulatifService {
             Pageable pageable, RecapitulatifSearchDto searchDto, Long banqueId);
 
     /**
-     * Exporte en PDF le récapitulatif des encours prévisionnels du mois pour une banque
+     * Exporte (PDF ou Excel) le récapitulatif des encours prévisionnels pour une banque, avec les colonnes demandées
      * (mêmes critères que {@link #getRecapitulatifForCurrentMonthForGivenBanque}, sans pagination).
      */
-    byte[] exportRecapitulatifPdf(RecapitulatifSearchDto searchDto, Long banqueId);
+    byte[] exportRecapitulatif(RecapitulatifSearchDto searchDto, Long banqueId, FormatExport format, List<String> colonnes);
 
     /**
      * @param periode horizon de calcul (à ce jour, fin de mois ou fin de trimestre) — voir {@link PeriodeRecap}.

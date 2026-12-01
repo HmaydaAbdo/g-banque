@@ -25,15 +25,14 @@ import staport.finance.gBanque.moyensDePaiements.virements.mapper.VirementMapper
 import staport.finance.gBanque.moyensDePaiements.virements.metrics.VirementMetrics;
 import staport.finance.gBanque.moyensDePaiements.virements.repositories.VirementRepository;
 import staport.finance.gBanque.moyensDePaiements.virements.specs.VirementSpec;
-import staport.finance.gBanque.reports.service.StaportPdfReportService;
+import staport.finance.gBanque.moyensDePaiements.export.ColonnesMoyenPaiement;
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
 
-import com.lowagie.text.*;
-import com.lowagie.text.pdf.*;
-
-import java.awt.Color;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import staport.finance.gBanque.moyensDePaiements.synchronisation.enums.StatutMoyenPaiement;
@@ -49,24 +48,23 @@ import staport.finance.gBanque.reports.utils.MontantFormatter;
 public class VirementService {
 
     private static final Logger log = LoggerFactory.getLogger(VirementService.class);
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private final GardeLienTransactionService gardeLienTransaction;
     private final VirementRepository virementRepository;
     private final IBanqueService banqueService;
     private final VirementMapper virementMapper;
     private final VirementMetrics virementMetrics;
-    private final StaportPdfReportService staportPdfReportService;
+    private final TableauExportService tableauExportService;
 
     public VirementService(VirementRepository virementRepository, IBanqueService banqueService,
                             VirementMapper virementMapper, VirementMetrics virementMetrics,
-                            StaportPdfReportService staportPdfReportService,
+                            TableauExportService tableauExportService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
         this.virementRepository = virementRepository;
         this.banqueService = banqueService;
         this.virementMapper = virementMapper;
         this.virementMetrics = virementMetrics;
-        this.staportPdfReportService = staportPdfReportService;
+        this.tableauExportService = tableauExportService;
     }
 
     @Transactional
@@ -207,200 +205,72 @@ public class VirementService {
         return virementRepository.countEchusByBanqueId(banqueId, today);
     }
 
-    // ── Export PDF ────────────────────────────────────────────────────────────
+    // ── Export PDF / Excel ────────────────────────────────────────────────────
+
+    /**
+     * Colonnes exportables, dans l'ordre de la liste ; clés alignées sur {@code VIREMENT_COLONNES_EXPORT}
+     * du frontend. Seul le libellé de la date d'émission change : « Date de réception » à l'encaissement.
+     */
+    static List<ColonneExport<Virement>> colonnesExport(Type type) {
+        return List.of(
+                ColonneExport.texte("numero", "N° Virement", 9f, Virement::getNumero),
+                ColonneExport.date("dateEmission", type == Type.ENCAISSEMENT ? "Date de réception" : "Date d'émission", 8f, Virement::getDateEmission),
+                ColonneExport.date("dateOperation", "Date d'opération", 8f, Virement::getDateOperation),
+                ColonneExport.date("dateValeur", "Date de valeur", 8f, Virement::getDateValeur),
+                ColonneExport.texte("emetteur", "Émetteur", 11f, Virement::getEmetteur),
+                ColonneExport.texte("beneficiaire", "Bénéficiaire", 11f, Virement::getBeneficiaire),
+                ColonneExport.texte("banqueEmettrice", "Banque émettrice", 10f,
+                        v -> v.getBanqueEmettrice() != null ? v.getBanqueEmettrice().getNom() : null),
+                ColonneExport.texte("banqueBeneficiaire", type == Type.ENCAISSEMENT ? "Banque d'encaissement" : "Banque bénéficiaire", 10f,
+                        VirementService::banqueBeneficiaireNom),
+                ColonneExport.texte("ribBeneficiaire", "RIB bénéficiaire", 12f, Virement::getRibBeneficiaire),
+                ColonneExport.montant("montant", "Montant (MAD)", 10f, Virement::getMontant),
+                ColonneExport.texte("libelle", "Libellé", 11f, VirementService::libelle),
+                ColonneExport.texte("observation", "Observation", 9f, VirementService::observation),
+                ColonnesMoyenPaiement.statut(Virement::getStatut));
+    }
+
+    /** Exporte tous les virements d'encaissement filtrés (sans pagination), avec les colonnes demandées ({@code null} : toutes). */
+    @Transactional(readOnly = true)
+    public byte[] exportEncaissements(VirementSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des virements d'encaissement — critères: {}, colonnes: {}", format, searchDto, colonnes);
+        return exporter("État des Virements d'Encaissement", "Virements encaissement", Type.ENCAISSEMENT, searchDto, format, colonnes);
+    }
 
     @Transactional(readOnly = true)
-    public byte[] exportEncaissementsPdf(VirementSearchDto searchDto) {
-        Specification<Virement> spec = VirementSpec.bySearchDto(searchDto).and(VirementSpec.hasType(Type.ENCAISSEMENT));
-
-        List<Virement> virements = virementRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateEmission"));
-        BigDecimal total = sumMontant(spec);
-        List<String> filterLines = buildFilterSummary(searchDto);
-
-        return generateVirementPdf("État des Virements d'Encaissement", virements, total, filterLines);
+    public byte[] exportDecaissements(VirementSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des virements de décaissement — critères: {}, colonnes: {}", format, searchDto, colonnes);
+        return exporter("État des Virements de Décaissement", "Virements décaissement", Type.DECAISSEMENT, searchDto, format, colonnes);
     }
 
-    @Transactional(readOnly = true)
-    public byte[] exportDecaissementsPdf(VirementSearchDto searchDto) {
-        Specification<Virement> spec = VirementSpec.bySearchDto(searchDto).and(VirementSpec.hasType(Type.DECAISSEMENT));
-
-        List<Virement> virements = virementRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateEmission"));
-        BigDecimal total = sumMontant(spec);
-        List<String> filterLines = buildFilterSummary(searchDto);
-
-        return generateVirementPdf("État des Virements de Décaissement", virements, total, filterLines);
+    private byte[] exporter(String titre, String feuille, Type type, VirementSearchDto searchDto,
+                            FormatExport format, List<String> colonnes) {
+        Specification<Virement> spec = VirementSpec.bySearchDto(searchDto).and(VirementSpec.hasType(type));
+        List<Virement> virements = virementRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
+        TableauExport<Virement> export = new TableauExport<>(titre, feuille, "virement(s)", filtres(searchDto), virements);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(colonnesExport(type), colonnes));
     }
 
-    private BigDecimal sumMontant(Specification<Virement> spec) {
-        return virementRepository.findAll(spec).stream()
-                .map(Virement::getMontant)
-                .filter(java.util.Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    private List<String> filtres(VirementSearchDto dto) {
+        List<String> lignes = new ArrayList<>();
+        ColonnesMoyenPaiement.texte(lignes, "N° Virement", dto.numero());
+        ColonnesMoyenPaiement.texte(lignes, "Banque bénéficiaire", dto.banqueBeneficiaire());
+        ColonnesMoyenPaiement.texte(lignes, "Banque émettrice", dto.nomBanqueEmettrice());
+        ColonnesMoyenPaiement.texte(lignes, "Bénéficiaire", dto.beneficiaire());
+        ColonnesMoyenPaiement.texte(lignes, "Émetteur", dto.emetteur());
+        ColonnesMoyenPaiement.texte(lignes, "RIB bénéficiaire", dto.ribBeneficiaire());
+        ColonnesMoyenPaiement.texte(lignes, "Statut", ColonnesMoyenPaiement.libelle(dto.statut()));
+        if (dto.montant() != null) {
+            lignes.add("Montant : " + MontantFormatter.format(dto.montant()) + " MAD");
+        }
+        ColonnesMoyenPaiement.plage(lignes, "Date émission", dto.dateEmissionFrom(), dto.dateEmissionTo());
+        ColonnesMoyenPaiement.plage(lignes, "Date opération", dto.dateOperationFrom(), dto.dateOperationTo());
+        ColonnesMoyenPaiement.plage(lignes, "Date valeur", dto.dateValeurFrom(), dto.dateValeurTo());
+        return lignes;
     }
 
-    private String banqueBeneficiaireNom(Virement v) {
+    private static String banqueBeneficiaireNom(Virement v) {
         return v.getBanqueBeneficiare() != null ? v.getBanqueBeneficiare().getNom() : v.getNomBanqueBeneficiaireLibre();
-    }
-
-    private byte[] generateVirementPdf(String title, List<Virement> virements, BigDecimal totalMontant, List<String> filterLines) {
-        try {
-            return staportPdfReportService.generateReport(
-                    title,
-                    PageSize.A4.rotate(),
-                    (doc, writer) -> {
-                        try {
-                            doc.add(Chunk.NEWLINE);
-                            doc.add(Chunk.NEWLINE);
-
-                            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                            Font subFont   = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                            Font hdrFont   = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                            Font cellFont  = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-                            Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
-
-                            Paragraph titlePara = new Paragraph(title, titleFont);
-                            titlePara.setAlignment(Element.ALIGN_CENTER);
-                            doc.add(titlePara);
-
-                            String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT)
-                                    + "  •  " + virements.size() + " virement(s)";
-                            if (!filterLines.isEmpty()) {
-                                exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
-                            }
-                            Paragraph sub = new Paragraph(exportInfo, subFont);
-                            sub.setAlignment(Element.ALIGN_CENTER);
-                            sub.setSpacingAfter(8f);
-                            doc.add(sub);
-
-                            Color medBlue    = Color.decode("#2563eb");
-                            Color lightBlue  = Color.decode("#dbeafe");
-                            Color rowAlt     = Color.decode("#f8fafc");
-                            Color green      = Color.decode("#16a34a");
-                            Color orange     = Color.decode("#ea580c");
-                            Color borderGray = Color.decode("#e5e7eb");
-
-                            float[] colWidths = {10f, 12f, 12f, 13f, 13f, 11f, 11f, 9f};
-                            PdfPTable table = new PdfPTable(colWidths);
-                            table.setWidthPercentage(100f);
-                            table.setSpacingBefore(8f);
-                            table.setHeaderRows(1);
-
-                            for (String h : new String[]{
-                                    "N° Virement", "Banque émettrice", "Banque bénéficiaire", "Émetteur", "Bénéficiaire",
-                                    "Montant (MAD)", "Date émission", "Statut"}) {
-                                PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                                c.setBackgroundColor(medBlue);
-                                c.setPadding(5f);
-                                c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                                c.setBorderColor(Color.WHITE);
-                                c.setBorderWidth(0.5f);
-                                table.addCell(c);
-                            }
-
-                            for (int i = 0; i < virements.size(); i++) {
-                                Virement v = virements.get(i);
-                                Color rowBg = i % 2 == 0 ? Color.WHITE : rowAlt;
-
-                                addPdfCell(table, v.getNumero(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, v.getBanqueEmettrice() != null ? v.getBanqueEmettrice().getNom() : "—", cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, banqueBeneficiaireNom(v), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, v.getEmetteur(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, v.getBeneficiaire(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, MontantFormatter.format(v.getMontant()), cellFont, rowBg, borderGray, Element.ALIGN_RIGHT);
-                                addPdfCell(table, v.getDateEmission() != null ? v.getDateEmission().format(DATE_FMT) : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-
-                                boolean regle = v.getStatut() == StatutMoyenPaiement.REGLE;
-                                boolean annule = v.getStatut() == StatutMoyenPaiement.ANNULE;
-                                PdfPCell statusCell = new PdfPCell(new Phrase(
-                                        regle ? "RÉGLÉ" : (annule ? "ANNULÉ" : "ENCOURS"),
-                                        FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));
-                                statusCell.setBackgroundColor(regle ? green : (annule ? Color.GRAY : orange));
-                                statusCell.setPadding(4f);
-                                statusCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-                                statusCell.setBorderColor(borderGray);
-                                statusCell.setBorderWidth(0.5f);
-                                table.addCell(statusCell);
-                            }
-
-                            PdfPCell totalLabel = new PdfPCell(new Phrase("TOTAL — " + virements.size() + " virement(s)", totalFont));
-                            totalLabel.setColspan(5);
-                            totalLabel.setBackgroundColor(lightBlue);
-                            totalLabel.setPadding(5f);
-                            totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                            totalLabel.setBorderColor(medBlue);
-                            table.addCell(totalLabel);
-
-                            PdfPCell totalVal = new PdfPCell(new Phrase(MontantFormatter.format(totalMontant) + " MAD", totalFont));
-                            totalVal.setBackgroundColor(lightBlue);
-                            totalVal.setPadding(5f);
-                            totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                            totalVal.setBorderColor(medBlue);
-                            table.addCell(totalVal);
-
-                            for (int j = 0; j < 2; j++) {
-                                PdfPCell empty = new PdfPCell(new Phrase(""));
-                                empty.setBackgroundColor(lightBlue);
-                                empty.setBorderColor(medBlue);
-                                table.addCell(empty);
-                            }
-
-                            doc.add(table);
-
-                        } catch (DocumentException e) {
-                            throw new RuntimeException("Erreur génération contenu PDF virements", e);
-                        }
-                    }
-            );
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur lors de la génération du PDF des virements", e);
-        }
-    }
-
-    private void addPdfCell(PdfPTable table, String text, Font font, Color bg, Color border, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(4f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(border);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
-    }
-
-    private List<String> buildFilterSummary(VirementSearchDto dto) {
-        List<String> lines = new ArrayList<>();
-        if (dto == null) return lines;
-        if (dto.numero() != null && !dto.numero().isBlank())
-            lines.add("N° Virement : " + dto.numero());
-        if (dto.banqueBeneficiaire() != null && !dto.banqueBeneficiaire().isBlank())
-            lines.add("Banque bénéficiaire : " + dto.banqueBeneficiaire());
-        if (dto.nomBanqueEmettrice() != null && !dto.nomBanqueEmettrice().isBlank())
-            lines.add("Banque émettrice : " + dto.nomBanqueEmettrice());
-        if (dto.beneficiaire() != null && !dto.beneficiaire().isBlank())
-            lines.add("Bénéficiaire : " + dto.beneficiaire());
-        if (dto.emetteur() != null && !dto.emetteur().isBlank())
-            lines.add("Émetteur : " + dto.emetteur());
-        if (dto.ribBeneficiaire() != null && !dto.ribBeneficiaire().isBlank())
-            lines.add("RIB bénéficiaire : " + dto.ribBeneficiaire());
-        if (dto.statut() != null)
-            lines.add("Statut : " + dto.statut());
-        if (dto.montant() != null)
-            lines.add("Montant : " + MontantFormatter.format(dto.montant()) + " MAD");
-        if (dto.dateEmissionFrom() != null || dto.dateEmissionTo() != null) {
-            String from = dto.dateEmissionFrom() != null ? dto.dateEmissionFrom().format(DATE_FMT) : "…";
-            String to   = dto.dateEmissionTo()   != null ? dto.dateEmissionTo().format(DATE_FMT)   : "…";
-            lines.add("Date émission : " + from + " → " + to);
-        }
-        if (dto.dateOperationFrom() != null || dto.dateOperationTo() != null) {
-            String from = dto.dateOperationFrom() != null ? dto.dateOperationFrom().format(DATE_FMT) : "…";
-            String to   = dto.dateOperationTo()   != null ? dto.dateOperationTo().format(DATE_FMT)   : "…";
-            lines.add("Date opération : " + from + " → " + to);
-        }
-        if (dto.dateValeurFrom() != null || dto.dateValeurTo() != null) {
-            String from = dto.dateValeurFrom() != null ? dto.dateValeurFrom().format(DATE_FMT) : "…";
-            String to   = dto.dateValeurTo()   != null ? dto.dateValeurTo().format(DATE_FMT)   : "…";
-            lines.add("Date valeur : " + from + " → " + to);
-        }
-        return lines;
     }
 
     // ── Helpers internes ──────────────────────────────────────────────────────
@@ -423,11 +293,17 @@ public class VirementService {
      */
     private VirementResponseDto toDto(Virement virement) {
         VirementResponseDto dto = virementMapper.toDto(virement);
-        dto.setObservation(" VIREMENT N° " + virement.getNumero());
-        dto.setLibelle(virement.getType() == Type.DECAISSEMENT ? virement.getBeneficiaire() : virement.getEmetteur());
-        dto.setBanqueBeneficiaire(virement.getBanqueBeneficiare() != null
-                ? virement.getBanqueBeneficiare().getNom()
-                : virement.getNomBanqueBeneficiaireLibre());
+        dto.setObservation(observation(virement));
+        dto.setLibelle(libelle(virement));
+        dto.setBanqueBeneficiaire(banqueBeneficiaireNom(virement));
         return dto;
+    }
+
+    private static String observation(Virement virement) {
+        return " VIREMENT N° " + virement.getNumero();
+    }
+
+    private static String libelle(Virement virement) {
+        return virement.getType() == Type.DECAISSEMENT ? virement.getBeneficiaire() : virement.getEmetteur();
     }
 }

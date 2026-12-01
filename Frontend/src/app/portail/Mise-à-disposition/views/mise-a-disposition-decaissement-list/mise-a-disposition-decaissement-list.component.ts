@@ -29,10 +29,14 @@ import {MiseADispositionService} from "../../service/MiseADispositionService";
 import {MiseADispositionSearchDto} from "../../dtos/MiseADispositionSearchDto";
 import {StatutMoyenPaiement} from "../../../global/enums/StatutMoyenPaiement";
 
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { MAD_COLONNES_EXPORT } from '../../dtos/mise-a-disposition-colonnes-export';
+import { filtreActif } from '../../../global/utils/filtre-actif';
 @Component({
   selector: 'app-mise-a-disposition-decaissement-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     ReactiveFormsModule,
     CardModule,
@@ -63,7 +67,6 @@ export class MiseADispositionDecaissementListComponent implements OnInit, OnDest
   misesADisposition: MiseADispositionResponseDto[] = [];
   totalRecords: number = 0;
   loading: boolean = false;
-  exporting: boolean = false;
   searchForm!: FormGroup;
   items: MenuItem[] | undefined;
 
@@ -97,6 +100,11 @@ export class MiseADispositionDecaissementListComponent implements OnInit, OnDest
     private confirmationService: ConfirmationService,
     private banqueService: BanqueService
   ) {}
+
+  /** Le bouton « Réinitialiser » n'apparaît que lorsqu'un filtre est posé. */
+  get hasActiveFilter(): boolean {
+    return filtreActif(this.searchForm.getRawValue());
+  }
 
   ngOnInit(): void {
     this.items = [
@@ -217,22 +225,12 @@ export class MiseADispositionDecaissementListComponent implements OnInit, OnDest
     }
   }
 
-  exportPdf(): void {
-    this.exporting = true;
-    const searchCriteria: MiseADispositionSearchDto = this.searchForm.getRawValue();
-    this.miseADispositionService.exportDecaissementsPdf(searchCriteria).subscribe({
-      next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `mises_a_disposition_decaissements_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        window.URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.exporting = false;
-      }
-    });
-  }
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = MAD_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'mises_a_disposition_decaissements';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.miseADispositionService.exportDecaissements(this.searchForm.getRawValue(), format, colonnes);
 }

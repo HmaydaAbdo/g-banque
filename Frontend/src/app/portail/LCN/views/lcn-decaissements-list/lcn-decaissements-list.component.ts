@@ -30,10 +30,14 @@ import {AuthService} from "../../../../auth/services/auth.service";
 import {LcnService} from "../../service/LcnService";
 import {StatutMoyenPaiement} from "../../../global/enums/StatutMoyenPaiement";
 
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { LCN_COLONNES_EXPORT } from '../../dtos/lcn-colonnes-export';
+import { filtreActif } from '../../../global/utils/filtre-actif';
 @Component({
   selector: 'app-lcn-decaissements-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     ReactiveFormsModule,
     CardModule,
@@ -62,7 +66,6 @@ export class LcnDecaissementsListComponent implements OnInit, OnDestroy {
   lcns: LcnResponseDTO[] = [];
   totalRecords: number = 0;
   loading: boolean = false;
-  exporting: boolean = false;
   isAdmin: boolean = false;
   searchForm!: FormGroup;
   items: MenuItem[] | undefined;
@@ -98,6 +101,11 @@ export class LcnDecaissementsListComponent implements OnInit, OnDestroy {
     private banqueService: BanqueService,
     private authService: AuthService
   ) {}
+
+  /** Le bouton « Réinitialiser » n'apparaît que lorsqu'un filtre est posé. */
+  get hasActiveFilter(): boolean {
+    return filtreActif(this.searchForm.getRawValue());
+  }
 
   ngOnInit(): void {
     this.items = [
@@ -223,24 +231,14 @@ export class LcnDecaissementsListComponent implements OnInit, OnDestroy {
     }
   }
 
-  exportPdf(): void {
-    this.exporting = true;
-    const searchCriteria: LcnSearchDTO = this.searchForm.getRawValue();
-    this.lcnService.exportDecaissementsPdf(searchCriteria).subscribe({
-      next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `lcn_decaissements_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        window.URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.exporting = false;
-      }
-    });
-  }
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = LCN_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'lcn_decaissements';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.lcnService.exportDecaissements(this.searchForm.getRawValue(), format, colonnes);
 
   deleteLcn(lcn: LcnResponseDTO): void {
     this.confirmationService.confirm({

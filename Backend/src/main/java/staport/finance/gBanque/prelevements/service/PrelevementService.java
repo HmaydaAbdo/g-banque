@@ -26,16 +26,14 @@ import staport.finance.gBanque.prelevements.mapper.PrelevementMapper;
 import staport.finance.gBanque.prelevements.metrics.PrelevementMetrics;
 import staport.finance.gBanque.prelevements.repository.PrelevementRepository;
 import staport.finance.gBanque.prelevements.spec.PrelevementSpec;
-import staport.finance.gBanque.reports.service.StaportPdfReportService;
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
-import com.lowagie.text.*;
-import com.lowagie.text.pdf.*;
-
-import java.awt.Color;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,23 +41,22 @@ import java.util.List;
 public class PrelevementService implements IPrelevementService {
 
     private static final Logger log = LoggerFactory.getLogger(PrelevementService.class);
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private final GardeLienTransactionService gardeLienTransaction;
     private final PrelevementRepository prelevementRepository;
     private final IBanqueService banqueService;
     private final PrelevementMapper prelevementMapper;
     private final PrelevementMetrics prelevementMetrics;
-    private final StaportPdfReportService staportPdfReportService;
+    private final TableauExportService tableauExportService;
 
     public PrelevementService(PrelevementRepository prelevementRepository, IBanqueService banqueService, PrelevementMapper prelevementMapper,
-                               PrelevementMetrics prelevementMetrics, StaportPdfReportService staportPdfReportService,
+                               PrelevementMetrics prelevementMetrics, TableauExportService tableauExportService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
         this.prelevementRepository = prelevementRepository;
         this.banqueService = banqueService;
         this.prelevementMapper = prelevementMapper;
         this.prelevementMetrics = prelevementMetrics;
-        this.staportPdfReportService = staportPdfReportService;
+        this.tableauExportService = tableauExportService;
         log.info("Initialisation du service Prelevement");
     }
 
@@ -204,160 +201,53 @@ public class PrelevementService implements IPrelevementService {
         log.info("Prélèvement ID: {} supprimé avec succès", id);
     }
 
-    // ── Export PDF ────────────────────────────────────────────────────────────
+    // ── Export PDF / Excel ────────────────────────────────────────────────────
 
+    /** Colonnes exportables, dans l'ordre de la liste ; clés alignées sur {@code PRELEVEMENT_COLONNES_EXPORT} du frontend. */
+    static final List<ColonneExport<Prelevement>> COLONNES_EXPORT = List.of(
+            ColonneExport.texte("libelle", "Libellé", 14f, Prelevement::getLibelle),
+            ColonneExport.texte("banque", "Banque", 10f, p -> p.getBanque() != null ? p.getBanque().getNom() : null),
+            ColonneExport.montant("montant", "Montant (MAD)", 10f, Prelevement::getMontant),
+            ColonneExport.date("dateEmission", "Date d'émission", 8f, Prelevement::getDateEmission),
+            ColonneExport.date("dateOperation", "Date d'opération", 8f, Prelevement::getDateOperation),
+            ColonneExport.date("dateValeur", "Date de valeur", 8f, Prelevement::getDateValeur),
+            ColonneExport.texte("observation", "Observation", 12f, Prelevement::getObservation),
+            ColonneExport.statut("statut", "Statut", 8f,
+                    p -> libelleStatut(p.getStatus()),
+                    p -> p.getStatus() == Status.PAYE ? ColonneExport.Teinte.SUCCES : ColonneExport.Teinte.ATTENTION));
+
+    /** Exporte tous les prélèvements filtrés (sans pagination), avec les colonnes demandées ({@code null} : toutes). */
     @Transactional(readOnly = true)
-    public byte[] exportPdf(PrelevementSearchDto searchDto) {
-        Specification<Prelevement> spec = PrelevementSpec.buildSpecification(searchDto);
-
-        List<Prelevement> prelevements = prelevementRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateEmission"));
-        BigDecimal total = sumMontant(spec);
-        List<String> filterLines = buildFilterSummary(searchDto);
-
-        return generatePrelevementPdf("État des Prélèvements", prelevements, total, filterLines);
+    public byte[] exporter(PrelevementSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des prélèvements — critères: {}, colonnes: {}", format, searchDto, colonnes);
+        List<Prelevement> prelevements = prelevementRepository.findAll(PrelevementSpec.buildSpecification(searchDto),
+                Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
+        TableauExport<Prelevement> export = new TableauExport<>("État des Prélèvements", "Prélèvements",
+                "prélèvement(s)", filtres(searchDto), prelevements);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
-    private BigDecimal sumMontant(Specification<Prelevement> spec) {
-        return prelevementRepository.findAll(spec).stream()
-                .map(Prelevement::getMontant)
-                .filter(java.util.Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    private byte[] generatePrelevementPdf(String title, List<Prelevement> prelevements, BigDecimal totalMontant, List<String> filterLines) {
-        try {
-            return staportPdfReportService.generateReport(
-                    title,
-                    PageSize.A4.rotate(),
-                    (doc, writer) -> {
-                        try {
-                            doc.add(Chunk.NEWLINE);
-                            doc.add(Chunk.NEWLINE);
-
-                            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                            Font subFont   = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                            Font hdrFont   = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                            Font cellFont  = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-                            Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
-
-                            Paragraph titlePara = new Paragraph(title, titleFont);
-                            titlePara.setAlignment(Element.ALIGN_CENTER);
-                            doc.add(titlePara);
-
-                            String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT)
-                                    + "  •  " + prelevements.size() + " prélèvement(s)";
-                            if (!filterLines.isEmpty()) {
-                                exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
-                            }
-                            Paragraph sub = new Paragraph(exportInfo, subFont);
-                            sub.setAlignment(Element.ALIGN_CENTER);
-                            sub.setSpacingAfter(8f);
-                            doc.add(sub);
-
-                            Color medBlue    = Color.decode("#2563eb");
-                            Color lightBlue  = Color.decode("#dbeafe");
-                            Color rowAlt     = Color.decode("#f8fafc");
-                            Color green      = Color.decode("#16a34a");
-                            Color borderGray = Color.decode("#e5e7eb");
-
-                            float[] colWidths = {24f, 16f, 16f, 14f, 12f};
-                            PdfPTable table = new PdfPTable(colWidths);
-                            table.setWidthPercentage(100f);
-                            table.setSpacingBefore(8f);
-                            table.setHeaderRows(1);
-
-                            for (String h : new String[]{
-                                    "Libellé", "Banque", "Montant (MAD)", "Date émission", "Statut"}) {
-                                PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                                c.setBackgroundColor(medBlue);
-                                c.setPadding(5f);
-                                c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                                c.setBorderColor(Color.WHITE);
-                                c.setBorderWidth(0.5f);
-                                table.addCell(c);
-                            }
-
-                            for (int i = 0; i < prelevements.size(); i++) {
-                                Prelevement p = prelevements.get(i);
-                                Color rowBg = i % 2 == 0 ? Color.WHITE : rowAlt;
-
-                                addPdfCell(table, p.getLibelle(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, p.getBanque() != null ? p.getBanque().getNom() : "—", cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, MontantFormatter.format(p.getMontant()), cellFont, rowBg, borderGray, Element.ALIGN_RIGHT);
-                                addPdfCell(table, p.getDateEmission() != null ? p.getDateEmission().format(DATE_FMT) : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-
-                                boolean paye = p.getStatus() == Status.PAYE;
-                                PdfPCell statusCell = new PdfPCell(new Phrase(
-                                        paye ? "PAYÉ" : "PRÉVU",
-                                        FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));
-                                statusCell.setBackgroundColor(paye ? green : Color.decode("#ea580c"));
-                                statusCell.setPadding(4f);
-                                statusCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-                                statusCell.setBorderColor(borderGray);
-                                statusCell.setBorderWidth(0.5f);
-                                table.addCell(statusCell);
-                            }
-
-                            PdfPCell totalLabel = new PdfPCell(new Phrase("TOTAL — " + prelevements.size() + " prélèvement(s)", totalFont));
-                            totalLabel.setColspan(2);
-                            totalLabel.setBackgroundColor(lightBlue);
-                            totalLabel.setPadding(5f);
-                            totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                            totalLabel.setBorderColor(medBlue);
-                            table.addCell(totalLabel);
-
-                            PdfPCell totalVal = new PdfPCell(new Phrase(MontantFormatter.format(totalMontant) + " MAD", totalFont));
-                            totalVal.setBackgroundColor(lightBlue);
-                            totalVal.setPadding(5f);
-                            totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                            totalVal.setBorderColor(medBlue);
-                            table.addCell(totalVal);
-
-                            for (int j = 0; j < 2; j++) {
-                                PdfPCell empty = new PdfPCell(new Phrase(""));
-                                empty.setBackgroundColor(lightBlue);
-                                empty.setBorderColor(medBlue);
-                                table.addCell(empty);
-                            }
-
-                            doc.add(table);
-
-                        } catch (DocumentException e) {
-                            throw new RuntimeException("Erreur génération contenu PDF prélèvements", e);
-                        }
-                    }
-            );
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur lors de la génération du PDF des prélèvements", e);
-        }
-    }
-
-    private void addPdfCell(PdfPTable table, String text, Font font, Color bg, Color border, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(4f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(border);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
-    }
-
-    private List<String> buildFilterSummary(PrelevementSearchDto dto) {
-        List<String> lines = new ArrayList<>();
-        if (dto == null) return lines;
+    private List<String> filtres(PrelevementSearchDto dto) {
+        List<String> lignes = new ArrayList<>();
+        if (dto == null) return lignes;
         if (dto.getBanqueId() != null) {
             try {
-                lines.add("Banque : " + banqueService.findOrThrow(dto.getBanqueId()).getNom());
+                lignes.add("Banque : " + banqueService.findOrThrow(dto.getBanqueId()).getNom());
             } catch (ResourceNotFoundException ignored) {
-                // Filtre obsolète (banque supprimée depuis) — ignoré silencieusement dans le résumé PDF.
+                // Filtre obsolète (banque supprimée depuis) — ignoré dans le rappel des filtres.
             }
         }
         if (dto.getLibelle() != null && !dto.getLibelle().isBlank())
-            lines.add("Libellé : " + dto.getLibelle());
+            lignes.add("Libellé : " + dto.getLibelle());
         if (dto.getStatus() != null)
-            lines.add("Statut : " + dto.getStatus());
+            lignes.add("Statut : " + libelleStatut(dto.getStatus()));
         if (dto.getMontant() != null)
-            lines.add("Montant : " + MontantFormatter.format(dto.getMontant()) + " MAD");
-        return lines;
+            lignes.add("Montant : " + MontantFormatter.format(dto.getMontant()) + " MAD");
+        return lignes;
+    }
+
+    private static String libelleStatut(Status status) {
+        if (status == null) return null;
+        return status == Status.PAYE ? "Payé" : "Prévu";
     }
 }

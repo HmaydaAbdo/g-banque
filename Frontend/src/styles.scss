@@ -253,6 +253,8 @@ div.flex.flex-column.gap-1.px-2 {
   min-height : 2.5rem;
   /* Dans une page en colonne à hauteur fixe, l'en-tête ne se tasse jamais sous les filtres (écran étroit). */
   flex-shrink: 0;
+  /* Écran étroit : les boutons d'action passent sous le titre au lieu de sortir de l'écran. */
+  flex-wrap  : wrap;
 }
 
 // Page header row — title + breadcrumb left, actions right
@@ -533,6 +535,8 @@ div.flex.flex-column.gap-1.px-2 {
   .p-datatable-tbody > tr:nth-child(even) > td { background: transparent; }
   .p-datatable-tbody > tr:hover > td { background: var(--color-surface-2); }
   .p-datatable-thead > tr > th.text-right, .p-datatable-tbody > tr > td.text-right { text-align: end !important; }
+  .p-datatable-tbody > tr > td.text-right { font-variant-numeric: tabular-nums; }
+  .p-datatable-thead > tr > th.text-right .p-column-header-content { justify-content: flex-end; }
   .p-datatable-thead > tr > th.text-center, .p-datatable-tbody > tr > td.text-center { text-align: center !important; }
 }
 
@@ -850,6 +854,20 @@ div.flex.flex-column.gap-1.px-2 {
   .p-select-empty-message {
     background  : var(--color-surface) !important;
     color       : var(--color-text-secondary) !important;
+  }
+
+  // Panneau flottant (ex. panneau « Exporter » des listes) et sélecteur à boutons
+  .p-overlaypanel {
+    background  : var(--color-surface);
+    border-color: var(--color-border);
+    color       : var(--color-text-primary);
+    &::after  { border-bottom-color: var(--color-surface); border-top-color: var(--color-surface); }
+    &::before { border-bottom-color: var(--color-border);  border-top-color: var(--color-border); }
+  }
+  .p-selectbutton .p-button:not(.p-highlight) {
+    background  : var(--color-surface-2);
+    border-color: var(--color-border);
+    color       : var(--color-text-primary);
   }
 
   // Menu / overlay

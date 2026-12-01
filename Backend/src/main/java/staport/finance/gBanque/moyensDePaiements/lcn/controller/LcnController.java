@@ -1,21 +1,21 @@
 package staport.finance.gBanque.moyensDePaiements.lcn.controller;
 
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import java.util.List;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import staport.finance.gBanque.moyensDePaiements.lcn.dtos.*;
 import staport.finance.gBanque.moyensDePaiements.lcn.services.LcnService;
 
-import java.time.LocalDate;
 
 @Tag(name = "LCN", description = "Gestion des LCN (lettres de change normalisées) — encaissements et décaissements")
 @SecurityRequirement(name = "bearerAuth")
@@ -84,32 +84,66 @@ public class LcnController {
         return ResponseEntity.ok(result);
     }
 
+    private static final String COLONNES_DOC = " `colonnes` (optionnel, répétable) : numero, dateEmission, dateEcheance, dateOperation, dateValeur, montant, emetteur, beneficiaire, banque, nature, libelle, observation, statut"
+            + " — absent, vide ou sans valeur reconnue : toutes les colonnes.";
+
     @Operation(summary = "Exporter les LCN d'encaissement en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés.")
+            description = "Mêmes critères que GET /lcns/encaissements — sans pagination." + COLONNES_DOC)
     @GetMapping("/encaissements/export/pdf")
-    public ResponseEntity<byte[]> exportEncaissementsPdf(LcnSearchDTO searchDto) {
-        return pdfResponse(lcnService.exportEncaissementsPdf(searchDto), "lcn_encaissements");
+    public ResponseEntity<byte[]> exportEncaissementsPdf(LcnSearchDTO searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportEncaissements(searchDto, FormatExport.PDF, colonnes);
+    }
+
+    @Operation(summary = "Exporter les LCN d'encaissement en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /encaissements/export/pdf.")
+    @GetMapping("/encaissements/export/excel")
+    public ResponseEntity<byte[]> exportEncaissementsExcel(LcnSearchDTO searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportEncaissements(searchDto, FormatExport.EXCEL, colonnes);
     }
 
     @Operation(summary = "Exporter les LCN d'escompte en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés.")
+            description = "Mêmes critères que GET /lcns/escomptes — sans pagination." + COLONNES_DOC)
     @GetMapping("/escomptes/export/pdf")
-    public ResponseEntity<byte[]> exportEscomptesPdf(LcnSearchDTO searchDto) {
-        return pdfResponse(lcnService.exportEscomptesPdf(searchDto), "lcn_escomptes");
+    public ResponseEntity<byte[]> exportEscomptesPdf(LcnSearchDTO searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportEscomptes(searchDto, FormatExport.PDF, colonnes);
+    }
+
+    @Operation(summary = "Exporter les LCN d'escompte en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /escomptes/export/pdf.")
+    @GetMapping("/escomptes/export/excel")
+    public ResponseEntity<byte[]> exportEscomptesExcel(LcnSearchDTO searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportEscomptes(searchDto, FormatExport.EXCEL, colonnes);
     }
 
     @Operation(summary = "Exporter les LCN de décaissement en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés.")
+            description = "Mêmes critères que GET /lcns/decaissements — sans pagination." + COLONNES_DOC)
     @GetMapping("/decaissements/export/pdf")
-    public ResponseEntity<byte[]> exportDecaissementsPdf(LcnSearchDTO searchDto) {
-        return pdfResponse(lcnService.exportDecaissementsPdf(searchDto), "lcn_decaissements");
+    public ResponseEntity<byte[]> exportDecaissementsPdf(LcnSearchDTO searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportDecaissements(searchDto, FormatExport.PDF, colonnes);
     }
 
-    private ResponseEntity<byte[]> pdfResponse(byte[] pdf, String filenamePrefix) {
-        String filename = filenamePrefix + "_" + LocalDate.now() + ".pdf";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
+    @Operation(summary = "Exporter les LCN de décaissement en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /decaissements/export/pdf.")
+    @GetMapping("/decaissements/export/excel")
+    public ResponseEntity<byte[]> exportDecaissementsExcel(LcnSearchDTO searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportDecaissements(searchDto, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exportEncaissements(LcnSearchDTO searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, lcnService.exportEncaissements(searchDto, format, colonnes), "lcn_encaissements");
+    }
+
+    private ResponseEntity<byte[]> exportEscomptes(LcnSearchDTO searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, lcnService.exportEscomptes(searchDto, format, colonnes), "lcn_escomptes");
+    }
+
+    private ResponseEntity<byte[]> exportDecaissements(LcnSearchDTO searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, lcnService.exportDecaissements(searchDto, format, colonnes), "lcn_decaissements");
     }
 }

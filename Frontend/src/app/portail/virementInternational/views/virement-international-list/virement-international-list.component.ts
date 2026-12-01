@@ -29,10 +29,14 @@ import { BanqueResponse } from '../../../comptes-bancaire/dtos/BanqueResponse';
 import { AuthService } from '../../../../auth/services/auth.service';
 import { StatutMoyenPaiement } from '../../../global/enums/StatutMoyenPaiement';
 
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { VIREMENT_INTERNATIONAL_COLONNES_EXPORT } from '../../dtos/virement-international-colonnes-export';
+import { filtreActif } from '../../../global/utils/filtre-actif';
 @Component({
   selector: 'app-virement-international-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     ReactiveFormsModule,
     TableModule,
@@ -62,7 +66,6 @@ export class VirementInternationalListComponent implements OnInit, OnDestroy {
   virements: VirementInternationalResponseDto[] = [];
   totalRecords = 0;
   loading = false;
-  exporting = false;
   isAdmin = false;
   searchForm!: FormGroup;
   items: MenuItem[] | undefined;
@@ -103,6 +106,11 @@ export class VirementInternationalListComponent implements OnInit, OnDestroy {
     private banqueService: BanqueService,
     private authService: AuthService
   ) {}
+
+  /** Le bouton « Réinitialiser » n'apparaît que lorsqu'un filtre est posé. */
+  get hasActiveFilter(): boolean {
+    return filtreActif(this.searchForm.getRawValue());
+  }
 
   ngOnInit(): void {
     this.items = [
@@ -226,24 +234,14 @@ export class VirementInternationalListComponent implements OnInit, OnDestroy {
     }
   }
 
-  exportPdf(): void {
-    this.exporting = true;
-    const searchCriteria: VirementInternationalSearchDto = this.searchForm.getRawValue();
-    this.virementInternationalService.exportPdf(searchCriteria).subscribe({
-      next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `virements_internationaux_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        window.URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.exporting = false;
-      }
-    });
-  }
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = VIREMENT_INTERNATIONAL_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'virements_internationaux';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.virementInternationalService.exporter(this.searchForm.getRawValue(), format, colonnes);
 
   deleteVirement(virement: VirementInternationalResponseDto): void {
     this.confirmationService.confirm({

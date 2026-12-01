@@ -19,11 +19,10 @@
           }
         </ng-template>
       </p-breadcrumb>
+      <span class="liste-compteur">{{ totalRecords }} {{ totalRecords > 1 ? 'LCN' : 'LCN' }}</span>
     </div>
     <div class="flex gap-2">
-      <button pButton pRipple label="Exporter PDF" class="h-fit mt-2" size="small" icon="pi pi-file-pdf"
-              severity="secondary" [loading]="exporting" (click)="exportPdf()">
-      </button>
+      <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"></app-export-liste>
       <button pButton pRipple label="Ajouter LCN" class="h-fit mt-2" size="small" icon="pi pi-plus"
               severity="primary" routerLink="/portail/LCN/new">
       </button>
@@ -89,9 +88,11 @@
     </div>
 
     <div class="flex-shrink-0">
-      <p-button label="Effacer" icon="pi pi-times" severity="secondary"
-                (onClick)="clearSearch()" [style]="{'white-space': 'nowrap'}">
-      </p-button>
+      @if (hasActiveFilter) {
+        <p-button label="Réinitialiser" icon="pi pi-filter-slash" severity="secondary"
+                  (onClick)="clearSearch()" [style]="{'white-space': 'nowrap'}">
+        </p-button>
+      }
     </div>
 
   </form>
@@ -161,17 +162,17 @@
              dataKey="numero"
              currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} LCNs"
              [showCurrentPageReport]="true"
-             styleClass="p-datatable-gridlines text-xs">
+             styleClass="liste-erp text-xs">
 
       <ng-template pTemplate="header">
         <tr class="white-space-nowrap">
           <th pSortableColumn="id">ID <p-sortIcon field="id"></p-sortIcon></th>
-          <th pSortableColumn="dateEmission">Date d'Émission <p-sortIcon field="dateEmission"></p-sortIcon></th>
-          <th pSortableColumn="dateEcheance">Date d'Échéance <p-sortIcon field="dateEcheance"></p-sortIcon></th>
+          <th pSortableColumn="dateEmission">Date d'émission <p-sortIcon field="dateEmission"></p-sortIcon></th>
+          <th pSortableColumn="dateEcheance">Date d'échéance <p-sortIcon field="dateEcheance"></p-sortIcon></th>
           <th pSortableColumn="beneficiaire">Bénéficiaire <p-sortIcon field="beneficiaire"></p-sortIcon></th>
           <th pSortableColumn="emetteur">Émetteur <p-sortIcon field="emetteur"></p-sortIcon></th>
           <th pSortableColumn="banque.nom">{{ bankColumnLabel }} <p-sortIcon field="banque.nom"></p-sortIcon></th>
-          <th pSortableColumn="montant">Montant <p-sortIcon field="montant"></p-sortIcon></th>
+          <th pSortableColumn="montant" class="text-right">Montant (MAD) <p-sortIcon field="montant"></p-sortIcon></th>
           <th pSortableColumn="libelle">Libellé <p-sortIcon field="libelle"></p-sortIcon></th>
           <th pSortableColumn="observation">Observation <p-sortIcon field="observation"></p-sortIcon></th>
           <th pSortableColumn="statut">Statut <p-sortIcon field="statut"></p-sortIcon></th>
@@ -183,11 +184,11 @@
         <tr>
           <td>{{ lcn.id }}</td>
           <td>{{ lcn.dateEmission | date:'dd/MM/yyyy' }}</td>
-          <td>{{ lcn.dateEcheance ? (lcn.dateEcheance | date:'dd/MM/yyyy') : 'N/A' }}</td>
+          <td>{{ lcn.dateEcheance ? (lcn.dateEcheance | date:'dd/MM/yyyy') : '—' }}</td>
           <td>{{ lcn.beneficiaire }}</td>
           <td>{{ lcn.emetteur }}</td>
           <td>{{ lcn.banqueName }}</td>
-          <td>{{ lcn.montant | number:'1.2-2' }}</td>
+          <td class="text-right">{{ lcn.montant | number:'1.2-2' }}</td>
           <td>{{ lcn.libelle }}</td>
           <td>{{ lcn.observation }}</td>
           <td>
@@ -196,17 +197,17 @@
             </p-tag>
           </td>
           <td class="flex flex-row justify-content-center align-items-center gap-1">
-            <button pButton pRipple icon="pi pi-pencil"
-                    class="p-button-rounded p-button-outlined p-button-secondary mr-2"
-                    [disabled]="lcn.statut === StatutMoyenPaiement.REGLE"
-                    [routerLink]="['/portail/LCN/edit', lcn.id]">
-            </button>
-            @if (isAdmin) {
-              <button pButton pRipple icon="pi pi-trash"
-                      class="p-button-rounded p-button-outlined p-button-danger"
-                      [disabled]="lcn.statut === StatutMoyenPaiement.REGLE"
-                      (click)="deleteLcn(lcn)">
+            @if (!(lcn.statut === StatutMoyenPaiement.REGLE)) {
+              <button pButton pRipple type="button" severity="secondary" [rounded]="true" [text]="true" pTooltip="Modifier" aria-label="Modifier" icon="pi pi-pencil"
+                      [routerLink]="['/portail/LCN/edit', lcn.id]">
               </button>
+            }
+            @if (isAdmin) {
+              @if (!(lcn.statut === StatutMoyenPaiement.REGLE)) {
+                <button pButton pRipple type="button" severity="danger" [rounded]="true" [text]="true" pTooltip="Supprimer" aria-label="Supprimer" icon="pi pi-trash"
+                        (click)="deleteLcn(lcn)">
+                </button>
+              }
             }
           </td>
         </tr>

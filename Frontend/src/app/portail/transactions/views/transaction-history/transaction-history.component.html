@@ -1,4 +1,3 @@
-<p-toast></p-toast>
 
 <div class=" flex flex-column gap-2 p-2 w-full h-full overflow-y-scroll">
 
@@ -16,6 +15,7 @@
         </ng-template>
       </ng-template>
     </p-breadcrumb>
+      <span class="liste-compteur">{{ totalRecords }} {{ totalRecords > 1 ? 'transactions' : 'transaction' }}</span>
   </div>
   <div class="flex flex-column md:flex-row justify-content-between align-items-start gap-2 p-3 bg-white border-round-sm shadow-1">
     <div class="pg-filters">
@@ -62,19 +62,18 @@
 </div>
 
     <div class="flex gap-2 align-items-center flex-shrink-0">
-      <button pButton pRipple label="Exporter PDF" icon="pi pi-file-pdf"
-              class="p-button-outlined p-button-danger p-button-sm"
-              [loading]="exporting" (click)="exportPdf()">
-      </button>
+      <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"></app-export-liste>
       <button pButton pRipple type="button"
               [label]="activeDateFilterCount > 0 ? 'Période (' + activeDateFilterCount + ')' : 'Période'"
               icon="pi pi-calendar"
               [class]="activeDateFilterCount > 0 ? 'p-button-sm p-button-primary' : 'p-button-sm p-button-outlined p-button-secondary'"
               (click)="toggleDatePanel()">
       </button>
-      <p-button icon="pi pi-times" severity="secondary"
-                (onClick)="clearSearch()" [style]="{'white-space': 'nowrap'}">
-      </p-button>
+      @if (hasActiveFilter) {
+        <p-button label="Réinitialiser" icon="pi pi-filter-slash" severity="secondary"
+                  (onClick)="clearSearch()" [style]="{'white-space': 'nowrap'}">
+        </p-button>
+      }
     </div>
   </div>
 
@@ -125,7 +124,7 @@
              [lazy]="true" [sortField]="'id'" [sortOrder]="-1"
              (onLazyLoad)="loadTransactions($event)"
              [rowsPerPageOptions]="[10, 25, 50]"
-             styleClass="p-datatable-gridlines p-datatable-sm text-xs"
+             styleClass="liste-erp p-datatable-sm text-xs"
              [responsiveLayout]="'scroll'"
              currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} transactions"
              [showCurrentPageReport]="true"
@@ -137,13 +136,13 @@
         <tr class="white-space-nowrap">
           <th pSortableColumn="id" >ID<p-sortIcon field="id"></p-sortIcon></th>
           <th pSortableColumn="banqueDePrelevement.nom">Banque <p-sortIcon field="banqueDePrelevement.nom"></p-sortIcon></th>
-          <th pSortableColumn="dateEmission" >Date émission<p-sortIcon field="dateEmission"></p-sortIcon></th>
-          <th pSortableColumn="dateOperations" >Date opération<p-sortIcon field="dateOperations"></p-sortIcon></th>
-          <th pSortableColumn="dateValeur" >Date valuer<p-sortIcon field="dateValeur"></p-sortIcon></th>
-          <th pSortableColumn="debit" >Débit <p-sortIcon field="debit"></p-sortIcon></th>
-          <th pSortableColumn="credit" >Crédit <p-sortIcon field="credit"></p-sortIcon></th>
-          <th pSortableColumn="tvaDeductible">TVA Déductible <p-sortIcon field="tvaDeductible"></p-sortIcon></th>
-          <th pSortableColumn="tvaCollectee">TVA Collectée <p-sortIcon field="tvaCollectee"></p-sortIcon></th>
+          <th pSortableColumn="dateEmission">Date d'émission <p-sortIcon field="dateEmission"></p-sortIcon></th>
+          <th pSortableColumn="dateOperations">Date d'opération <p-sortIcon field="dateOperations"></p-sortIcon></th>
+          <th pSortableColumn="dateValeur">Date de valeur <p-sortIcon field="dateValeur"></p-sortIcon></th>
+          <th pSortableColumn="debit" class="text-right">Débit (MAD) <p-sortIcon field="debit"></p-sortIcon></th>
+          <th pSortableColumn="credit" class="text-right">Crédit (MAD) <p-sortIcon field="credit"></p-sortIcon></th>
+          <th pSortableColumn="tvaDeductible" class="text-right">TVA déductible (MAD) <p-sortIcon field="tvaDeductible"></p-sortIcon></th>
+          <th pSortableColumn="tvaCollectee" class="text-right">TVA collectée (MAD) <p-sortIcon field="tvaCollectee"></p-sortIcon></th>
           <th pSortableColumn="transactionSource">Source <p-sortIcon field="transactionSource"></p-sortIcon></th>
           <th class="text-center" pSortableColumn="rapprochement.statut">Statut <p-sortIcon field="rapprochement.statut"></p-sortIcon></th>
           <th pSortableColumn="libelle">Libellé <p-sortIcon field="libelle"></p-sortIcon></th>
@@ -157,18 +156,14 @@
         <tr class="white-space-nowrap">
           <td >{{ transaction.id }}</td>
           <td>{{ transaction.banqueDePrelevementNom }}</td>
-          <td>{{ transaction.dateEmission ? (transaction.dateEmission | date:'dd/MM/yyyy') : '****' }}</td>
-          <td>{{ transaction.dateOperations ? (transaction.dateOperations | date:'dd/MM/yyyy') : '****' }}</td>
-          <td>{{ transaction.dateValeur ? (transaction.dateValeur | date:'dd/MM/yyyy') : '****' }}</td>
-          <td class="text-red-600">
-            {{ transaction.debit > 0 ? (transaction.debit | currency: 'MAD': '') : '-' }}
-          </td>
-          <td class="text-green-600">
-            {{ transaction.credit > 0 ? (transaction.credit | currency: 'MAD': '') : '-' }}
-          </td>
+          <td>{{ transaction.dateEmission ? (transaction.dateEmission | date:'dd/MM/yyyy') : '—' }}</td>
+          <td>{{ transaction.dateOperations ? (transaction.dateOperations | date:'dd/MM/yyyy') : '—' }}</td>
+          <td>{{ transaction.dateValeur ? (transaction.dateValeur | date:'dd/MM/yyyy') : '—' }}</td>
+          <td class="text-right num-debit">{{ transaction.debit > 0 ? (transaction.debit | number:'1.2-2') : '—' }}</td>
+          <td class="text-right num-credit">{{ transaction.credit > 0 ? (transaction.credit | number:'1.2-2') : '—' }}</td>
 
-          <td class="text-red-600">{{transaction.tvaDeductible | number:'1.2-2'}}</td>
-          <td class="text-green-600">{{transaction.tvaCollectee | number:'1.2-2'}}</td>
+          <td class="text-right">{{ transaction.tvaDeductible != null ? (transaction.tvaDeductible | number:'1.2-2') : '—' }}</td>
+          <td class="text-right">{{ transaction.tvaCollectee != null ? (transaction.tvaCollectee | number:'1.2-2') : '—' }}</td>
 
           <td>{{transaction.transactionSource}}</td>
 
@@ -186,7 +181,7 @@
           <td class="white-space-normal" style="max-width: 8rem;" >
             {{ transaction.observation }}
           </td>
-          <td>{{ transaction.referent ?? 'N/A' }}</td>
+          <td>{{ transaction.referent ?? '—' }}</td>
 
         </tr>
       </ng-template>

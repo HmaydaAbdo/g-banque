@@ -194,10 +194,13 @@ interface RecapGlobalView {
 
 import { DepassementComponent } from '../../../../../../global/shared-components/depassement/depassement.component';
 
+import { ExportListeComponent, ExporterListe } from '../../../../../../global/shared-components/export-liste/export-liste.component';
+import { RECAPITULATIF_COLONNES_EXPORT } from '../../dtos/recapitulatif-colonnes-export';
 @Component({
   selector: 'app-recapitulatif',
   standalone: true,
   imports: [
+    ExportListeComponent,
     DepassementComponent,
     CommonModule,
     TableModule,
@@ -269,7 +272,6 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
   recapItems: RecaputilatifItem[] = [];
   totalRecords: number = 0;
   loading: boolean = true;
-  exporting: boolean = false;
   banqueIdFromRoute!: number;
 
   searchForm!: FormGroup;
@@ -1685,28 +1687,16 @@ export class RecapitulatifComponent implements OnInit, OnDestroy {
     }, 5000);
   }
 
-  exportPdf(): void {
-    if (!this.banqueIdFromRoute) {
-      return;
-    }
-    this.exporting = true;
-    const searchDto = this.buildSearchDto();
-
-    this.recapService.exportRecapitulatifPdf(this.banqueIdFromRoute, searchDto).subscribe({
-      next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `recapitulatif_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        window.URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.exporting = false;
-      }
-    });
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = RECAPITULATIF_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  get nomFichierExport(): string {
+    return `recapitulatif_${this.banqueIdFromRoute}`;
   }
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.recapService.exportRecapitulatif(this.banqueIdFromRoute!, this.buildSearchDto(), format, colonnes);
 
   /** Efface le sens et les types ; l'horizon est un réglage de l'écran, il est conservé. */
   clearSearch(): void {

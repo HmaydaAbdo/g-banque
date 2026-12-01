@@ -1,16 +1,13 @@
 package staport.finance.gBanque.recapitulatif.services;
 
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.validation.services.cumul.DepassementRemboursementService;
-import com.lowagie.text.Chunk;
-import com.lowagie.text.DocumentException;
-import com.lowagie.text.Element;
-import com.lowagie.text.Font;
-import com.lowagie.text.FontFactory;
-import com.lowagie.text.Paragraph;
-import com.lowagie.text.Phrase;
-import com.lowagie.text.pdf.PdfPCell;
-import com.lowagie.text.pdf.PdfPTable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,11 +26,9 @@ import staport.finance.gBanque.recapitulatif.mappers.RecapitulatifEncoursMapper;
 import staport.finance.gBanque.recapitulatif.repositories.RecapitulatifEncoursRepository;
 import staport.finance.gBanque.recapitulatif.services.interfaces.IRecapitulatifService;
 import staport.finance.gBanque.recapitulatif.specs.RecapitulatifEncoursSpecification;
-import staport.finance.gBanque.reports.service.StaportPdfReportService;
 import staport.finance.gBanque.transactions.enums.SensOperation;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
-import java.awt.Color;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -59,28 +54,25 @@ import java.util.stream.Collectors;
 public class RecapitulatifServiceImpl implements IRecapitulatifService {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final Color MED_BLUE = Color.decode("#2563eb");
-    private static final Color LIGHT_BLUE = Color.decode("#dbeafe");
-    private static final Color ROW_ALT = Color.decode("#f8fafc");
-    private static final Color BORDER_GRAY = Color.decode("#e5e7eb");
+    private static final Logger log = LoggerFactory.getLogger(RecapitulatifServiceImpl.class);
 
     private final RecapitulatifEncoursRepository encoursRepository;
     private final RecapitulatifEncoursMapper mapper;
     private final IBanqueService banqueService;
-    private final StaportPdfReportService staportPdfReportService;
+    private final TableauExportService tableauExportService;
     private final DepassementRemboursementService depassementRemboursementService;
 
     public RecapitulatifServiceImpl(
             RecapitulatifEncoursRepository encoursRepository,
             RecapitulatifEncoursMapper mapper,
             IBanqueService banqueService,
-            StaportPdfReportService staportPdfReportService,
+            TableauExportService tableauExportService,
             DepassementRemboursementService depassementRemboursementService) {
         this.depassementRemboursementService = depassementRemboursementService;
         this.encoursRepository = encoursRepository;
         this.mapper = mapper;
         this.banqueService = banqueService;
-        this.staportPdfReportService = staportPdfReportService;
+        this.tableauExportService = tableauExportService;
     }
 
     /**
@@ -187,20 +179,27 @@ public class RecapitulatifServiceImpl implements IRecapitulatifService {
         };
     }
 
+    /** Colonnes exportables, dans l'ordre du tableau ; clés alignées sur {@code RECAPITULATIF_COLONNES_EXPORT} du frontend. */
+    static final List<ColonneExport<RecaputilatifItem>> COLONNES_EXPORT = List.of(
+            ColonneExport.centre("sens", "Sens", 8f, it -> it.sens() != null ? libelleSens(it.sens()) : null),
+            ColonneExport.date("dateEmission", "Date d'émission", 8f, RecaputilatifItem::dateEmission),
+            ColonneExport.date("dateEcheance", "Date d'échéance", 8f, RecaputilatifItem::dateEcheance),
+            ColonneExport.texte("libelle", "Libellé", 18f, RecaputilatifItem::libelle),
+            ColonneExport.texte("observations", "Observations", 14f, RecaputilatifItem::observations),
+            ColonneExport.montant("debit", "Débit (MAD)", 10f, RecaputilatifItem::debit),
+            ColonneExport.montant("credit", "Crédit (MAD)", 10f, RecaputilatifItem::credit),
+            ColonneExport.centre("source", "Source", 10f, it -> it.source() != null ? it.source().name() : null),
+            ColonneExport.centre("idSource", "ID source", 6f, it -> it.id() != null ? String.valueOf(it.id()) : null));
+
     @Override
-    public byte[] exportRecapitulatifPdf(RecapitulatifSearchDto searchDto, Long banqueId) {
+    public byte[] exportRecapitulatif(RecapitulatifSearchDto searchDto, Long banqueId, FormatExport format, List<String> colonnes) {
+        log.info("Export {} du récapitulatif — banque: {}, critères: {}, colonnes: {}", format, banqueId, searchDto, colonnes);
         BanqueResponse banque = banqueService.getBanqueById(banqueId);
-
         Specification<RecapitulatifEncoursView> spec = buildSearchSpecification(searchDto, banqueId);
-
         List<RecaputilatifItem> items =
                 encoursRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateReference")).stream()
                         .map(mapper::toDto)
                         .toList();
-
-        Map<Type, BigDecimal> totaux = encoursRepository.sumMontantParSens(spec);
-        BigDecimal totalDebit = totaux.getOrDefault(Type.DECAISSEMENT, BigDecimal.ZERO);
-        BigDecimal totalCredit = totaux.getOrDefault(Type.ENCAISSEMENT, BigDecimal.ZERO);
 
         List<String> filterLines = new ArrayList<>();
         filterLines.add("Banque : " + banque.nom());
@@ -238,96 +237,9 @@ public class RecapitulatifServiceImpl implements IRecapitulatifService {
             filterLines.add("Horizon : " + periode.libelle() + " (" + horizon(periode).format(DATE_FMT) + ")");
         }
 
-        String title = titreRapport(searchDto) + " — " + banque.nom();
-
-        try {
-            return staportPdfReportService.generateReport(title, (doc, writer) -> {
-                try {
-                    Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                    Font subFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                    Font hdrFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                    Font cellFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-                    Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
-
-                    doc.add(Chunk.NEWLINE);
-                    doc.add(Chunk.NEWLINE);
-
-                    Paragraph titleParagraph = new Paragraph(title, titleFont);
-                    titleParagraph.setAlignment(Element.ALIGN_CENTER);
-                    doc.add(titleParagraph);
-
-                    String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT)
-                            + "  •  " + items.size() + " ligne(s)";
-                    if (!filterLines.isEmpty()) {
-                        exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
-                    }
-                    Paragraph sub = new Paragraph(exportInfo, subFont);
-                    sub.setAlignment(Element.ALIGN_CENTER);
-                    sub.setSpacingAfter(8f);
-                    doc.add(sub);
-
-                    float[] colWidths = {8f, 12f, 12f, 22f, 11f, 11f, 12f, 12f};
-                    PdfPTable table = new PdfPTable(colWidths);
-                    table.setWidthPercentage(100f);
-                    table.setSpacingBefore(8f);
-                    table.setHeaderRows(1);
-
-                    for (String h : new String[]{
-                            "ID", "Date émission", "Date échéance", "Libellé",
-                            "Débit (MAD)", "Crédit (MAD)", "Source", "Observations"}) {
-                        PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                        c.setBackgroundColor(MED_BLUE);
-                        c.setPadding(5f);
-                        c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                        c.setBorderColor(Color.WHITE);
-                        c.setBorderWidth(0.5f);
-                        table.addCell(c);
-                    }
-
-                    for (int i = 0; i < items.size(); i++) {
-                        RecaputilatifItem it = items.get(i);
-                        Color rowBg = i % 2 == 0 ? Color.WHITE : ROW_ALT;
-
-                        addRecapPdfCell(table, String.valueOf(it.id()), cellFont, rowBg, Element.ALIGN_CENTER);
-                        addRecapPdfCell(table, it.dateEmission() != null ? it.dateEmission().format(DATE_FMT) : "—", cellFont, rowBg, Element.ALIGN_CENTER);
-                        addRecapPdfCell(table, it.dateEcheance() != null ? it.dateEcheance().format(DATE_FMT) : "—", cellFont, rowBg, Element.ALIGN_CENTER);
-                        addRecapPdfCell(table, it.libelle(), cellFont, rowBg, Element.ALIGN_LEFT);
-                        addRecapPdfCell(table, MontantFormatter.format(it.debit()), cellFont, rowBg, Element.ALIGN_RIGHT);
-                        addRecapPdfCell(table, MontantFormatter.format(it.credit()), cellFont, rowBg, Element.ALIGN_RIGHT);
-                        addRecapPdfCell(table, it.source() != null ? it.source().name() : "—", cellFont, rowBg, Element.ALIGN_CENTER);
-                        addRecapPdfCell(table, it.observations(), cellFont, rowBg, Element.ALIGN_LEFT);
-                    }
-
-                    // Ligne de total : 4 (libellé) + 1 (débit) + 1 (crédit) + 2 (vide) = 8 cellules,
-                    // soit exactement le nombre de colonnes du tableau. Les deux totaux sont posés
-                    // sous leur colonne respective : l'écran pouvant désormais mélanger les deux
-                    // sens, un total unique ne suffirait plus.
-                    PdfPCell totalLabel = new PdfPCell(new Phrase("TOTAL PRÉVISIONNEL — " + items.size() + " ligne(s)", totalFont));
-                    totalLabel.setColspan(4);
-                    totalLabel.setBackgroundColor(LIGHT_BLUE);
-                    totalLabel.setPadding(5f);
-                    totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                    totalLabel.setBorderColor(MED_BLUE);
-                    table.addCell(totalLabel);
-
-                    addRecapPdfTotalCell(table, MontantFormatter.format(totalDebit) + " MAD", totalFont);
-                    addRecapPdfTotalCell(table, MontantFormatter.format(totalCredit) + " MAD", totalFont);
-
-                    PdfPCell trailing = new PdfPCell(new Phrase(""));
-                    trailing.setColspan(2);
-                    trailing.setBackgroundColor(LIGHT_BLUE);
-                    trailing.setPadding(5f);
-                    trailing.setBorderColor(MED_BLUE);
-                    table.addCell(trailing);
-
-                    doc.add(table);
-                } catch (DocumentException e) {
-                    throw new RuntimeException("Erreur lors de la génération du contenu du PDF du récapitulatif.", e);
-                }
-            });
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur lors de la génération du PDF du récapitulatif.", e);
-        }
+        TableauExport<RecaputilatifItem> export = new TableauExport<>(titreRapport(searchDto) + " — " + banque.nom(),
+                "Récapitulatif", "ligne(s)", filterLines, items);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
     /**
@@ -345,7 +257,7 @@ public class RecapitulatifServiceImpl implements IRecapitulatifService {
         return "Récapitulatif des Encaissements et Décaissements Prévisionnels";
     }
 
-    private String libelleSens(SensOperation sens) {
+    private static String libelleSens(SensOperation sens) {
         return sens == SensOperation.DECAISSEMENT ? "Décaissement" : "Encaissement";
     }
 
@@ -362,25 +274,6 @@ public class RecapitulatifServiceImpl implements IRecapitulatifService {
 
     private PeriodeRecap periodeDe(RecapitulatifSearchDto searchDto) {
         return (searchDto != null && searchDto.periode() != null) ? searchDto.periode() : PeriodeRecap.FIN_DE_MOIS;
-    }
-
-    private void addRecapPdfCell(PdfPTable table, String text, Font font, Color bg, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(4f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(BORDER_GRAY);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
-    }
-
-    private void addRecapPdfTotalCell(PdfPTable table, String text, Font font) {
-        PdfPCell cell = new PdfPCell(new Phrase(text, font));
-        cell.setBackgroundColor(LIGHT_BLUE);
-        cell.setPadding(5f);
-        cell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        cell.setBorderColor(MED_BLUE);
-        table.addCell(cell);
     }
 
     @Override

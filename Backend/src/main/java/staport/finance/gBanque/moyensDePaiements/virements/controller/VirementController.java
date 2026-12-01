@@ -1,5 +1,8 @@
 package staport.finance.gBanque.moyensDePaiements.virements.controller;
 
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import java.util.List;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -7,15 +10,12 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import staport.finance.gBanque.moyensDePaiements.virements.dtos.*;
 import staport.finance.gBanque.moyensDePaiements.virements.service.VirementService;
 
-import java.time.LocalDate;
 
 @Tag(name = "Virements", description = "Gestion des virements nationaux — encaissements et décaissements")
 @SecurityRequirement(name = "bearerAuth")
@@ -77,25 +77,46 @@ public class VirementController {
         return ResponseEntity.ok(result);
     }
 
+    private static final String COLONNES_DOC = " `colonnes` (optionnel, répétable) : numero, dateEmission, dateOperation, dateValeur, emetteur, beneficiaire, banqueEmettrice, banqueBeneficiaire, ribBeneficiaire, montant, libelle, observation, statut"
+            + " — absent, vide ou sans valeur reconnue : toutes les colonnes.";
+
     @Operation(summary = "Exporter les virements d'encaissement en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés.")
+            description = "Mêmes critères que GET /virements/encaissements — sans pagination." + COLONNES_DOC)
     @GetMapping("/encaissements/export/pdf")
-    public ResponseEntity<byte[]> exportEncaissementsPdf(VirementSearchDto searchDto) {
-        return pdfResponse(virementService.exportEncaissementsPdf(searchDto), "virements_encaissements");
+    public ResponseEntity<byte[]> exportEncaissementsPdf(VirementSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportEncaissements(searchDto, FormatExport.PDF, colonnes);
+    }
+
+    @Operation(summary = "Exporter les virements d'encaissement en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /encaissements/export/pdf.")
+    @GetMapping("/encaissements/export/excel")
+    public ResponseEntity<byte[]> exportEncaissementsExcel(VirementSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportEncaissements(searchDto, FormatExport.EXCEL, colonnes);
     }
 
     @Operation(summary = "Exporter les virements de décaissement en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés.")
+            description = "Mêmes critères que GET /virements/decaissements — sans pagination." + COLONNES_DOC)
     @GetMapping("/decaissements/export/pdf")
-    public ResponseEntity<byte[]> exportDecaissementsPdf(VirementSearchDto searchDto) {
-        return pdfResponse(virementService.exportDecaissementsPdf(searchDto), "virements_decaissements");
+    public ResponseEntity<byte[]> exportDecaissementsPdf(VirementSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportDecaissements(searchDto, FormatExport.PDF, colonnes);
     }
 
-    private ResponseEntity<byte[]> pdfResponse(byte[] pdf, String filenamePrefix) {
-        String filename = filenamePrefix + "_" + LocalDate.now() + ".pdf";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
+    @Operation(summary = "Exporter les virements de décaissement en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /decaissements/export/pdf.")
+    @GetMapping("/decaissements/export/excel")
+    public ResponseEntity<byte[]> exportDecaissementsExcel(VirementSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportDecaissements(searchDto, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exportEncaissements(VirementSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, virementService.exportEncaissements(searchDto, format, colonnes), "virements_encaissements");
+    }
+
+    private ResponseEntity<byte[]> exportDecaissements(VirementSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, virementService.exportDecaissements(searchDto, format, colonnes), "virements_decaissements");
     }
 }

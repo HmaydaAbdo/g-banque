@@ -20,13 +20,11 @@
           }
         </ng-template>
       </p-breadcrumb>
+      <span class="liste-compteur">{{ totalRecords }} {{ totalRecords > 1 ? 'prélèvements' : 'prélèvement' }}</span>
     </div>
 
     <div class="flex gap-2">
-      <button pButton pRipple label="Exporter PDF" class="hidden md:block h-fit mt-2" size="small"
-              icon="pi pi-file-pdf" severity="secondary" [loading]="exporting" (click)="exportPdf()"></button>
-      <button pButton pRipple pTooltip="Exporter PDF" class="md:hidden h-fit mt-2" size="small"
-              icon="pi pi-file-pdf" severity="secondary" [loading]="exporting" (click)="exportPdf()"></button>
+      <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"></app-export-liste>
       <button pButton pRipple label="Ajouter prélèvement" class="hidden md:block h-fit mt-2" size="small"
               icon="pi pi-plus" severity="primary" routerLink="/portail/prelevements/new"></button>
       <button pButton pRipple pTooltip="Ajouter prélèvement" class="md:hidden h-fit mt-2" size="small"
@@ -80,9 +78,11 @@
         </div>
 
         <div class="flex-shrink-0">
-          <p-button icon="pi pi-times" severity="secondary"
-                    (onClick)="clearFilters()" [style]="{'white-space': 'nowrap'}">
-          </p-button>
+          @if (hasActiveFilter) {
+            <p-button label="Réinitialiser" icon="pi pi-filter-slash" severity="secondary"
+                      (onClick)="clearFilters()" [style]="{'white-space': 'nowrap'}">
+            </p-button>
+          }
         </div>
     </form>
   </div>
@@ -94,20 +94,20 @@
              [columns]="[
                {field: 'libelle', header: 'Libellé', sortable: true},
                {field: 'banque.nom', header: 'Banque', sortable: true},
-               {field: 'montant', header: 'Montant', sortable: true},
+               {field: 'montant', header: 'Montant (MAD)', sortable: true, num: true},
                {field: 'dateEmission', header: 'Date d\'émission', sortable: true},
                {field: 'dateOperation', header: 'Date d\'opération', sortable: true},
                {field: 'dateValeur', header: 'Date de valeur', sortable: true},
                {field: 'status', header: 'Statut', sortable: true}
              ]"
-             styleClass="p-datatable-gridlines text-xs"
+             styleClass="liste-erp text-xs"
              [showCurrentPageReport]="true"
              currentPageReportTemplate="{first}-{last} sur {totalRecords} | Page {currentPage} sur {totalPages}">
 
       <ng-template pTemplate="header" let-columns>
         <tr class="white-space-nowrap">
           @for (col of columns; track col.field) {
-            <th [pSortableColumn]="col.sortable ? col.field : null">
+            <th [pSortableColumn]="col.sortable ? col.field : null" [class.text-right]="col.num">
               {{ col.header }}
               @if (col.sortable) {
                 <p-sortIcon [field]="col.field"></p-sortIcon>
@@ -122,27 +122,29 @@
         <tr>
           <td>{{ prelevement.libelle }}</td>
           <td>{{ prelevement.banqueNom }}</td>
-          <td>{{ prelevement.montant | number:'1.2-2' }} MAD</td>
+          <td class="text-right">{{ prelevement.montant | number:'1.2-2' }}</td>
           <td>{{ prelevement.dateEmission | date:'dd/MM/yyyy' }}</td>
-          <td>{{ prelevement.dateOperation ? (prelevement.dateOperation | date:'dd/MM/yyyy') : 'N/A' }}</td>
-          <td>{{ prelevement.dateValeur ? (prelevement.dateValeur | date:'dd/MM/yyyy') : 'N/A' }}</td>
+          <td>{{ prelevement.dateOperation ? (prelevement.dateOperation | date:'dd/MM/yyyy') : '—' }}</td>
+          <td>{{ prelevement.dateValeur ? (prelevement.dateValeur | date:'dd/MM/yyyy') : '—' }}</td>
           <td>
             <p-tag
               [value]="prelevement.status"
               [severity]="getStatusSeverity(prelevement.status)"
             ></p-tag>
           </td>
-          <td class="flex flex-row align-items-center gap-2">
-            <button pButton pRipple icon="pi pi-pencil"
-                    class="p-button-rounded p-button-outlined p-button-secondary mr-2"
-                    [disabled]="prelevement.status === Status.PAYE"
-                    [routerLink]="['/portail/prelevements/edit', prelevement.id]"></button>
+          <td class="text-center white-space-nowrap">
+            @if (!(prelevement.status === Status.PAYE)) {
+              <button pButton pRipple type="button" severity="secondary" [rounded]="true" [text]="true" pTooltip="Modifier" aria-label="Modifier" icon="pi pi-pencil"
+                      [routerLink]="['/portail/prelevements/edit', prelevement.id]">
+              </button>
+            }
 
             @if (isAdmin()) {
-              <button pButton pRipple icon="pi pi-trash"
-                      class="p-button-rounded p-button-outlined p-button-danger"
-                      [disabled]="prelevement.status === Status.PAYE"
-                      (click)="deletePrelevement(prelevement)"></button>
+              @if (!(prelevement.status === Status.PAYE)) {
+                <button pButton pRipple type="button" severity="danger" [rounded]="true" [text]="true" pTooltip="Supprimer" aria-label="Supprimer" icon="pi pi-trash"
+                        (click)="deletePrelevement(prelevement)">
+                </button>
+              }
             }
           </td>
         </tr>

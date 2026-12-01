@@ -7,6 +7,7 @@ import {PageResponse} from "../../global/types/PageResponse";
 import {VirementResponseDto} from "../dtos/VirementResponseDto";
 import {VirementRequestDto} from "../dtos/VirementRequestDto";
 
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 @Injectable({
   providedIn: 'root'
 })
@@ -178,14 +179,14 @@ export class VirementService {
     return params;
   }
 
-  exportEncaissementsPdf(searchDto: VirementSearchDto): Observable<Blob> {
+  exportEncaissements(searchDto: VirementSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     const params = this.buildSearchParams(searchDto);
-    return this.http.get(`${this.apiUrl}/encaissements/export/pdf`, {params, responseType: 'blob'});
+    return this.http.get(`${this.apiUrl}/encaissements/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob'});
   }
 
-  exportDecaissementsPdf(searchDto: VirementSearchDto): Observable<Blob> {
+  exportDecaissements(searchDto: VirementSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     const params = this.buildSearchParams(searchDto);
-    return this.http.get(`${this.apiUrl}/decaissements/export/pdf`, {params, responseType: 'blob'});
+    return this.http.get(`${this.apiUrl}/decaissements/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob'});
   }
 
 }

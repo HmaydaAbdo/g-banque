@@ -1,5 +1,8 @@
 package staport.finance.gBanque.prelevements.controller;
 
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import java.util.List;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -7,8 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -18,7 +19,6 @@ import staport.finance.gBanque.prelevements.dtos.PrelevementResponseDto;
 import staport.finance.gBanque.prelevements.dtos.PrelevementSearchDto;
 import staport.finance.gBanque.prelevements.service.PrelevementService;
 
-import java.time.LocalDate;
 
 @Tag(name = "Prélèvements", description = "Gestion des prélèvements bancaires")
 @SecurityRequirement(name = "bearerAuth")
@@ -138,18 +138,26 @@ public class PrelevementController {
         return ResponseEntity.noContent().build();
     }
 
+    private static final String COLONNES_DOC = " `colonnes` (optionnel, répétable) : libelle, banque, montant, dateEmission, dateOperation, dateValeur, observation, statut"
+            + " — absent, vide ou sans valeur reconnue : toutes les colonnes.";
+
     @Operation(summary = "Exporter les prélèvements en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés.")
+            description = "Mêmes critères que GET /prelevements — sans pagination." + COLONNES_DOC)
     @GetMapping("/export/pdf")
-    public ResponseEntity<byte[]> exportPdf(PrelevementSearchDto searchDto) {
-        return pdfResponse(prelevementService.exportPdf(searchDto), "prelevements");
+    public ResponseEntity<byte[]> exporterPdf(PrelevementSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.PDF, colonnes);
     }
 
-    private ResponseEntity<byte[]> pdfResponse(byte[] pdf, String filenamePrefix) {
-        String filename = filenamePrefix + "_" + LocalDate.now() + ".pdf";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
+    @Operation(summary = "Exporter les prélèvements en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    public ResponseEntity<byte[]> exporterExcel(PrelevementSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exporter(PrelevementSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, prelevementService.exporter(searchDto, format, colonnes), "prelevements");
     }
 }

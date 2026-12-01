@@ -1,6 +1,9 @@
 package staport.finance.gBanque.transactions.controller;
 
 
+import java.util.List;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -55,16 +58,29 @@ public class TransactionController {
         return new ResponseEntity<>(transactionService.getTransactionHistory(searchDto, pageable), HttpStatus.OK);
     }
 
+    private static final String COLONNES_HISTORIQUE_DOC = " `colonnes` (optionnel, répétable) : id, banque, dateEmission,"
+            + " dateOperation, dateValeur, debit, credit, tvaDeductible, tvaCollectee, source, statut, libelle, observation,"
+            + " referent — absent, vide ou sans valeur reconnue : toutes les colonnes.";
+
     @Operation(summary = "Exporter en PDF l'historique des transactions",
-            description = "Mêmes critères que GET /transactions/history — sans pagination")
+            description = "Mêmes critères que GET /transactions/history — sans pagination." + COLONNES_HISTORIQUE_DOC)
     @GetMapping("/history/export/pdf")
-    public ResponseEntity<byte[]> exportTransactionHistoryPdf(TransactionSearchDto searchDto) {
-        byte[] pdf = transactionService.exportTransactionHistoryPdf(searchDto);
-        String filename = "historique_transactions_" + LocalDate.now() + ".pdf";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", filename);
-        return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
+    public ResponseEntity<byte[]> exportTransactionHistoryPdf(TransactionSearchDto searchDto,
+                                                              @RequestParam(required = false) List<String> colonnes) {
+        return exportTransactionHistory(searchDto, FormatExport.PDF, colonnes);
+    }
+
+    @Operation(summary = "Exporter en Excel l'historique des transactions",
+            description = "Mêmes critères et même paramètre `colonnes` que /history/export/pdf.")
+    @GetMapping("/history/export/excel")
+    public ResponseEntity<byte[]> exportTransactionHistoryExcel(TransactionSearchDto searchDto,
+                                                                @RequestParam(required = false) List<String> colonnes) {
+        return exportTransactionHistory(searchDto, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exportTransactionHistory(TransactionSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format,
+                transactionService.exportTransactionHistory(searchDto, format, colonnes), "historique_transactions");
     }
 
     @Operation(summary = "Récupérer une transaction par ID")

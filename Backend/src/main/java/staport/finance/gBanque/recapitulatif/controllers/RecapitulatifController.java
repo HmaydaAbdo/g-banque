@@ -1,6 +1,8 @@
 package staport.finance.gBanque.recapitulatif.controllers;
 
 
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
 import com.lowagie.text.DocumentException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -103,20 +105,32 @@ public class RecapitulatifController {
     }
 
 
-    @Operation(summary = "Exporter en PDF le récapitulatif des encours prévisionnels du mois",
-            description = "Mêmes critères que GET /recapitulatif/banque/{banqueId}, filtre de sens compris — sans pagination")
+    private static final String COLONNES_DOC = " `colonnes` (optionnel, répétable) : sens, dateEmission, dateEcheance,"
+            + " libelle, observations, debit, credit, source, idSource — absent, vide ou sans valeur reconnue : toutes les colonnes.";
+
+    @Operation(summary = "Exporter en PDF le récapitulatif des encours prévisionnels",
+            description = "Mêmes critères que GET /recapitulatif/banque/{banqueId}, filtre de sens compris — sans pagination." + COLONNES_DOC)
     @ApiResponse(responseCode = "200", content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE))
     @GetMapping("/banque/{banqueId}/export/pdf")
     public ResponseEntity<byte[]> exportRecapitulatifPdf(
-            @PathVariable Long banqueId, @ModelAttribute RecapitulatifSearchDto searchDto) {
+            @PathVariable Long banqueId, @ModelAttribute RecapitulatifSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportRecapitulatif(banqueId, searchDto, FormatExport.PDF, colonnes);
+    }
 
-        byte[] pdf = recapitulatifService.exportRecapitulatifPdf(searchDto, banqueId);
-        String filename = "recapitulatif_" + segmentSens(searchDto) + "_" + banqueId + "_" + LocalDate.now() + ".pdf";
+    @Operation(summary = "Exporter en Excel le récapitulatif des encours prévisionnels",
+            description = "Mêmes critères et même paramètre `colonnes` que /banque/{banqueId}/export/pdf.")
+    @GetMapping("/banque/{banqueId}/export/excel")
+    public ResponseEntity<byte[]> exportRecapitulatifExcel(
+            @PathVariable Long banqueId, @ModelAttribute RecapitulatifSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportRecapitulatif(banqueId, searchDto, FormatExport.EXCEL, colonnes);
+    }
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", filename);
-        return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
+    private ResponseEntity<byte[]> exportRecapitulatif(Long banqueId, RecapitulatifSearchDto searchDto,
+                                                       FormatExport format, List<String> colonnes) {
+        byte[] contenu = recapitulatifService.exportRecapitulatif(searchDto, banqueId, format, colonnes);
+        return TableauExportService.reponse(format, contenu, "recapitulatif_" + segmentSens(searchDto) + "_" + banqueId);
     }
 
     /**

@@ -1,5 +1,9 @@
 package staport.finance.gBanque.transactions.service;
 
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
 import com.lowagie.text.Chunk;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
@@ -71,6 +75,7 @@ public class TransactionServiceImpl implements ITransactionService {
     private final TransactionRepository transactionRepository;
     private final TransactionMapper transactionMapper;
     private final StaportPdfReportService staportPdfReportService;
+    private final TableauExportService tableauExportService;
     /** {@code @Lazy} : l'orchestrateur d'agios ferme sinon un cycle de beans via les calculateurs et les lignes fonctionnelles. */
     private final AgiosOrchestrateurService agiosOrchestrateurService;
     private final SoldeCascadeService soldeCascadeService;
@@ -81,12 +86,14 @@ public class TransactionServiceImpl implements ITransactionService {
     public TransactionServiceImpl(TransactionRepository transactionRepository,
                               TransactionMapper transactionMapper,
                               StaportPdfReportService staportPdfReportService,
+                              TableauExportService tableauExportService,
                               @Lazy AgiosOrchestrateurService agiosOrchestrateurService,
                               SoldeCascadeService soldeCascadeService,
                               List<TransactionSyncHandler> syncHandlers) {
         this.transactionRepository = transactionRepository;
         this.transactionMapper = transactionMapper;
         this.staportPdfReportService = staportPdfReportService;
+        this.tableauExportService = tableauExportService;
         this.agiosOrchestrateurService = agiosOrchestrateurService;
         this.soldeCascadeService = soldeCascadeService;
         this.syncHandlerRegistry = syncHandlers.stream()
@@ -110,23 +117,51 @@ public class TransactionServiceImpl implements ITransactionService {
         return transactions.map(transactionMapper::toDto);
     }
 
+    /** Colonnes exportables de l'historique, dans l'ordre de la liste ; clés alignées sur {@code HISTORIQUE_COLONNES_EXPORT} du frontend. */
+    static final List<ColonneExport<TransactionResponseDto>> COLONNES_HISTORIQUE = List.of(
+            ColonneExport.centre("id", "ID", 5f, t -> t.id() != null ? String.valueOf(t.id()) : null),
+            ColonneExport.texte("banque", "Banque", 9f, TransactionResponseDto::banqueDePrelevementNom),
+            ColonneExport.date("dateEmission", "Date d'émission", 7f, TransactionResponseDto::dateEmission),
+            ColonneExport.date("dateOperation", "Date d'opération", 7f, TransactionResponseDto::dateOperations),
+            ColonneExport.date("dateValeur", "Date de valeur", 7f, TransactionResponseDto::dateValeur),
+            ColonneExport.montant("debit", "Débit (MAD)", 9f, TransactionResponseDto::debit),
+            ColonneExport.montant("credit", "Crédit (MAD)", 9f, TransactionResponseDto::credit),
+            ColonneExport.montant("tvaDeductible", "TVA déductible (MAD)", 8f, TransactionResponseDto::tvaDeductible),
+            ColonneExport.montant("tvaCollectee", "TVA collectée (MAD)", 8f, TransactionResponseDto::tvaCollectee),
+            ColonneExport.centre("source", "Source", 9f, t -> t.transactionSource() != null ? t.transactionSource().name() : null),
+            ColonneExport.centre("statut", "Statut", 9f, t -> libelleStatut(t.statutRapprochement())),
+            ColonneExport.texte("libelle", "Libellé", 14f, TransactionResponseDto::libelle),
+            ColonneExport.texte("observation", "Observation", 12f, TransactionResponseDto::observation),
+            ColonneExport.centre("referent", "Référent", 6f, t -> t.referent() != null ? String.valueOf(t.referent()) : null));
+
     @Override
     @Transactional(readOnly = true)
-    public byte[] exportTransactionHistoryPdf(TransactionSearchDto searchDto) {
-        log.info("Export PDF de l'historique des transactions. Filtres: {}", searchDto);
+    public byte[] exportTransactionHistory(TransactionSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        log.info("Export {} de l'historique des transactions. Filtres: {}, colonnes: {}", format, searchDto, colonnes);
 
         Specification<Transaction> combinedSpec = buildHistorySpec(searchDto);
         List<TransactionResponseDto> transactions = transactionRepository
-                .findAll(combinedSpec, Sort.by(Sort.Direction.DESC, "dateEmission")).stream()
+                .findAll(combinedSpec, Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id"))).stream()
                 .map(transactionMapper::toDto)
                 .toList();
 
-        return generateTransactionHistoryPdf("Historique des Transactions", transactions, buildFilterSummary(searchDto, transactions));
+        TableauExport<TransactionResponseDto> export = new TableauExport<>("Historique des Transactions", "Historique",
+                "transaction(s)", buildFilterSummary(searchDto, transactions), transactions);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_HISTORIQUE, colonnes));
+    }
+
+    private static String libelleStatut(StatutRapprochement statut) {
+        if (statut == null) return null;
+        return switch (statut) {
+            case EN_COURS -> "Rapprochement en cours";
+            case CLOTURE_PROVISOIRE -> "Clôture provisoire";
+            case CLOTURE_DEFINITIVE -> "Clôturé définitivement";
+        };
     }
 
     /**
      * Construit la spécification de recherche partagée par {@link #getTransactionHistory} et
-     * {@link #exportTransactionHistoryPdf} — mêmes critères, jamais dupliqués.
+     * {@link #exportTransactionHistory} — mêmes critères, jamais dupliqués.
      */
     private Specification<Transaction> buildHistorySpec(TransactionSearchDto searchDto) {
         List<Specification<Transaction>> specs = new ArrayList<>();
@@ -710,7 +745,7 @@ public class TransactionServiceImpl implements ITransactionService {
                     .collect(Collectors.joining(", ")));
         }
         if (dto.statutRapprochement() != null) {
-            lines.add("Statut rapprochement : " + dto.statutRapprochement().name());
+            lines.add("Statut rapprochement : " + libelleStatut(dto.statutRapprochement()));
         }
         if (dto.montant() != null) {
             lines.add("Montant : " + MontantFormatter.format(dto.montant()));

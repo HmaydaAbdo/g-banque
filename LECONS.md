@@ -60,3 +60,13 @@ puis serveurs et vérification visuelle. Avant une longue séquence, vérifier l
 fichiers temporaires, et prévenir HMAYDA avant de supprimer quoi que ce soit pour faire de la place.
 
 *Pourquoi :* une vérification visuelle a été bloquée par un disque C: à 5 Mo libres et des serveurs tués par manque de mémoire. Le coupable était le cache de compilation `Frontend/.angular` (16 Go, régénérable, jamais versionné) : le surveiller (`du`/taille du dossier) après de nombreux builds, tests et serveurs, et proposer son nettoyage à HMAYDA avant que le disque ne sature.
+
+## 7. Le thème sombre et la largeur étroite se vérifient sur chaque composant flottant (30/11/2026)
+
+La vérification visuelle des exports (panneau « Exporter ») a révélé deux défauts communs à toutes les listes : le panneau
+flottant PrimeNG (`p-overlayPanel`) et le sélecteur à boutons (`p-selectButton`) restaient blancs en thème sombre, avec un
+texte clair illisible ; l'en-tête des listes (`.portail-section`) ne passait pas à la ligne et poussait les boutons d'action
+hors de l'écran en largeur étroite. Les deux sont corrigés une fois dans `styles.scss`, pour tous les écrans. Un composant
+PrimeNG absent du bloc `[data-theme="dark"]` de `styles.scss` doit y être ajouté dès sa première utilisation.
+
+*Pourquoi :* les panneaux « Exporter » des cautions et du leasing avaient le même défaut sans que personne ne l'ait vu.

@@ -7,6 +7,7 @@ import {MiseADispositionSearchDto} from "../dtos/MiseADispositionSearchDto";
 import {PageResponse} from "../../global/types/PageResponse";
 import {MiseADispositionResponseDto} from "../dtos/MiseADispositionResponseDto";
 
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 @Injectable({
   providedIn: 'root'
 })
@@ -68,7 +69,7 @@ export class MiseADispositionService {
 
 
 
-  exportDecaissementsPdf(searchDto: MiseADispositionSearchDto): Observable<Blob> {
+  exportDecaissements(searchDto: MiseADispositionSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
     if (searchDto.numero) {
       params = params.set('numero', searchDto.numero);
@@ -86,7 +87,7 @@ export class MiseADispositionService {
       params = params.set('statut', searchDto.statut);
     }
     params = this.appendDateRangeParams(params, searchDto);
-    return this.http.get(`${this.apiUrl}/decaissements/export/pdf`, {params, responseType: 'blob'});
+    return this.http.get(`${this.apiUrl}/decaissements/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob'});
   }
 
 }

@@ -1,5 +1,6 @@
 package staport.finance.gBanque.transactions.service;
 
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.transactions.dtos.AgreratedTransactionResponseDto;
@@ -28,10 +29,11 @@ public interface ITransactionService {
     Page<TransactionResponseDto> getTransactionHistory(TransactionSearchDto searchDto, Pageable pageable);
 
     /**
-     * Exporte en PDF l'intégralité de l'historique des transactions correspondant aux critères
-     * fournis (mêmes filtres que {@link #getTransactionHistory}, sans pagination).
+     * Exporte (PDF ou Excel) l'intégralité de l'historique des transactions correspondant aux critères
+     * fournis (mêmes filtres que {@link #getTransactionHistory}, sans pagination), avec les colonnes
+     * demandées ({@code null} ou vide : toutes).
      */
-    byte[] exportTransactionHistoryPdf(TransactionSearchDto searchDto);
+    byte[] exportTransactionHistory(TransactionSearchDto searchDto, FormatExport format, List<String> colonnes);
 
     TransactionResponseDto getTransactionById(Long id);
 

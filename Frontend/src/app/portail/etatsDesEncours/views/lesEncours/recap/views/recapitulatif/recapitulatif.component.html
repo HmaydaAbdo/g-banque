@@ -185,10 +185,7 @@
                     (click)="ajouterPour(openCard)"></button>
           }
 
-          <button type="button" pButton pRipple label="PDF" icon="pi pi-file-pdf"
-                  size="small" severity="secondary"
-                  pTooltip="Exporte exactement les lignes filtrées" tooltipPosition="bottom"
-                  [loading]="exporting" (click)="exportPdf()"></button>
+          <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"></app-export-liste>
 
         </div>
 

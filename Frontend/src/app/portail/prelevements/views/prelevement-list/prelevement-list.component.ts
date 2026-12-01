@@ -24,10 +24,14 @@ import { PrelevementSearchDto } from "../../dtos/PrelevementSearchDto";
 import { PrelevementService } from "../../service/prelevement.service";
 import { AuthService } from "../../../../auth/services/auth.service";
 
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { PRELEVEMENT_COLONNES_EXPORT } from '../../dtos/prelevement-colonnes-export';
+import { filtreActif } from '../../../global/utils/filtre-actif';
 @Component({
   selector: 'app-prelevement-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     ReactiveFormsModule,
     TableModule,
@@ -57,7 +61,6 @@ export class PrelevementListComponent implements OnInit {
   prelevements: PrelevementResponseDto[] = [];
   totalRecords = 0;
   loading = true;
-  exporting = false;
 
   // Filtres
   searchCriteria: PrelevementSearchDto = {};
@@ -84,6 +87,11 @@ export class PrelevementListComponent implements OnInit {
     private authService: AuthService,
     private fb: FormBuilder
   ) {}
+
+  /** Le bouton « Réinitialiser » n'apparaît que lorsqu'un filtre est posé. */
+  get hasActiveFilter(): boolean {
+    return filtreActif(this.filterForm.getRawValue());
+  }
 
   ngOnInit(): void {
     this.items = [
@@ -183,27 +191,19 @@ export class PrelevementListComponent implements OnInit {
     return this.authService.isAdmin();
   }
 
-  exportPdf(): void {
-    this.exporting = true;
-    const { banque, status, libelle } = this.filterForm.getRawValue();
-    this.searchCriteria.banqueId = banque?.id;
-    this.searchCriteria.status = status ?? undefined;
-    this.searchCriteria.libelle = libelle ? libelle : undefined;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = PRELEVEMENT_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'prelevements';
 
-    this.prelevementService.exportPdf(this.searchCriteria).subscribe({
-      next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `prelevements_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        window.URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.exporting = false;
-      }
-    });
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.prelevementService.exporter(this.criteresExport(), format, colonnes);
+
+  /** Critères de la liste, lus dans la barre de filtres (mêmes règles que le chargement). */
+  private criteresExport(): PrelevementSearchDto {
+    const { banque, status, libelle } = this.filterForm.getRawValue();
+    return { ...this.searchCriteria, banqueId: banque?.id, status: status ?? undefined, libelle: libelle ? libelle : undefined };
   }
 
   protected readonly Status = Status;

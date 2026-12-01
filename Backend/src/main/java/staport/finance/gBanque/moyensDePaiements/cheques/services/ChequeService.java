@@ -26,16 +26,13 @@ import staport.finance.gBanque.moyensDePaiements.cheques.repositories.ChequeRepo
 import staport.finance.gBanque.moyensDePaiements.cheques.specs.ChequeSpec;
 import staport.finance.gBanque.moyensDePaiements.synchronisation.enums.StatutMoyenPaiement;
 import staport.finance.gBanque.moyensDePaiements.virements.enums.Type;
-import staport.finance.gBanque.reports.service.StaportPdfReportService;
+import staport.finance.gBanque.moyensDePaiements.export.ColonnesMoyenPaiement;
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
-import com.lowagie.text.*;
-import com.lowagie.text.pdf.*;
-
-import java.awt.Color;
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -49,24 +46,23 @@ import java.util.List;
 public class ChequeService {
 
     private static final Logger log = LoggerFactory.getLogger(ChequeService.class);
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final GardeLienTransactionService gardeLienTransaction;
     private final ChequeRepository chequeRepository;
     private final IBanqueService banqueService;
     private final ChequeMapper chequeMapper;
     private final ChequeMetrics chequeMetrics;
-    private final StaportPdfReportService staportPdfReportService;
+    private final TableauExportService tableauExportService;
 
     public ChequeService(ChequeRepository chequeRepository, IBanqueService banqueService, ChequeMapper chequeMapper,
-                          ChequeMetrics chequeMetrics, StaportPdfReportService staportPdfReportService,
+                          ChequeMetrics chequeMetrics, TableauExportService tableauExportService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
         this.chequeRepository = chequeRepository;
         this.banqueService = banqueService;
         this.chequeMapper = chequeMapper;
         this.chequeMetrics = chequeMetrics;
-        this.staportPdfReportService = staportPdfReportService;
+        this.tableauExportService = tableauExportService;
     }
 
     @Transactional
@@ -170,49 +166,21 @@ public class ChequeService {
     @Transactional(readOnly = true)
     public Page<ChequeResponseDto> getAllDecaissement(ChequeSearchDto searchDto, Pageable pageable) {
         log.debug("Recherche chèques décaissement — critères: {}", searchDto);
-
-        Specification<Cheque> spec = Specification.where(ChequeSpec.hasNumero(searchDto.numero()))
-                .and(ChequeSpec.hasBeneficiaire(searchDto.beneficiaire()))
-                .and(ChequeSpec.hasNomBanque(searchDto.nomBanque()))
-                .and(ChequeSpec.hasStatut(searchDto.statut()))
-                .and(ChequeSpec.byDateEmissionRange(searchDto.dateEmissionFrom(), searchDto.dateEmissionTo()))
-                .and(ChequeSpec.byDateEcheanceRange(searchDto.dateEcheanceFrom(), searchDto.dateEcheanceTo()))
-                .and(ChequeSpec.byDateOperationRange(searchDto.dateOperationFrom(), searchDto.dateOperationTo()))
-                .and(ChequeSpec.byDateValeurRange(searchDto.dateValeurFrom(), searchDto.dateValeurTo()))
-                .and(ChequeSpec.hasType(Type.DECAISSEMENT));
-
-        Page<Cheque> chequePage = chequeRepository.findAll(spec, stablePageable(pageable));
+        Page<Cheque> chequePage = chequeRepository.findAll(specDecaissement(searchDto), stablePageable(pageable));
         log.debug("{} chèque(s) de décaissement trouvé(s)", chequePage.getTotalElements());
-
         return chequePage.map(this::toDto);
     }
 
     @Transactional(readOnly = true)
     public Page<ChequeResponseDto> getAllEncaissement(ChequeSearchDto searchDto, Pageable pageable) {
         log.debug("Recherche chèques encaissement — critères: {}", searchDto);
-
-        Specification<Cheque> spec = Specification.where(ChequeSpec.hasType(Type.ENCAISSEMENT))
-                .and(ChequeSpec.hasNomBanque(searchDto.nomBanque()))
-                .and(ChequeSpec.hasStatut(searchDto.statut()))
-                .and(ChequeSpec.hasMontant(searchDto.montant()))
-                .and(ChequeSpec.byDateEmissionRange(searchDto.dateEmissionFrom(), searchDto.dateEmissionTo()))
-                .and(ChequeSpec.byDateEcheanceRange(searchDto.dateEcheanceFrom(), searchDto.dateEcheanceTo()))
-                .and(ChequeSpec.byDateOperationRange(searchDto.dateOperationFrom(), searchDto.dateOperationTo()))
-                .and(ChequeSpec.byDateValeurRange(searchDto.dateValeurFrom(), searchDto.dateValeurTo()))
-                .and(ChequeSpec.hasEmetteur(searchDto.emetteur()))
-                .and(ChequeSpec.hasNumero(searchDto.numero()));
-
-        Page<Cheque> chequePage = chequeRepository.findAll(spec, stablePageable(pageable));
+        Page<Cheque> chequePage = chequeRepository.findAll(specEncaissement(searchDto), stablePageable(pageable));
         log.debug("{} chèque(s) d'encaissement trouvé(s)", chequePage.getTotalElements());
-
         return chequePage.map(this::toDto);
     }
 
-    // ── Export PDF ────────────────────────────────────────────────────────────
-
-    @Transactional(readOnly = true)
-    public byte[] exportEncaissementsPdf(ChequeSearchDto searchDto) {
-        Specification<Cheque> spec = Specification.where(ChequeSpec.hasType(Type.ENCAISSEMENT))
+    private Specification<Cheque> specEncaissement(ChequeSearchDto searchDto) {
+        return Specification.where(ChequeSpec.hasType(Type.ENCAISSEMENT))
                 .and(ChequeSpec.hasNomBanque(searchDto.nomBanque()))
                 .and(ChequeSpec.hasStatut(searchDto.statut()))
                 .and(ChequeSpec.hasMontant(searchDto.montant()))
@@ -222,17 +190,10 @@ public class ChequeService {
                 .and(ChequeSpec.byDateValeurRange(searchDto.dateValeurFrom(), searchDto.dateValeurTo()))
                 .and(ChequeSpec.hasEmetteur(searchDto.emetteur()))
                 .and(ChequeSpec.hasNumero(searchDto.numero()));
-
-        List<Cheque> cheques = chequeRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateEmission"));
-        BigDecimal total = sumMontant(spec);
-        List<String> filterLines = buildFilterSummary(searchDto);
-
-        return generateChequePdf("État des Chèques d'Encaissement", cheques, total, filterLines);
     }
 
-    @Transactional(readOnly = true)
-    public byte[] exportDecaissementsPdf(ChequeSearchDto searchDto) {
-        Specification<Cheque> spec = Specification.where(ChequeSpec.hasNumero(searchDto.numero()))
+    private Specification<Cheque> specDecaissement(ChequeSearchDto searchDto) {
+        return Specification.where(ChequeSpec.hasNumero(searchDto.numero()))
                 .and(ChequeSpec.hasBeneficiaire(searchDto.beneficiaire()))
                 .and(ChequeSpec.hasNomBanque(searchDto.nomBanque()))
                 .and(ChequeSpec.hasStatut(searchDto.statut()))
@@ -241,181 +202,66 @@ public class ChequeService {
                 .and(ChequeSpec.byDateOperationRange(searchDto.dateOperationFrom(), searchDto.dateOperationTo()))
                 .and(ChequeSpec.byDateValeurRange(searchDto.dateValeurFrom(), searchDto.dateValeurTo()))
                 .and(ChequeSpec.hasType(Type.DECAISSEMENT));
-
-        List<Cheque> cheques = chequeRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateEmission"));
-        BigDecimal total = sumMontant(spec);
-        List<String> filterLines = buildFilterSummary(searchDto);
-
-        return generateChequePdf("État des Chèques de Décaissement", cheques, total, filterLines);
     }
 
-    private BigDecimal sumMontant(Specification<Cheque> spec) {
-        return chequeRepository.findAll(spec).stream()
-                .map(Cheque::getMontant)
-                .filter(java.util.Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    // ── Export PDF / Excel ────────────────────────────────────────────────────
+
+    /** Colonnes exportables, dans l'ordre de la liste ; clés alignées sur {@code CHEQUE_COLONNES_EXPORT} du frontend. */
+    static final List<ColonneExport<Cheque>> COLONNES_EXPORT = List.of(
+            ColonneExport.texte("numero", "N° Chèque", 9f, Cheque::getNumero),
+            ColonneExport.date("dateEmission", "Date d'émission", 8f, Cheque::getDateEmission),
+            ColonneExport.date("dateEcheance", "Date d'échéance", 8f, Cheque::getDateEcheance),
+            ColonneExport.date("dateOperation", "Date d'opération", 8f, Cheque::getDateOperation),
+            ColonneExport.date("dateValeur", "Date de valeur", 8f, Cheque::getDateValeur),
+            ColonneExport.montant("montant", "Montant (MAD)", 10f, Cheque::getMontant),
+            ColonneExport.texte("emetteur", "Émetteur", 11f, Cheque::getEmetteur),
+            ColonneExport.texte("beneficiaire", "Bénéficiaire", 11f, Cheque::getBeneficiaire),
+            ColonneExport.texte("banque", "Banque", 10f, c -> c.getBanque() != null ? c.getBanque().getNom() : null),
+            ColonneExport.texte("libelle", "Libellé", 11f, ChequeService::libelle),
+            ColonneExport.texte("observation", "Observation", 9f, ChequeService::observation),
+            ColonnesMoyenPaiement.statut(Cheque::getStatut));
+
+    /**
+     * Exporte tous les chèques d'encaissement correspondant aux filtres de la liste (sans pagination),
+     * avec les colonnes demandées ({@code null} ou vide : toutes).
+     */
+    @Transactional(readOnly = true)
+    public byte[] exportEncaissements(ChequeSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des chèques d'encaissement — critères: {}, colonnes: {}", format, searchDto, colonnes);
+        return exporter("État des Chèques d'Encaissement", "Chèques encaissement",
+                specEncaissement(searchDto), searchDto, format, colonnes);
     }
 
-    private byte[] generateChequePdf(String title, List<Cheque> cheques, BigDecimal totalMontant, List<String> filterLines) {
-        try {
-            return staportPdfReportService.generateReport(
-                    title,
-                    PageSize.A4.rotate(),
-                    (doc, writer) -> {
-                        try {
-                            doc.add(Chunk.NEWLINE);
-                            doc.add(Chunk.NEWLINE);
-
-                            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                            Font subFont   = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                            Font hdrFont   = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                            Font cellFont  = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-                            Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
-
-                            Paragraph titlePara = new Paragraph(title, titleFont);
-                            titlePara.setAlignment(Element.ALIGN_CENTER);
-                            doc.add(titlePara);
-
-                            String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT)
-                                    + "  •  " + cheques.size() + " chèque(s)";
-                            if (!filterLines.isEmpty()) {
-                                exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
-                            }
-                            Paragraph sub = new Paragraph(exportInfo, subFont);
-                            sub.setAlignment(Element.ALIGN_CENTER);
-                            sub.setSpacingAfter(8f);
-                            doc.add(sub);
-
-                            Color medBlue    = Color.decode("#2563eb");
-                            Color lightBlue  = Color.decode("#dbeafe");
-                            Color rowAlt     = Color.decode("#f8fafc");
-                            Color green      = Color.decode("#16a34a");
-                            Color orange     = Color.decode("#ea580c");
-                            Color borderGray = Color.decode("#e5e7eb");
-
-                            float[] colWidths = {10f, 14f, 13f, 13f, 11f, 11f, 11f, 8f};
-                            PdfPTable table = new PdfPTable(colWidths);
-                            table.setWidthPercentage(100f);
-                            table.setSpacingBefore(8f);
-                            table.setHeaderRows(1);
-
-                            for (String h : new String[]{
-                                    "N° Chèque", "Banque", "Émetteur", "Bénéficiaire",
-                                    "Montant (MAD)", "Date émission", "Date échéance", "Statut"}) {
-                                PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                                c.setBackgroundColor(medBlue);
-                                c.setPadding(5f);
-                                c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                                c.setBorderColor(Color.WHITE);
-                                c.setBorderWidth(0.5f);
-                                table.addCell(c);
-                            }
-
-                            for (int i = 0; i < cheques.size(); i++) {
-                                Cheque c = cheques.get(i);
-                                Color rowBg = i % 2 == 0 ? Color.WHITE : rowAlt;
-
-                                addPdfCell(table, c.getNumero(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, c.getBanque() != null ? c.getBanque().getNom() : "—", cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, c.getEmetteur(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, c.getBeneficiaire(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, MontantFormatter.format(c.getMontant()), cellFont, rowBg, borderGray, Element.ALIGN_RIGHT);
-                                addPdfCell(table, c.getDateEmission() != null ? c.getDateEmission().format(DATE_FMT) : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-                                addPdfCell(table, c.getDateEcheance() != null ? c.getDateEcheance().format(DATE_FMT) : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-
-                                boolean regle = c.getStatut() == StatutMoyenPaiement.REGLE;
-                                boolean annule = c.getStatut() == StatutMoyenPaiement.ANNULE;
-                                PdfPCell statusCell = new PdfPCell(new Phrase(
-                                        regle ? "RÉGLÉ" : (annule ? "ANNULÉ" : "ENCOURS"),
-                                        FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));
-                                statusCell.setBackgroundColor(regle ? green : (annule ? Color.GRAY : orange));
-                                statusCell.setPadding(4f);
-                                statusCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-                                statusCell.setBorderColor(borderGray);
-                                statusCell.setBorderWidth(0.5f);
-                                table.addCell(statusCell);
-                            }
-
-                            PdfPCell totalLabel = new PdfPCell(new Phrase("TOTAL — " + cheques.size() + " chèque(s)", totalFont));
-                            totalLabel.setColspan(4);
-                            totalLabel.setBackgroundColor(lightBlue);
-                            totalLabel.setPadding(5f);
-                            totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                            totalLabel.setBorderColor(medBlue);
-                            table.addCell(totalLabel);
-
-                            PdfPCell totalVal = new PdfPCell(new Phrase(MontantFormatter.format(totalMontant) + " MAD", totalFont));
-                            totalVal.setBackgroundColor(lightBlue);
-                            totalVal.setPadding(5f);
-                            totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                            totalVal.setBorderColor(medBlue);
-                            table.addCell(totalVal);
-
-                            for (int j = 0; j < 3; j++) {
-                                PdfPCell empty = new PdfPCell(new Phrase(""));
-                                empty.setBackgroundColor(lightBlue);
-                                empty.setBorderColor(medBlue);
-                                table.addCell(empty);
-                            }
-
-                            doc.add(table);
-
-                        } catch (DocumentException e) {
-                            throw new RuntimeException("Erreur génération contenu PDF chèques", e);
-                        }
-                    }
-            );
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur lors de la génération du PDF des chèques", e);
-        }
+    @Transactional(readOnly = true)
+    public byte[] exportDecaissements(ChequeSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des chèques de décaissement — critères: {}, colonnes: {}", format, searchDto, colonnes);
+        return exporter("État des Chèques de Décaissement", "Chèques décaissement",
+                specDecaissement(searchDto), searchDto, format, colonnes);
     }
 
-    private void addPdfCell(PdfPTable table, String text, Font font, Color bg, Color border, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(4f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(border);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
+    private byte[] exporter(String titre, String feuille, Specification<Cheque> spec, ChequeSearchDto searchDto,
+                            FormatExport format, List<String> colonnes) {
+        List<Cheque> cheques = chequeRepository.findAll(spec,
+                Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
+        TableauExport<Cheque> export = new TableauExport<>(titre, feuille, "chèque(s)", filtres(searchDto), cheques);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
-    private List<String> buildFilterSummary(ChequeSearchDto dto) {
-        List<String> lines = new ArrayList<>();
-        if (dto == null) return lines;
-        if (dto.numero() != null && !dto.numero().isBlank())
-            lines.add("N° Chèque : " + dto.numero());
-        if (dto.nomBanque() != null && !dto.nomBanque().isBlank())
-            lines.add("Banque : " + dto.nomBanque());
-        if (dto.beneficiaire() != null && !dto.beneficiaire().isBlank())
-            lines.add("Bénéficiaire : " + dto.beneficiaire());
-        if (dto.emetteur() != null && !dto.emetteur().isBlank())
-            lines.add("Émetteur : " + dto.emetteur());
-        if (dto.statut() != null)
-            lines.add("Statut : " + dto.statut());
-        if (dto.montant() != null)
-            lines.add("Montant : " + MontantFormatter.format(dto.montant()) + " MAD");
-        if (dto.dateEmissionFrom() != null || dto.dateEmissionTo() != null) {
-            String from = dto.dateEmissionFrom() != null ? dto.dateEmissionFrom().format(DATE_FMT) : "…";
-            String to   = dto.dateEmissionTo()   != null ? dto.dateEmissionTo().format(DATE_FMT)   : "…";
-            lines.add("Date émission : " + from + " → " + to);
+    private List<String> filtres(ChequeSearchDto dto) {
+        List<String> lignes = new ArrayList<>();
+        ColonnesMoyenPaiement.texte(lignes, "N° Chèque", dto.numero());
+        ColonnesMoyenPaiement.texte(lignes, "Banque", dto.nomBanque());
+        ColonnesMoyenPaiement.texte(lignes, "Bénéficiaire", dto.beneficiaire());
+        ColonnesMoyenPaiement.texte(lignes, "Émetteur", dto.emetteur());
+        ColonnesMoyenPaiement.texte(lignes, "Statut", ColonnesMoyenPaiement.libelle(dto.statut()));
+        if (dto.montant() != null) {
+            lignes.add("Montant : " + MontantFormatter.format(dto.montant()) + " MAD");
         }
-        if (dto.dateEcheanceFrom() != null || dto.dateEcheanceTo() != null) {
-            String from = dto.dateEcheanceFrom() != null ? dto.dateEcheanceFrom().format(DATE_FMT) : "…";
-            String to   = dto.dateEcheanceTo()   != null ? dto.dateEcheanceTo().format(DATE_FMT)   : "…";
-            lines.add("Date échéance : " + from + " → " + to);
-        }
-        if (dto.dateOperationFrom() != null || dto.dateOperationTo() != null) {
-            String from = dto.dateOperationFrom() != null ? dto.dateOperationFrom().format(DATE_FMT) : "…";
-            String to   = dto.dateOperationTo()   != null ? dto.dateOperationTo().format(DATE_FMT)   : "…";
-            lines.add("Date opération : " + from + " → " + to);
-        }
-        if (dto.dateValeurFrom() != null || dto.dateValeurTo() != null) {
-            String from = dto.dateValeurFrom() != null ? dto.dateValeurFrom().format(DATE_FMT) : "…";
-            String to   = dto.dateValeurTo()   != null ? dto.dateValeurTo().format(DATE_FMT)   : "…";
-            lines.add("Date valeur : " + from + " → " + to);
-        }
-        return lines;
+        ColonnesMoyenPaiement.plage(lignes, "Date émission", dto.dateEmissionFrom(), dto.dateEmissionTo());
+        ColonnesMoyenPaiement.plage(lignes, "Date échéance", dto.dateEcheanceFrom(), dto.dateEcheanceTo());
+        ColonnesMoyenPaiement.plage(lignes, "Date opération", dto.dateOperationFrom(), dto.dateOperationTo());
+        ColonnesMoyenPaiement.plage(lignes, "Date valeur", dto.dateValeurFrom(), dto.dateValeurTo());
+        return lignes;
     }
 
     // ── Helpers internes ──────────────────────────────────────────────────────
@@ -437,8 +283,16 @@ public class ChequeService {
      */
     private ChequeResponseDto toDto(Cheque cheque) {
         ChequeResponseDto dto = chequeMapper.toDto(cheque);
-        dto.setObservation("CHQ N°" + cheque.getNumero());
-        dto.setLibelle(cheque.getType() == Type.DECAISSEMENT ? cheque.getBeneficiaire() : cheque.getEmetteur());
+        dto.setObservation(observation(cheque));
+        dto.setLibelle(libelle(cheque));
         return dto;
+    }
+
+    private static String observation(Cheque cheque) {
+        return "CHQ N°" + cheque.getNumero();
+    }
+
+    private static String libelle(Cheque cheque) {
+        return cheque.getType() == Type.DECAISSEMENT ? cheque.getBeneficiaire() : cheque.getEmetteur();
     }
 }

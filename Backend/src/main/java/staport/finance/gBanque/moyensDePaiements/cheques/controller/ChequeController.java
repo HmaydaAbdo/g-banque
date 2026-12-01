@@ -6,15 +6,16 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import staport.finance.gBanque.moyensDePaiements.cheques.dtos.*;
 import staport.finance.gBanque.moyensDePaiements.cheques.services.ChequeService;
 
-import java.time.LocalDate;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
+
+import java.util.List;
 
 /**
  * Contrôleur REST du module Chèque.
@@ -77,25 +78,48 @@ public class ChequeController {
         return ResponseEntity.ok(chequeService.getAllEncaissement(searchDto, pageable));
     }
 
+    private static final String COLONNES_DOC = " `colonnes` (optionnel, répétable) : numero, dateEmission, dateEcheance, dateOperation, dateValeur, montant, emetteur, beneficiaire, banque, libelle, observation, statut"
+            + " — absent, vide ou sans valeur reconnue : toutes les colonnes.";
+
     @Operation(summary = "Exporter les chèques d'encaissement en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés.")
+            description = "Mêmes critères que GET /cheques/encaissements — sans pagination." + COLONNES_DOC)
     @GetMapping("/encaissements/export/pdf")
-    public ResponseEntity<byte[]> exportEncaissementsPdf(ChequeSearchDto searchDto) {
-        return pdfResponse(chequeService.exportEncaissementsPdf(searchDto), "cheques_encaissements");
+    public ResponseEntity<byte[]> exportEncaissementsPdf(ChequeSearchDto searchDto,
+                                                         @RequestParam(required = false) List<String> colonnes) {
+        return exportEncaissements(searchDto, FormatExport.PDF, colonnes);
+    }
+
+    @Operation(summary = "Exporter les chèques d'encaissement en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /encaissements/export/pdf.")
+    @GetMapping("/encaissements/export/excel")
+    public ResponseEntity<byte[]> exportEncaissementsExcel(ChequeSearchDto searchDto,
+                                                           @RequestParam(required = false) List<String> colonnes) {
+        return exportEncaissements(searchDto, FormatExport.EXCEL, colonnes);
     }
 
     @Operation(summary = "Exporter les chèques de décaissement en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés.")
+            description = "Mêmes critères que GET /cheques/decaissements — sans pagination." + COLONNES_DOC)
     @GetMapping("/decaissements/export/pdf")
-    public ResponseEntity<byte[]> exportDecaissementsPdf(ChequeSearchDto searchDto) {
-        return pdfResponse(chequeService.exportDecaissementsPdf(searchDto), "cheques_decaissements");
+    public ResponseEntity<byte[]> exportDecaissementsPdf(ChequeSearchDto searchDto,
+                                                         @RequestParam(required = false) List<String> colonnes) {
+        return exportDecaissements(searchDto, FormatExport.PDF, colonnes);
     }
 
-    private ResponseEntity<byte[]> pdfResponse(byte[] pdf, String filenamePrefix) {
-        String filename = filenamePrefix + "_" + LocalDate.now() + ".pdf";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
+    @Operation(summary = "Exporter les chèques de décaissement en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /decaissements/export/pdf.")
+    @GetMapping("/decaissements/export/excel")
+    public ResponseEntity<byte[]> exportDecaissementsExcel(ChequeSearchDto searchDto,
+                                                           @RequestParam(required = false) List<String> colonnes) {
+        return exportDecaissements(searchDto, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exportEncaissements(ChequeSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format,
+                chequeService.exportEncaissements(searchDto, format, colonnes), "cheques_encaissements");
+    }
+
+    private ResponseEntity<byte[]> exportDecaissements(ChequeSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format,
+                chequeService.exportDecaissements(searchDto, format, colonnes), "cheques_decaissements");
     }
 }

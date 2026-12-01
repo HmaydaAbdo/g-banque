@@ -7,6 +7,7 @@ import {LcnResponseDTO} from "../dtos/LcnResponseDTO";
 import {LcnSearchDTO} from "../dtos/LcnSearchDTO";
 import {LcnRequestDto} from "../dtos/LcnRequestDto";
 
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 @Injectable({
   providedIn: 'root'
 })
@@ -144,15 +145,15 @@ export class LcnService {
 
 
 
-  exportEncaissementsPdf(searchDto: LcnSearchDTO): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/encaissements/export/pdf`, {params: this.encaissementFilterParams(searchDto), responseType: 'blob'});
+  exportEncaissements(searchDto: LcnSearchDTO, format: FormatExport, colonnes: string[]): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/encaissements/export/${format}`, {params: avecColonnes(this.encaissementFilterParams(searchDto), colonnes), responseType: 'blob'});
   }
 
-  exportEscomptesPdf(searchDto: LcnSearchDTO): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/escomptes/export/pdf`, {params: this.encaissementFilterParams(searchDto), responseType: 'blob'});
+  exportEscomptes(searchDto: LcnSearchDTO, format: FormatExport, colonnes: string[]): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/escomptes/export/${format}`, {params: avecColonnes(this.encaissementFilterParams(searchDto), colonnes), responseType: 'blob'});
   }
 
-  exportDecaissementsPdf(searchDto: LcnSearchDTO): Observable<Blob> {
+  exportDecaissements(searchDto: LcnSearchDTO, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
     if (searchDto.numero) {
       params = params.set('numero', searchDto.numero);
@@ -167,7 +168,7 @@ export class LcnService {
       params = params.set('statut', searchDto.statut);
     }
     params = this.appendDateRangeParams(params, searchDto);
-    return this.http.get(`${this.apiUrl}/decaissements/export/pdf`, {params, responseType: 'blob'});
+    return this.http.get(`${this.apiUrl}/decaissements/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob'});
   }
 
 }

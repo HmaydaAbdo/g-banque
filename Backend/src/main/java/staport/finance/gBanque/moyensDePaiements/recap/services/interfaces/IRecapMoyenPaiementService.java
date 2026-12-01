@@ -1,5 +1,8 @@
 package staport.finance.gBanque.moyensDePaiements.recap.services.interfaces;
 
+import staport.finance.gBanque.reports.export.FormatExport;
+
+import java.util.List;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.moyensDePaiements.recap.dtos.request.RecapMoyenPaiementSearchDto;
 import staport.finance.gBanque.moyensDePaiements.recap.dtos.response.AgregatedRecapMoyenPaiementDto;
@@ -17,14 +20,11 @@ public interface IRecapMoyenPaiementService {
     AgregatedRecapMoyenPaiementDto getDecaissements(Pageable pageable, RecapMoyenPaiementSearchDto searchDto);
 
     /**
-     * Exporte en PDF le recap encaissement (mêmes critères que {@link #getEncaissements}, sans
-     * pagination).
+     * Exporte le recap encaissement (mêmes critères que {@link #getEncaissements}, sans pagination)
+     * dans le format demandé, avec les colonnes demandées ({@code null} ou vide : toutes).
      */
-    byte[] exportEncaissementsPdf(RecapMoyenPaiementSearchDto searchDto);
+    byte[] exportEncaissements(RecapMoyenPaiementSearchDto searchDto, FormatExport format, List<String> colonnes);
 
-    /**
-     * Exporte en PDF le recap décaissement (mêmes critères que {@link #getDecaissements}, sans
-     * pagination).
-     */
-    byte[] exportDecaissementsPdf(RecapMoyenPaiementSearchDto searchDto);
+    /** Pendant de {@link #exportEncaissements} pour le recap décaissement. */
+    byte[] exportDecaissements(RecapMoyenPaiementSearchDto searchDto, FormatExport format, List<String> colonnes);
 }

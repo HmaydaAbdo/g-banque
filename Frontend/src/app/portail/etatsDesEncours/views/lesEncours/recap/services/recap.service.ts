@@ -8,6 +8,7 @@ import {HORIZON_PAR_DEFAUT, HorizonPrevision, PeriodeRecap} from "../dtos/Period
 import {RecapSourceDto} from "../dtos/RecapSourceDto";
 import {RecaputilatifItem} from "../dtos/RecaputilatifItem";
 
+import { avecColonnes, FormatExport } from '../../../../../global/shared-components/export-liste/export-liste.component';
 @Injectable({
   providedIn: 'root'
 })
@@ -58,14 +59,14 @@ export class RecapService {
   }
 
   /**
-   * Exporte en PDF le récapitulatif des encours prévisionnels du mois pour une banque
+   * Exporte (PDF ou Excel) le récapitulatif des encours prévisionnels pour une banque, avec les colonnes choisies
    * (mêmes critères que {@link getRecapitulatif}, sans pagination).
    */
-  exportRecapitulatifPdf(banqueId: number, searchDto: RecapitulatifSearchDto): Observable<Blob> {
+  exportRecapitulatif(banqueId: number, searchDto: RecapitulatifSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     const params = this.appendSearchParams(new HttpParams(), searchDto);
 
-    const url = `${this.baseUrl}/banque/${banqueId}/export/pdf`;
-    return this.http.get(url, { params, responseType: 'blob' });
+    const url = `${this.baseUrl}/banque/${banqueId}/export/${format}`;
+    return this.http.get(url, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   /**

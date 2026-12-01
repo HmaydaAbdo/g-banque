@@ -1,16 +1,15 @@
 package staport.finance.gBanque.moyensDePaiements.recap.controllers;
 
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import java.util.List;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +17,6 @@ import staport.finance.gBanque.moyensDePaiements.recap.dtos.request.RecapMoyenPa
 import staport.finance.gBanque.moyensDePaiements.recap.dtos.response.AgregatedRecapMoyenPaiementDto;
 import staport.finance.gBanque.moyensDePaiements.recap.services.interfaces.IRecapMoyenPaiementService;
 
-import java.time.LocalDate;
 
 /**
  * REST Controller pour le Recap Encaissement / Recap Décaissement des moyens de paiement.
@@ -62,29 +60,46 @@ public class RecapMoyenPaiementController {
         return new ResponseEntity<>(recapMoyenPaiementService.getDecaissements(pageable, searchDto), HttpStatus.OK);
     }
 
-    @Operation(summary = "Exporter en PDF le recap des encaissements",
-            description = "Mêmes critères que GET /recap-moyens-paiement/encaissement — sans pagination")
-    @ApiResponse(responseCode = "200", content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE))
+    private static final String COLONNES_DOC = " `colonnes` (optionnel, répétable) : source, banque, numero, tiers, montant, dateOperation, dateValeur, dateEcheance, statut, libelle"
+            + " — absent, vide ou sans valeur reconnue : toutes les colonnes.";
+
+    @Operation(summary = "Exporter le recap des encaissements en PDF",
+            description = "Mêmes critères que GET /recap-moyens-paiement/encaissement — sans pagination." + COLONNES_DOC)
     @GetMapping("/encaissement/export/pdf")
-    public ResponseEntity<byte[]> exportEncaissementsPdf(@ModelAttribute RecapMoyenPaiementSearchDto searchDto) {
-        byte[] pdf = recapMoyenPaiementService.exportEncaissementsPdf(searchDto);
-        return pdfResponse(pdf, "recap_encaissement_moyens_paiement");
+    public ResponseEntity<byte[]> exportEncaissementsPdf(RecapMoyenPaiementSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportEncaissements(searchDto, FormatExport.PDF, colonnes);
     }
 
-    @Operation(summary = "Exporter en PDF le recap des décaissements",
-            description = "Mêmes critères que GET /recap-moyens-paiement/decaissement — sans pagination")
-    @ApiResponse(responseCode = "200", content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE))
+    @Operation(summary = "Exporter le recap des encaissements en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /encaissement/export/pdf.")
+    @GetMapping("/encaissement/export/excel")
+    public ResponseEntity<byte[]> exportEncaissementsExcel(RecapMoyenPaiementSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportEncaissements(searchDto, FormatExport.EXCEL, colonnes);
+    }
+
+    @Operation(summary = "Exporter le recap des décaissements en PDF",
+            description = "Mêmes critères que GET /recap-moyens-paiement/decaissement — sans pagination." + COLONNES_DOC)
     @GetMapping("/decaissement/export/pdf")
-    public ResponseEntity<byte[]> exportDecaissementsPdf(@ModelAttribute RecapMoyenPaiementSearchDto searchDto) {
-        byte[] pdf = recapMoyenPaiementService.exportDecaissementsPdf(searchDto);
-        return pdfResponse(pdf, "recap_decaissement_moyens_paiement");
+    public ResponseEntity<byte[]> exportDecaissementsPdf(RecapMoyenPaiementSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportDecaissements(searchDto, FormatExport.PDF, colonnes);
     }
 
-    private ResponseEntity<byte[]> pdfResponse(byte[] pdf, String filenamePrefix) {
-        String filename = filenamePrefix + "_" + LocalDate.now() + ".pdf";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", filename);
-        return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
+    @Operation(summary = "Exporter le recap des décaissements en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /decaissement/export/pdf.")
+    @GetMapping("/decaissement/export/excel")
+    public ResponseEntity<byte[]> exportDecaissementsExcel(RecapMoyenPaiementSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exportDecaissements(searchDto, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exportEncaissements(RecapMoyenPaiementSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, recapMoyenPaiementService.exportEncaissements(searchDto, format, colonnes), "recap_encaissement_moyens_paiement");
+    }
+
+    private ResponseEntity<byte[]> exportDecaissements(RecapMoyenPaiementSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, recapMoyenPaiementService.exportDecaissements(searchDto, format, colonnes), "recap_decaissement_moyens_paiement");
     }
 }

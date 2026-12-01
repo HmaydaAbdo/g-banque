@@ -27,6 +27,9 @@ import { StatutMoyenPaiement } from '../../../global/enums/StatutMoyenPaiement';
 import { TransactionSource, TransactionSourceLabels } from '../../../transactions/dtos/TransactionSource';
 import { SourceBadgeComponent } from '../../../global/shared-components/source-badge/source-badge.component';
 
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { recapMoyensPaiementColonnesExport } from '../../dtos/recap-moyens-paiement-colonnes-export';
+import { filtreActif } from '../../../global/utils/filtre-actif';
 /**
  * Les moyens de paiement couverts par le recap (Prélèvements et Cautions sont hors périmètre).
  * LCN est décliné en 3 sources distinctes (encaissement/décaissement/escompte), comme partout
@@ -47,6 +50,7 @@ const MOYENS_DE_PAIEMENT_SOURCES: TransactionSource[] = [
   selector: 'app-recap-moyens-paiement-encaissements',
   standalone: true,
   imports: [
+    ExportListeComponent,
     RouterLink,
     BreadcrumbModule,
     Button,
@@ -77,7 +81,6 @@ export class RecapMoyensPaiementEncaissementsComponent implements OnInit, OnDest
   totalRecords = 0;
   totalMontant = 0;
   loading = false;
-  exporting = false;
 
   breadcrumbItems: MenuItem[] | undefined;
   searchForm!: FormGroup;
@@ -113,6 +116,11 @@ export class RecapMoyensPaiementEncaissementsComponent implements OnInit, OnDest
     private fb: FormBuilder,
     private banqueService: BanqueService
   ) {
+  }
+
+  /** Le bouton « Réinitialiser » n'apparaît que lorsqu'un filtre est posé. */
+  get hasActiveFilter(): boolean {
+    return filtreActif(this.searchForm.getRawValue());
   }
 
   ngOnInit(): void {
@@ -233,22 +241,12 @@ export class RecapMoyensPaiementEncaissementsComponent implements OnInit, OnDest
     }
   }
 
-  exportPdf(): void {
-    this.exporting = true;
-    const searchDto: RecapMoyenPaiementSearchDto = this.searchForm.getRawValue();
-    this.recapService.exportEncaissementsPdf(searchDto).subscribe({
-      next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `recap_encaissement_moyens_paiement_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        window.URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.exporting = false;
-      }
-    });
-  }
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = recapMoyensPaiementColonnesExport(true);
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'recap_encaissement_moyens_paiement';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.recapService.exportEncaissements(this.searchForm.getRawValue(), format, colonnes);
 }

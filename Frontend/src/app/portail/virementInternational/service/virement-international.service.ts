@@ -9,6 +9,7 @@ import { VirementInternationalResponseDto } from '../dtos/VirementInternationalR
 import { VirementInternationalSearchDto } from '../dtos/VirementInternationalSearchDto';
 import {toLocalDateString} from "../../global/types/date.utils";
 
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 @Injectable({
   providedIn: 'root'
 })
@@ -132,10 +133,10 @@ export class VirementInternationalService {
     return params;
   }
 
-  /* ===================== EXPORT PDF ===================== */
+  /* ===================== EXPORT PDF / EXCEL ===================== */
 
-  exportPdf(searchDto: VirementInternationalSearchDto): Observable<Blob> {
+  exporter(searchDto: VirementInternationalSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     const params = this.buildFilterParams(new HttpParams(), searchDto);
-    return this.http.get(`${this.apiUrl}/export/pdf`, {params, responseType: 'blob'});
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob'});
   }
 }

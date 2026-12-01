@@ -7,6 +7,7 @@ import {PageResponse} from "../../global/types/PageResponse";
 import {ChequeResponseDto} from "../dtos/ChequeResponseDto";
 import {ChequeRequestDto} from "../dtos/ChequeRequestDto";
 
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 @Injectable({
   providedIn: 'root'
 })
@@ -122,7 +123,7 @@ export class ChequeService {
   }
 
 
-  exportEncaissementsPdf(searchDto: ChequeSearchDto): Observable<Blob> {
+  exportEncaissements(searchDto: ChequeSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
     if (searchDto.numero) {
       params = params.set('numero', searchDto.numero);
@@ -140,10 +141,10 @@ export class ChequeService {
       params = params.set('statut', searchDto.statut);
     }
     params = this.appendDateRangeParams(params, searchDto);
-    return this.http.get(`${this.apiUrl}/encaissements/export/pdf`, {params, responseType: 'blob'});
+    return this.http.get(`${this.apiUrl}/encaissements/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob'});
   }
 
-  exportDecaissementsPdf(searchDto: ChequeSearchDto): Observable<Blob> {
+  exportDecaissements(searchDto: ChequeSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
     if (searchDto.numero) {
       params = params.set('numero', searchDto.numero);
@@ -158,7 +159,7 @@ export class ChequeService {
       params = params.set('statut', searchDto.statut);
     }
     params = this.appendDateRangeParams(params, searchDto);
-    return this.http.get(`${this.apiUrl}/decaissements/export/pdf`, {params, responseType: 'blob'});
+    return this.http.get(`${this.apiUrl}/decaissements/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob'});
   }
 
 }

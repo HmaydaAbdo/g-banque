@@ -19,11 +19,10 @@
           }
         </ng-template>
       </p-breadcrumb>
+      <span class="liste-compteur">{{ totalRecords }} {{ totalRecords > 1 ? 'chèques' : 'chèque' }}</span>
     </div>
     <div class="flex gap-2">
-      <button pButton pRipple label="Exporter PDF" class="h-fit mt-2" size="small" icon="pi pi-file-pdf"
-              severity="secondary" [loading]="exporting" (click)="exportPdf()">
-      </button>
+      <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"></app-export-liste>
       <button pButton pRipple label="Ajouter Chèque" class="h-fit mt-2" size="small" icon="pi pi-plus"
               severity="primary" routerLink="/portail/Cheques/new">
       </button>
@@ -87,9 +86,11 @@
     </div>
 
     <div class="flex-shrink-0">
-      <p-button label="Effacer" icon="pi pi-times" severity="secondary"
-                (onClick)="clearSearch()" [style]="{'white-space':'nowrap'}">
-      </p-button>
+      @if (hasActiveFilter) {
+        <p-button label="Réinitialiser" icon="pi pi-filter-slash" severity="secondary"
+                  (onClick)="clearSearch()" [style]="{'white-space':'nowrap'}">
+        </p-button>
+      }
     </div>
 
   </form>
@@ -159,16 +160,16 @@
              dataKey="numero"
              currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} chèques"
              [showCurrentPageReport]="true"
-             styleClass="p-datatable-gridlines text-xs">
+             styleClass="liste-erp text-xs">
 
       <ng-template pTemplate="header">
         <tr class="white-space-nowrap">
           <th pSortableColumn="id">ID <p-sortIcon field="id"></p-sortIcon></th>
-          <th pSortableColumn="dateEmission">Date d'Émission <p-sortIcon field="dateEmission"></p-sortIcon></th>
-          <th pSortableColumn="dateEcheance">Date d'Échéance <p-sortIcon field="dateEcheance"></p-sortIcon></th>
-          <th pSortableColumn="dateOperation">Date d'Opération <p-sortIcon field="dateOperation"></p-sortIcon></th>
-          <th pSortableColumn="dateValeur">Date de Valeur <p-sortIcon field="dateValeur"></p-sortIcon></th>
-          <th pSortableColumn="montant">Montant <p-sortIcon field="montant"></p-sortIcon></th>
+          <th pSortableColumn="dateEmission">Date d'émission <p-sortIcon field="dateEmission"></p-sortIcon></th>
+          <th pSortableColumn="dateEcheance">Date d'échéance <p-sortIcon field="dateEcheance"></p-sortIcon></th>
+          <th pSortableColumn="dateOperation">Date d'opération <p-sortIcon field="dateOperation"></p-sortIcon></th>
+          <th pSortableColumn="dateValeur">Date de valeur <p-sortIcon field="dateValeur"></p-sortIcon></th>
+          <th pSortableColumn="montant" class="text-right">Montant (MAD) <p-sortIcon field="montant"></p-sortIcon></th>
           <th pSortableColumn="emetteur">Émetteur <p-sortIcon field="emetteur"></p-sortIcon></th>
           <th pSortableColumn="beneficiaire">Bénéficiaire <p-sortIcon field="beneficiaire"></p-sortIcon></th>
           <th pSortableColumn="banque.nom">Banque d'encaissement <p-sortIcon field="banque.nom"></p-sortIcon></th>
@@ -183,10 +184,10 @@
         <tr>
           <td>{{ cheque.id }}</td>
           <td>{{ cheque.dateEmission | date:'dd/MM/yyyy' }}</td>
-          <td>{{ cheque.dateEcheance ? (cheque.dateEcheance | date:'dd/MM/yyyy') : 'N/A' }}</td>
-          <td>{{ cheque.dateOperation ? (cheque.dateOperation | date:'dd/MM/yyyy') : 'N/A' }}</td>
-          <td>{{ cheque.dateValeur ? (cheque.dateValeur | date:'dd/MM/yyyy') : 'N/A' }}</td>
-          <td>{{ cheque.montant | number:'1.2-2' }}</td>
+          <td>{{ cheque.dateEcheance ? (cheque.dateEcheance | date:'dd/MM/yyyy') : '—' }}</td>
+          <td>{{ cheque.dateOperation ? (cheque.dateOperation | date:'dd/MM/yyyy') : '—' }}</td>
+          <td>{{ cheque.dateValeur ? (cheque.dateValeur | date:'dd/MM/yyyy') : '—' }}</td>
+          <td class="text-right">{{ cheque.montant | number:'1.2-2' }}</td>
           <td>{{ cheque.emetteur }}</td>
           <td>{{ cheque.beneficiaire }}</td>
           <td>{{ cheque.nomBanque }}</td>
@@ -197,18 +198,18 @@
                    [severity]="getStatutSeverity(cheque.statut)">
             </p-tag>
           </td>
-          <td class="flex flex-row gap-1">
-            <button pButton pRipple icon="pi pi-pencil"
-                    class="p-button-rounded p-button-outlined p-button-primary mr-2"
-                    [disabled]="cheque.statut === StatutMoyenPaiement.REGLE"
-                    [routerLink]="['/portail/Cheques/edit', cheque.id]">
-            </button>
-            @if (isAdmin) {
-              <button pButton pRipple icon="pi pi-trash"
-                      class="p-button-rounded p-button-outlined p-button-danger"
-                      [disabled]="cheque.statut === StatutMoyenPaiement.REGLE"
-                      (click)="deleteCheque(cheque)">
+          <td class="text-center white-space-nowrap">
+            @if (!(cheque.statut === StatutMoyenPaiement.REGLE)) {
+              <button pButton pRipple type="button" severity="secondary" [rounded]="true" [text]="true" pTooltip="Modifier" aria-label="Modifier" icon="pi pi-pencil"
+                      [routerLink]="['/portail/Cheques/edit', cheque.id]">
               </button>
+            }
+            @if (isAdmin) {
+              @if (!(cheque.statut === StatutMoyenPaiement.REGLE)) {
+                <button pButton pRipple type="button" severity="danger" [rounded]="true" [text]="true" pTooltip="Supprimer" aria-label="Supprimer" icon="pi pi-trash"
+                        (click)="deleteCheque(cheque)">
+                </button>
+              }
             }
           </td>
         </tr>

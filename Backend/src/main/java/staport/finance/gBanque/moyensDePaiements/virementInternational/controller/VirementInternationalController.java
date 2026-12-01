@@ -1,6 +1,9 @@
 package staport.finance.gBanque.moyensDePaiements.virementInternational.controller;
 
 
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import java.util.List;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -10,15 +13,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import staport.finance.gBanque.moyensDePaiements.virementInternational.dtos.*;
 import staport.finance.gBanque.moyensDePaiements.virementInternational.service.VirementInternationalService;
 
-import java.time.LocalDate;
 
 @Tag(name = "Virements Internationaux", description = "Gestion des virements internationaux — encaissements et décaissements, saisis manuellement (aucune synchronisation FunPaiement pour ce module)")
 @SecurityRequirement(name = "bearerAuth")
@@ -135,20 +135,28 @@ public class VirementInternationalController {
         return ResponseEntity.noContent().build();
     }
 
-    /* ===================== EXPORT PDF ===================== */
+    /* ===================== EXPORT PDF / EXCEL ===================== */
+
+    private static final String COLONNES_DOC = " `colonnes` (optionnel, répétable) : dateEmission, dateOperation, dateValeur, beneficiaire, emetteur, banque, montant, type, libelle, observation, statut"
+            + " — absent, vide ou sans valeur reconnue : toutes les colonnes.";
 
     @Operation(summary = "Exporter les virements internationaux en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés.")
+            description = "Mêmes critères que GET /virements-internationaux — sans pagination." + COLONNES_DOC)
     @GetMapping("/export/pdf")
-    public ResponseEntity<byte[]> exportPdf(VirementInternationalSearchDto searchDto) {
-        return pdfResponse(virementInternationalService.exportPdf(searchDto), "virements_internationaux");
+    public ResponseEntity<byte[]> exporterPdf(VirementInternationalSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.PDF, colonnes);
     }
 
-    private ResponseEntity<byte[]> pdfResponse(byte[] pdf, String filenamePrefix) {
-        String filename = filenamePrefix + "_" + LocalDate.now() + ".pdf";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
+    @Operation(summary = "Exporter les virements internationaux en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    public ResponseEntity<byte[]> exporterExcel(VirementInternationalSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exporter(VirementInternationalSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, virementInternationalService.exporter(searchDto, format, colonnes), "virements_internationaux");
     }
 }
