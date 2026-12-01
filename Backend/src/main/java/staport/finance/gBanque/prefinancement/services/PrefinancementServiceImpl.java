@@ -90,7 +90,6 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
     private final LigneFonctionnelleSpecifiqueReader ligneFonctionnelleSpecifiqueReader;
     private final INatureLigneFonctionnelleService natureLigneFonctionnelleService;
     private final LigneFonctionnelleReader ligneFonctionnelleReader;
-    private final EtatParMarchePdfService etatParMarchePdfService;
     private final TableauExportService tableauExportService;
     private final ControleCumulRemboursementService controleCumulRemboursement;
     private final DepassementRemboursementService depassementRemboursementService;
@@ -103,7 +102,6 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
             LigneFonctionnelleSpecifiqueReader ligneFonctionnelleSpecifiqueReader,
             INatureLigneFonctionnelleService natureLigneFonctionnelleService,
             LigneFonctionnelleReader ligneFonctionnelleReader,
-            EtatParMarchePdfService etatParMarchePdfService,
             TableauExportService tableauExportService,
             ControleCumulRemboursementService controleCumulRemboursement,
             DepassementRemboursementService depassementRemboursementService,
@@ -118,7 +116,6 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
         this.ligneFonctionnelleSpecifiqueReader = ligneFonctionnelleSpecifiqueReader;
         this.natureLigneFonctionnelleService = natureLigneFonctionnelleService;
         this.ligneFonctionnelleReader = ligneFonctionnelleReader;
-        this.etatParMarchePdfService = etatParMarchePdfService;
         this.tableauExportService = tableauExportService;
         log.info("PrefinancementServiceImpl initialisé avec succès");
     }
@@ -276,18 +273,12 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
     @Transactional(readOnly = true)
     public byte[] exporter(PrefinancementSearchDTO searchDTO, FormatExport format, List<String> colonnes) {
         log.info("Export {} des préfinancements — critères: {}, colonnes: {}", format, searchDTO, colonnes);
-        List<Prefinancement> rows = prefinancementRepository.findAll(PrefinancementSpecification.searchByCriteria(searchDTO),
-                Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
-        TableauExport<Prefinancement> export = new TableauExport<>("État des Préfinancements", "Préfinancements", "préfinancement(s)",
-                buildFilterSummary(searchDTO), rows);
+        List<Prefinancement> rows = prefinancementRepository.findAll(PrefinancementSpecification.searchByCriteria(searchDTO));
+        TableauExport<Prefinancement> export = ColonnesOperationMarche.parMarche("État des Préfinancements", "Préfinancements",
+                "préfinancement(s)", buildFilterSummary(searchDTO), rows, Prefinancement::getMarche, Prefinancement::getDateEmission, Prefinancement::getId);
         return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public byte[] exportGlobalPdf() {
-        return etatParMarchePdfService.generer("État global des Préfinancements", List.of(), toLignes(prefinancementRepository.findAll()));
-    }
 
     @Override
     @Transactional(readOnly = true)

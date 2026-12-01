@@ -85,7 +85,6 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
     private final INatureLigneFonctionnelleService natureLigneFonctionnelleService;
     private final LigneFonctionnelleSpecifiqueReader ligneFonctionnelleSpecifiqueReader;
     private final LigneFonctionnelleReader ligneFonctionnelleReader;
-    private final EtatParMarchePdfService etatParMarchePdfService;
     private final TableauExportService tableauExportService;
     private final ControleCumulRemboursementService controleCumulRemboursement;
     private final DepassementRemboursementService depassementRemboursementService;
@@ -97,7 +96,6 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
                                      INatureLigneFonctionnelleService natureLigneFonctionnelleService,
                                      LigneFonctionnelleSpecifiqueReader ligneFonctionnelleSpecifiqueReader,
                                      LigneFonctionnelleReader ligneFonctionnelleReader,
-                                     EtatParMarchePdfService etatParMarchePdfService,
                                      TableauExportService tableauExportService,
             ControleCumulRemboursementService controleCumulRemboursement,
             DepassementRemboursementService depassementRemboursementService,
@@ -112,7 +110,6 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
         this.natureLigneFonctionnelleService = natureLigneFonctionnelleService;
         this.ligneFonctionnelleSpecifiqueReader = ligneFonctionnelleSpecifiqueReader;
         this.ligneFonctionnelleReader = ligneFonctionnelleReader;
-        this.etatParMarchePdfService = etatParMarchePdfService;
         this.tableauExportService = tableauExportService;
     }
 
@@ -273,18 +270,12 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
     @Transactional(readOnly = true)
     public byte[] exporter(DroitConstateSearchDto searchDTO, FormatExport format, List<String> colonnes) {
         log.info("Export {} des droits constatés — critères: {}, colonnes: {}", format, searchDTO, colonnes);
-        List<DroitConstate> rows = droitConstateRepository.findAll(DroitConstateSpec.searchByCriteria(searchDTO),
-                Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
-        TableauExport<DroitConstate> export = new TableauExport<>("État des Droits Constatés", "Droits constatés", "droit(s) constaté(s)",
-                buildFilterSummary(searchDTO), rows);
+        List<DroitConstate> rows = droitConstateRepository.findAll(DroitConstateSpec.searchByCriteria(searchDTO));
+        TableauExport<DroitConstate> export = ColonnesOperationMarche.parMarche("État des Droits Constatés", "Droits constatés",
+                "droit(s) constaté(s)", buildFilterSummary(searchDTO), rows, DroitConstate::getMarche, DroitConstate::getDateEmission, DroitConstate::getId);
         return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public byte[] exportGlobalPdf() {
-        return etatParMarchePdfService.generer("État global des Droits Constatés", List.of(), toLignes(droitConstateRepository.findAll()));
-    }
 
     @Override
     @Transactional(readOnly = true)

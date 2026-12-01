@@ -132,6 +132,4 @@ export class FactoringService {
 
     return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
-
-  exportGlobalPdf(): Observable<Blob> { return this.http.get(`${this.apiUrl}/export/pdf/global`, { responseType: 'blob' }); }
 }

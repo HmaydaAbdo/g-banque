@@ -223,9 +223,9 @@ public class DecompteServiceImpl implements IDecompteService {
     public byte[] exporter(DecompteSearchDto searchDTO, FormatExport format, List<String> colonnes) {
         log.info("Export {} des décomptes — critères: {}, colonnes: {}", format, searchDTO, colonnes);
         List<Decompte> decomptes = decompteRepository.findAll(
-                DecompteSpec.searchByCriteria(searchDTO), Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
-        TableauExport<Decompte> export = new TableauExport<>("État des Décomptes", "Décomptes",
-                "décompte(s)", buildFilterSummary(searchDTO), decomptes);
+                DecompteSpec.searchByCriteria(searchDTO));
+        TableauExport<Decompte> export = ColonnesOperationMarche.parMarche("État des Décomptes", "Décomptes",
+                "décompte(s)", buildFilterSummary(searchDTO), decomptes, Decompte::getMarche, Decompte::getDateEmission, Decompte::getId);
         return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 

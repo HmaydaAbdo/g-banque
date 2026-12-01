@@ -1159,7 +1159,7 @@ mémoire). Détail dans `docs/modules/decomptes.md` et la mémoire `modules_swee
 <a id="chap8"></a>
 ## Chapitre 8 — Préfinancements
 
-Les exports `GET /prefinancements/export/pdf` (filtré) et `GET /prefinancements/export/pdf/global` (tous les marchés avec opérations) sont protégés par `FINANCE_OR_ADMIN`.
+Les exports `GET /prefinancements/export/pdf` et `GET /prefinancements/export/excel` (liste filtrée, regroupée par marché actif) sont protégés par `FINANCE_OR_ADMIN`. L'endpoint `GET /prefinancements/export/pdf/global` a été supprimé le 01/12/2026.
 
 Rôles utilisés dans ce document :
 
@@ -1184,7 +1184,6 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | GET | `/prefinancements/deblocage/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de déblocage. |
 | GET | `/prefinancements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /prefinancements`, ignore la pagination). Depuis le 01/12/2026 : tableau à colonnes au choix (paramètre `colonnes` répétable : `id`, `marche`, `banque`, `montant`, `observation`, `dateEmission`, `dateOperation`, `dateValeur`, `type`, `statut` — absent, vide ou sans valeur reconnue : toutes) au lieu de l'état par marché. |
 | GET | `/prefinancements/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (01/12/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/prefinancements/export/pdf`. |
-| GET | `/prefinancements/export/pdf/global` | `FINANCE_OR_ADMIN` | État par marché (PDF) de toutes les opérations, ignore les filtres. |
 | GET | `/prefinancements/remboursement/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de remboursement filtré. |
 | GET | `/prefinancements/deblocage/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de déblocage filtré. |
 
@@ -1219,7 +1218,7 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 |---|---|
 | Bouton "Supprimer" | `authService.isAdmin()` et ligne non Payée (masqué au lieu d'être grisé depuis le 01/12/2026). |
 | Bouton « Exporter » (panneau PDF / Excel + colonnes, `app-export-liste`) | Aucune condition propre — accès écran seul. |
-| Bouton « Export global » (état par marché, info-bulle explicative) | Aucune condition propre — accès écran seul (`FINANCE_OR_ADMIN` côté backend comme l'écran). Remplace le choix « Global » de l'ancien dialogue « Exporter PDF » (01/12/2026). |
+| Bouton « Export global » | Supprimé le 01/12/2026 (endpoint `/export/pdf/global` retiré côté backend) : l'export de la liste, regroupé par marché, le remplace. |
 
 ---
 
@@ -1248,7 +1247,7 @@ par requête `SUM` (plus de somme en mémoire). `AgregatedSuiviePrefiLigneRespon
 <a id="chap9"></a>
 ## Chapitre 9 — Factoring
 
-Les exports `GET /factoring/export/pdf` (filtré) et `GET /factoring/export/pdf/global` (tous les marchés avec opérations) sont protégés par `FINANCE_OR_ADMIN`.
+Les exports `GET /factoring/export/pdf` et `GET /factoring/export/excel` (liste filtrée, regroupée par marché actif) sont protégés par `FINANCE_OR_ADMIN`. L'endpoint `GET /factoring/export/pdf/global` a été supprimé le 01/12/2026.
 
 Rôles utilisés dans ce document :
 
@@ -1273,7 +1272,6 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | GET | `/factoring/deblocage/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de déblocage. |
 | GET | `/factoring/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /factoring`, ignore la pagination). Depuis le 01/12/2026 : tableau à colonnes au choix (paramètre `colonnes` répétable : `id`, `marche`, `banque`, `montant`, `observation`, `dateEmission`, `dateOperation`, `dateValeur`, `type`, `statut` — absent, vide ou sans valeur reconnue : toutes) au lieu de l'état par marché. |
 | GET | `/factoring/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (01/12/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/factoring/export/pdf`. |
-| GET | `/factoring/export/pdf/global` | `FINANCE_OR_ADMIN` | État par marché (PDF) de toutes les opérations, ignore les filtres. |
 | GET | `/factoring/remboursement/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de remboursement filtré. |
 | GET | `/factoring/deblocage/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de déblocage filtré. |
 
@@ -1308,7 +1306,7 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 |---|---|
 | Bouton "Supprimer" | `@if (authService.isAdmin())` (corrigé le 12/07/2026, cohérent avec le backend) et ligne non Payée (masqué au lieu d'être grisé depuis le 01/12/2026). |
 | Bouton « Exporter » (panneau PDF / Excel + colonnes, `app-export-liste`) | Aucune condition propre — accès écran seul. |
-| Bouton « Export global » (état par marché, info-bulle explicative) | Aucune condition propre — accès écran seul (`FINANCE_OR_ADMIN` côté backend comme l'écran). Remplace le choix « Global » de l'ancien dialogue « Exporter PDF » (01/12/2026). |
+| Bouton « Export global » | Supprimé le 01/12/2026 (endpoint `/export/pdf/global` retiré côté backend) : l'export de la liste, regroupé par marché, le remplace. |
 
 ---
 
@@ -1337,7 +1335,7 @@ par requête `SUM` (plus de somme en mémoire). `AgregatedSuivieFactoringLigneRe
 <a id="chap10"></a>
 ## Chapitre 10 — Droits Constatés
 
-Les exports `GET /droitsConstate/export/pdf` (filtré) et `GET /droitsConstate/export/pdf/global` (tous les marchés avec opérations) sont protégés par `FINANCE_OR_ADMIN`.
+Les exports `GET /droitsConstate/export/pdf` et `GET /droitsConstate/export/excel` (liste filtrée, regroupée par marché actif) sont protégés par `FINANCE_OR_ADMIN`. L'endpoint `GET /droitsConstate/export/pdf/global` a été supprimé le 01/12/2026.
 
 Rôles utilisés dans ce document :
 
@@ -1362,7 +1360,6 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | GET | `/droitsConstate/deblocage/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de déblocage. |
 | GET | `/droitsConstate/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /droitsConstate`, ignore la pagination). Depuis le 01/12/2026 : tableau à colonnes au choix (paramètre `colonnes` répétable : `id`, `marche`, `banque`, `montant`, `observation`, `dateEmission`, `dateOperation`, `dateValeur`, `type`, `statut` — absent, vide ou sans valeur reconnue : toutes) au lieu de l'état par marché. |
 | GET | `/droitsConstate/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (01/12/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/droitsConstate/export/pdf`. |
-| GET | `/droitsConstate/export/pdf/global` | `FINANCE_OR_ADMIN` | État par marché (PDF) de toutes les opérations, ignore les filtres. |
 | GET | `/droitsConstate/remboursement/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de remboursement filtré. |
 | GET | `/droitsConstate/deblocage/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de déblocage filtré. |
 
@@ -1397,7 +1394,7 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 |---|---|
 | Bouton "Supprimer" | `@if (authService.isAdmin())` (corrigé le 12/07/2026, cohérent avec le backend) et ligne non Payée (masqué au lieu d'être grisé depuis le 01/12/2026). |
 | Bouton « Exporter » (panneau PDF / Excel + colonnes, `app-export-liste`) | Aucune condition propre — accès écran seul. |
-| Bouton « Export global » (état par marché, info-bulle explicative) | Aucune condition propre — accès écran seul (`FINANCE_OR_ADMIN` côté backend comme l'écran). Remplace le choix « Global » de l'ancien dialogue « Exporter PDF » (01/12/2026). |
+| Bouton « Export global » | Supprimé le 01/12/2026 (endpoint `/export/pdf/global` retiré côté backend) : l'export de la liste, regroupé par marché, le remplace. |
 
 ---
 

@@ -38,14 +38,4 @@ describe('FactoringListComponent', () => {
     expect(component.hasActiveFilter).toBeTrue();
   });
 
-  it("télécharge l'état global par marché sans tenir compte des filtres", () => {
-    const service = TestBed.inject(FactoringService);
-    const spy = spyOn(service, 'exportGlobalPdf').and.returnValue(of(new Blob()));
-    spyOn(URL, 'createObjectURL').and.returnValue('blob:essai');
-    spyOn(URL, 'revokeObjectURL');
-    spyOn(HTMLAnchorElement.prototype, 'click');
-    component.exporterGlobal();
-    expect(spy).toHaveBeenCalledOnceWith();
-    expect(component.exportGlobalEnCours).toBeFalse();
-  });
 });

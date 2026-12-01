@@ -37,7 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Export PDF / Excel avec choix des colonnes des listes des marchés, décomptes, préfinancements, droits constatés et
  * factoring : filtres de la liste sur toutes les lignes, colonnes demandées seulement, format selon l'adresse appelée ;
- * l'export global (état par marché, dossiers des marchés actifs) reste disponible à côté.
+ * les opérations rattachées à un marché sont regroupées par marché actif (bandeau, sous-total), et seul l'export
+ * global des dossiers des marchés reste à côté.
  */
 class ExportOperationsMarcheIntegrationTest extends AbstractIntegrationTest {
 
@@ -50,15 +51,19 @@ class ExportOperationsMarcheIntegrationTest extends AbstractIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
 
     private String numeroMarche;
+    private String nomMarche;
+    private long banqueId;
     private long marcheId;
 
     @BeforeEach
     void preparerDonnees() {
         String suffixe = UUID.randomUUID().toString().substring(0, 6);
-        long banqueId = SqlFixtures.insererLigne(jdbc, "banque", Map.of("nom", "BANQUE EXPORT MARCHE " + suffixe, "devise", "MAD"));
+        banqueId = SqlFixtures.insererLigne(jdbc, "banque", Map.of("nom", "BANQUE EXPORT MARCHE " + suffixe, "devise", "MAD"));
         numeroMarche = "EXP-" + suffixe;
-        marcheId = SqlFixtures.insererLigne(jdbc, "marches", Map.of("numero", numeroMarche, "nom", "Marché export " + suffixe,
-                "maitre_douvrage", "Commune test", "montant", new BigDecimal("900000.00"), "banque_id", banqueId, "actif", true));
+        nomMarche = "Marché export " + suffixe;
+        marcheId = SqlFixtures.insererLigne(jdbc, "marches", Map.of("numero", numeroMarche, "nom", nomMarche,
+                "maitre_douvrage", "Commune test", "montant", new BigDecimal("900000.00"), "banque_id", banqueId, "actif", true,
+                "created_at", Date.valueOf("2026-06-01")));
         operation("prefinancement", "DEBLOCAGE", "PAYE", "1000.50", "2026-11-03", null);
         operation("prefinancement", "REMBOURSEMENT", "PREVU", "200.00", "2026-11-04", null);
         operation("prefinancement", "DEBLOCAGE", "PAYE", "99.50", "2026-11-05", null);
@@ -91,12 +96,16 @@ class ExportOperationsMarcheIntegrationTest extends AbstractIntegrationTest {
             assertThat(entete.getCell(2).getStringCellValue()).isEqualTo("Type");
             assertThat(entete.getCell(3).getStringCellValue()).isEqualTo("Statut");
 
-            // Tri par date d'émission décroissante (05/11 puis 03/11) ; le remboursement prévu est filtré.
-            assertThat(sheet.getRow(4).getCell(1).getNumericCellValue()).isEqualTo(99.5d);
+            // Bandeau du marché, puis date d'émission croissante (03/11 puis 05/11) ; le remboursement prévu est filtré.
+            assertThat(sheet.getRow(4).getCell(0).getStringCellValue()).isEqualTo("Marché " + numeroMarche + " — " + nomMarche);
             assertThat(sheet.getRow(5).getCell(1).getNumericCellValue()).isEqualTo(1000.5d);
             assertThat(sheet.getRow(5).getCell(2).getStringCellValue()).isEqualTo("Déblocage");
             assertThat(sheet.getRow(5).getCell(3).getStringCellValue()).isEqualTo("Payé");
-            Row total = sheet.getRow(6);
+            assertThat(sheet.getRow(6).getCell(1).getNumericCellValue()).isEqualTo(99.5d);
+            Row sousTotal = sheet.getRow(7);
+            assertThat(sousTotal.getCell(0).getStringCellValue()).isEqualTo("Sous-total — 2 préfinancement(s)");
+            assertThat(sousTotal.getCell(1).getNumericCellValue()).isEqualTo(1100d);
+            Row total = sheet.getRow(8);
             assertThat(total.getCell(0).getStringCellValue()).isEqualTo("TOTAL — 2 préfinancement(s)");
             assertThat(total.getCell(1).getNumericCellValue()).isEqualTo(1100d);
         }
@@ -112,7 +121,27 @@ class ExportOperationsMarcheIntegrationTest extends AbstractIntegrationTest {
 
         String texte = texte(res.getResponse().getContentAsByteArray());
         assertThat(texte).contains("État des Décomptes", "Banque d'encaissement", "Observation", "Statut",
-                numeroMarche, "Décompte n°1", "Prévu", "TOTAL — 1 décompte(s)");
+                numeroMarche, "Décompte n°1", "Prévu", "Sous-total — 1 décompte(s)", "TOTAL — 1 décompte(s)");
+    }
+
+    @Test
+    @DisplayName("Regroupement par marché : marchés actifs seulement, du plus ancien créé au plus récent")
+    void regroupementParMarcheActifDuPlusAncien() throws Exception {
+        String suffixe = UUID.randomUUID().toString().substring(0, 6);
+        long ancien = marche("ANC-" + suffixe, true, "2025-01-15");
+        long inactif = marche("INA-" + suffixe, false, "2024-01-15");
+        operationSur(ancien, "factoring", "DEBLOCAGE", "PREVU", "777.00", "2026-11-03");
+        operationSur(inactif, "factoring", "DEBLOCAGE", "PREVU", "888.00", "2026-11-03");
+
+        MvcResult res = mockMvc.perform(get("/factoring/export/pdf").cookie(admin()).param("banqueId", String.valueOf(banqueId)))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String texte = texte(res.getResponse().getContentAsByteArray());
+        assertThat(texte).doesNotContain("INA-" + suffixe).doesNotContain("888,00");
+        assertThat(texte.indexOf("Marché ANC-" + suffixe)).isGreaterThanOrEqualTo(0)
+                .isLessThan(texte.indexOf("Marché " + numeroMarche));
+        assertThat(texte).contains("Sous-total — 1 factoring(s)", "TOTAL — 2 factoring(s)");
     }
 
     @Test
@@ -134,7 +163,7 @@ class ExportOperationsMarcheIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Chaque liste répond en PDF et en Excel, et l'export global reste disponible")
+    @DisplayName("Chaque liste répond en PDF et en Excel ; seul l'export global des marchés reste")
     void chaqueListeRepondDansLesDeuxFormats() throws Exception {
         Cookie admin = admin();
         for (String base : new String[]{"/marches", "/decomptes", "/prefinancements", "/droitsConstate", "/factoring"}) {
@@ -145,11 +174,13 @@ class ExportOperationsMarcheIntegrationTest extends AbstractIntegrationTest {
                     .andExpect(status().isOk())
                     .andExpect(header().string("Content-Type", EXCEL));
         }
-        for (String global : new String[]{"/prefinancements/export/pdf/global", "/droitsConstate/export/pdf/global",
-                "/factoring/export/pdf/global", "/marches/export/pdf/global"}) {
-            mockMvc.perform(get(global).cookie(admin))
-                    .andExpect(status().isOk())
-                    .andExpect(header().string("Content-Type", MediaType.APPLICATION_PDF_VALUE));
+        mockMvc.perform(get("/marches/export/pdf/global").cookie(admin))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", MediaType.APPLICATION_PDF_VALUE));
+        for (String retire : new String[]{"/prefinancements/export/pdf/global", "/droitsConstate/export/pdf/global",
+                "/factoring/export/pdf/global"}) {
+            int code = mockMvc.perform(get(retire).cookie(admin)).andReturn().getResponse().getStatus();
+            assertThat(code).as(retire).isNotEqualTo(200);
         }
     }
 
@@ -162,6 +193,17 @@ class ExportOperationsMarcheIntegrationTest extends AbstractIntegrationTest {
                 assertThat(code).as(base + format).isIn(401, 403);
             }
         }
+    }
+
+    private long marche(String numero, boolean actif, String creeLe) {
+        return SqlFixtures.insererLigne(jdbc, "marches", Map.of("numero", numero, "nom", "Marché " + numero,
+                "maitre_douvrage", "Commune test", "montant", new BigDecimal("1000.00"), "banque_id", banqueId,
+                "actif", actif, "created_at", Date.valueOf(creeLe)));
+    }
+
+    private void operationSur(long marche, String table, String type, String statut, String montant, String dateEmission) {
+        SqlFixtures.insererLigne(jdbc, table, Map.of("marche_id", marche, "type", type, "status", statut,
+                "montant", new BigDecimal(montant), "date_emission", Date.valueOf(dateEmission), "libelle", table));
     }
 
     private void operation(String table, String type, String statut, String montant, String dateEmission, Long banqueId) {

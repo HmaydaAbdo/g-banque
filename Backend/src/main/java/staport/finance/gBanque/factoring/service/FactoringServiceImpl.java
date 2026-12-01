@@ -86,7 +86,6 @@ public class FactoringServiceImpl implements IFactoringService {
     private final LigneFonctionnelleSpecifiqueReader ligneFonctionnelleSpecifiqueReader;
     private final LigneFonctionnelleReader ligneFonctionnelleReader;
     private final INatureLigneFonctionnelleService natureLigneFonctionnelleService;
-    private final EtatParMarchePdfService etatParMarchePdfService;
     private final TableauExportService tableauExportService;
     private final ControleCumulRemboursementService controleCumulRemboursement;
     private final DepassementRemboursementService depassementRemboursementService;
@@ -98,7 +97,6 @@ public class FactoringServiceImpl implements IFactoringService {
                                  LigneFonctionnelleSpecifiqueReader ligneFonctionnelleSpecifiqueReader,
                                  LigneFonctionnelleReader ligneFonctionnelleReader,
                                  INatureLigneFonctionnelleService natureLigneFonctionnelleService,
-                                 EtatParMarchePdfService etatParMarchePdfService,
                                  TableauExportService tableauExportService,
             ControleCumulRemboursementService controleCumulRemboursement,
             DepassementRemboursementService depassementRemboursementService,
@@ -113,7 +111,6 @@ public class FactoringServiceImpl implements IFactoringService {
         this.ligneFonctionnelleSpecifiqueReader = ligneFonctionnelleSpecifiqueReader;
         this.ligneFonctionnelleReader = ligneFonctionnelleReader;
         this.natureLigneFonctionnelleService = natureLigneFonctionnelleService;
-        this.etatParMarchePdfService = etatParMarchePdfService;
         this.tableauExportService = tableauExportService;
         log.info("FactoringServiceImpl initialisé avec succès");
     }
@@ -269,18 +266,12 @@ public class FactoringServiceImpl implements IFactoringService {
     @Transactional(readOnly = true)
     public byte[] exporter(FactoringSearchDto searchDTO, FormatExport format, List<String> colonnes) {
         log.info("Export {} des factorings — critères: {}, colonnes: {}", format, searchDTO, colonnes);
-        List<Factoring> rows = factoringRepository.findAll(FactoringSpec.searchByCriteria(searchDTO),
-                Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
-        TableauExport<Factoring> export = new TableauExport<>("État des Factorings", "Factoring", "factoring(s)",
-                buildFilterSummary(searchDTO), rows);
+        List<Factoring> rows = factoringRepository.findAll(FactoringSpec.searchByCriteria(searchDTO));
+        TableauExport<Factoring> export = ColonnesOperationMarche.parMarche("État des Factorings", "Factoring",
+                "factoring(s)", buildFilterSummary(searchDTO), rows, Factoring::getMarche, Factoring::getDateEmission, Factoring::getId);
         return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public byte[] exportGlobalPdf() {
-        return etatParMarchePdfService.generer("État global des Factorings", List.of(), toLignes(factoringRepository.findAll()));
-    }
 
     @Override
     @Transactional(readOnly = true)

@@ -19,10 +19,6 @@
     <div class="flex gap-2">
       <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"
                         [infoBulle]="infoBulleExport"></app-export-liste>
-      <button pButton type="button" label="Export global" icon="pi pi-file-pdf"
-              class="p-button-outlined p-button-secondary p-button-sm"
-              pTooltip="PDF de tous les droits constatés, sans tenir compte des filtres : un chapitre par marché avec débit, crédit et reste à payer." tooltipPosition="bottom"
-              [loading]="exportGlobalEnCours" (click)="exporterGlobal()"></button>
       <button pButton pRipple label="Ajouter" icon="pi pi-plus" size="small" class="h-fit"
               routerLink="/portail/droits-constate/new"></button>
     </div>

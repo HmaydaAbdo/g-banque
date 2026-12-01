@@ -220,7 +220,7 @@ export class DecomptesListComponent implements OnInit {
   readonly colonnesExport = DECOMPTE_COLONNES_EXPORT;
   /** Nom du fichier exporté, complété par la date du jour. */
   readonly nomFichierExport = 'decomptes';
-  readonly infoBulleExport = "Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres actifs, avec les colonnes de votre choix.";
+  readonly infoBulleExport = "Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres actifs, avec les colonnes de votre choix, regroupées par marché actif (du plus ancien au plus récent) avec un sous-total par marché.";
 
   /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
   readonly exporter: ExporterListe = (format, colonnes) =>

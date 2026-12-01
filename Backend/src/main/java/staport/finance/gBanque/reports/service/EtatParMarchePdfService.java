@@ -5,8 +5,6 @@ import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
 import com.lowagie.text.FontFactory;
-import com.lowagie.text.PageSize;
-import com.lowagie.text.Paragraph;
 import com.lowagie.text.Phrase;
 import com.lowagie.text.Rectangle;
 import com.lowagie.text.pdf.PdfPCell;
@@ -20,7 +18,6 @@ import java.awt.Color;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,7 +25,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Export PDF « état par marché » commun aux modules Préfinancement, Droits constatés et Factoring.
+ * Chapitres PDF « état par marché » des préfinancements, droits constatés et factorings, insérés dans le
+ * dossier PDF d'un marché.
  *
  * <p>Un chapitre par marché (ordre du numéro de marché) : le titre du marché et l'en-tête des colonnes
  * sont répétés à chaque changement de page, les opérations sont triées par date de valeur croissante
@@ -65,8 +63,6 @@ public class EtatParMarchePdfService {
     private static final Color VERT = Color.decode("#16a34a");
     private static final Color ORANGE = Color.decode("#ea580c");
 
-    private static final Font F_TITRE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13, Color.BLACK);
-    private static final Font F_SOUS_TITRE = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
     private static final Font F_MARCHE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, BLEU_FONCE);
     private static final Font F_ENTETE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
     private static final Font F_CELLULE = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
@@ -87,59 +83,6 @@ public class EtatParMarchePdfService {
             .comparing(Ligne::dateValeur, Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(Ligne::dateEmission, Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(l -> !l.deblocage());
-
-    private final StaportPdfReportService reportService;
-
-    public EtatParMarchePdfService(StaportPdfReportService reportService) {
-        this.reportService = reportService;
-    }
-
-    /**
-     * @param titre   titre du document
-     * @param filtres libellés des filtres appliqués (vide pour l'export global)
-     * @param lignes  opérations à imprimer ; celles sans marché sont ignorées
-     */
-    public byte[] generer(String titre, List<String> filtres, List<Ligne> lignes) {
-        List<List<Ligne>> chapitres = chapitres(lignes);
-        int nbLignes = chapitres.stream().mapToInt(List::size).sum();
-
-        try {
-            return reportService.generateReport(titre, PageSize.A4.rotate(), (doc, writer) -> {
-                try {
-                    Paragraph titrePara = new Paragraph(titre, F_TITRE);
-                    titrePara.setAlignment(Element.ALIGN_CENTER);
-                    doc.add(titrePara);
-
-                    List<String> infos = new ArrayList<>();
-                    infos.add("Exporté le " + LocalDate.now().format(DATE_FMT));
-                    infos.add(chapitres.size() + " marché(s)");
-                    infos.add(nbLignes + " opération(s)");
-                    if (!filtres.isEmpty()) {
-                        infos.add("Filtres : " + String.join(" | ", filtres));
-                    }
-                    Paragraph sousTitre = new Paragraph(String.join("  •  ", infos), F_SOUS_TITRE);
-                    sousTitre.setAlignment(Element.ALIGN_CENTER);
-                    sousTitre.setSpacingAfter(6f);
-                    doc.add(sousTitre);
-
-                    if (chapitres.isEmpty()) {
-                        Paragraph vide = new Paragraph("Aucune opération à afficher.", F_SOUS_TITRE);
-                        vide.setAlignment(Element.ALIGN_CENTER);
-                        vide.setSpacingBefore(20f);
-                        doc.add(vide);
-                        return;
-                    }
-                    for (List<Ligne> chapitre : chapitres) {
-                        ajouterMarche(doc, writer, chapitre);
-                    }
-                } catch (DocumentException e) {
-                    throw new RuntimeException("Erreur de génération du contenu PDF « état par marché »", e);
-                }
-            });
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur de génération du PDF « état par marché »", e);
-        }
-    }
 
     /**
      * Écrit, dans un document déjà ouvert, un chapitre par marché présent dans {@code lignes} (sans titre

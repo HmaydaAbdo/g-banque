@@ -31,7 +31,6 @@ public interface IDroitConstateService {
     /** Exporte tous les droits constatés filtrés (sans pagination) avec les colonnes demandées ({@code null} : toutes). */
     byte[] exporter(DroitConstateSearchDto searchDTO, FormatExport format, List<String> colonnes);
 
-    byte[] exportGlobalPdf();
 
     /** Opérations d'un marché, prêtes pour l'impression d'un état par marché (dossier PDF du marché). */
     List<EtatParMarchePdfService.Ligne> lignesEtatMarche(Long marcheId);

@@ -41,7 +41,7 @@ class MarcheDossierPdfServiceTest {
     private final MarcheRepository marcheRepository = mock(MarcheRepository.class);
     private final StaportPdfReportService report = new StaportPdfReportService();
     private final MarcheDossierPdfService service = new MarcheDossierPdfService(marcheService, prefinancements,
-            droitsConstates, factorings, decomptes, marcheRepository, new EtatParMarchePdfService(report), report);
+            droitsConstates, factorings, decomptes, marcheRepository, new EtatParMarchePdfService(), report);
 
     private static Marche marche() {
         Marche m = new Marche();

@@ -84,8 +84,6 @@ export class PrefinancementsListComponent implements OnInit {
   typeOptions: any[] = [];
   statusOptions: any[] = [];
   items: MenuItem[] = [];
-  /** Téléchargement de l'export global en cours. */
-  exportGlobalEnCours = false;
 
   /** Affiche/masque le panneau de recherche par période (fermé par défaut pour ne pas surcharger la barre de filtres). */
   showDatePanel = false;
@@ -275,29 +273,12 @@ export class PrefinancementsListComponent implements OnInit {
   readonly colonnesExport = PREFINANCEMENT_COLONNES_EXPORT;
   /** Nom du fichier exporté, complété par la date du jour. */
   readonly nomFichierExport = 'prefinancements';
-  readonly infoBulleExport = "Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres actifs, avec les colonnes de votre choix.";
+  readonly infoBulleExport = "Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres actifs, avec les colonnes de votre choix, regroupées par marché actif (du plus ancien au plus récent) avec un sous-total par marché.";
 
   /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
   readonly exporter: ExporterListe = (format, colonnes) =>
     this.prefinancementService.exporter({ ...this.searchForm.value }, format, colonnes);
 
-  /** État global par marché (PDF) de tous les préfinancements, sans tenir compte des filtres. */
-  exporterGlobal(): void {
-    this.exportGlobalEnCours = true;
-    this.prefinancementService.exportGlobalPdf().subscribe({
-      next: blob => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `prefinancements_global_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exportGlobalEnCours = false;
-      },
-      // L'erreur est affichée par l'intercepteur global : on arrête seulement le chargement.
-      error: () => this.exportGlobalEnCours = false,
-    });
-  }
 
   protected readonly Status = Status;
 }

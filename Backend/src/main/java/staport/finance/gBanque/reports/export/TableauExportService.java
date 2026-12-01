@@ -32,6 +32,7 @@ import java.awt.Color;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,7 +44,8 @@ import java.util.Objects;
  * listes qui l'utilisent (titre, rappel des filtres, tableau, ligne de totaux des montants).
  *
  * <p>Le module fournit les lignes déjà filtrées et triées et le catalogue de ses colonnes ;
- * {@link #selectionner} ne retient que les colonnes demandées par l'utilisateur.
+ * {@link #selectionner} ne retient que les colonnes demandées par l'utilisateur. Un export regroupé
+ * ({@link TableauExport#groupe()}) imprime chaque groupe sous un bandeau et le clôt par un sous-total.
  */
 @Service
 public class TableauExportService {
@@ -54,6 +56,8 @@ public class TableauExportService {
     private static final String ABSENT = "—";
     private static final Color BLEU = Color.decode("#2563eb");
     private static final Color BLEU_CLAIR = Color.decode("#dbeafe");
+    private static final Color BLEU_FONCE = Color.decode("#1e3a8a");
+    private static final Color SOUS_TOTAL = Color.decode("#93c5fd");
     private static final Color LIGNE_ALTERNEE = Color.decode("#f8fafc");
     private static final Color BORDURE = Color.decode("#e5e7eb");
     private static final Map<ColonneExport.Teinte, Color> COULEURS_PDF = new EnumMap<>(Map.of(
@@ -106,7 +110,9 @@ public class TableauExportService {
                 Font enteteFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, taille, Color.WHITE);
                 Font celluleFont = FontFactory.getFont(FontFactory.HELVETICA, taille, Color.BLACK);
                 Font statutFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, taille, Color.WHITE);
-                Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
+                Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, BLEU_FONCE);
+                Font bandeauFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, taille + 1, BLEU_FONCE);
+                Font sousTotalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, taille, BLEU_FONCE);
                 try {
                     doc.add(Chunk.NEWLINE);
                     doc.add(Chunk.NEWLINE);
@@ -137,24 +143,38 @@ public class TableauExportService {
                         table.addCell(c);
                     }
 
-                    for (int i = 0; i < export.lignes().size(); i++) {
-                        T ligne = export.lignes().get(i);
-                        Color fond = i % 2 == 0 ? Color.WHITE : LIGNE_ALTERNEE;
-                        for (ColonneExport<T> colonne : colonnes) {
-                            ColonneExport.Teinte teinte = colonne.nature() == ColonneExport.Nature.STATUT
-                                    ? colonne.teinte().apply(ligne) : null;
-                            PdfPCell c = new PdfPCell(new Phrase(texte(colonne, ligne), teinte != null ? statutFont : celluleFont));
-                            c.setBackgroundColor(teinte != null ? COULEURS_PDF.get(teinte) : fond);
-                            c.setPadding(4f);
-                            c.setHorizontalAlignment(alignementPdf(colonne.nature()));
-                            c.setBorderColor(BORDURE);
-                            c.setBorderWidth(0.5f);
-                            table.addCell(c);
+                    for (Groupe<T> groupe : groupes(export)) {
+                        if (groupe.libelle() != null) {
+                            PdfPCell bandeau = new PdfPCell(new Phrase(groupe.libelle(), bandeauFont));
+                            bandeau.setColspan(colonnes.size());
+                            bandeau.setBackgroundColor(BLEU_CLAIR);
+                            bandeau.setPadding(5f);
+                            bandeau.setBorderColor(BLEU);
+                            table.addCell(bandeau);
+                        }
+                        for (int i = 0; i < groupe.lignes().size(); i++) {
+                            T ligne = groupe.lignes().get(i);
+                            Color fond = i % 2 == 0 ? Color.WHITE : LIGNE_ALTERNEE;
+                            for (ColonneExport<T> colonne : colonnes) {
+                                ColonneExport.Teinte teinte = colonne.nature() == ColonneExport.Nature.STATUT
+                                        ? colonne.teinte().apply(ligne) : null;
+                                PdfPCell c = new PdfPCell(new Phrase(texte(colonne, ligne), teinte != null ? statutFont : celluleFont));
+                                c.setBackgroundColor(teinte != null ? COULEURS_PDF.get(teinte) : fond);
+                                c.setPadding(4f);
+                                c.setHorizontalAlignment(alignementPdf(colonne.nature()));
+                                c.setBorderColor(BORDURE);
+                                c.setBorderWidth(0.5f);
+                                table.addCell(c);
+                            }
+                        }
+                        if (groupe.libelle() != null && !totaux.isEmpty()) {
+                            ajouterTotauxPdf(table, colonnes, totaux(groupe.lignes(), colonnes),
+                                    libelleSousTotal(export, groupe), sousTotalFont, SOUS_TOTAL, Color.WHITE);
                         }
                     }
 
                     if (!totaux.isEmpty()) {
-                        ajouterTotauxPdf(table, colonnes, totaux, libelleTotal(export), totalFont);
+                        ajouterTotauxPdf(table, colonnes, totaux, libelleTotal(export), totalFont, BLEU, BLEU_CLAIR);
                     }
                     doc.add(table);
                 } catch (DocumentException e) {
@@ -184,29 +204,38 @@ public class TableauExportService {
                 c.setCellStyle(styles.entete);
             }
 
-            for (T ligne : export.lignes()) {
-                Row row = sheet.createRow(r++);
-                for (int i = 0; i < colonnes.size(); i++) {
-                    ColonneExport<T> colonne = colonnes.get(i);
-                    Cell c = row.createCell(i);
-                    if (colonne.nature() == ColonneExport.Nature.MONTANT) {
-                        BigDecimal montant = colonne.montant().apply(ligne);
-                        if (montant != null) {
-                            c.setCellValue(montant.doubleValue());
-                            c.setCellStyle(styles.montant);
+            for (Groupe<T> groupe : groupes(export)) {
+                if (groupe.libelle() != null) {
+                    r = ligneFusionnee(sheet, r, derniere, groupe.libelle(), styles.bandeau);
+                }
+                for (T ligne : groupe.lignes()) {
+                    Row row = sheet.createRow(r++);
+                    for (int i = 0; i < colonnes.size(); i++) {
+                        ColonneExport<T> colonne = colonnes.get(i);
+                        Cell c = row.createCell(i);
+                        if (colonne.nature() == ColonneExport.Nature.MONTANT) {
+                            BigDecimal montant = colonne.montant().apply(ligne);
+                            if (montant != null) {
+                                c.setCellValue(montant.doubleValue());
+                                c.setCellStyle(styles.montant);
+                            } else {
+                                c.setCellValue(ABSENT);
+                                c.setCellStyle(styles.droite);
+                            }
                         } else {
-                            c.setCellValue(ABSENT);
-                            c.setCellStyle(styles.droite);
+                            c.setCellValue(texte(colonne, ligne));
+                            c.setCellStyle(styleExcel(styles, colonne, ligne));
                         }
-                    } else {
-                        c.setCellValue(texte(colonne, ligne));
-                        c.setCellStyle(styleExcel(styles, colonne, ligne));
                     }
+                }
+                if (groupe.libelle() != null && !totaux.isEmpty()) {
+                    r = ajouterTotauxExcel(sheet, r, colonnes, totaux(groupe.lignes(), colonnes),
+                            libelleSousTotal(export, groupe), styles.sousTotalLibelle, styles.sousTotalMontant);
                 }
             }
 
             if (!totaux.isEmpty()) {
-                ajouterTotauxExcel(sheet, r, colonnes, totaux, libelleTotal(export), styles);
+                ajouterTotauxExcel(sheet, r, colonnes, totaux, libelleTotal(export), styles.totalLibelle, styles.totalMontant);
             }
             for (int i = 0; i < colonnes.size(); i++) {
                 sheet.autoSizeColumn(i);
@@ -268,6 +297,30 @@ public class TableauExportService {
         return "TOTAL — " + export.lignes().size() + " " + export.libelleLignes();
     }
 
+    private static String libelleSousTotal(TableauExport<?> export, Groupe<?> groupe) {
+        return "Sous-total — " + groupe.lignes().size() + " " + export.libelleLignes();
+    }
+
+    /** Lignes consécutives d'un même groupe ; {@code libelle} vaut {@code null} pour un export à plat. */
+    private record Groupe<T>(String libelle, List<T> lignes) {
+    }
+
+    /** Découpe les lignes en groupes consécutifs, ou un seul groupe sans libellé si l'export n'est pas regroupé. */
+    private static <T> List<Groupe<T>> groupes(TableauExport<T> export) {
+        if (export.groupe() == null) {
+            return List.of(new Groupe<>(null, export.lignes()));
+        }
+        List<Groupe<T>> groupes = new ArrayList<>();
+        for (T ligne : export.lignes()) {
+            String libelle = export.groupe().apply(ligne);
+            if (groupes.isEmpty() || !Objects.equals(groupes.get(groupes.size() - 1).libelle(), libelle)) {
+                groupes.add(new Groupe<>(libelle, new ArrayList<>()));
+            }
+            groupes.get(groupes.size() - 1).lignes().add(ligne);
+        }
+        return groupes;
+    }
+
     // ── PDF ──────────────────────────────────────────────────────────────────
 
     private static int alignementPdf(ColonneExport.Nature nature) {
@@ -278,12 +331,16 @@ public class TableauExportService {
         };
     }
 
-    /** Ligne de totaux : libellé sur les colonnes précédant le premier montant, puis un total sous chaque montant. */
+    /**
+     * Ligne de totaux (total général ou sous-total d'un groupe) : libellé sur les colonnes précédant le
+     * premier montant, puis un total sous chaque montant.
+     */
     private static <T> void ajouterTotauxPdf(PdfPTable table, List<ColonneExport<T>> colonnes,
-                                             Map<ColonneExport<T>, BigDecimal> totaux, String libelle, Font font) {
+                                             Map<ColonneExport<T>, BigDecimal> totaux, String libelle, Font font,
+                                             Color bordure, Color fond) {
         int premier = colonnes.indexOf(totaux.keySet().iterator().next());
         if (premier > 0) {
-            table.addCell(celluleTotal(libelle, font, premier));
+            table.addCell(celluleTotal(libelle, font, premier, bordure, fond));
         }
         for (int i = premier; i < colonnes.size(); i++) {
             BigDecimal total = totaux.get(colonnes.get(i));
@@ -291,17 +348,17 @@ public class TableauExportService {
             if (premier == 0 && i == 0) {
                 texte = libelle + " : " + texte;
             }
-            table.addCell(celluleTotal(texte, font, 1));
+            table.addCell(celluleTotal(texte, font, 1, bordure, fond));
         }
     }
 
-    private static PdfPCell celluleTotal(String texte, Font font, int colspan) {
+    private static PdfPCell celluleTotal(String texte, Font font, int colspan, Color bordure, Color fond) {
         PdfPCell c = new PdfPCell(new Phrase(texte, font));
         c.setColspan(colspan);
-        c.setBackgroundColor(BLEU_CLAIR);
+        c.setBackgroundColor(fond);
         c.setPadding(5f);
         c.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        c.setBorderColor(BLEU);
+        c.setBorderColor(bordure);
         return c;
     }
 
@@ -329,14 +386,16 @@ public class TableauExportService {
         };
     }
 
-    private static <T> void ajouterTotauxExcel(Sheet sheet, int r, List<ColonneExport<T>> colonnes,
-                                               Map<ColonneExport<T>, BigDecimal> totaux, String libelle, Styles styles) {
+    /** Ligne de totaux (total général ou sous-total d'un groupe) ; renvoie la ligne suivante. */
+    private static <T> int ajouterTotauxExcel(Sheet sheet, int r, List<ColonneExport<T>> colonnes,
+                                              Map<ColonneExport<T>, BigDecimal> totaux, String libelle,
+                                              CellStyle styleLibelle, CellStyle styleMontant) {
         int premier = colonnes.indexOf(totaux.keySet().iterator().next());
         if (premier == 0) {
             // Le premier total occupe la colonne 0 : le libellé est porté par une ligne dédiée au-dessus.
             Cell c = sheet.createRow(r++).createCell(0);
             c.setCellValue(libelle);
-            c.setCellStyle(styles.totalLibelle);
+            c.setCellStyle(styleLibelle);
         }
         Row row = sheet.createRow(r);
         for (int i = 0; i < colonnes.size(); i++) {
@@ -344,9 +403,9 @@ public class TableauExportService {
             BigDecimal total = totaux.get(colonnes.get(i));
             if (total != null) {
                 c.setCellValue(total.doubleValue());
-                c.setCellStyle(styles.totalMontant);
+                c.setCellStyle(styleMontant);
             } else {
-                c.setCellStyle(styles.totalLibelle);
+                c.setCellStyle(styleLibelle);
             }
         }
         if (premier > 0) {
@@ -355,6 +414,7 @@ public class TableauExportService {
                 sheet.addMergedRegion(new CellRangeAddress(r, r, 0, premier - 1));
             }
         }
+        return r + 1;
     }
 
     /** Styles Excel d'un classeur (un style POI appartient à son classeur). */
@@ -368,6 +428,9 @@ public class TableauExportService {
         final CellStyle montant;
         final CellStyle totalLibelle;
         final CellStyle totalMontant;
+        final CellStyle bandeau;
+        final CellStyle sousTotalLibelle;
+        final CellStyle sousTotalMontant;
         final Map<ColonneExport.Teinte, CellStyle> statuts = new EnumMap<>(ColonneExport.Teinte.class);
 
         Styles(Workbook wb) {
@@ -410,6 +473,11 @@ public class TableauExportService {
             totalLibelle = rempli(wb, gras, IndexedColors.PALE_BLUE, HorizontalAlignment.RIGHT);
             totalMontant = rempli(wb, gras, IndexedColors.PALE_BLUE, HorizontalAlignment.RIGHT);
             totalMontant.setDataFormat(formatMontant);
+
+            bandeau = rempli(wb, gras, IndexedColors.PALE_BLUE, HorizontalAlignment.LEFT);
+            sousTotalLibelle = rempli(wb, gras, IndexedColors.LIGHT_TURQUOISE, HorizontalAlignment.RIGHT);
+            sousTotalMontant = rempli(wb, gras, IndexedColors.LIGHT_TURQUOISE, HorizontalAlignment.RIGHT);
+            sousTotalMontant.setDataFormat(formatMontant);
         }
 
         private static CellStyle rempli(Workbook wb, org.apache.poi.ss.usermodel.Font font,

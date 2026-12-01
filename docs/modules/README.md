@@ -2148,7 +2148,7 @@ librement à la saisie et peut différer de la banque associée au marché lui-m
 - Le statut ne se change pas à la main : il passe à « Payé » par la validation et revient à « Prévu » uniquement par l'annulation de sa transaction (chapitre 31).
 - **Supprimer** définitivement un décompte — réservé à l'administrateur système, refusé si le
   décompte est déjà Payé.
-- **Exporter** la liste des décomptes : bouton **Exporter** (Excel et choix des colonnes depuis le 01/12/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure parmi ID, marché, banque d'encaissement, montant, observation, date d'émission, date d'opération, date de valeur et statut (Prévu / Payé) (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous la colonne Montant si elle est retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
+- **Exporter** la liste des décomptes : bouton **Exporter** (Excel et choix des colonnes depuis le 01/12/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure parmi ID, marché, banque d'encaissement, montant, observation, date d'émission, date d'opération, date de valeur et statut (Prévu / Payé) (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous la colonne Montant si elle est retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). **Regroupement par marché** (depuis le 01/12/2026) : seules les opérations des marchés actifs sont exportées ; les marchés se suivent par date de création (le plus ancien d'abord), chacun introduit par un bandeau « Marché N° — nom » ; dans un marché, les opérations sont classées par date d'émission (la plus ancienne d'abord, celles sans date en dernier) ; chaque marché se termine par une ligne de sous-total de ses montants, et le total général reste en bas du document.
 - **Valider** un décompte « Prévu » depuis le Récapitulatif des États des encours (chapitre 31).
 
 ---
@@ -2297,13 +2297,8 @@ re-résolue pour le nouveau marché.
   préfinancement est déjà Payé.
 - **Valider** un mouvement « Prévu » depuis le Récapitulatif des États des encours (chapitre 31).
 - **Consulter le suivi** des préfinancements d'une ligne fonctionnelle.
-- **Exporter** : bouton **Exporter** (Excel et choix des colonnes depuis le 01/12/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure parmi ID, marché, banque, montant, observation, date d'émission, date d'opération, date de valeur, type (Déblocage / Remboursement) et statut (Prévu / Payé) (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous la colonne Montant si elle est retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
-- **Export global** : bouton distinct, à côté de **Exporter** (une info-bulle rappelle ce que fait chacun des deux boutons). Il ignore les filtres et produit un PDF « état par marché », identique pour les trois produits (préfinancement, droits constatés, factoring) :
-  - un en-tête indique le titre, la date d'export, le nombre de marchés et d'opérations ;
-  - un chapitre par marché, dans l'ordre du numéro de marché ; seuls les marchés comportant des opérations figurent dans le document ;
-  - dans un chapitre, les opérations sont classées par date de valeur croissante (à date égale, le déblocage précède le remboursement) avec sept colonnes : banque, type, débit (remboursements), crédit (déblocages), date de valeur, date d'émission, statut ;
-  - une ligne de totaux clôt chaque chapitre : somme des débits, somme des crédits et reste à payer (crédits moins débits), tous statuts compris ;
-  - le titre du marché et l'en-tête des colonnes sont répétés en haut de chaque page ; un marché de taille réduite n'est jamais coupé entre deux pages, et la ligne de totaux n'est jamais seule sur une page, séparée des dernières opérations du marché.
+- **Exporter** : bouton **Exporter** (Excel et choix des colonnes depuis le 01/12/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure parmi ID, marché, banque, montant, observation, date d'émission, date d'opération, date de valeur, type (Déblocage / Remboursement) et statut (Prévu / Payé) (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous la colonne Montant si elle est retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). **Regroupement par marché** (depuis le 01/12/2026) : seules les opérations des marchés actifs sont exportées ; les marchés se suivent par date de création (le plus ancien d'abord), chacun introduit par un bandeau « Marché N° — nom » ; dans un marché, les opérations sont classées par date d'émission (la plus ancienne d'abord, celles sans date en dernier) ; chaque marché se termine par une ligne de sous-total de ses montants, et le total général reste en bas du document.
+- Il n'y a plus d'**Export global** sur cette liste (retiré le 01/12/2026) : l'export de la liste, regroupé par marché, le remplace. La présentation « état par marché » (débit, crédit, reste à payer) reste celle du dossier PDF d'un marché (voir chapitre des marchés).
 
 ---
 
@@ -2333,7 +2328,7 @@ re-résolue pour le nouveau marché.
 - Consultation, création, modification et consultation du suivi de ligne : équipe
   Finance (membre ou directeur) ou administrateur système.
 - Suppression définitive : administrateur système uniquement.
-- Export de la liste (PDF ou Excel) et export global : même niveau d'autorisation que la consultation — équipe Finance (membre ou
+- Export de la liste (PDF ou Excel) : même niveau d'autorisation que la consultation — équipe Finance (membre ou
   directeur) ou administrateur système. La validation depuis le Récapitulatif suit les droits du
   chapitre 31.
 
@@ -2461,13 +2456,8 @@ pour le nouveau marché.
   factoring est déjà Payé.
 - **Valider** un mouvement « Prévu » depuis le Récapitulatif des États des encours (chapitre 31).
 - **Consulter le suivi** des factorings d'une ligne fonctionnelle.
-- **Exporter** : bouton **Exporter** (Excel et choix des colonnes depuis le 01/12/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure parmi ID, marché, banque, montant, observation, date d'émission, date d'opération, date de valeur, type (Déblocage / Remboursement) et statut (Prévu / Payé) (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous la colonne Montant si elle est retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
-- **Export global** : bouton distinct, à côté de **Exporter** (une info-bulle rappelle ce que fait chacun des deux boutons). Il ignore les filtres et produit un PDF « état par marché », identique pour les trois produits (préfinancement, droits constatés, factoring) :
-  - un en-tête indique le titre, la date d'export, le nombre de marchés et d'opérations ;
-  - un chapitre par marché, dans l'ordre du numéro de marché ; seuls les marchés comportant des opérations figurent dans le document ;
-  - dans un chapitre, les opérations sont classées par date de valeur croissante (à date égale, le déblocage précède le remboursement) avec sept colonnes : banque, type, débit (remboursements), crédit (déblocages), date de valeur, date d'émission, statut ;
-  - une ligne de totaux clôt chaque chapitre : somme des débits, somme des crédits et reste à payer (crédits moins débits), tous statuts compris ;
-  - le titre du marché et l'en-tête des colonnes sont répétés en haut de chaque page ; un marché de taille réduite n'est jamais coupé entre deux pages, et la ligne de totaux n'est jamais seule sur une page, séparée des dernières opérations du marché.
+- **Exporter** : bouton **Exporter** (Excel et choix des colonnes depuis le 01/12/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure parmi ID, marché, banque, montant, observation, date d'émission, date d'opération, date de valeur, type (Déblocage / Remboursement) et statut (Prévu / Payé) (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous la colonne Montant si elle est retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). **Regroupement par marché** (depuis le 01/12/2026) : seules les opérations des marchés actifs sont exportées ; les marchés se suivent par date de création (le plus ancien d'abord), chacun introduit par un bandeau « Marché N° — nom » ; dans un marché, les opérations sont classées par date d'émission (la plus ancienne d'abord, celles sans date en dernier) ; chaque marché se termine par une ligne de sous-total de ses montants, et le total général reste en bas du document.
+- Il n'y a plus d'**Export global** sur cette liste (retiré le 01/12/2026) : l'export de la liste, regroupé par marché, le remplace. La présentation « état par marché » (débit, crédit, reste à payer) reste celle du dossier PDF d'un marché (voir chapitre des marchés).
 
 ---
 
@@ -2497,7 +2487,7 @@ pour le nouveau marché.
 - Consultation, création, modification et consultation du suivi de ligne : équipe
   Finance (membre ou directeur) ou administrateur système.
 - Suppression définitive : administrateur système uniquement.
-- Export de la liste (PDF ou Excel) et export global : même niveau d'autorisation que la consultation — équipe Finance (membre ou
+- Export de la liste (PDF ou Excel) : même niveau d'autorisation que la consultation — équipe Finance (membre ou
   directeur) ou administrateur système. La validation depuis le Récapitulatif suit les droits du
   chapitre 31.
 
@@ -2637,13 +2627,8 @@ choisie sur le formulaire, qu'il y ait ou non changement de marché.
   droit constaté est déjà Payé.
 - **Valider** un mouvement « Prévu » depuis le Récapitulatif des États des encours (chapitre 31).
 - **Consulter le suivi** des droits constatés d'une ligne fonctionnelle.
-- **Exporter** : bouton **Exporter** (Excel et choix des colonnes depuis le 01/12/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure parmi ID, marché, banque, montant, observation, date d'émission, date d'opération, date de valeur, type (Déblocage / Remboursement) et statut (Prévu / Payé) (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous la colonne Montant si elle est retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
-- **Export global** : bouton distinct, à côté de **Exporter** (une info-bulle rappelle ce que fait chacun des deux boutons). Il ignore les filtres et produit un PDF « état par marché », identique pour les trois produits (préfinancement, droits constatés, factoring) :
-  - un en-tête indique le titre, la date d'export, le nombre de marchés et d'opérations ;
-  - un chapitre par marché, dans l'ordre du numéro de marché ; seuls les marchés comportant des opérations figurent dans le document ;
-  - dans un chapitre, les opérations sont classées par date de valeur croissante (à date égale, le déblocage précède le remboursement) avec sept colonnes : banque, type, débit (remboursements), crédit (déblocages), date de valeur, date d'émission, statut ;
-  - une ligne de totaux clôt chaque chapitre : somme des débits, somme des crédits et reste à payer (crédits moins débits), tous statuts compris ;
-  - le titre du marché et l'en-tête des colonnes sont répétés en haut de chaque page ; un marché de taille réduite n'est jamais coupé entre deux pages, et la ligne de totaux n'est jamais seule sur une page, séparée des dernières opérations du marché.
+- **Exporter** : bouton **Exporter** (Excel et choix des colonnes depuis le 01/12/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure parmi ID, marché, banque, montant, observation, date d'émission, date d'opération, date de valeur, type (Déblocage / Remboursement) et statut (Prévu / Payé) (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous la colonne Montant si elle est retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). **Regroupement par marché** (depuis le 01/12/2026) : seules les opérations des marchés actifs sont exportées ; les marchés se suivent par date de création (le plus ancien d'abord), chacun introduit par un bandeau « Marché N° — nom » ; dans un marché, les opérations sont classées par date d'émission (la plus ancienne d'abord, celles sans date en dernier) ; chaque marché se termine par une ligne de sous-total de ses montants, et le total général reste en bas du document.
+- Il n'y a plus d'**Export global** sur cette liste (retiré le 01/12/2026) : l'export de la liste, regroupé par marché, le remplace. La présentation « état par marché » (débit, crédit, reste à payer) reste celle du dossier PDF d'un marché (voir chapitre des marchés).
 
 ---
 
@@ -2678,7 +2663,7 @@ choisie sur le formulaire, qu'il y ait ou non changement de marché.
 - Consultation, création, modification et consultation du suivi de ligne : équipe
   Finance (membre ou directeur) ou administrateur système.
 - Suppression définitive : administrateur système uniquement.
-- Export de la liste (PDF ou Excel) et export global : même niveau d'autorisation que la consultation — équipe Finance (membre ou
+- Export de la liste (PDF ou Excel) : même niveau d'autorisation que la consultation — équipe Finance (membre ou
   directeur) ou administrateur système. La validation depuis le Récapitulatif suit les droits du
   chapitre 31.
 
