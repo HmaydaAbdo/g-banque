@@ -11,6 +11,7 @@ export enum Motif {
   TAXE_PROFESSIONNELLE="TAXE_PROFESSIONNELLE",
   VIGNETTE = 'VIGNETTE',
   AUTRE_ASSURANCE = 'AUTRE_ASSURANCE',
+  DISTRIBUTION_DIVIDENDES = 'DISTRIBUTION_DIVIDENDES',
 }
 
 export const MotifLabels: Record<Motif, string> = {
@@ -26,5 +27,6 @@ export const MotifLabels: Record<Motif, string> = {
   [Motif.TAXE_PROFESSIONNELLE]: 'Taxe Professionnelle',
   [Motif.VIGNETTE]: 'Vignette',
   [Motif.AUTRE_ASSURANCE]: 'Autre Assurance',
+  [Motif.DISTRIBUTION_DIVIDENDES]: 'Distribution dividendes',
 
 };

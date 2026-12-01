@@ -13,7 +13,8 @@ public enum Motif {
     TVA_COMMISSION_CAUTION("TVA sur commission sur caution"),
     TAXE_PROFESSIONNELLE("Taxe Professionnelle"),
     VIGNETTE("Vignette"),
-    AUTRE_ASSURANCE("Autre Assurance");
+    AUTRE_ASSURANCE("Autre Assurance"),
+    DISTRIBUTION_DIVIDENDES("Distribution dividendes");
 
 
     private  final String motif;
