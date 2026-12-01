@@ -7,6 +7,7 @@ import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { OverlayPanel, OverlayPanelModule } from 'primeng/overlaypanel';
 import { SelectButtonModule } from 'primeng/selectbutton';
+import { TooltipModule } from 'primeng/tooltip';
 
 /** Une colonne proposée à l'export : clé envoyée au backend (paramètre `colonnes`) et libellé affiché. */
 export interface ColonneExportable {
@@ -33,11 +34,12 @@ export function avecColonnes(params: HttpParams, colonnes: string[]): HttpParams
 @Component({
   selector: 'app-export-liste',
   standalone: true,
-  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, OverlayPanelModule, SelectButtonModule],
+  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, OverlayPanelModule, SelectButtonModule, TooltipModule],
   template: `
     <button pButton type="button" label="Exporter" icon="pi pi-download"
             class="p-button-outlined p-button-secondary p-button-sm"
             aria-haspopup="dialog"
+            [pTooltip]="infoBulle" tooltipPosition="bottom"
             [loading]="exportEnCours"
             (click)="ouvrir($event)"></button>
 
@@ -103,6 +105,8 @@ export class ExportListeComponent implements OnChanges {
   @Input({ required: true }) exporter!: ExporterListe;
   /** Début du nom du fichier téléchargé, complété par la date du jour et l'extension. */
   @Input({ required: true }) nomFichier = '';
+  /** Info-bulle facultative du bouton, quand la page propose un autre export à côté (ex. export global). */
+  @Input() infoBulle?: string;
 
   @ViewChild('panneau') panneau!: OverlayPanel;
 

@@ -40,6 +40,11 @@ import staport.finance.gBanque.marches.service.IMarcheService;
 import staport.finance.gBanque.prefinancement.enums.Status;
 import staport.finance.gBanque.prefinancement.enums.Type;
 import staport.finance.gBanque.reports.service.EtatParMarchePdfService;
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.export.ColonnesOperationMarche;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
 
 
 import java.util.ArrayList;
@@ -81,6 +86,7 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
     private final LigneFonctionnelleSpecifiqueReader ligneFonctionnelleSpecifiqueReader;
     private final LigneFonctionnelleReader ligneFonctionnelleReader;
     private final EtatParMarchePdfService etatParMarchePdfService;
+    private final TableauExportService tableauExportService;
     private final ControleCumulRemboursementService controleCumulRemboursement;
     private final DepassementRemboursementService depassementRemboursementService;
 
@@ -92,6 +98,7 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
                                      LigneFonctionnelleSpecifiqueReader ligneFonctionnelleSpecifiqueReader,
                                      LigneFonctionnelleReader ligneFonctionnelleReader,
                                      EtatParMarchePdfService etatParMarchePdfService,
+                                     TableauExportService tableauExportService,
             ControleCumulRemboursementService controleCumulRemboursement,
             DepassementRemboursementService depassementRemboursementService,
             GardeLienTransactionService gardeLienTransaction) {
@@ -106,6 +113,7 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
         this.ligneFonctionnelleSpecifiqueReader = ligneFonctionnelleSpecifiqueReader;
         this.ligneFonctionnelleReader = ligneFonctionnelleReader;
         this.etatParMarchePdfService = etatParMarchePdfService;
+        this.tableauExportService = tableauExportService;
     }
 
     @Override
@@ -246,19 +254,30 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
         return droitConstatePage.map(l -> droitConstateMapper.toDto(l).avecDepassement(depassements.get(l.getId())));
     }
 
-    // ── Export PDF ────────────────────────────────────────────────────────────
+    // ── Export PDF / Excel ────────────────────────────────────────────────────
+
+    /** Colonnes exportables, dans l'ordre de la liste ; clés alignées sur {@code DROIT_CONSTATE_COLONNES_EXPORT} du frontend. */
+    static final List<ColonneExport<DroitConstate>> COLONNES_EXPORT = List.of(
+            ColonneExport.centre("id", "ID", 4f, x -> x.getId() != null ? String.valueOf(x.getId()) : null),
+            ColonneExport.texte("marche", "Marché", 12f, x -> x.getMarche() != null ? x.getMarche().getNumero() : null),
+            ColonneExport.texte("banque", "Banque", 11f, x -> x.getBanque() != null ? x.getBanque().getNom() : null),
+            ColonneExport.montant("montant", "Montant (MAD)", 10f, DroitConstate::getMontant),
+            ColonneExport.texte("observation", "Observation", 14f, DroitConstate::getObservation),
+            ColonneExport.date("dateEmission", "Date d'émission", 8f, DroitConstate::getDateEmission),
+            ColonneExport.date("dateOperation", "Date d'opération", 8f, DroitConstate::getDateOperation),
+            ColonneExport.date("dateValeur", "Date de valeur", 8f, DroitConstate::getDateValeur),
+            ColonnesOperationMarche.type(DroitConstate::getType),
+            ColonnesOperationMarche.statut(DroitConstate::getStatus));
 
     @Override
     @Transactional(readOnly = true)
-    public byte[] exportPdf(DroitConstateSearchDto searchDTO) {
-        log.info("Export PDF droits constatés — critères: {}", searchDTO);
-
-        List<DroitConstate> rows = droitConstateRepository.findAll(
-                DroitConstateSpec.searchByCriteria(searchDTO),
-                Sort.by(Sort.Direction.DESC, "dateEmission"));
-
-        return etatParMarchePdfService.generer("État des Droits Constatés — filtres appliqués",
-                buildFilterSummary(searchDTO), toLignes(rows));
+    public byte[] exporter(DroitConstateSearchDto searchDTO, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des droits constatés — critères: {}, colonnes: {}", format, searchDTO, colonnes);
+        List<DroitConstate> rows = droitConstateRepository.findAll(DroitConstateSpec.searchByCriteria(searchDTO),
+                Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
+        TableauExport<DroitConstate> export = new TableauExport<>("État des Droits Constatés", "Droits constatés", "droit(s) constaté(s)",
+                buildFilterSummary(searchDTO), rows);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
     @Override
@@ -297,9 +316,12 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
             } catch (ResourceNotFoundException ignored) { /* filtre obsolète — ignoré pour l'affichage */ }
         }
         if (criteria.type() != null)
-            lines.add("Type : " + (criteria.type() == Type.DEBLOCAGE ? "Déblocage" : "Remboursement"));
+            lines.add("Type : " + ColonnesOperationMarche.libelle(criteria.type()));
         if (criteria.status() != null)
-            lines.add("Statut : " + (criteria.status() == Status.PAYE ? "Payé" : "Prévu"));
+            lines.add("Statut : " + ColonnesOperationMarche.libelle(criteria.status()));
+        ColonnesOperationMarche.plage(lines, "Date d'émission", criteria.dateEmissionFrom(), criteria.dateEmissionTo());
+        ColonnesOperationMarche.plage(lines, "Date d'opération", criteria.dateOperationFrom(), criteria.dateOperationTo());
+        ColonnesOperationMarche.plage(lines, "Date de valeur", criteria.dateValeurFrom(), criteria.dateValeurTo());
 
         return lines;
     }

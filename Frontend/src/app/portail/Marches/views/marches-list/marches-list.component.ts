@@ -9,7 +9,6 @@ import {ImageModule} from 'primeng/image';
 import {ToastModule} from 'primeng/toast';
 import {ConfirmationService, MenuItem, MessageService} from 'primeng/api';
 import {ConfirmDialogModule} from 'primeng/confirmdialog';
-import {DialogModule} from 'primeng/dialog';
 import {ToolbarModule} from 'primeng/toolbar';
 import {TooltipModule} from 'primeng/tooltip';
 import {CalendarModule} from 'primeng/calendar';
@@ -29,11 +28,15 @@ import {AuthService} from "../../../../auth/services/auth.service";
 
 
 import { DepassementComponent } from '../../../global/shared-components/depassement/depassement.component';
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { filtreActif } from '../../../global/utils/filtre-actif';
+import { MARCHE_COLONNES_EXPORT } from '../../dtos/marche-colonnes-export';
 
 @Component({
   selector: 'app-marches-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     DepassementComponent,
     CommonModule,
     ReactiveFormsModule,
@@ -44,7 +47,6 @@ import { DepassementComponent } from '../../../global/shared-components/depassem
     ImageModule,
     ToastModule,
     ConfirmDialogModule,
-    DialogModule,
     ToolbarModule,
     TooltipModule,
     RouterLink,
@@ -75,9 +77,8 @@ export class MarchesListComponent implements OnInit {
   banques: { id: number; nom: string }[] = [];
   loadingBanques: boolean = false;
 
-  /** Indicateur de chargement du bouton "Exporter PDF". */
-  exporting = false;
-  exportDialogVisible = false;
+  /** Téléchargement de l'export global (dossiers des marchés actifs) en cours. */
+  exportGlobalEnCours = false;
 
   /** Identifiant du marché dont le dossier PDF est en cours de génération. */
   dossierEnCours: number | null = null;
@@ -332,13 +333,12 @@ export class MarchesListComponent implements OnInit {
 
   /** Export global : sommaire puis dossier de chaque marché actif (ignore les filtres). */
   exportGlobalPdf(): void {
-    this.exportDialogVisible = false;
-    this.exporting = true;
+    this.exportGlobalEnCours = true;
     this.marcheService.telechargerDossiersMarchesActifsPdf().subscribe({
-      next: () => this.exporting = false,
+      next: () => this.exportGlobalEnCours = false,
       error: () => {
         this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF global." });
-        this.exporting = false;
+        this.exportGlobalEnCours = false;
       },
     });
   }
@@ -354,28 +354,18 @@ export class MarchesListComponent implements OnInit {
     });
   }
 
-  /**
-   * Exporte en PDF l'intégralité des marchés correspondant aux filtres actuellement
-   * appliqués — pas seulement la page affichée à l'écran.
-   */
-  exportPdf(): void {
-    this.exportDialogVisible = false;
-    this.exporting = true;
-    const searchCriteria: MarcheSearchDTO = this.searchForm.value;
-    this.marcheService.exportPdf(searchCriteria).subscribe({
-      next: blob => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `marches_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
-        this.exporting = false;
-      },
-    });
+  /** Le bouton « Réinitialiser » n'apparaît que lorsqu'un filtre est posé. */
+  get hasActiveFilter(): boolean {
+    return filtreActif(this.searchForm.value);
   }
+
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = MARCHE_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'marches';
+  readonly infoBulleExport = "Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres actifs, avec les colonnes de votre choix.";
+
+  /** Export PDF ou Excel de tous les marchés correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.marcheService.exporter({ ...this.searchForm.value }, format, colonnes);
 }

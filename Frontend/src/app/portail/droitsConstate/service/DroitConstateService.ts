@@ -6,6 +6,7 @@ import { DroitConstateRequestDto } from "../dtos/DroitConstateRequestDto";
 import { DroitConstateResponseDto } from "../dtos/DroitConstateResponseDto";
 import { DroitConstateSearchDto } from "../dtos/DroitConstateSearchDto";
 import { PageResponse } from "../../global/types/PageResponse";
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 @Injectable({
   providedIn: 'root',
@@ -113,12 +114,8 @@ export class DroitConstateService {
     const d = String(date.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
   }
-
-  /**
-   * Exporte en PDF l'intégralité des droits constatés correspondant aux critères fournis (mêmes
-   * filtres que {@link getAllDroitConstates}, sans pagination).
-   */
-  exportPdf(searchCriteria: DroitConstateSearchDto): Observable<Blob> {
+  /** Export PDF ou Excel de toutes les lignes filtrées, avec les colonnes choisies. */
+  exporter(searchCriteria: DroitConstateSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
 
     if (searchCriteria.marcheId) params = params.set('marcheId', searchCriteria.marcheId.toString());
@@ -127,7 +124,7 @@ export class DroitConstateService {
     if (searchCriteria.type) params = params.set('type', searchCriteria.type);
     params = this.appendDateRangeParams(params, searchCriteria);
 
-    return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   exportGlobalPdf(): Observable<Blob> { return this.http.get(`${this.apiUrl}/export/pdf/global`, { responseType: 'blob' }); }

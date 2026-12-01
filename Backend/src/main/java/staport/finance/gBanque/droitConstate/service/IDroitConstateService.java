@@ -1,5 +1,6 @@
 package staport.finance.gBanque.droitConstate.service;
 
+import staport.finance.gBanque.reports.export.FormatExport;
 import staport.finance.gBanque.reports.service.EtatParMarchePdfService;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -27,11 +28,8 @@ public interface IDroitConstateService {
 
     Page<DroitConstateResponseDto> findAll(DroitConstateSearchDto searchDTO, Pageable pageable);
 
-    /**
-     * Exporte en PDF l'intégralité des droits constatés correspondant aux critères fournis
-     * (mêmes filtres que {@link #findAll}) — sans pagination.
-     */
-    byte[] exportPdf(DroitConstateSearchDto searchDTO);
+    /** Exporte tous les droits constatés filtrés (sans pagination) avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(DroitConstateSearchDto searchDTO, FormatExport format, List<String> colonnes);
 
     byte[] exportGlobalPdf();
 

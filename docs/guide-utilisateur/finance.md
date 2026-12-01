@@ -646,15 +646,20 @@ Bouton corbeille — **réservé à l'administrateur système**. Refusé si le m
 préfinancements, droits constatés, factorings ou lignes spécifiques rattachés ; utiliser
 l'archivage dans ce cas.
 
-### Exporter en PDF
+### Exporter la liste des marchés (PDF ou Excel)
 
-Bouton **Exporter PDF** : une fenêtre propose deux choix.
+1. Appliquer les filtres souhaités sur la liste (le bouton **Réinitialiser** apparaît dès qu'un filtre est posé et les efface tous).
+2. Cliquer sur **Exporter** (survoler le bouton affiche une info-bulle rappelant ce qu'il fait) — un panneau s'ouvre juste sous le bouton, proposant d'abord le format (**PDF** ou **Excel** — nouveau, 01/12/2026 ; PDF est présélectionné), puis les huit colonnes disponibles (N° Marché, Nom, Montant, Maître d'ouvrage, Banque, Début des travaux, Fin des travaux, Statut), toutes cochées par défaut.
+3. Choisir le format souhaité.
+4. Décocher les colonnes à exclure du document, ou utiliser **Toutes** / **Aucune**. Au moins une colonne doit rester cochée (sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export reste grisé).
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé du bouton suit le format choisi) pour lancer le téléchargement. Cliquer en dehors du panneau le referme sans exporter.
 
-- **Avec les filtres** : génère un état des marchés selon les filtres actuellement appliqués
-  (numéro, nom, maître d'ouvrage, banque, statut, période sur les dates de travaux) — pas seulement
-  la page affichée à l'écran.
-- **Global** (équipe Finance ou administrateur système) : ignore les filtres et génère un seul
-  document. La première page est un **sommaire** : une ligne par marché actif avec son montant et son
+> L'export contient l'intégralité des lignes correspondant aux filtres — pas seulement la page affichée à l'écran — avec uniquement les colonnes sélectionnées, dans l'ordre de la liste, un rappel des filtres appliqués et le total de la colonne Montant. Dans le fichier Excel, les montants restent des nombres.
+
+### Export global (dossiers des marchés actifs)
+
+Bouton **Export global**, à côté de **Exporter** (équipe Finance ou administrateur système ; une info-bulle rappelle ce qu'il fait) : ignore les filtres et génère un seul
+document PDF. La première page est un **sommaire** : une ligne par marché actif avec son montant et son
   reste à payer en préfinancement, droits constatés et factoring (déblocages − remboursements, tous
   statuts compris), et le total de chaque reste. Suit le dossier complet de chaque marché actif (voir
   ci-dessous), chacun commençant sur une nouvelle page. Les marchés archivés n'y figurent pas.
@@ -1008,7 +1013,7 @@ Le statut ne se change jamais à la main, quel que soit votre profil. L'opérati
 
 ### Supprimer un décompte
 
-Bouton corbeille — **réservé à l'administrateur système**. Refusé si le décompte est déjà Payé.
+Bouton corbeille — **réservé à l'administrateur système**. Il n'apparaît pas sur une ligne déjà Payée : la suppression est refusée dans ce cas.
 
 ### Valider les décomptes en attente
 
@@ -1016,7 +1021,17 @@ Les décomptes « Prévu » dont la date d'émission est antérieure ou égale �
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF**, disponible sur la liste des décomptes : génère un état complet selon les filtres actuellement appliqués sur l'écran — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
+Bouton **Exporter**, disponible sur la liste des décomptes :
+
+1. Appliquer les filtres souhaités sur la liste (le bouton **Réinitialiser** apparaît dès qu'un filtre est posé et les efface tous).
+2. Cliquer sur **Exporter** (survoler le bouton affiche une info-bulle rappelant ce qu'il fait) — un panneau s'ouvre juste sous le bouton, proposant d'abord le format (**PDF** ou **Excel** — nouveau, 01/12/2026 ; PDF est présélectionné), puis les neuf colonnes disponibles (ID, Marché, Banque d'encaissement, Montant, Observation, Date d'émission, Date d'opération, Date de valeur, Statut), toutes cochées par défaut.
+3. Choisir le format souhaité.
+4. Décocher les colonnes à exclure du document, ou utiliser **Toutes** / **Aucune**. Au moins une colonne doit rester cochée (sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export reste grisé).
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé du bouton suit le format choisi) pour lancer le téléchargement. Cliquer en dehors du panneau le referme sans exporter.
+
+> L'export contient l'intégralité des lignes correspondant aux filtres — pas seulement la page affichée à l'écran — avec uniquement les colonnes sélectionnées, dans l'ordre de la liste, un rappel des filtres appliqués et le total de la colonne Montant. Dans le fichier Excel, les montants restent des nombres.
+
+ L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
 
 ---
 
@@ -1052,7 +1067,7 @@ Le statut ne se change jamais à la main, quel que soit votre profil. L'opérati
 
 ### Supprimer un préfinancement
 
-Bouton corbeille — **réservé à l'administrateur système**. Refusé si le préfinancement est déjà Payé.
+Bouton corbeille — **réservé à l'administrateur système**. Il n'apparaît pas sur une ligne déjà Payée : la suppression est refusée dans ce cas.
 
 ### Valider les mouvements en attente
 
@@ -1066,7 +1081,19 @@ préfinancement rattachés à cette ligne.
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les résultats correspondant aux filtres de la liste, ou **Global** pour ignorer ces filtres. Le PDF commence par un en-tête rappelant la date d'export, le nombre de marchés et d'opérations et, pour l'export avec filtres, les filtres appliqués. Il présente ensuite un chapitre par marché ayant des opérations, dans l'ordre du numéro de marché : les opérations y sont classées par date de valeur (à date égale, le déblocage avant le remboursement), les remboursements apparaissent dans la colonne **Débit** et les déblocages dans la colonne **Crédit**. Une ligne de totaux clôt le marché : somme des débits, somme des crédits et **reste à payer** (crédits − débits) ; les opérations prévues et payées sont incluses dans ces totaux. Sur un marché long, le titre du marché et l'en-tête des colonnes se répètent en haut de chaque page.
+Deux boutons d'export, côte à côte ; survoler chacun affiche une info-bulle qui rappelle ce qu'il fait.
+
+**Exporter** (liste filtrée, PDF ou Excel) :
+
+1. Appliquer les filtres souhaités sur la liste (le bouton **Réinitialiser** apparaît dès qu'un filtre est posé et les efface tous).
+2. Cliquer sur **Exporter** (survoler le bouton affiche une info-bulle rappelant ce qu'il fait) — un panneau s'ouvre juste sous le bouton, proposant d'abord le format (**PDF** ou **Excel** — nouveau, 01/12/2026 ; PDF est présélectionné), puis les dix colonnes disponibles (ID, Marché, Banque, Montant, Observation, Date d'émission, Date d'opération, Date de valeur, Type, Statut), toutes cochées par défaut.
+3. Choisir le format souhaité.
+4. Décocher les colonnes à exclure du document, ou utiliser **Toutes** / **Aucune**. Au moins une colonne doit rester cochée (sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export reste grisé).
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé du bouton suit le format choisi) pour lancer le téléchargement. Cliquer en dehors du panneau le referme sans exporter.
+
+> L'export contient l'intégralité des lignes correspondant aux filtres — pas seulement la page affichée à l'écran — avec uniquement les colonnes sélectionnées, dans l'ordre de la liste, un rappel des filtres appliqués et le total de la colonne Montant. Dans le fichier Excel, les montants restent des nombres.
+
+**Export global** (état par marché, PDF) : ignore les filtres de la liste. Le PDF commence par un en-tête rappelant la date d'export et le nombre de marchés et d'opérations. Il présente ensuite un chapitre par marché ayant des opérations, dans l'ordre du numéro de marché : les opérations y sont classées par date de valeur (à date égale, le déblocage avant le remboursement), les remboursements apparaissent dans la colonne **Débit** et les déblocages dans la colonne **Crédit**. Une ligne de totaux clôt le marché : somme des débits, somme des crédits et **reste à payer** (crédits − débits) ; les opérations prévues et payées sont incluses dans ces totaux. Sur un marché long, le titre du marché et l'en-tête des colonnes se répètent en haut de chaque page.
 
 ---
 
@@ -1106,7 +1133,7 @@ Le statut ne se change jamais à la main, quel que soit votre profil. L'opérati
 
 ### Supprimer un factoring
 
-Bouton corbeille — **réservé à l'administrateur système**. Refusé si le factoring est déjà Payé.
+Bouton corbeille — **réservé à l'administrateur système**. Il n'apparaît pas sur une ligne déjà Payée : la suppression est refusée dans ce cas.
 
 ### Valider les mouvements en attente
 
@@ -1120,7 +1147,19 @@ factoring rattachés à cette ligne.
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les résultats correspondant aux filtres de la liste, ou **Global** pour ignorer ces filtres. Le PDF commence par un en-tête rappelant la date d'export, le nombre de marchés et d'opérations et, pour l'export avec filtres, les filtres appliqués. Il présente ensuite un chapitre par marché ayant des opérations, dans l'ordre du numéro de marché : les opérations y sont classées par date de valeur (à date égale, le déblocage avant le remboursement), les remboursements apparaissent dans la colonne **Débit** et les déblocages dans la colonne **Crédit**. Une ligne de totaux clôt le marché : somme des débits, somme des crédits et **reste à payer** (crédits − débits) ; les opérations prévues et payées sont incluses dans ces totaux. Sur un marché long, le titre du marché et l'en-tête des colonnes se répètent en haut de chaque page.
+Deux boutons d'export, côte à côte ; survoler chacun affiche une info-bulle qui rappelle ce qu'il fait.
+
+**Exporter** (liste filtrée, PDF ou Excel) :
+
+1. Appliquer les filtres souhaités sur la liste (le bouton **Réinitialiser** apparaît dès qu'un filtre est posé et les efface tous).
+2. Cliquer sur **Exporter** (survoler le bouton affiche une info-bulle rappelant ce qu'il fait) — un panneau s'ouvre juste sous le bouton, proposant d'abord le format (**PDF** ou **Excel** — nouveau, 01/12/2026 ; PDF est présélectionné), puis les dix colonnes disponibles (ID, Marché, Banque, Montant, Observation, Date d'émission, Date d'opération, Date de valeur, Type, Statut), toutes cochées par défaut.
+3. Choisir le format souhaité.
+4. Décocher les colonnes à exclure du document, ou utiliser **Toutes** / **Aucune**. Au moins une colonne doit rester cochée (sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export reste grisé).
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé du bouton suit le format choisi) pour lancer le téléchargement. Cliquer en dehors du panneau le referme sans exporter.
+
+> L'export contient l'intégralité des lignes correspondant aux filtres — pas seulement la page affichée à l'écran — avec uniquement les colonnes sélectionnées, dans l'ordre de la liste, un rappel des filtres appliqués et le total de la colonne Montant. Dans le fichier Excel, les montants restent des nombres.
+
+**Export global** (état par marché, PDF) : ignore les filtres de la liste. Le PDF commence par un en-tête rappelant la date d'export et le nombre de marchés et d'opérations. Il présente ensuite un chapitre par marché ayant des opérations, dans l'ordre du numéro de marché : les opérations y sont classées par date de valeur (à date égale, le déblocage avant le remboursement), les remboursements apparaissent dans la colonne **Débit** et les déblocages dans la colonne **Crédit**. Une ligne de totaux clôt le marché : somme des débits, somme des crédits et **reste à payer** (crédits − débits) ; les opérations prévues et payées sont incluses dans ces totaux. Sur un marché long, le titre du marché et l'en-tête des colonnes se répètent en haut de chaque page.
 
 ---
 
@@ -1163,7 +1202,7 @@ Le statut ne se change jamais à la main, quel que soit votre profil. L'opérati
 
 ### Supprimer un droit constaté
 
-Bouton corbeille — **réservé à l'administrateur système**. Refusé si le droit constaté est déjà Payé.
+Bouton corbeille — **réservé à l'administrateur système**. Il n'apparaît pas sur une ligne déjà Payée : la suppression est refusée dans ce cas.
 
 ### Valider les mouvements en attente
 
@@ -1177,7 +1216,19 @@ constaté rattachés à cette ligne.
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF** : choisissez **Avec les filtres** pour exporter tous les résultats correspondant aux filtres de la liste, ou **Global** pour ignorer ces filtres. Le PDF commence par un en-tête rappelant la date d'export, le nombre de marchés et d'opérations et, pour l'export avec filtres, les filtres appliqués. Il présente ensuite un chapitre par marché ayant des opérations, dans l'ordre du numéro de marché : les opérations y sont classées par date de valeur (à date égale, le déblocage avant le remboursement), les remboursements apparaissent dans la colonne **Débit** et les déblocages dans la colonne **Crédit**. Une ligne de totaux clôt le marché : somme des débits, somme des crédits et **reste à payer** (crédits − débits) ; les opérations prévues et payées sont incluses dans ces totaux. Sur un marché long, le titre du marché et l'en-tête des colonnes se répètent en haut de chaque page.
+Deux boutons d'export, côte à côte ; survoler chacun affiche une info-bulle qui rappelle ce qu'il fait.
+
+**Exporter** (liste filtrée, PDF ou Excel) :
+
+1. Appliquer les filtres souhaités sur la liste (le bouton **Réinitialiser** apparaît dès qu'un filtre est posé et les efface tous).
+2. Cliquer sur **Exporter** (survoler le bouton affiche une info-bulle rappelant ce qu'il fait) — un panneau s'ouvre juste sous le bouton, proposant d'abord le format (**PDF** ou **Excel** — nouveau, 01/12/2026 ; PDF est présélectionné), puis les dix colonnes disponibles (ID, Marché, Banque, Montant, Observation, Date d'émission, Date d'opération, Date de valeur, Type, Statut), toutes cochées par défaut.
+3. Choisir le format souhaité.
+4. Décocher les colonnes à exclure du document, ou utiliser **Toutes** / **Aucune**. Au moins une colonne doit rester cochée (sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export reste grisé).
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé du bouton suit le format choisi) pour lancer le téléchargement. Cliquer en dehors du panneau le referme sans exporter.
+
+> L'export contient l'intégralité des lignes correspondant aux filtres — pas seulement la page affichée à l'écran — avec uniquement les colonnes sélectionnées, dans l'ordre de la liste, un rappel des filtres appliqués et le total de la colonne Montant. Dans le fichier Excel, les montants restent des nombres.
+
+**Export global** (état par marché, PDF) : ignore les filtres de la liste. Le PDF commence par un en-tête rappelant la date d'export et le nombre de marchés et d'opérations. Il présente ensuite un chapitre par marché ayant des opérations, dans l'ordre du numéro de marché : les opérations y sont classées par date de valeur (à date égale, le déblocage avant le remboursement), les remboursements apparaissent dans la colonne **Débit** et les déblocages dans la colonne **Crédit**. Une ligne de totaux clôt le marché : somme des débits, somme des crédits et **reste à payer** (crédits − débits) ; les opérations prévues et payées sont incluses dans ces totaux. Sur un marché long, le titre du marché et l'en-tête des colonnes se répètent en haut de chaque page.
 
 ---
 

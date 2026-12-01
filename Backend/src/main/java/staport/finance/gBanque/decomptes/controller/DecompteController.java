@@ -1,5 +1,9 @@
 package staport.finance.gBanque.decomptes.controller;
 
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import java.util.List;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -7,14 +11,11 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
 import staport.finance.gBanque.decomptes.dtos.request.DecompteRequestDto;
 import staport.finance.gBanque.decomptes.dtos.request.DecompteSearchDto;
 import staport.finance.gBanque.decomptes.dtos.response.DecompteResponseDto;
@@ -87,20 +88,29 @@ public class DecompteController {
         return ResponseEntity.ok(page);
     }
 
+    private static final String COLONNES_DOC = " `colonnes` (optionnel, répétable) : id, marche, banque, montant, observation,"
+            + " dateEmission, dateOperation, dateValeur, statut — absent, vide ou sans valeur reconnue : toutes les colonnes.";
+
     @Operation(summary = "Exporter les décomptes en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés.")
+            description = "Mêmes critères que GET /decomptes — sans pagination." + COLONNES_DOC)
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exportPdf(@ModelAttribute DecompteSearchDto searchDTO) {
-        byte[] pdf = decompteService.exportToPdf(searchDTO);
-        return pdfResponse(pdf, "decomptes");
+    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute DecompteSearchDto searchDTO,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDTO, FormatExport.PDF, colonnes);
     }
 
-    private ResponseEntity<byte[]> pdfResponse(byte[] pdf, String filenamePrefix) {
-        String filename = filenamePrefix + "_" + LocalDate.now() + ".pdf";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
+    @Operation(summary = "Exporter les décomptes en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterExcel(@ModelAttribute DecompteSearchDto searchDTO,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDTO, FormatExport.EXCEL, colonnes);
     }
+
+    private ResponseEntity<byte[]> exporter(DecompteSearchDto searchDTO, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, decompteService.exporter(searchDTO, format, colonnes), "decomptes");
+    }
+
 }

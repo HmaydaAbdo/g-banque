@@ -1,5 +1,9 @@
 package staport.finance.gBanque.factoring.controller;
 
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import java.util.List;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -87,13 +91,29 @@ public class FactoringController {
         return ResponseEntity.ok(page);
     }
 
+    private static final String COLONNES_DOC = " `colonnes` (optionnel, répétable) : id, marche, banque, montant, observation,"
+            + " dateEmission, dateOperation, dateValeur, type, statut — absent, vide ou sans valeur reconnue : toutes les colonnes.";
+
     @Operation(summary = "Exporter les factorings en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés. Mêmes filtres que GET /factoring.")
+            description = "Mêmes critères que GET /factoring — sans pagination." + COLONNES_DOC)
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exportPdf(@ModelAttribute FactoringSearchDto searchDTO) {
-        byte[] pdf = factoringService.exportPdf(searchDTO);
-        return pdfResponse(pdf, "factoring");
+    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute FactoringSearchDto searchDTO,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDTO, FormatExport.PDF, colonnes);
+    }
+
+    @Operation(summary = "Exporter les factorings en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterExcel(@ModelAttribute FactoringSearchDto searchDTO,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDTO, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exporter(FactoringSearchDto searchDTO, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, factoringService.exporter(searchDTO, format, colonnes), "factoring");
     }
 
     @Operation(summary = "Exporter tous les factorings par marché")

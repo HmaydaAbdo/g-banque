@@ -728,7 +728,8 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 | PATCH | `/marches/{id}/archiver` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-10) — archive le marché (exclusion définitive des calculs agios/encours). |
 | PATCH | `/marches/{id}/desarchiver` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-10) — réactive le marché. |
 | DELETE | `/marches/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`) : suppression toujours `SYSTEM_ADMIN`. Bloquée si le marché a des décomptes, préfinancements, droits constatés, factorings ou lignes spécifiques liés (sinon suppression en cascade, `cascade=ALL, orphanRemoval=true` sur `Marche`) — utiliser l'archivage dans ce cas. |
-| GET | `/marches/export/pdf` | `AUTHENTICATED` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /marches`, ignore la pagination), même niveau d'autorisation que la lecture. |
+| GET | `/marches/export/pdf` | `AUTHENTICATED` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /marches`, ignore la pagination), même niveau d'autorisation que la lecture. Paramètre `colonnes` répétable (01/12/2026) : `numero`, `nom`, `montant`, `maitreDouvrage`, `banque`, `dateDebutDesTravaux`, `dateDAchievementDesTravaux`, `statut` — absent, vide ou sans valeur reconnue : toutes. |
+| GET | `/marches/export/excel` | `AUTHENTICATED` | Nouveau (01/12/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/marches/export/pdf`. |
 | GET | `/marches/export/pdf/global` | `FINANCE_OR_ADMIN` | Nouveau — PDF global : sommaire (reste à payer par marché) puis dossier de chaque marché actif, chacun sur une nouvelle page. Ignore les filtres. Même restriction que le dossier d'un marché (données financières). |
 | GET | `/marches/{id}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau — dossier PDF d'un marché (fiche, préfinancements, droits constatés, factoring, décomptes ; une section par page, sections vides omises). Restreint à Finance/SYSTEM_ADMIN et non à `AUTHENTICATED` : il regroupe des données financières dont les endpoints sources (`/prefinancements`, `/droits-constate`, `/factoring`, `/decomptes`) sont eux-mêmes `FINANCE_OR_ADMIN`. |
 
@@ -783,7 +784,8 @@ private static final String AUTHENTICATED = "isAuthenticated()";
 | Action | Condition d'affichage |
 |---|---|
 | Bouton "Supprimer" (corbeille) | `isAdmin()` (`isSystemAdmin()`) — cohérent avec le backend (`SYSTEM_ADMIN` sur `DELETE`). |
-| Choix « Global » du dialogue « Exporter PDF » (liste des marchés) | `canExportDossier()` — même condition ; le choix « Avec les filtres » (liste, `AUTHENTICATED` côté backend) reste visible pour tous les utilisateurs de l'écran. |
+| Bouton « Export global » (dossiers des marchés actifs, info-bulle explicative) | `canExportDossier()` — cohérent avec le backend (`FINANCE_OR_ADMIN` sur `/marches/export/pdf/global`). Remplace le choix « Global » de l'ancien dialogue « Exporter PDF » (01/12/2026). |
+| Bouton « Exporter » (panneau PDF / Excel + colonnes, `app-export-liste`) | Aucune condition propre : visible pour tous les utilisateurs de l'écran (`AUTHENTICATED` côté backend). |
 | Bouton "Dossier PDF" (icône PDF de la ligne de la liste, et page de modification d'un marché) | `canExportDossier()` : `isSystemAdmin()` ou `belongsToDepartment('Finance')` — cohérent avec le backend (`FINANCE_OR_ADMIN` sur `GET /marches/{id}/export/pdf`). |
 | Boutons "Archiver" / "Désarchiver" | Visibles pour tout utilisateur ayant accès à la page (Finance ou `SYSTEM_ADMIN`) — cohérent avec le backend (`FINANCE_OR_ADMIN` sur les deux endpoints PATCH). |
 
@@ -1098,7 +1100,8 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | DELETE | `/decomptes/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`) : suppression toujours `SYSTEM_ADMIN`. Refusée en plus si le décompte n'est plus au statut PREVU (règle métier générale "PAYE non supprimable", `conventions/architecture.md`). |
 | GET | `/decomptes/{id}` | `FINANCE_OR_ADMIN` | Lecture. |
 | GET | `/decomptes` (recherche) | `FINANCE_OR_ADMIN` | Liste paginée avec filtres. |
-| GET | `/decomptes/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF — mêmes filtres que la recherche, sans pagination. |
+| GET | `/decomptes/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF — mêmes filtres que la recherche, sans pagination. Paramètre `colonnes` répétable (01/12/2026) : `id`, `marche`, `banque`, `montant`, `observation`, `dateEmission`, `dateOperation`, `dateValeur`, `statut` — absent, vide ou sans valeur reconnue : toutes. |
+| GET | `/decomptes/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (01/12/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/decomptes/export/pdf`. |
 | GET | `/decomptes/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de décomptes. |
 | GET | `/decomptes/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de décomptes filtré, sans pagination. Seul export manquant du module (liste déjà couverte) — Décompte n'a pas de séparation remboursement/déblocage contrairement à Préfinancement/Factoring/Droit Constaté (l'encaissement est son seul flux). |
 
@@ -1130,7 +1133,8 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
 | Action | Condition d'affichage |
 |---|---|
-| Bouton "Supprimer" | `@if (isAdmin)` (propriété alimentée par `authService.isAdmin()`). |
+| Bouton "Supprimer" | `@if (isAdmin)` (propriété alimentée par `authService.isAdmin()`) et ligne non Payée (masqué au lieu d'être grisé depuis le 01/12/2026). |
+| Bouton « Exporter » (panneau PDF / Excel + colonnes, `app-export-liste`) | Aucune condition propre — accès écran seul. |
 
 ---
 
@@ -1178,7 +1182,9 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | GET | `/prefinancements` (recherche) | `FINANCE_OR_ADMIN` | Liste paginée avec filtres. |
 | GET | `/prefinancements/remboursement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de remboursement. |
 | GET | `/prefinancements/deblocage/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de déblocage. |
-| GET | `/prefinancements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /prefinancements`, ignore la pagination). |
+| GET | `/prefinancements/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /prefinancements`, ignore la pagination). Depuis le 01/12/2026 : tableau à colonnes au choix (paramètre `colonnes` répétable : `id`, `marche`, `banque`, `montant`, `observation`, `dateEmission`, `dateOperation`, `dateValeur`, `type`, `statut` — absent, vide ou sans valeur reconnue : toutes) au lieu de l'état par marché. |
+| GET | `/prefinancements/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (01/12/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/prefinancements/export/pdf`. |
+| GET | `/prefinancements/export/pdf/global` | `FINANCE_OR_ADMIN` | État par marché (PDF) de toutes les opérations, ignore les filtres. |
 | GET | `/prefinancements/remboursement/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de remboursement filtré. |
 | GET | `/prefinancements/deblocage/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de déblocage filtré. |
 
@@ -1211,7 +1217,9 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
 | Action | Condition d'affichage |
 |---|---|
-| Bouton "Supprimer" | `authService.isAdmin()` — déjà correct avant ce sweep. |
+| Bouton "Supprimer" | `authService.isAdmin()` et ligne non Payée (masqué au lieu d'être grisé depuis le 01/12/2026). |
+| Bouton « Exporter » (panneau PDF / Excel + colonnes, `app-export-liste`) | Aucune condition propre — accès écran seul. |
+| Bouton « Export global » (état par marché, info-bulle explicative) | Aucune condition propre — accès écran seul (`FINANCE_OR_ADMIN` côté backend comme l'écran). Remplace le choix « Global » de l'ancien dialogue « Exporter PDF » (01/12/2026). |
 
 ---
 
@@ -1263,7 +1271,9 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | GET | `/factoring` (recherche) | `FINANCE_OR_ADMIN` | Liste paginée avec filtres. |
 | GET | `/factoring/remboursement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de remboursement. |
 | GET | `/factoring/deblocage/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de déblocage. |
-| GET | `/factoring/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /factoring`, ignore la pagination). |
+| GET | `/factoring/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /factoring`, ignore la pagination). Depuis le 01/12/2026 : tableau à colonnes au choix (paramètre `colonnes` répétable : `id`, `marche`, `banque`, `montant`, `observation`, `dateEmission`, `dateOperation`, `dateValeur`, `type`, `statut` — absent, vide ou sans valeur reconnue : toutes) au lieu de l'état par marché. |
+| GET | `/factoring/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (01/12/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/factoring/export/pdf`. |
+| GET | `/factoring/export/pdf/global` | `FINANCE_OR_ADMIN` | État par marché (PDF) de toutes les opérations, ignore les filtres. |
 | GET | `/factoring/remboursement/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de remboursement filtré. |
 | GET | `/factoring/deblocage/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de déblocage filtré. |
 
@@ -1296,7 +1306,9 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
 | Action | Condition d'affichage |
 |---|---|
-| Bouton "Supprimer" | `@if (authService.isAdmin())` (corrigé le 12/07/2026, cohérent avec le backend). |
+| Bouton "Supprimer" | `@if (authService.isAdmin())` (corrigé le 12/07/2026, cohérent avec le backend) et ligne non Payée (masqué au lieu d'être grisé depuis le 01/12/2026). |
+| Bouton « Exporter » (panneau PDF / Excel + colonnes, `app-export-liste`) | Aucune condition propre — accès écran seul. |
+| Bouton « Export global » (état par marché, info-bulle explicative) | Aucune condition propre — accès écran seul (`FINANCE_OR_ADMIN` côté backend comme l'écran). Remplace le choix « Global » de l'ancien dialogue « Exporter PDF » (01/12/2026). |
 
 ---
 
@@ -1348,7 +1360,9 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 | GET | `/droitsConstate` (recherche) | `FINANCE_OR_ADMIN` | Liste paginée avec filtres. |
 | GET | `/droitsConstate/remboursement/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de remboursement. |
 | GET | `/droitsConstate/deblocage/encours/{banqueId}` | `FINANCE_OR_ADMIN` | Consultation des encours de déblocage. |
-| GET | `/droitsConstate/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /droitsConstate`, ignore la pagination). |
+| GET | `/droitsConstate/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de la liste filtrée (mêmes filtres que `GET /droitsConstate`, ignore la pagination). Depuis le 01/12/2026 : tableau à colonnes au choix (paramètre `colonnes` répétable : `id`, `marche`, `banque`, `montant`, `observation`, `dateEmission`, `dateOperation`, `dateValeur`, `type`, `statut` — absent, vide ou sans valeur reconnue : toutes) au lieu de l'état par marché. |
+| GET | `/droitsConstate/export/excel` | `FINANCE_OR_ADMIN` | Nouveau (01/12/2026) — export Excel (.xlsx), mêmes critères, même paramètre `colonnes` et même niveau d'autorisation que `/droitsConstate/export/pdf`. |
+| GET | `/droitsConstate/export/pdf/global` | `FINANCE_OR_ADMIN` | État par marché (PDF) de toutes les opérations, ignore les filtres. |
 | GET | `/droitsConstate/remboursement/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de remboursement filtré. |
 | GET | `/droitsConstate/deblocage/encours/{banqueId}/export/pdf` | `FINANCE_OR_ADMIN` | Nouveau (2026-07-22) — export PDF de l'encours de déblocage filtré. |
 
@@ -1381,7 +1395,9 @@ private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
 
 | Action | Condition d'affichage |
 |---|---|
-| Bouton "Supprimer" | `@if (authService.isAdmin())` (corrigé le 12/07/2026, cohérent avec le backend). |
+| Bouton "Supprimer" | `@if (authService.isAdmin())` (corrigé le 12/07/2026, cohérent avec le backend) et ligne non Payée (masqué au lieu d'être grisé depuis le 01/12/2026). |
+| Bouton « Exporter » (panneau PDF / Excel + colonnes, `app-export-liste`) | Aucune condition propre — accès écran seul. |
+| Bouton « Export global » (état par marché, info-bulle explicative) | Aucune condition propre — accès écran seul (`FINANCE_OR_ADMIN` côté backend comme l'écran). Remplace le choix « Global » de l'ancien dialogue « Exporter PDF » (01/12/2026). |
 
 ---
 

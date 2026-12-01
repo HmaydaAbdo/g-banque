@@ -16,7 +16,6 @@ import { ToastModule } from "primeng/toast";
 import { TagModule } from "primeng/tag";
 import { TooltipModule } from "primeng/tooltip";
 import { CalendarModule } from "primeng/calendar";
-import { DialogModule } from "primeng/dialog";
 
 // Services & Enums
 import { FactoringService } from "../../service/FactoringService";
@@ -27,17 +26,21 @@ import { Status } from "../../../prefinancements/enums/Status";
 import { Type } from "../../../prefinancements/enums/Type";
 
 import { DepassementComponent } from '../../../global/shared-components/depassement/depassement.component';
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { filtreActif } from '../../../global/utils/filtre-actif';
+import { FACTORING_COLONNES_EXPORT } from '../../dtos/factoring-colonnes-export';
 
 @Component({
   selector: 'app-factoring-list',
   standalone: true,
   templateUrl: './factoring-list.component.html',
   imports: [
+    ExportListeComponent,
     DepassementComponent,
     CommonModule, ReactiveFormsModule, RouterLink,
     TableModule, DropdownModule, BreadcrumbModule, ConfirmDialogModule,
     ToastModule, ButtonModule, RippleModule, TagModule, 
-    TooltipModule, DatePipe, DecimalPipe, CalendarModule, DialogModule
+    TooltipModule, DatePipe, DecimalPipe, CalendarModule
   ],
   providers: [MessageService, ConfirmationService]
 })
@@ -66,10 +69,8 @@ export class FactoringListComponent implements OnInit {
   };
 
   banquesOptions: any[] = [];
-
-  /** Indicateur de chargement du bouton "Exporter PDF". */
-  exporting = false;
-  exportDialogVisible = false;
+  /** Téléchargement de l'export global en cours. */
+  exportGlobalEnCours = false;
 
   /** Affiche/masque le panneau de recherche par période (fermé par défaut pour ne pas surcharger la barre de filtres). */
   showDatePanel = false;
@@ -225,28 +226,36 @@ export class FactoringListComponent implements OnInit {
     });
   }
 
-  /**
-   * Exporte en PDF l'intégralité des factorings correspondant aux filtres actuellement
-   * appliqués — pas seulement la page affichée à l'écran.
-   */
-  exportPdf(global = false): void {
-    this.exportDialogVisible = false;
-    this.exporting = true;
-    const criteria = this.searchForm.value;
-    (global ? this.factoringService.exportGlobalPdf() : this.factoringService.exportPdf(criteria)).subscribe({
+  /** Le bouton « Réinitialiser » n'apparaît que lorsqu'un filtre est posé. */
+  get hasActiveFilter(): boolean {
+    return filtreActif(this.searchForm.value);
+  }
+
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = FACTORING_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'factoring';
+  readonly infoBulleExport = "Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres actifs, avec les colonnes de votre choix.";
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.factoringService.exporter({ ...this.searchForm.value }, format, colonnes);
+
+  /** État global par marché (PDF) de tous les factorings, sans tenir compte des filtres. */
+  exporterGlobal(): void {
+    this.exportGlobalEnCours = true;
+    this.factoringService.exportGlobalPdf().subscribe({
       next: blob => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `factoring_${new Date().toISOString().slice(0, 10)}.pdf`;
+        a.download = `factoring_global_${new Date().toISOString().slice(0, 10)}.pdf`;
         a.click();
         URL.revokeObjectURL(url);
-        this.exporting = false;
+        this.exportGlobalEnCours = false;
       },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
-        this.exporting = false;
-      },
+      // L'erreur est affichée par l'intercepteur global : on arrête seulement le chargement.
+      error: () => this.exportGlobalEnCours = false,
     });
   }
 

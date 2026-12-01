@@ -1,5 +1,9 @@
 package staport.finance.gBanque.droitConstate.controller;
 
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import java.util.List;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -87,13 +91,29 @@ public class DroitConstateController {
         return ResponseEntity.ok(page);
     }
 
+    private static final String COLONNES_DOC = " `colonnes` (optionnel, répétable) : id, marche, banque, montant, observation,"
+            + " dateEmission, dateOperation, dateValeur, type, statut — absent, vide ou sans valeur reconnue : toutes les colonnes.";
+
     @Operation(summary = "Exporter les droits constatés en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés. Mêmes filtres que GET /droitsConstate.")
+            description = "Mêmes critères que GET /droitsConstate — sans pagination." + COLONNES_DOC)
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exportPdf(@ModelAttribute DroitConstateSearchDto searchDTO) {
-        byte[] pdf = droitConstateService.exportPdf(searchDTO);
-        return pdfResponse(pdf, "droits_constates");
+    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute DroitConstateSearchDto searchDTO,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDTO, FormatExport.PDF, colonnes);
+    }
+
+    @Operation(summary = "Exporter les droits constatés en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterExcel(@ModelAttribute DroitConstateSearchDto searchDTO,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDTO, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exporter(DroitConstateSearchDto searchDTO, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, droitConstateService.exporter(searchDTO, format, colonnes), "droits_constates");
     }
 
     @Operation(summary = "Exporter tous les droits constatés par marché")

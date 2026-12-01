@@ -1,5 +1,7 @@
 package staport.finance.gBanque.marches.service;
 
+import staport.finance.gBanque.reports.export.FormatExport;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.Bank.entities.Banque;
@@ -66,9 +68,6 @@ public interface IMarcheService {
      */
     List<Marche> findByBanqueId(Long banqueId);
 
-    /**
-     * Exporte en PDF l'intégralité des marchés correspondant aux critères fournis (mêmes
-     * filtres que {@link #findAllMarches}) — sans pagination.
-     */
-    byte[] exportPdf(MarcheSearchDTO searchDTO);
+    /** Exporte tous les marchés filtrés (mêmes filtres que {@link #findAllMarches}, sans pagination) avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(MarcheSearchDTO searchDTO, FormatExport format, List<String> colonnes);
 }

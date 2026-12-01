@@ -1,5 +1,9 @@
 package staport.finance.gBanque.marches.controller;
 
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import java.util.List;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -105,18 +109,29 @@ public class MarcheController {
         return ResponseEntity.ok(marches);
     }
 
+    private static final String COLONNES_DOC = " `colonnes` (optionnel, répétable) : numero, nom, montant, maitreDouvrage, banque,"
+            + " dateDebutDesTravaux, dateDAchievementDesTravaux, statut — absent, vide ou sans valeur reconnue : toutes les colonnes.";
+
     @Operation(summary = "Exporter les marchés en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés. Mêmes filtres que GET /marches.")
+            description = "Mêmes critères que GET /marches — sans pagination." + COLONNES_DOC)
     @GetMapping("/export/pdf")
     @PreAuthorize(AUTHENTICATED)
-    public ResponseEntity<byte[]> exportPdf(@ModelAttribute MarcheSearchDTO searchDTO) {
-        byte[] pdf = marcheService.exportPdf(searchDTO);
-        String filename = "marches_" + LocalDate.now() + ".pdf";
+    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute MarcheSearchDTO searchDTO,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDTO, FormatExport.PDF, colonnes);
+    }
 
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
+    @Operation(summary = "Exporter les marchés en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(AUTHENTICATED)
+    public ResponseEntity<byte[]> exporterExcel(@ModelAttribute MarcheSearchDTO searchDTO,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDTO, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exporter(MarcheSearchDTO searchDTO, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, marcheService.exporter(searchDTO, format, colonnes), "marches");
     }
 
     @Operation(summary = "Exporter les dossiers PDF de tous les marchés actifs",

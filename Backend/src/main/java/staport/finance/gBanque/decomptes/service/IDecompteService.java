@@ -5,6 +5,9 @@ import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.decomptes.dtos.request.DecompteRequestDto;
 import staport.finance.gBanque.decomptes.dtos.request.DecompteSearchDto;
 import staport.finance.gBanque.decomptes.dtos.response.DecompteResponseDto;
+import staport.finance.gBanque.reports.export.FormatExport;
+
+import java.util.List;
 
 /**
  * Contrat de service pour le module Décompte.
@@ -25,5 +28,6 @@ public interface IDecompteService {
 
     Page<DecompteResponseDto> findAll(DecompteSearchDto searchDTO, Pageable pageable);
 
-    byte[] exportToPdf(DecompteSearchDto searchDTO);
+    /** Exporte tous les décomptes filtrés (sans pagination) avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(DecompteSearchDto searchDTO, FormatExport format, List<String> colonnes);
 }

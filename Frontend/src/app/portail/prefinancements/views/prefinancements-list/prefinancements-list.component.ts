@@ -13,7 +13,6 @@ import { ButtonModule } from "primeng/button";
 import { RippleModule } from "primeng/ripple";
 import { TooltipModule } from "primeng/tooltip";
 import { CalendarModule } from "primeng/calendar";
-import { DialogModule } from "primeng/dialog";
 
 // Services & Enums
 import { PrefinancementService } from '../../service/PrefinancementService';
@@ -28,6 +27,9 @@ import { PrefinancementResponseDTO } from '../../dtos/PrefinancementResponseDTO'
 import { PrefinancementSearchDTO } from '../../dtos/PrefinancementSearchDTO';
 
 import { DepassementComponent } from '../../../global/shared-components/depassement/depassement.component';
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { filtreActif } from '../../../global/utils/filtre-actif';
+import { PREFINANCEMENT_COLONNES_EXPORT } from '../../dtos/prefinancement-colonnes-export';
 
 @Component({
   selector: 'app-prefinancements-list',
@@ -35,6 +37,7 @@ import { DepassementComponent } from '../../../global/shared-components/depassem
   templateUrl: './prefinancements-list.component.html',
   styleUrls: ['./prefinancements-list.component.scss'],
   imports: [
+    ExportListeComponent,
     DepassementComponent,
     CommonModule,
     TableModule,
@@ -50,8 +53,7 @@ import { DepassementComponent } from '../../../global/shared-components/depassem
     RouterLink,
     DatePipe,
     DecimalPipe,
-    CalendarModule,
-    DialogModule
+    CalendarModule
   ],
   providers: [MessageService, ConfirmationService]
 })
@@ -82,10 +84,8 @@ export class PrefinancementsListComponent implements OnInit {
   typeOptions: any[] = [];
   statusOptions: any[] = [];
   items: MenuItem[] = [];
-
-  /** Indicateur de chargement du bouton "Exporter PDF". */
-  exporting = false;
-  exportDialogVisible = false;
+  /** Téléchargement de l'export global en cours. */
+  exportGlobalEnCours = false;
 
   /** Affiche/masque le panneau de recherche par période (fermé par défaut pour ne pas surcharger la barre de filtres). */
   showDatePanel = false;
@@ -266,28 +266,36 @@ export class PrefinancementsListComponent implements OnInit {
     });
   }
 
-  /**
-   * Exporte en PDF l'intégralité des préfinancements correspondant aux filtres actuellement
-   * appliqués — pas seulement la page affichée à l'écran.
-   */
-  exportPdf(global = false): void {
-    this.exportDialogVisible = false;
-    this.exporting = true;
-    const searchCriteria: PrefinancementSearchDTO = { ...this.searchForm.value };
-    (global ? this.prefinancementService.exportGlobalPdf() : this.prefinancementService.exportPdf(searchCriteria)).subscribe({
+  /** Le bouton « Réinitialiser » n'apparaît que lorsqu'un filtre est posé. */
+  get hasActiveFilter(): boolean {
+    return filtreActif(this.searchForm.value);
+  }
+
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = PREFINANCEMENT_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'prefinancements';
+  readonly infoBulleExport = "Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres actifs, avec les colonnes de votre choix.";
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.prefinancementService.exporter({ ...this.searchForm.value }, format, colonnes);
+
+  /** État global par marché (PDF) de tous les préfinancements, sans tenir compte des filtres. */
+  exporterGlobal(): void {
+    this.exportGlobalEnCours = true;
+    this.prefinancementService.exportGlobalPdf().subscribe({
       next: blob => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `prefinancements_${new Date().toISOString().slice(0, 10)}.pdf`;
+        a.download = `prefinancements_global_${new Date().toISOString().slice(0, 10)}.pdf`;
         a.click();
         URL.revokeObjectURL(url);
-        this.exporting = false;
+        this.exportGlobalEnCours = false;
       },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
-        this.exporting = false;
-      },
+      // L'erreur est affichée par l'intercepteur global : on arrête seulement le chargement.
+      error: () => this.exportGlobalEnCours = false,
     });
   }
 

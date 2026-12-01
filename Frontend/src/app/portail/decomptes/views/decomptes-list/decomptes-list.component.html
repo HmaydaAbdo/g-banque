@@ -4,25 +4,23 @@
 <div class="card flex flex-column gap-2 p-2 w-full h-full overflow-y-scroll">
 
   <div class="portail-section flex justify-content-between align-items-center bg-transparent">
-    <p-breadcrumb [model]="items">
-      <ng-template pTemplate="item" let-item>
-        <a [routerLink]="item.route" class="p-menuitem-link">
-          <span [ngClass]="item.icon" class="text-color"></span>
-          <span class="text-black-alpha-90 p-2 text-sm font-bold">{{ item.label }}</span>
-        </a>
-      </ng-template>
-    </p-breadcrumb>
+    <div class="flex align-items-center">
+      <p-breadcrumb [model]="items">
+        <ng-template pTemplate="item" let-item>
+          <a [routerLink]="item.route" class="p-menuitem-link">
+            <span [ngClass]="item.icon" class="text-color"></span>
+            <span class="text-black-alpha-90 p-2 text-sm font-bold">{{ item.label }}</span>
+          </a>
+        </ng-template>
+      </p-breadcrumb>
+      <span class="liste-compteur">{{ totalRecords }} {{ totalRecords > 1 ? 'décomptes' : 'décompte' }}</span>
+    </div>
 
     <div class="flex gap-2">
-      <button pButton pRipple
-              label="Exporter PDF"
-              icon="pi pi-file-pdf"
-              [loading]="exporting"
-              class="p-button-outlined p-button-danger h-fit p-button-sm"
-              (click)="exportPdf()">
-      </button>
-      <button pButton pRipple label="Ajouter Décompte" icon="pi pi-plus" size="small"
-              class="h-fit" routerLink="/portail/decomptes/new"></button>
+      <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"
+                        [infoBulle]="infoBulleExport"></app-export-liste>
+      <button pButton pRipple label="Ajouter Décompte" icon="pi pi-plus" size="small" class="h-fit"
+              routerLink="/portail/decomptes/new"></button>
     </div>
   </div>
 
@@ -100,9 +98,11 @@
     </form>
 </div>
 
-    <p-button icon="pi pi-times" severity="secondary"
-              (onClick)="clearFilters()" [style]="{'white-space': 'nowrap'}">
-    </p-button>
+    @if (hasActiveFilter) {
+      <p-button label="Réinitialiser" icon="pi pi-filter-slash" severity="secondary"
+                (onClick)="clearFilters()" [style]="{'white-space': 'nowrap'}">
+      </p-button>
+    }
   </div>
 
   @if (showDatePanel) {
@@ -147,7 +147,7 @@
     <p-table #dt [value]="decomptes" [paginator]="true" [rows]="10" [totalRecords]="totalRecords"
              [loading]="loading" [lazy]="true" (onLazyLoad)="loadDecomptes($event)"
              [rowsPerPageOptions]="[10, 25, 50]" responsiveLayout="scroll" [scrollable]="true"
-             styleClass="p-datatable-gridlines text-xs shadow-1 mt-2"
+             styleClass="liste-erp text-xs"
              [showCurrentPageReport]="true"
              currentPageReportTemplate="{first}-{last} / {totalRecords}"
              [sortField]="'id'" [sortOrder]="-1">
@@ -157,13 +157,13 @@
           <th pSortableColumn="id">ID <p-sortIcon field="id"></p-sortIcon></th>
           <th pSortableColumn="marche.numero">Marché <p-sortIcon field="marche.numero"></p-sortIcon></th>
           <th pSortableColumn="banqueEncaissement.nom">Banque <p-sortIcon field="banqueEncaissement.nom"></p-sortIcon></th>
-          <th pSortableColumn="montant">Montant <p-sortIcon field="montant"></p-sortIcon></th>
+          <th pSortableColumn="montant" class="text-right">Montant (MAD) <p-sortIcon field="montant"></p-sortIcon></th>
           <th pSortableColumn="observation">Observation <p-sortIcon field="observation"></p-sortIcon></th>
           <th pSortableColumn="dateEmission">Date d'émission <p-sortIcon field="dateEmission"></p-sortIcon></th>
           <th pSortableColumn="dateOperation">Date d'opération <p-sortIcon field="dateOperation"></p-sortIcon></th>
-          <th pSortableColumn="dateValeur">Date valeur <p-sortIcon field="dateValeur"></p-sortIcon></th>
+          <th pSortableColumn="dateValeur">Date de valeur <p-sortIcon field="dateValeur"></p-sortIcon></th>
           <th pSortableColumn="status">Statut <p-sortIcon field="status"></p-sortIcon></th>
-          <th style="width: 10rem">Actions</th>
+          <th class="text-center" style="width: 7rem">Actions</th>
         </tr>
       </ng-template>
 
@@ -172,23 +172,23 @@
           <td>{{ d.id }}</td>
           <td class="font-bold">{{ d.marcheNumero }}</td>
           <td>{{ d.banqueEncaissementName }}</td>
-          <td class="font-bold">{{ d.montant | number:'1.2-2' }} MAD</td>
-          <td class="text-overflow-ellipsis">{{ d.observation || '***' }}</td>
-          <td>{{ d.dateEmission ? (d.dateEmission | date:'dd/MM/yyyy') : '***' }}</td>
-          <td>{{ d.dateOperation ? (d.dateOperation | date:'dd/MM/yyyy') : '***' }}</td>
-          <td>{{ d.dateValeur ? (d.dateValeur | date:'dd/MM/yyyy') : '***' }}</td>
+          <td class="text-right font-bold">{{ d.montant | number:'1.2-2' }}</td>
+          <td class="text-overflow-ellipsis">{{ d.observation || '—' }}</td>
+          <td>{{ d.dateEmission ? (d.dateEmission | date:'dd/MM/yyyy') : '—' }}</td>
+          <td>{{ d.dateOperation ? (d.dateOperation | date:'dd/MM/yyyy') : '—' }}</td>
+          <td>{{ d.dateValeur ? (d.dateValeur | date:'dd/MM/yyyy') : '—' }}</td>
           <td>
             <p-tag [value]="d.status" [severity]="d.status === Status.PAYE ? 'success' : 'danger'"></p-tag>
           </td>
           <td>
             <div class="flex gap-2 align-items-center justify-content-center">
-              <button pButton icon="pi pi-pencil" class="p-button-rounded p-button-outlined p-button-secondary"
+              <button pButton pRipple type="button" severity="secondary" [rounded]="true" [text]="true" pTooltip="Modifier" aria-label="Modifier" icon="pi pi-pencil"
                       [routerLink]="['/portail/decomptes/edit', d.id]"></button>
               @if (isAdmin) {
-                <button pButton icon="pi pi-trash"
-                        class="p-button-rounded p-button-outlined p-button-danger"
-                        [disabled]="d.status === Status.PAYE"
-                        (click)="deleteDecompte(d)"></button>
+                @if (!(d.status === Status.PAYE)) {
+                  <button pButton pRipple type="button" severity="danger" [rounded]="true" [text]="true" pTooltip="Supprimer" aria-label="Supprimer" icon="pi pi-trash"
+                          (click)="deleteDecompte(d)"></button>
+                }
               }
             </div>
           </td>

@@ -295,6 +295,8 @@ div.flex.flex-column.gap-1.px-2 {
   gap          : 0.5rem;
   align-items  : center;
   overflow-x   : auto;
+  min-width    : 0;        // la barre défile dans sa carte au lieu d'élargir la page…
+  max-width    : 100%;     // …y compris dans une colonne alignée au début (largeur étroite)
 
   // Override w-full on inputs/spans inside filters — keep them compact
   .p-input-icon-left,
@@ -370,6 +372,12 @@ div.flex.flex-column.gap-1.px-2 {
   align-items: center;
   gap        : 4px;
   margin-right: 0.25rem;
+}
+
+// Barre de filtres posée à côté du bouton « Réinitialiser » (conteneur en ligne dès md) : elle partage la largeur
+// et défile horizontalement au lieu de pousser la carte hors de l'écran (listes Décomptes, Préfinancements…).
+@media (min-width: 768px) {
+  .md\:flex-row > .pg-filters { flex-shrink: 1; }
 }
 
 // Variante : filtres avec labels empilés (8 pages moyens de paiement)

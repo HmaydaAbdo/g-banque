@@ -6,6 +6,7 @@ import {PrefinancementRequestDTO} from "../dtos/PrefinancementRequestDTO";
 import {PrefinancementResponseDTO} from "../dtos/PrefinancementResponseDTO";
 import {PrefinancementSearchDTO} from "../dtos/PrefinancementSearchDTO";
 import {PageResponse} from "../../global/types/PageResponse";
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 @Injectable({
   providedIn: 'root',
@@ -113,13 +114,8 @@ export class PrefinancementService {
     return `${y}-${m}-${d}`;
   }
 
-
-
-  /**
-   * Exporte en PDF l'intégralité des préfinancements correspondant aux critères fournis (mêmes
-   * filtres que {@link getAllPrefinancements}, sans pagination).
-   */
-  exportPdf(searchCriteria: PrefinancementSearchDTO): Observable<Blob> {
+  /** Export PDF ou Excel de toutes les lignes filtrées, avec les colonnes choisies. */
+  exporter(searchCriteria: PrefinancementSearchDTO, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
 
     if (searchCriteria.marcheId) {
@@ -136,7 +132,7 @@ export class PrefinancementService {
     }
     params = this.appendDateRangeParams(params, searchCriteria);
 
-    return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   exportGlobalPdf(): Observable<Blob> { return this.http.get(`${this.apiUrl}/export/pdf/global`, { responseType: 'blob' }); }

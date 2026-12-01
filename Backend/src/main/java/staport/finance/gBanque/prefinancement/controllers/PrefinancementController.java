@@ -1,5 +1,9 @@
 package staport.finance.gBanque.prefinancement.controllers;
 
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import java.util.List;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -87,13 +91,29 @@ public class PrefinancementController {
         return ResponseEntity.ok(page);
     }
 
+    private static final String COLONNES_DOC = " `colonnes` (optionnel, répétable) : id, marche, banque, montant, observation,"
+            + " dateEmission, dateOperation, dateValeur, type, statut — absent, vide ou sans valeur reconnue : toutes les colonnes.";
+
     @Operation(summary = "Exporter les préfinancements en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés. Mêmes filtres que GET /prefinancements.")
+            description = "Mêmes critères que GET /prefinancements — sans pagination." + COLONNES_DOC)
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exportPdf(@ModelAttribute PrefinancementSearchDTO searchDTO) {
-        byte[] pdf = prefinancementService.exportPdf(searchDTO);
-        return pdfResponse(pdf, "prefinancements");
+    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute PrefinancementSearchDTO searchDTO,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDTO, FormatExport.PDF, colonnes);
+    }
+
+    @Operation(summary = "Exporter les préfinancements en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterExcel(@ModelAttribute PrefinancementSearchDTO searchDTO,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDTO, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exporter(PrefinancementSearchDTO searchDTO, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, prefinancementService.exporter(searchDTO, format, colonnes), "prefinancements");
     }
 
     @Operation(summary = "Exporter tous les préfinancements par marché")

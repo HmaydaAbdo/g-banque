@@ -1,5 +1,6 @@
 package staport.finance.gBanque.prefinancement.services;
 
+import staport.finance.gBanque.reports.export.FormatExport;
 import staport.finance.gBanque.reports.service.EtatParMarchePdfService;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -27,11 +28,8 @@ public interface IPrefinancementService {
 
     Page<PrefinancementResponseDTO> findAll(PrefinancementSearchDTO searchDTO, Pageable pageable);
 
-    /**
-     * Exporte en PDF l'intégralité des préfinancements correspondant aux critères fournis
-     * (mêmes filtres que {@link #findAll}) — sans pagination.
-     */
-    byte[] exportPdf(PrefinancementSearchDTO searchDTO);
+    /** Exporte tous les préfinancements filtrés (sans pagination) avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(PrefinancementSearchDTO searchDTO, FormatExport format, List<String> colonnes);
 
     byte[] exportGlobalPdf();
 

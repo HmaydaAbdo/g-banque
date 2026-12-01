@@ -39,6 +39,11 @@ import staport.finance.gBanque.prefinancement.mapper.PrefinancementMapper;
 import staport.finance.gBanque.prefinancement.repository.PrefinancementRepository;
 import staport.finance.gBanque.prefinancement.spec.PrefinancementSpecification;
 import staport.finance.gBanque.reports.service.EtatParMarchePdfService;
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.export.ColonnesOperationMarche;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
 
 
 import java.util.ArrayList;
@@ -86,6 +91,7 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
     private final INatureLigneFonctionnelleService natureLigneFonctionnelleService;
     private final LigneFonctionnelleReader ligneFonctionnelleReader;
     private final EtatParMarchePdfService etatParMarchePdfService;
+    private final TableauExportService tableauExportService;
     private final ControleCumulRemboursementService controleCumulRemboursement;
     private final DepassementRemboursementService depassementRemboursementService;
 
@@ -98,6 +104,7 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
             INatureLigneFonctionnelleService natureLigneFonctionnelleService,
             LigneFonctionnelleReader ligneFonctionnelleReader,
             EtatParMarchePdfService etatParMarchePdfService,
+            TableauExportService tableauExportService,
             ControleCumulRemboursementService controleCumulRemboursement,
             DepassementRemboursementService depassementRemboursementService,
             GardeLienTransactionService gardeLienTransaction) {
@@ -112,6 +119,7 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
         this.natureLigneFonctionnelleService = natureLigneFonctionnelleService;
         this.ligneFonctionnelleReader = ligneFonctionnelleReader;
         this.etatParMarchePdfService = etatParMarchePdfService;
+        this.tableauExportService = tableauExportService;
         log.info("PrefinancementServiceImpl initialisé avec succès");
     }
 
@@ -249,19 +257,30 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
         return prefinancementPage.map(l -> prefinancementMapper.toDto(l).avecDepassement(depassements.get(l.getId())));
     }
 
-    // ── Export PDF ────────────────────────────────────────────────────────────
+    // ── Export PDF / Excel ────────────────────────────────────────────────────
+
+    /** Colonnes exportables, dans l'ordre de la liste ; clés alignées sur {@code PREFINANCEMENT_COLONNES_EXPORT} du frontend. */
+    static final List<ColonneExport<Prefinancement>> COLONNES_EXPORT = List.of(
+            ColonneExport.centre("id", "ID", 4f, x -> x.getId() != null ? String.valueOf(x.getId()) : null),
+            ColonneExport.texte("marche", "Marché", 12f, x -> x.getMarche() != null ? x.getMarche().getNumero() : null),
+            ColonneExport.texte("banque", "Banque", 11f, x -> x.getMarche() != null && x.getMarche().getBanque() != null ? x.getMarche().getBanque().getNom() : null),
+            ColonneExport.montant("montant", "Montant (MAD)", 10f, Prefinancement::getMontant),
+            ColonneExport.texte("observation", "Observation", 14f, Prefinancement::getObservation),
+            ColonneExport.date("dateEmission", "Date d'émission", 8f, Prefinancement::getDateEmission),
+            ColonneExport.date("dateOperation", "Date d'opération", 8f, Prefinancement::getDateOperation),
+            ColonneExport.date("dateValeur", "Date de valeur", 8f, Prefinancement::getDateValeur),
+            ColonnesOperationMarche.type(Prefinancement::getType),
+            ColonnesOperationMarche.statut(Prefinancement::getStatus));
 
     @Override
     @Transactional(readOnly = true)
-    public byte[] exportPdf(PrefinancementSearchDTO searchDTO) {
-        log.info("Export PDF préfinancements — critères: {}", searchDTO);
-
-        List<Prefinancement> rows = prefinancementRepository.findAll(
-                PrefinancementSpecification.searchByCriteria(searchDTO),
-                Sort.by(Sort.Direction.DESC, "dateEmission"));
-
-        return etatParMarchePdfService.generer("État des Préfinancements — filtres appliqués",
-                buildFilterSummary(searchDTO), toLignes(rows));
+    public byte[] exporter(PrefinancementSearchDTO searchDTO, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des préfinancements — critères: {}, colonnes: {}", format, searchDTO, colonnes);
+        List<Prefinancement> rows = prefinancementRepository.findAll(PrefinancementSpecification.searchByCriteria(searchDTO),
+                Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
+        TableauExport<Prefinancement> export = new TableauExport<>("État des Préfinancements", "Préfinancements", "préfinancement(s)",
+                buildFilterSummary(searchDTO), rows);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
     @Override
@@ -300,9 +319,12 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
             } catch (ResourceNotFoundException ignored) { /* filtre obsolète — ignoré pour l'affichage */ }
         }
         if (criteria.type() != null)
-            lines.add("Type : " + (criteria.type() == Type.DEBLOCAGE ? "Déblocage" : "Remboursement"));
+            lines.add("Type : " + ColonnesOperationMarche.libelle(criteria.type()));
         if (criteria.status() != null)
-            lines.add("Statut : " + (criteria.status() == Status.PAYE ? "Payé" : "Prévu"));
+            lines.add("Statut : " + ColonnesOperationMarche.libelle(criteria.status()));
+        ColonnesOperationMarche.plage(lines, "Date d'émission", criteria.dateEmissionFrom(), criteria.dateEmissionTo());
+        ColonnesOperationMarche.plage(lines, "Date d'opération", criteria.dateOperationFrom(), criteria.dateOperationTo());
+        ColonnesOperationMarche.plage(lines, "Date de valeur", criteria.dateValeurFrom(), criteria.dateValeurTo());
 
         return lines;
     }

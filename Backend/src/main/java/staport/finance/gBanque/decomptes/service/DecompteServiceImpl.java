@@ -28,15 +28,13 @@ import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.marches.entities.Marche;
 import staport.finance.gBanque.marches.service.IMarcheService;
 import staport.finance.gBanque.prefinancement.enums.Status;
-import staport.finance.gBanque.reports.service.StaportPdfReportService;
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.export.ColonnesOperationMarche;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.TableauExportService;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
-import com.lowagie.text.*;
-import com.lowagie.text.pdf.*;
-import java.awt.Color;
-
-import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -73,18 +71,18 @@ public class DecompteServiceImpl implements IDecompteService {
     private final DecompteMapper decompteMapper;
     private final IMarcheService marcheService;
     private final IBanqueService banqueService;
-    private final StaportPdfReportService staportPdfReportService;
+    private final TableauExportService tableauExportService;
 
     public DecompteServiceImpl(DecompteRepository decompteRepository, DecompteMapper decompteMapper,
                                 IMarcheService marcheService, IBanqueService banqueService,
-                                StaportPdfReportService staportPdfReportService,
+                                TableauExportService tableauExportService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
         this.decompteRepository = decompteRepository;
         this.decompteMapper = decompteMapper;
         this.marcheService = marcheService;
         this.banqueService = banqueService;
-        this.staportPdfReportService = staportPdfReportService;
+        this.tableauExportService = tableauExportService;
     }
 
     /**
@@ -205,154 +203,30 @@ public class DecompteServiceImpl implements IDecompteService {
         return decomptes.map(decompteMapper::toDto);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // PDF EXPORT
-    // ─────────────────────────────────────────────────────────────────────────
+    // ── Export PDF / Excel ────────────────────────────────────────────────────
+
+    /** Colonnes exportables, dans l'ordre de la liste ; clés alignées sur {@code DECOMPTE_COLONNES_EXPORT} du frontend. */
+    static final List<ColonneExport<Decompte>> COLONNES_EXPORT = List.of(
+            ColonneExport.centre("id", "ID", 4f, d -> d.getId() != null ? String.valueOf(d.getId()) : null),
+            ColonneExport.texte("marche", "Marché", 12f, d -> d.getMarche() != null ? d.getMarche().getNumero() : null),
+            ColonneExport.texte("banque", "Banque d'encaissement", 12f,
+                    d -> d.getBanqueEncaissement() != null ? d.getBanqueEncaissement().getNom() : null),
+            ColonneExport.montant("montant", "Montant (MAD)", 10f, Decompte::getMontant),
+            ColonneExport.texte("observation", "Observation", 14f, Decompte::getObservation),
+            ColonneExport.date("dateEmission", "Date d'émission", 8f, Decompte::getDateEmission),
+            ColonneExport.date("dateOperation", "Date d'opération", 8f, Decompte::getDateOperation),
+            ColonneExport.date("dateValeur", "Date de valeur", 8f, Decompte::getDateValeur),
+            ColonnesOperationMarche.statut(Decompte::getStatus));
 
     @Override
     @Transactional(readOnly = true)
-    public byte[] exportToPdf(DecompteSearchDto searchDTO) {
+    public byte[] exporter(DecompteSearchDto searchDTO, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des décomptes — critères: {}, colonnes: {}", format, searchDTO, colonnes);
         List<Decompte> decomptes = decompteRepository.findAll(
-                DecompteSpec.searchByCriteria(searchDTO), DEFAULT_SORT);
-
-        BigDecimal totalMontant = decomptes.stream()
-                .filter(d -> d.getMontant() != null)
-                .map(Decompte::getMontant)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        List<String> filterLines = buildFilterSummary(searchDTO);
-
-        return generateDecomptePdf("État des Décomptes", decomptes, totalMontant, filterLines);
-    }
-
-    /**
-     * Génère le contenu PDF utilisé par {@link #exportToPdf}.
-     */
-    private byte[] generateDecomptePdf(String title, List<Decompte> decomptes,
-                                        BigDecimal totalMontant, List<String> filterLines) {
-        try {
-            return staportPdfReportService.generateReport(
-                    title,
-                    PageSize.A4.rotate(),
-                    (doc, writer) -> {
-                        try {
-                            doc.add(Chunk.NEWLINE);
-                            doc.add(Chunk.NEWLINE);
-
-                            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                            Font subFont   = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                            Font hdrFont   = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                            Font cellFont  = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-                            Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
-
-                            Paragraph titlePara = new Paragraph(title, titleFont);
-                            titlePara.setAlignment(Element.ALIGN_CENTER);
-                            doc.add(titlePara);
-
-                            String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT)
-                                    + "  •  " + decomptes.size() + " décompte(s)";
-                            if (!filterLines.isEmpty()) {
-                                exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
-                            }
-                            Paragraph sub = new Paragraph(exportInfo, subFont);
-                            sub.setAlignment(Element.ALIGN_CENTER);
-                            sub.setSpacingAfter(8f);
-                            doc.add(sub);
-
-                            Color medBlue   = Color.decode("#2563eb");
-                            Color lightBlue = Color.decode("#dbeafe");
-                            Color rowAlt    = Color.decode("#f8fafc");
-                            Color green     = Color.decode("#16a34a");
-                            Color orange    = Color.decode("#ea580c");
-                            Color borderGray = Color.decode("#e5e7eb");
-
-                            float[] colWidths = {4f, 13f, 16f, 12f, 9f, 9f, 9f, 9f};
-                            PdfPTable table = new PdfPTable(colWidths);
-                            table.setWidthPercentage(100f);
-                            table.setSpacingBefore(8f);
-                            table.setHeaderRows(1);
-
-                            for (String h : new String[]{
-                                "ID", "Marché", "Banque d'encaissement", "Montant (MAD)",
-                                "Date d'émission", "Date d'opération", "Date valeur", "Statut"}) {
-                                PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                                c.setBackgroundColor(medBlue);
-                                c.setPadding(5f);
-                                c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                                c.setBorderColor(Color.WHITE);
-                                c.setBorderWidth(0.5f);
-                                table.addCell(c);
-                            }
-
-                            for (int i = 0; i < decomptes.size(); i++) {
-                                Decompte d = decomptes.get(i);
-                                Color rowBg = i % 2 == 0 ? Color.WHITE : rowAlt;
-
-                                addPdfCell(table, String.valueOf(d.getId()), cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-                                addPdfCell(table, d.getMarche() != null ? d.getMarche().getNumero() : "—", cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, d.getBanqueEncaissement() != null ? d.getBanqueEncaissement().getNom() : "—", cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                                addPdfCell(table, MontantFormatter.format(d.getMontant()), cellFont, rowBg, borderGray, Element.ALIGN_RIGHT);
-                                addPdfCell(table, d.getDateEmission()  != null ? d.getDateEmission().format(DATE_FMT)  : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-                                addPdfCell(table, d.getDateOperation() != null ? d.getDateOperation().format(DATE_FMT) : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-                                addPdfCell(table, d.getDateValeur()    != null ? d.getDateValeur().format(DATE_FMT)    : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-
-                                boolean paye = d.getStatus() == Status.PAYE;
-                                PdfPCell statusCell = new PdfPCell(new Phrase(
-                                        paye ? "PAYÉ" : "PRÉVU",
-                                        FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));
-                                statusCell.setBackgroundColor(paye ? green : orange);
-                                statusCell.setPadding(4f);
-                                statusCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-                                statusCell.setBorderColor(borderGray);
-                                statusCell.setBorderWidth(0.5f);
-                                table.addCell(statusCell);
-                            }
-
-                            PdfPCell totalLabel = new PdfPCell(
-                                    new Phrase("TOTAL — " + decomptes.size() + " décompte(s)", totalFont));
-                            totalLabel.setColspan(3);
-                            totalLabel.setBackgroundColor(lightBlue);
-                            totalLabel.setPadding(5f);
-                            totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                            totalLabel.setBorderColor(medBlue);
-                            table.addCell(totalLabel);
-
-                            PdfPCell totalVal = new PdfPCell(
-                                    new Phrase(MontantFormatter.format(totalMontant) + " MAD", totalFont));
-                            totalVal.setBackgroundColor(lightBlue);
-                            totalVal.setPadding(5f);
-                            totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                            totalVal.setBorderColor(medBlue);
-                            table.addCell(totalVal);
-
-                            for (int j = 0; j < 4; j++) {
-                                PdfPCell empty = new PdfPCell(new Phrase(""));
-                                empty.setBackgroundColor(lightBlue);
-                                empty.setBorderColor(medBlue);
-                                table.addCell(empty);
-                            }
-
-                            doc.add(table);
-
-                        } catch (DocumentException e) {
-                            throw new RuntimeException("Erreur génération contenu PDF décomptes", e);
-                        }
-                    }
-            );
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur lors de la génération du PDF des décomptes", e);
-        }
-    }
-
-    private void addPdfCell(PdfPTable table, String text, Font font,
-                             Color bg, Color border, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(4f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(border);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
+                DecompteSpec.searchByCriteria(searchDTO), Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
+        TableauExport<Decompte> export = new TableauExport<>("État des Décomptes", "Décomptes",
+                "décompte(s)", buildFilterSummary(searchDTO), decomptes);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
     private List<String> buildFilterSummary(DecompteSearchDto dto) {

@@ -363,7 +363,7 @@ factoring, décomptes et cautions.
   est historisé avec auteur et date.
 - **Recherche par période** : filtrage par plage de dates sur le début et l'achèvement des travaux,
   indépendamment l'un de l'autre, pour retrouver rapidement les marchés d'une période donnée.
-- **Export PDF** : état complet des marchés (avec filtres) exportable en un clic pour le reporting. Un **PDF global** réunit un sommaire (reste à payer de chaque marché actif) et le dossier de tous les marchés actifs. Le **dossier PDF d'un marché** réunit en un seul document la fiche du marché, ses préfinancements, droits constatés, factorings et décomptes, une section par page : un document complet, prêt à être transmis à la direction, à la banque ou au maître d'ouvrage.
+- **Export PDF ou Excel** : état complet des marchés (avec filtres) exportable en un clic pour le reporting, avec le choix des colonnes à inclure ; en Excel, les montants restent exploitables (sommes, tris, tableaux croisés). Un **PDF global** réunit un sommaire (reste à payer de chaque marché actif) et le dossier de tous les marchés actifs. Le **dossier PDF d'un marché** réunit en un seul document la fiche du marché, ses préfinancements, droits constatés, factorings et décomptes, une section par page : un document complet, prêt à être transmis à la direction, à la banque ou au maître d'ouvrage.
 - **Lecture plus claire de la liste** : les contrats, montants, dates et statuts occupent des colonnes lisibles ; la recherche, les filtres et les actions restent accessibles sans agrandir inutilement les lignes, y compris sur un écran étroit.
 
 ## Chapitre 9 — Caution
@@ -478,7 +478,7 @@ directement par le système, avec une traçabilité complète de chaque opérati
 - **Recherche par période** : les décomptes se retrouvent instantanément sur une plage de dates
   d'émission, d'opération ou de valeur, au choix — utile pour tout rapprochement ou reporting
   périodique.
-- **Export PDF** : état complet des décomptes (avec filtres) exportable en un clic.
+- **Export PDF ou Excel** : état complet des décomptes (avec filtres) exportable en un clic, avec le choix des colonnes à inclure ; en Excel, les montants restent exploitables.
 
 
 ## Chapitre 11 — Préfinancements
@@ -504,7 +504,7 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 - **Recherche par période** : les préfinancements se retrouvent instantanément sur une plage de
   dates d'émission, d'opération ou de valeur, au choix (nouveau, 2026-07-24) — utile pour tout
   rapprochement ou reporting périodique.
-- **Exports PDF** : un dialogue propose l'export avec filtres ou l'état global. Le document est un état par marché, présenté de la même façon pour les trois produits : un chapitre par marché, les opérations classées par date de valeur, et une ligne de totaux (débits, crédits, reste à payer, tous statuts compris) qui clôt chaque marché. Il est prêt à être transmis ou imprimé tel quel.
+- **Exports** : la liste filtrée s'exporte en PDF ou en Excel avec le choix des colonnes (montants exploitables en Excel), et un bouton distinct produit l'**état global par marché** en PDF. Cet état est présenté de la même façon pour les trois produits : un chapitre par marché, les opérations classées par date de valeur, et une ligne de totaux (débits, crédits, reste à payer, tous statuts compris) qui clôt chaque marché. Il est prêt à être transmis ou imprimé tel quel.
 .
 
 ## Chapitre 12 — Factoring
@@ -530,7 +530,7 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 - **Recherche par période** : les opérations de factoring se retrouvent instantanément sur une
   plage de dates d'émission, d'opération ou de valeur, au choix (nouveau, 2026-07-24) — utile pour
   tout rapprochement ou reporting périodique.
-- **Exports PDF** : un dialogue propose l'export avec filtres ou l'état global. Le document est un état par marché, présenté de la même façon pour les trois produits : un chapitre par marché, les opérations classées par date de valeur, et une ligne de totaux (débits, crédits, reste à payer, tous statuts compris) qui clôt chaque marché. Il est prêt à être transmis ou imprimé tel quel.
+- **Exports** : la liste filtrée s'exporte en PDF ou en Excel avec le choix des colonnes (montants exploitables en Excel), et un bouton distinct produit l'**état global par marché** en PDF. Cet état est présenté de la même façon pour les trois produits : un chapitre par marché, les opérations classées par date de valeur, et une ligne de totaux (débits, crédits, reste à payer, tous statuts compris) qui clôt chaque marché. Il est prêt à être transmis ou imprimé tel quel.
 
 
 ## Chapitre 13 — Droits Constatés
@@ -559,7 +559,7 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 - **Recherche par période** : les droits constatés se retrouvent instantanément sur une plage de
   dates d'émission, d'opération ou de valeur, au choix (nouveau, 2026-07-24) — utile pour tout
   rapprochement ou reporting périodique.
-- **Exports PDF** : un dialogue propose l'export avec filtres ou l'état global. Le document est un état par marché, présenté de la même façon pour les trois produits : un chapitre par marché, les opérations classées par date de valeur, et une ligne de totaux (débits, crédits, reste à payer, tous statuts compris) qui clôt chaque marché. Il est prêt à être transmis ou imprimé tel quel.
+- **Exports** : la liste filtrée s'exporte en PDF ou en Excel avec le choix des colonnes (montants exploitables en Excel), et un bouton distinct produit l'**état global par marché** en PDF. Cet état est présenté de la même façon pour les trois produits : un chapitre par marché, les opérations classées par date de valeur, et une ligne de totaux (débits, crédits, reste à payer, tous statuts compris) qui clôt chaque marché. Il est prêt à être transmis ou imprimé tel quel.
 
 
 ---

@@ -6,6 +6,7 @@ import {PageResponse} from "../../global/types/PageResponse";
 import {DecompteRequestDto} from "../dtos/DecompteRequestDto";
 import {DecompteResponseDto} from "../dtos/DecompteResponseDto";
 import {DecompteSearchDto} from "../dtos/DecompteSearchDto";
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 @Injectable({
   providedIn: 'root',
@@ -110,7 +111,8 @@ export class DecompteService {
     return `${y}-${m}-${d}`;
   }
 
-  exportPdf(searchCriteria: DecompteSearchDto): Observable<Blob> {
+  /** Export PDF ou Excel de toutes les lignes filtrées, avec les colonnes choisies. */
+  exporter(searchCriteria: DecompteSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
     if (searchCriteria.marcheId)
       params = params.set('marcheId', searchCriteria.marcheId.toString());
@@ -132,7 +134,7 @@ export class DecompteService {
       params = params.set('dateValeurTo', this.toIsoDate(searchCriteria.dateValeurTo));
     if (searchCriteria.montant != null)
       params = params.set('montant', searchCriteria.montant.toString());
-    return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
 }

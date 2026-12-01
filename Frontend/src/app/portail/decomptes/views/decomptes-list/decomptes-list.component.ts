@@ -25,12 +25,16 @@ import { BanqueService } from '../../../comptes-bancaire/services/BanqueService'
 import { Status } from "../../../prefinancements/enums/Status";
 import { DecompteResponseDto } from "../../dtos/DecompteResponseDto";
 import {AuthService} from "../../../../auth/services/auth.service";
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { filtreActif } from '../../../global/utils/filtre-actif';
+import { DECOMPTE_COLONNES_EXPORT } from '../../dtos/decompte-colonnes-export';
 
 @Component({
   selector: 'app-decomptes-list',
   standalone: true,
   templateUrl: './decomptes-list.component.html',
   imports: [
+    ExportListeComponent,
     CommonModule, ReactiveFormsModule, RouterLink,
     TableModule, ButtonModule, RippleModule, DropdownModule,
     BreadcrumbModule, ConfirmDialogModule, ToastModule,
@@ -67,7 +71,6 @@ export class DecomptesListComponent implements OnInit {
 
   /** Affiche/masque le panneau de recherche par période (fermé par défaut pour ne pas surcharger la barre de filtres). */
   showDatePanel = false;
-  exporting = false;
 
   private readonly fb = inject(FormBuilder);
   private readonly decompteService = inject(DecompteService);
@@ -208,24 +211,20 @@ export class DecomptesListComponent implements OnInit {
     return count;
   }
 
-  exportPdf(): void {
-    this.exporting = true;
-    const criteria = this.searchForm.value;
-    this.decompteService.exportPdf(criteria).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `etat_decomptes_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.exporting = false;
-      }
-    });
+  /** Le bouton « Réinitialiser » n'apparaît que lorsqu'un filtre est posé. */
+  get hasActiveFilter(): boolean {
+    return filtreActif(this.searchForm.value);
   }
+
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = DECOMPTE_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'decomptes';
+  readonly infoBulleExport = "Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres actifs, avec les colonnes de votre choix.";
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.decompteService.exporter({ ...this.searchForm.value }, format, colonnes);
 
   deleteDecompte(decompte: DecompteResponseDto) {
     this.confirmationService.confirm({

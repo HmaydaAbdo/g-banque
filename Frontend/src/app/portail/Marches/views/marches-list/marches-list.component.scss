@@ -9,8 +9,15 @@
   flex-direction: column;
   align-items: stretch;
   gap: 1rem;
-  padding: 1rem clamp(0.75rem, 1.6vw, 1.5rem) 1.5rem;
+  /* Marge basse identique aux autres listes (pb-8) : la pagination reste atteignable en fin de défilement. */
+  padding: 1rem clamp(0.75rem, 1.6vw, 1.5rem) 5rem;
   background: transparent;
+}
+
+/* Les blocs gardent leur hauteur naturelle : c'est la page qui défile, comme la liste des décomptes. Sans cela, la
+   section du tableau (overflow: hidden) se rétrécit à la hauteur de l'écran et coupe les lignes sans barre de défilement. */
+.markets-page > * {
+  flex-shrink: 0;
 }
 
 .markets-page__header {

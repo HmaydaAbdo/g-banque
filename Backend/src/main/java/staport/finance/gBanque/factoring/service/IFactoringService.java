@@ -1,5 +1,6 @@
 package staport.finance.gBanque.factoring.service;
 
+import staport.finance.gBanque.reports.export.FormatExport;
 import staport.finance.gBanque.reports.service.EtatParMarchePdfService;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -27,11 +28,8 @@ public interface IFactoringService {
 
     Page<FactoringResponseDto> findAll(FactoringSearchDto searchDTO, Pageable pageable);
 
-    /**
-     * Exporte en PDF l'intégralité des factorings correspondant aux critères fournis (mêmes
-     * filtres que {@link #findAll}) — sans pagination.
-     */
-    byte[] exportPdf(FactoringSearchDto searchDTO);
+    /** Exporte tous les factorings filtrés (sans pagination) avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(FactoringSearchDto searchDTO, FormatExport format, List<String> colonnes);
 
     byte[] exportGlobalPdf();
 

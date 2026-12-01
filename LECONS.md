@@ -70,3 +70,9 @@ hors de l'écran en largeur étroite. Les deux sont corrigés une fois dans `sty
 PrimeNG absent du bloc `[data-theme="dark"]` de `styles.scss` doit y être ajouté dès sa première utilisation.
 
 *Pourquoi :* les panneaux « Exporter » des cautions et du leasing avaient le même défaut sans que personne ne l'ait vu.
+
+Complément (01/12/2026) : la barre de filtres commune (`.pg-filters`, `flex-shrink: 0`) ne rétrécissait pas quand elle est
+posée en ligne à côté du bouton « Réinitialiser » : la carte s'élargissait et la page défilait horizontalement (Décomptes,
+Préfinancements, Factoring…). Corrigé une fois dans `styles.scss` (`min-width: 0`, `max-width: 100%`, rétrécissement autorisé
+dans un conteneur `md:flex-row`). De même, un bloc `overflow: hidden` dans une page en colonne flexible doit garder
+`flex-shrink: 0`, sinon il se rétrécit à la hauteur de l'écran et coupe son contenu (liste des Marchés).

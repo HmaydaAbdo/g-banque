@@ -1,18 +1,6 @@
 <p-toast></p-toast>
 <p-confirmDialog></p-confirmDialog>
 
-<p-dialog header="Exporter le PDF" [(visible)]="exportDialogVisible" [modal]="true" styleClass="market-export-dialog">
-  <p>Choisissez le type d’export.</p>
-  <p class="text-sm text-color-secondary">
-    <strong>Avec les filtres</strong> : la liste des marchés actuellement filtrée.<br>
-    <strong>Global</strong> : un sommaire puis le dossier complet de chaque marché actif.
-  </p>
-  <button pButton label="Avec les filtres" (click)="exportPdf()"></button>
-  @if (canExportDossier()) {
-    <button pButton label="Global" class="p-button-outlined ml-2" (click)="exportGlobalPdf()"></button>
-  }
-</p-dialog>
-
 <main class="markets-page card w-full h-full overflow-y-scroll">
   <header class="markets-page__header portail-section">
     <div class="markets-page__title">
@@ -30,13 +18,19 @@
           }
         </ng-template>
       </p-breadcrumb>
-      <h1>Marchés</h1>
+      <h1>Marchés <span class="liste-compteur">{{ totalRecords }} {{ totalRecords > 1 ? 'marchés' : 'marché' }}</span></h1>
       <p>Suivi des marchés, des montants et des périodes de travaux.</p>
     </div>
 
     <div class="markets-page__actions">
-      <button pButton pRipple label="Exporter PDF" class="p-button-outlined p-button-danger" size="small"
-              icon="pi pi-file-pdf" [loading]="exporting" (click)="exportDialogVisible = true"></button>
+      <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"
+                        [infoBulle]="infoBulleExport"></app-export-liste>
+      @if (canExportDossier()) {
+        <button pButton type="button" label="Export global" icon="pi pi-file-pdf"
+                class="p-button-outlined p-button-secondary p-button-sm"
+                pTooltip="PDF d'un sommaire (reste à payer par marché) puis du dossier complet de chaque marché actif, sans tenir compte des filtres."
+                tooltipPosition="bottom" [loading]="exportGlobalEnCours" (click)="exportGlobalPdf()"></button>
+      }
       <button pButton pRipple label="Ajouter un marché" size="small" icon="pi pi-plus" severity="primary"
               routerLink="/portail/marches/new"></button>
     </div>
@@ -45,8 +39,10 @@
   <section class="markets-filters" aria-label="Filtres des marchés">
     <div class="markets-filters__heading">
       <span class="markets-filters__title"><i class="pi pi-sliders-h" aria-hidden="true"></i> Filtres</span>
-      <button pButton pRipple type="button" label="Réinitialiser" icon="pi pi-filter-slash"
-              class="p-button-text p-button-secondary p-button-sm" (click)="clearSearch()"></button>
+      @if (hasActiveFilter) {
+        <button pButton pRipple type="button" label="Réinitialiser" icon="pi pi-filter-slash"
+                class="p-button-text p-button-secondary p-button-sm" (click)="clearSearch()"></button>
+      }
     </div>
 
     <form [formGroup]="searchForm" class="markets-filter-grid">
@@ -173,30 +169,30 @@
           <td class="market-cell--actions">
             <div class="market-row-actions">
               <button pButton pRipple type="button" icon="pi pi-eye" aria-label="Voir les lignes spécifiques"
-                      class="p-button-rounded p-button-outlined p-button-info" (click)="viewSpecificLines(marche.id)"
+                      severity="secondary" [rounded]="true" [text]="true" (click)="viewSpecificLines(marche.id)"
                       pTooltip="Voir les lignes spécifiques" tooltipPosition="top"></button>
               @if (canExportDossier()) {
                 <button pButton pRipple type="button" icon="pi pi-file-pdf" aria-label="Télécharger le dossier PDF"
-                        class="p-button-rounded p-button-outlined p-button-danger"
+                        severity="danger" [rounded]="true" [text]="true"
                         [loading]="dossierEnCours === marche.id" (click)="exporterDossier(marche)"
                         pTooltip="Dossier PDF du marché" tooltipPosition="top"></button>
               }
               <button pButton pRipple type="button" icon="pi pi-pencil" aria-label="Modifier le marché"
-                      class="p-button-rounded p-button-outlined p-button-secondary"
+                      severity="secondary" [rounded]="true" [text]="true"
                       [routerLink]="['/portail/marches/edit', marche.id]"
                       pTooltip="Modifier" tooltipPosition="top"></button>
               @if (marche.actif) {
                 <button pButton pRipple type="button" icon="pi pi-inbox" aria-label="Archiver le marché"
-                        class="p-button-rounded p-button-outlined p-button-warning" (click)="archiverMarche(marche)"
+                        severity="warning" [rounded]="true" [text]="true" (click)="archiverMarche(marche)"
                         pTooltip="Archiver" tooltipPosition="top"></button>
               } @else {
                 <button pButton pRipple type="button" icon="pi pi-replay" aria-label="Désarchiver le marché"
-                        class="p-button-rounded p-button-outlined p-button-success" (click)="desarchiverMarche(marche)"
+                        severity="success" [rounded]="true" [text]="true" (click)="desarchiverMarche(marche)"
                         pTooltip="Désarchiver" tooltipPosition="top"></button>
               }
               @if (isAdmin()) {
                 <button pButton pRipple type="button" icon="pi pi-trash" aria-label="Supprimer définitivement le marché"
-                        class="p-button-rounded p-button-outlined p-button-danger" (click)="deleteMarche(marche)"
+                        severity="danger" [rounded]="true" [text]="true" (click)="deleteMarche(marche)"
                         pTooltip="Supprimer définitivement" tooltipPosition="top"></button>
               }
             </div>

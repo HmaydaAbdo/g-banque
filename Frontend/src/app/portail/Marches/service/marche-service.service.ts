@@ -6,6 +6,7 @@ import {MarcheRequestDTO} from "../dtos/marche-request.dto";
 import {MarcheResponseDTO} from "../dtos/marche-response.dto";
 import {MarcheSearchDTO} from "../dtos/marche-search.dto";
 import {PageResponse} from "../../global/types/PageResponse";
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 
 @Injectable({
@@ -153,13 +154,8 @@ export class MarcheService {
   desarchiverMarche(id: number): Observable<MarcheResponseDTO> {
     return this.http.patch<MarcheResponseDTO>(`${this.apiUrl}/${id}/desarchiver`, {});
   }
-
-  /**
-   * Exporte en PDF l'intégralité des marchés correspondant aux critères fournis (mêmes filtres
-   * que {@link getAllMarches}, sans pagination — le PDF contient tous les résultats filtrés, pas
-   * seulement la page actuellement affichée).
-   */
-  exportPdf(criteria: MarcheSearchDTO): Observable<Blob> {
+  /** Export PDF ou Excel de toutes les lignes filtrées, avec les colonnes choisies. */
+  exporter(criteria: MarcheSearchDTO, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
 
     if (criteria.nom) {
@@ -179,7 +175,7 @@ export class MarcheService {
     }
     params = this.appendDateRangeParams(params, criteria);
 
-    return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   /**

@@ -7,6 +7,7 @@ import { FactoringRequestDto } from "../dtos/FactoringRequestDto";
 import { FactoringResponseDto } from "../dtos/FactoringResponseDto";
 import { FactoringSearchDto } from "../dtos/FactoringSearchDto";
 import {PageResponse} from "../../global/types/PageResponse";
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 
 @Injectable({
@@ -119,12 +120,8 @@ export class FactoringService {
   }
 
   // --- Export PDF ---
-
-  /**
-   * Exporte en PDF l'intégralité des factorings correspondant aux critères fournis (mêmes
-   * filtres que {@link searchFactoring}, sans pagination).
-   */
-  exportPdf(searchDTO: FactoringSearchDto): Observable<Blob> {
+  /** Export PDF ou Excel de toutes les lignes filtrées, avec les colonnes choisies. */
+  exporter(searchDTO: FactoringSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
 
     if (searchDTO.marcheId) params = params.set('marcheId', searchDTO.marcheId.toString());
@@ -133,7 +130,7 @@ export class FactoringService {
     if (searchDTO.type) params = params.set('type', searchDTO.type);
     params = this.appendDateRangeParams(params, searchDTO);
 
-    return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   exportGlobalPdf(): Observable<Blob> { return this.http.get(`${this.apiUrl}/export/pdf/global`, { responseType: 'blob' }); }
