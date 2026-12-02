@@ -1,12 +1,14 @@
 package staport.finance.gBanque.impot_taxes.controller;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import java.util.List;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.FormatExport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -16,8 +18,6 @@ import staport.finance.gBanque.impot_taxes.dtos.request.ImpotEtTaxeSearchDto;
 import staport.finance.gBanque.impot_taxes.dtos.response.EncoursImpotEtTaxeDto;
 import staport.finance.gBanque.impot_taxes.dtos.response.ImpotEtTaxeResponseDto;
 import staport.finance.gBanque.impot_taxes.service.IImpotEtTaxeService;
-
-import java.time.LocalDate;
 
 /**
  * Injecte {@link IImpotEtTaxeService} (DIP — jamais la classe concrète).
@@ -64,24 +64,28 @@ public class ImpotEtTaxeController {
         return ResponseEntity.ok(impotEtTaxeService.searchImpotEtTaxes(searchDto, pageable));
     }
 
-    /**
-     * Exporte en PDF l'intégralité des impôts/taxes correspondant aux critères fournis (mêmes
-     * filtres que {@code POST /impots-taxes/search}) — sans pagination : le fichier contient tous
-     * les résultats filtrés, pas seulement la page actuellement affichée à l'écran. Réutilisé par
-     * l'écran "TVA sur cautions" (filtre {@code motif=TVA_COMMISSION_CAUTION}).
-     */
-    @Operation(summary = "Exporter les impôts/taxes filtrés en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés.")
+    /** Réutilisé par l'écran « TVA sur cautions » (filtre {@code motif=TVA_COMMISSION_CAUTION}). */
+    @Operation(summary = "Exporter les impôts et taxes en PDF",
+            description = "Mêmes critères que la liste, sans pagination. Paramètre `colonnes` répétable : colonnes à "
+                    + "inclure, dans l'ordre de la liste ; absent ou sans clé reconnue : toutes.")
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute ImpotEtTaxeSearchDto searchDto) {
-        byte[] pdf = impotEtTaxeService.exporterPdf(searchDto);
-        String filename = "impots_taxes_" + LocalDate.now() + ".pdf";
+    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute ImpotEtTaxeSearchDto searchDto,
+                                              @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.PDF, colonnes);
+    }
 
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
+    @Operation(summary = "Exporter les impôts et taxes en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterExcel(@ModelAttribute ImpotEtTaxeSearchDto searchDto,
+                                                @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exporter(ImpotEtTaxeSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, impotEtTaxeService.exporter(searchDto, format, colonnes), "impots_taxes");
     }
 
     @Operation(summary = "Modifier un impôt/taxe")

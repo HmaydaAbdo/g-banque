@@ -8,6 +8,7 @@ import {
   DeblocageCreditSpotResponseDto,
   DeblocageCreditSpotSearchDto,
 } from '../dtos/deblocage-credit-spot.dtos';
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 @Injectable({ providedIn: 'root' })
 export class DeblocageCreditSpotService {
@@ -36,11 +37,12 @@ export class DeblocageCreditSpotService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  exporter(format: 'pdf' | 'excel', criteres: DeblocageCreditSpotSearchDto): Observable<Blob> {
+  /** Exporte en PDF ou en Excel les lignes correspondant aux filtres, avec les colonnes choisies. */
+  exporter(format: FormatExport, criteres: DeblocageCreditSpotSearchDto, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
     for (const [cle, valeur] of Object.entries(criteres)) {
       if (valeur !== undefined && valeur !== null && valeur !== '') params = params.set(cle, String(valeur));
     }
-    return this.http.get(`${this.apiUrl}/export/${format}`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 }

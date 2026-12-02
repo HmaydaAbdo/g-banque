@@ -7,6 +7,7 @@ import { RestitutionResponseDto } from '../dtos/RestitutionResponseDto';
 import { RestitutionSearchDto } from '../dtos/RestitutionSearchDto';
 import { PageResponse } from '../../global/types/PageResponse';
 import { toLocalDateString } from '../../global/types/date.utils';
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 @Injectable({
   providedIn: 'root'
@@ -93,12 +94,8 @@ export class RestitutionService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  /**
-   * Exporte en PDF l'intégralité des restitutions correspondant aux filtres fournis (mêmes
-   * critères que {@link searchRestitutions}, sans pagination — le PDF contient tous les résultats
-   * filtrés, pas seulement la page actuellement affichée).
-   */
-  exportPdf(searchDto: RestitutionSearchDto): Observable<Blob> {
+  /** Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres (sans pagination), avec les colonnes choisies. */
+  exporter(searchDto: RestitutionSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
 
     if (searchDto.banqueId != null) params = params.set('banqueId', searchDto.banqueId.toString());
@@ -107,7 +104,7 @@ export class RestitutionService {
     if (searchDto.status)           params = params.set('status', searchDto.status);
     params = this.appendDateRangeParams(params, searchDto);
 
-    return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   /** Ajoute les 3 plages de dates (émission, opération, valeur) si renseignées. */

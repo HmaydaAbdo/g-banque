@@ -198,7 +198,7 @@ public class VirementInternationalService {
             ColonneExport.texte("beneficiaire", "Bénéficiaire", 11f, VirementInternational::getBeneficiaire),
             ColonneExport.texte("emetteur", "Émetteur", 11f, VirementInternational::getEmetteur),
             ColonneExport.texte("banque", "Banque", 10f, v -> v.getBanque() != null ? v.getBanque().getNom() : null),
-            ColonneExport.montant("montant", "Montant (MAD)", 10f, VirementInternational::getMontant),
+            ColonnesMoyenPaiement.montant(VirementInternational::getMontant, VirementInternational::getType),
             ColonneExport.centre("type", "Type", 9f, v -> libelleType(v.getType())),
             ColonneExport.texte("libelle", "Libellé", 11f, VirementInternational::getLibelle),
             ColonneExport.texte("observation", "Observation", 10f, VirementInternational::getObservation),

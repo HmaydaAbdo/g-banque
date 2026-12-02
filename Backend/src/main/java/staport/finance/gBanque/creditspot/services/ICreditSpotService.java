@@ -1,5 +1,7 @@
 package staport.finance.gBanque.creditspot.services;
 
+import java.util.List;
+import staport.finance.gBanque.reports.export.FormatExport;
 import java.time.LocalDate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,7 +34,5 @@ public interface ICreditSpotService {
 
     void supprimer(Long id);
 
-    byte[] exporterPdf(CreditSpotSearchDto criteres, LocalDate dateReference, boolean payeSeulement);
-
-    byte[] exporterExcel(CreditSpotSearchDto criteres, LocalDate dateReference, boolean payeSeulement);
+    byte[] exporter(CreditSpotSearchDto criteres, LocalDate dateReference, boolean payeSeulement, FormatExport format, List<String> colonnes);
 }

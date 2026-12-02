@@ -16,18 +16,19 @@ describe('AgiosService — exports de la liste', () => {
 
   afterEach(() => http.verify());
 
-  it("l'export PDF appelle /export/pdf avec les filtres de l'écran", () => {
-    service.exportAgiosPdf({ banqueId: 3, status: 'PAYE' } as never).subscribe();
+  it("l'export PDF appelle /export/pdf avec les filtres de l'écran et les colonnes choisies", () => {
+    service.exporter({ banqueId: 3, status: 'PAYE' } as never, 'pdf', ['libelle', 'statut']).subscribe();
 
     const req = http.expectOne(r => r.url.endsWith('/export/pdf'));
     expect(req.request.params.get('banqueId')).toBe('3');
     expect(req.request.params.get('status')).toBe('PAYE');
+    expect(req.request.params.getAll('colonnes')).toEqual(['libelle', 'statut']);
     expect(req.request.responseType).toBe('blob');
     req.flush(new Blob());
   });
 
   it("l'export Excel appelle /export/excel avec les mêmes filtres", () => {
-    service.exportAgiosExcel({ banqueId: 3, libelle: 'T4' } as never).subscribe();
+    service.exporter({ banqueId: 3, libelle: 'T4' } as never, 'excel', ['montantFacture']).subscribe();
 
     const req = http.expectOne(r => r.url.endsWith('/export/excel'));
     expect(req.request.params.get('banqueId')).toBe('3');

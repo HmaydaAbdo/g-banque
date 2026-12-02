@@ -1,5 +1,7 @@
 package staport.finance.gBanque.impayees.service;
 
+import java.util.List;
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.impayees.dtos.ImpayeeRequestDto;
@@ -30,5 +32,6 @@ public interface IImpayeeService {
      * que {@link #searchImpayees}) — sans pagination : le fichier contient tous les résultats
      * filtrés, pas seulement la page actuellement affichée à l'écran.
      */
-    byte[] exporterPdf(ImpayeeSearchDto searchDto);
+    /** Export PDF ou Excel de la liste filtrée, avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(ImpayeeSearchDto searchDto, FormatExport format, List<String> colonnes);
 }

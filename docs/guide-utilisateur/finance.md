@@ -4,6 +4,25 @@
 
 ---
 
+## Exporter une liste (PDF ou Excel)
+
+Toutes les listes de l'application s'exportent de la même façon (depuis le 02/12/2026 pour celles qui n'avaient qu'un
+bouton « Exporter PDF ») :
+
+1. Appliquer les filtres souhaités : l'export reprend **toutes** les lignes filtrées, pas seulement la page affichée.
+2. Cliquer sur **Exporter** (survoler le bouton affiche une info-bulle qui rappelle ce qu'il fait) : un panneau s'ouvre
+   sous le bouton.
+3. Choisir le format, **PDF** (présélectionné) ou **Excel**.
+4. Décocher les colonnes à exclure, ou utiliser **Toutes** / **Aucune** (au moins une colonne reste cochée).
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** : le fichier se télécharge.
+
+Présentation des fichiers : noir sur blanc, sans couleur de fond. Seuls certains montants et statuts sont en couleur :
+vert pour un crédit, un encaissement, un disponible positif ou un statut payé / réglé / actif ; rouge pour un débit,
+un décaissement, un dépassement ou un statut prévu / en cours / archivé. Chaque colonne de montants est totalisée en
+bas du tableau, et un total ne se retrouve jamais seul en haut d'une page. Dans l'Excel, les montants et les dates sont
+de vraies valeurs (triables, additionnables), la ligne d'en-tête reste visible au défilement et chaque colonne a un
+filtre.
+
 ## Se connecter
 
 1. Ouvrir G-Banque dans le navigateur.
@@ -334,7 +353,7 @@ Depuis la liste des crédits → cliquer sur l'icône **Tableau d'Amortissement*
 
 ### Exporter en PDF
 
-Un bouton **Exporter PDF** est disponible sur les écrans **Les Crédits encours**, **Les Crédits en attente de main levées**, **Les Crédits archivés**, ainsi que sur le **Tableau d'amortissement** d'un crédit.
+Un bouton **Exporter** (format **PDF** ou **Excel** et colonnes au choix : voir « Exporter une liste » au début de ce guide) est disponible sur les écrans **Les Crédits encours**, **Les Crédits en attente de main levées**, **Les Crédits archivés**, ainsi que sur le **Tableau d'amortissement** d'un crédit.
 
 Le PDF généré reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran (désignation, banque, plage de date de début, ou pour le tableau d'amortissement : numéro d'échéance, statut, plages de dates échéance/opération/valeur) — pas seulement la page actuellement affichée. Pour le tableau d'amortissement, le PDF inclut aussi les totaux (endettement, montant déjà payé, montant restant à payer). Le fichier est téléchargé directement dans le navigateur.
 
@@ -374,7 +393,7 @@ consultable et filtrable par code, libellé, description et portée.
 - **Supprimer** : icône corbeille, réservée à l'administrateur système. Bloquée si la nature est
   encore utilisée par une ligne fonctionnelle générale ou spécifique — un message l'indique.
 
-**Exporter en PDF** : un bouton **Exporter PDF** génère un document reprenant l'intégralité des
+**Exporter** : le bouton **Exporter** (format **PDF** ou **Excel** et colonnes au choix : voir « Exporter une liste » au début de ce guide) génère un fichier reprenant l'intégralité des
 natures correspondant aux filtres actuellement appliqués (code, libellé, description, portée) —
 pas seulement la page affichée. Le fichier est téléchargé directement dans le navigateur.
 
@@ -427,7 +446,7 @@ dans le formulaire :
 **Consulter l'historique (graphique)** : depuis la liste des lignes générales, l'icône dédiée
 affiche l'évolution du taux et du plafond d'une ligne dans le temps, par banque et par nature.
 
-**Exporter en PDF** : un bouton **Exporter PDF** est disponible sur les écrans **Les Lignes
+**Exporter** : un bouton **Exporter** (format **PDF** ou **Excel** et colonnes au choix : voir « Exporter une liste » au début de ce guide) est disponible sur les écrans **Les Lignes
 encours** et **Les Lignes archivées**. Le PDF reprend l'intégralité des lignes correspondant aux
 filtres actuellement appliqués à l'écran (banque, nature, marché, statut) — pas seulement la page
 affichée. Le fichier est téléchargé directement dans le navigateur.
@@ -462,7 +481,7 @@ affichée. Le fichier est téléchargé directement dans le navigateur.
 sont paginées, triables, et filtrables selon les colonnes affichées (banque, marché, nature,
 statut).
 
-**Exporter en PDF** : un bouton **Exporter PDF** est disponible sur les écrans **Les lignes
+**Exporter** : un bouton **Exporter** (format **PDF** ou **Excel** et colonnes au choix : voir « Exporter une liste » au début de ce guide) est disponible sur les écrans **Les lignes
 encours** et **Les lignes archivées**. Le PDF reprend l'intégralité des lignes correspondant aux
 filtres actuellement appliqués à l'écran (banque, nature, marché, statut) — pas seulement la page
 affichée. Le fichier est téléchargé directement dans le navigateur.
@@ -573,7 +592,7 @@ Depuis la liste des contrats → cliquer sur un contrat → **Tableau d'amortiss
 
 ### Exporter en PDF
 
-Un bouton **Exporter PDF** est disponible sur les écrans **Les organismes de leasing**, **Les contrats cadres**, **Les contrats leasing encours**, **Les contrats leasing en attente de main levée**, **Les contrats leasing archivés**, ainsi que sur le **Tableau d'amortissement** d'un contrat. Le PDF reprend les filtres actuellement appliqués, y compris les plages de dates.
+Un bouton **Exporter** (format **PDF** ou **Excel** et colonnes au choix : voir « Exporter une liste » au début de ce guide) est disponible sur les écrans **Les organismes de leasing**, **Les contrats cadres**, **Les contrats leasing encours**, **Les contrats leasing en attente de main levée**, **Les contrats leasing archivés**, ainsi que sur le **Tableau d'amortissement** d'un contrat. Le PDF reprend les filtres actuellement appliqués, y compris les plages de dates.
 
 Le PDF généré reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran — pas seulement la page actuellement affichée. Pour le tableau d'amortissement, le PDF inclut aussi les totaux (endettement, montant déjà payé, montant restant à payer). Le fichier est téléchargé directement dans le navigateur.
 
@@ -836,14 +855,15 @@ pour la date de prise (du/au) et la date de main levée (du/au).
 
 1. Appliquer les filtres souhaités sur la liste (numéro, banque, nature, marché, organisme, plages
    de dates, montant, statut).
-2. Cliquer sur **Exporter** — un panneau s'ouvre juste sous le bouton, proposant d'abord le format
+2. Cliquer sur **Exporter** (l'info-bulle du bouton rappelle que le PDF présente les cautions actives par banque et
+   par nature, et l'Excel toutes les cautions filtrées) — un panneau s'ouvre juste sous le bouton, proposant d'abord le format
    (**PDF** ou **Excel** — nouveau, 20/09/2026 ; PDF est présélectionné), puis les douze colonnes
    disponibles (N° Caution, Banque, Nature, N° Marché, N° AO, Organisme, Désignation, Date de prise, Main
    levée, Montant, Taux, Statut), toutes cochées par défaut.
 3. Choisir le format souhaité.
-4. Décocher les colonnes à exclure du document, ou utiliser **Tout** / **Aucune**. Au moins une
+4. Décocher les colonnes à exclure du document, ou utiliser **Toutes** / **Aucune**. Au moins une
    colonne doit rester cochée.
-5. Cliquer sur **Exporter PDF** ou **Exporter Excel** (le libellé du bouton suit le format choisi)
+5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé du bouton suit le format choisi)
    pour lancer le téléchargement. Cliquer en dehors du panneau le referme sans exporter.
 
 > L'export contient l'intégralité des cautions correspondant aux filtres — pas seulement la page
@@ -968,7 +988,7 @@ règle de calcul l'exige.
 ### Exporter la TVA sur cautions en PDF
 
 1. Appliquer les filtres souhaités sur la liste (banque, libellé, montant).
-2. Cliquer sur **Exporter PDF**.
+2. Cliquer sur **Exporter**, choisir le format (PDF ou Excel) et les colonnes, puis lancer l'export.
 
 > L'export contient l'intégralité des TVA sur cautions correspondant aux filtres — pas seulement
 > la page actuellement affichée à l'écran.
@@ -1903,9 +1923,9 @@ Le bouton **Période** ouvre un panneau de recherche par plage de dates, avec un
 pour chacune des trois dates du frais bancaire : date d'émission (du/au), date d'opération (du/au)
 et date de valeur (du/au).
 
-### Exporter les frais bancaires en PDF
+### Exporter les frais bancaires
 
-Bouton **Exporter PDF** dans la barre d'outils de l'écran. Génère un document PDF reprenant tous
+Bouton **Exporter** (format **PDF** ou **Excel** et colonnes au choix : voir « Exporter une liste » au début de ce guide) dans la barre d'outils de l'écran. Génère un fichier reprenant tous
 les frais bancaires correspondant aux filtres actuellement appliqués (banque, libellé, statut,
 plages de dates), sans limite de pagination : libellé, banque, montant, date d'émission et statut
 de chaque frais, ainsi que le montant total de l'ensemble exporté. Le fichier est téléchargé
@@ -1991,9 +2011,9 @@ Sur chaque ligne d'agios calculé jour par jour (facilité de caisse, droit cons
 
 Si l'agios n'a pas de calcul journalier (par exemple un agios saisi à la main), le tableau indique « Aucun détail journalier pour cet agios ». Cet écran est en lecture seule : aucune modification n'y est possible. Droits requis : équipe Finance ou administrateur.
 
-### Exporter les agios en PDF
+### Exporter les agios
 
-Bouton **Exporter PDF** dans la barre d'outils de l'écran. Génère un document PDF reprenant tous
+Bouton **Exporter** (format **PDF** ou **Excel** et colonnes au choix : voir « Exporter une liste » au début de ce guide) dans la barre d'outils de l'écran. Génère un fichier reprenant tous
 les agios correspondant aux filtres actuellement appliqués (banque, statut, libellé, plages de
 dates), sans limite de pagination : libellé, banque, montant, date d'émission et statut de chaque
 agios, ainsi que le montant total de l'ensemble exporté. Le fichier est téléchargé automatiquement.
@@ -2137,7 +2157,7 @@ Les impôts et taxes « Prévu » dont la date d'émission est antérieure ou é
 
 ### Exporter en PDF
 
-Un bouton **Exporter PDF** est disponible sur l'écran liste des impôts et taxes. Le PDF reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran (banque, motif, statut, libellé, plages de dates) — pas seulement la page actuellement affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Le fichier
+Un bouton **Exporter** (format **PDF** ou **Excel** et colonnes au choix : voir « Exporter une liste » au début de ce guide) est disponible sur l'écran liste des impôts et taxes. Le fichier reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran (banque, motif, statut, libellé, plages de dates) — pas seulement la page actuellement affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Le fichier
 est téléchargé directement dans le navigateur.
 
 ### Génération automatique
@@ -2200,8 +2220,8 @@ Les commissions « Prévu » dont la date d'émission est antérieure ou égale 
 
 ### Exporter en PDF
 
-Un bouton **Exporter PDF** est disponible sur l'écran liste des commissions ainsi que sur l'écran
-d'encours d'une banque. Le PDF reprend l'intégralité des lignes correspondant aux filtres
+Un bouton **Exporter** (format **PDF** ou **Excel** et colonnes au choix : voir « Exporter une liste » au début de ce guide) est disponible sur l'écran liste des commissions ainsi que sur l'écran
+d'encours d'une banque. Le fichier reprend l'intégralité des lignes correspondant aux filtres
 actuellement appliqués à l'écran (banque, motif, statut, libellé, montant, plages de dates pour la
 liste ; motif, libellé, montant pour l'encours) — pas seulement la page actuellement affichée. Le
 fichier est téléchargé directement dans le navigateur.
@@ -2268,7 +2288,7 @@ Les impayées « Prévu » dont la date d'émission est antérieure ou égale à
 
 ### Exporter en PDF
 
-Un bouton **Exporter PDF** est disponible sur l'écran liste des impayées. Le PDF reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran (banque, motif, type, statut, libellé, plages de dates) — pas seulement la page actuellement affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Chaque ligne inclut désormais la colonne **numéro** (2026-08-03). Le fichier
+Un bouton **Exporter** (format **PDF** ou **Excel** et colonnes au choix : voir « Exporter une liste » au début de ce guide) est disponible sur l'écran liste des impayées. Le fichier reprend l'intégralité des lignes correspondant aux filtres actuellement appliqués à l'écran (banque, motif, type, statut, libellé, plages de dates) — pas seulement la page actuellement affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Chaque ligne inclut désormais la colonne **numéro** (2026-08-03). Le fichier
 est téléchargé directement dans le navigateur.
 
 ---
@@ -2311,7 +2331,7 @@ Les opérations erronées « Prévu » dont la date d'émission est antérieure 
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF** disponible sur l'écran liste. Le fichier généré reprend l'intégralité des opérations erronées correspondant aux filtres actuellement appliqués à l'écran (banque, statut, motif, libellé, plages de dates) — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Il inclut le libellé, la banque, le motif, le montant,
+Bouton **Exporter** (format **PDF** ou **Excel** et colonnes au choix : voir « Exporter une liste » au début de ce guide) disponible sur l'écran liste. Le fichier généré reprend l'intégralité des opérations erronées correspondant aux filtres actuellement appliqués à l'écran (banque, statut, motif, libellé, plages de dates) — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Il inclut le libellé, la banque, le motif, le montant,
 la date d'émission, le statut de chaque ligne, ainsi qu'un total général.
 
 ---
@@ -2356,7 +2376,7 @@ Les provisions « Prévu » dont la date d'émission est antérieure ou égale �
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF** disponible sur l'écran liste. Le fichier généré reprend l'intégralité des provisions correspondant aux filtres actuellement appliqués à l'écran (banque, statut, motif, sens, libellé, plages de dates) — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Il inclut le libellé, la banque, le motif, le
+Bouton **Exporter** (format **PDF** ou **Excel** et colonnes au choix : voir « Exporter une liste » au début de ce guide) disponible sur l'écran liste. Le fichier généré reprend l'intégralité des provisions correspondant aux filtres actuellement appliqués à l'écran (banque, statut, motif, sens, libellé, plages de dates) — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Il inclut le libellé, la banque, le motif, le
 sens, le montant, la date d'émission, le statut de chaque ligne, ainsi qu'un total général.
 
 ---
@@ -2399,7 +2419,7 @@ Les restitutions « Prévu » dont la date d'émission est antérieure ou égale
 
 ### Exporter en PDF
 
-Bouton **Exporter PDF** disponible sur l'écran liste. Le fichier généré reprend l'intégralité des restitutions correspondant aux filtres actuellement appliqués à l'écran (banque, statut, libellé, plages de dates) — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Il inclut le libellé, la banque, le montant, la date d'émission, le
+Bouton **Exporter** (format **PDF** ou **Excel** et colonnes au choix : voir « Exporter une liste » au début de ce guide) disponible sur l'écran liste. Le fichier généré reprend l'intégralité des restitutions correspondant aux filtres actuellement appliqués à l'écran (banque, statut, libellé, plages de dates) — pas seulement la page affichée. L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). Il inclut le libellé, la banque, le montant, la date d'émission, le
 statut de chaque ligne, ainsi qu'un total général.
 
 ---

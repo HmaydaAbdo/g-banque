@@ -1,5 +1,8 @@
 package staport.finance.gBanque.creditspot.controller;
 
+import java.util.List;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.FormatExport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -11,7 +14,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -43,6 +45,7 @@ public class CreditSpotController {
     private static final String DATE_HORS_LIMITES = "Date de consultation future ou antérieure à la date minimale";
     private static final String INTROUVABLE = "Crédit spot introuvable";
     private static final String EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    private static final String COLONNES = "Colonnes à inclure, dans l'ordre de la liste (paramètre répétable) ; absent ou sans clé reconnue : toutes.";
 
     private final ICreditSpotService service;
 
@@ -134,14 +137,13 @@ public class CreditSpotController {
             CreditSpotSearchDto criteres,
             @Parameter(description = DATE_REFERENCE)
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference,
-            @Parameter(description = PAYE_SEULEMENT) @RequestParam(defaultValue = "false") boolean payeSeulement) {
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"credits_spot_" + LocalDate.now() + ".pdf\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(service.exporterPdf(criteres, dateReference, payeSeulement));
+            @Parameter(description = PAYE_SEULEMENT) @RequestParam(defaultValue = "false") boolean payeSeulement,
+            @Parameter(description = COLONNES) @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.PDF,
+                service.exporter(criteres, dateReference, payeSeulement, FormatExport.PDF, colonnes), "credits_spot");
     }
 
-    @Operation(summary = "Exporter les crédits spot en Excel", description = "Mêmes critères et mêmes colonnes que le PDF.")
+    @Operation(summary = "Exporter les crédits spot en Excel", description = "Mêmes critères et même paramètre `colonnes` que le PDF.")
     @ApiResponse(responseCode = "200", content = @Content(mediaType = EXCEL))
     @ApiResponse(responseCode = "400", description = DATE_HORS_LIMITES)
     @GetMapping("/export/excel")
@@ -150,10 +152,9 @@ public class CreditSpotController {
             CreditSpotSearchDto criteres,
             @Parameter(description = DATE_REFERENCE)
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference,
-            @Parameter(description = PAYE_SEULEMENT) @RequestParam(defaultValue = "false") boolean payeSeulement) {
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"credits_spot_" + LocalDate.now() + ".xlsx\"")
-                .contentType(MediaType.parseMediaType(EXCEL))
-                .body(service.exporterExcel(criteres, dateReference, payeSeulement));
+            @Parameter(description = PAYE_SEULEMENT) @RequestParam(defaultValue = "false") boolean payeSeulement,
+            @Parameter(description = COLONNES) @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.EXCEL,
+                service.exporter(criteres, dateReference, payeSeulement, FormatExport.EXCEL, colonnes), "credits_spot");
     }
 }

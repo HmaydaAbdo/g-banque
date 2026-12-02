@@ -7,6 +7,7 @@ import { ContratCadreSearch } from '../dtos/ContratCadreSearch';
 import { ContratCadreUpdate } from '../dtos/ContratCadreUpdate';
 import { environment } from '../../../../../environments/environment';
 import { PageResponse } from '../../../global/types/PageResponse';
+import { avecColonnes, FormatExport } from '../../../global/shared-components/export-liste/export-liste.component';
 
 @Injectable({ providedIn: 'root' })
 export class ContratCadreService {
@@ -31,15 +32,12 @@ export class ContratCadreService {
     return this.http.get<PageResponse<ContratCadreResponse>>(this.apiUrl, { params });
   }
 
-  /**
-   * Exporte en PDF l'intégralité des contrats cadres correspondant aux filtres fournis
-   * (mêmes critères que {@link search}, sans pagination).
-   */
-  exportPdf(criteria: ContratCadreSearch = {}): Observable<Blob> {
+  /** Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres (sans pagination), avec les colonnes choisies. */
+  exporter(criteria: ContratCadreSearch = {}, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
     if (criteria.organismeId) params = params.append('organismeId', criteria.organismeId.toString());
     if (criteria.statut)      params = params.append('statut', criteria.statut);
-    return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   create(request: ContratCadreRequest): Observable<ContratCadreResponse> {

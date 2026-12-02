@@ -6,6 +6,7 @@ import { OperationErroneSearchDto } from "../dtos/OperationErroneSearchDto";
 import { OperationErroneRequestDto } from "../dtos/OperationErroneRequestDto";
 import { environment } from "../../../../environments/environment";
 import { toLocalDateString } from "../../global/types/date.utils";
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 @Injectable({
   providedIn: 'root'
@@ -83,13 +84,8 @@ export class OperationErroneService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  /**
-   * Exporte en PDF l'intégralité des opérations erronées correspondant aux filtres fournis
-   * (mêmes critères que {@link searchOperationErrone}, sans pagination — le PDF contient tous les
-   * résultats filtrés, pas seulement la page actuellement affichée).
-   * GET /operation-errone/export/pdf
-   */
-  exportPdf(searchDto: OperationErroneSearchDto): Observable<Blob> {
+  /** Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres (sans pagination), avec les colonnes choisies. */
+  exporter(searchDto: OperationErroneSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
 
     if (searchDto.banqueId != null) params = params.set('banqueId', searchDto.banqueId.toString());
@@ -99,7 +95,7 @@ export class OperationErroneService {
     if (searchDto.motif)            params = params.set('motif', searchDto.motif);
     params = this.appendDateRangeParams(params, searchDto);
 
-    return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   /** Ajoute les 3 plages de dates (émission, opération, valeur) si renseignées. */

@@ -3,7 +3,6 @@ package staport.finance.gBanque.demandesCaution.lot;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.CreationHelper;
-import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
@@ -138,13 +137,10 @@ class ModeleImportExcelGenerateur {
         CellStyle style = classeur.createCellStyle();
         Font police = classeur.createFont();
         police.setBold(true);
-        police.setColor(IndexedColors.WHITE.getIndex());
         style.setFont(police);
-        style.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
-        style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
         style.setVerticalAlignment(VerticalAlignment.CENTER);
         style.setWrapText(true);
-        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderBottom(BorderStyle.MEDIUM);
         return style;
     }
 

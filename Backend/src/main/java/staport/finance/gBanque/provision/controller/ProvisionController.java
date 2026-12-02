@@ -1,5 +1,9 @@
 package staport.finance.gBanque.provision.controller;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import java.util.List;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.FormatExport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -7,16 +11,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import staport.finance.gBanque.provision.dtos.*;
 import staport.finance.gBanque.provision.services.IProvisionService;
-
-import java.time.LocalDate;
 
 /**
  * Injecte {@link IProvisionService} (DIP — jamais la classe concrète).
@@ -90,16 +90,27 @@ public class ProvisionController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Exporter la liste des provisions en PDF", description = "Mêmes critères de filtre que /search, sans pagination.")
+    @Operation(summary = "Exporter les provisions en PDF",
+            description = "Mêmes critères que la liste, sans pagination. Paramètre `colonnes` répétable : colonnes à "
+                    + "inclure, dans l'ordre de la liste ; absent ou sans clé reconnue : toutes.")
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute ProvisionSearchDto searchDto) {
-        byte[] pdf = provisionService.exporterPdf(searchDto);
-        String filename = "provisions_" + LocalDate.now() + ".pdf";
-
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
+    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute ProvisionSearchDto searchDto,
+                                              @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.PDF, colonnes);
     }
+
+    @Operation(summary = "Exporter les provisions en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterExcel(@ModelAttribute ProvisionSearchDto searchDto,
+                                                @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exporter(ProvisionSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, provisionService.exporter(searchDto, format, colonnes), "provisions");
+    }
+
 }

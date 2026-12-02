@@ -8,6 +8,7 @@ import { ImpotEtTaxeSearchDto } from "../dtos/ImpotEtTaxeSearchDto";
 import { EncoursImpotEtTaxeDto } from "../dtos/EncoursImpotEtTaxeDto";
 import { ImpotEtTaxeFusionRequest } from "../dtos/ImpotEtTaxeFusionRequest";
 import { toLocalDateString } from "../../global/types/date.utils";
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 @Injectable({
   providedIn: 'root'
@@ -74,12 +75,8 @@ export class ImpotEtTaxeService {
     return this.http.post<ImpotEtTaxeResponseDto>(`${this.apiUrl}/fusionner`, request);
   }
 
-  /**
-   * Exporte en PDF l'intégralité des impôts/taxes correspondant aux filtres fournis (mêmes
-   * critères que {@link searchImpotEtTaxes}, sans pagination — le PDF contient tous les résultats
-   * filtrés, pas seulement la page actuellement affichée).
-   */
-  exportPdf(searchDto: ImpotEtTaxeSearchDto): Observable<Blob> {
+  /** Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres (sans pagination), avec les colonnes choisies. */
+  exporter(searchDto: ImpotEtTaxeSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
 
     if (searchDto.banqueId != null) params = params.set('banqueId', searchDto.banqueId.toString());
@@ -89,7 +86,7 @@ export class ImpotEtTaxeService {
     if (searchDto.status)           params = params.set('status', searchDto.status);
     params = this.appendDateRangeParams(params, searchDto);
 
-    return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   /** Ajoute les 3 plages de dates (émission, opération, valeur) si renseignées. */

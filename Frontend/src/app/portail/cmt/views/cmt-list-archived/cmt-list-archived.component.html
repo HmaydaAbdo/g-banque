@@ -20,7 +20,7 @@
       </ng-template>
     </p-breadcrumb>
 
-    <button pButton pRipple label="Exporter PDF" class="p-button-outlined p-button-danger h-fit" size="small" icon="pi pi-file-pdf" [loading]="exporting" (click)="exportPdf()"></button>
+    <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"></app-export-liste>
   </div>
 
   <div class="pg-filters">

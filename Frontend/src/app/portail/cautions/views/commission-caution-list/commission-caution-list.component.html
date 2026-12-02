@@ -118,13 +118,7 @@
         </p-button>
       </div>
 
-      <button pButton pRipple
-              label="Exporter PDF"
-              icon="pi pi-file-pdf"
-              [loading]="exporting"
-              class="p-button-outlined p-button-danger h-fit p-button-sm ml-auto"
-              (click)="exportPdf()">
-      </button>
+      <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"></app-export-liste>
 
       @if (isAdmin) {
         <button pButton pRipple type="button"

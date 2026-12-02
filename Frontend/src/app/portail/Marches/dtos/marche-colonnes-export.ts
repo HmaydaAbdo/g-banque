@@ -9,5 +9,6 @@ export const MARCHE_COLONNES_EXPORT: ReadonlyArray<ColonneExportable> = [
   { cle: 'banque', libelle: 'Banque' },
   { cle: 'dateDebutDesTravaux', libelle: 'Début des travaux' },
   { cle: 'dateDAchievementDesTravaux', libelle: 'Fin des travaux' },
+  { cle: 'decomptesEncaisses', libelle: 'Décomptes encaissés' },
   { cle: 'statut', libelle: 'Statut' },
 ];

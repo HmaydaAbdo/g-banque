@@ -1,25 +1,13 @@
 package staport.finance.gBanque.Agios.service;
 
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.charte.Charte.Ton;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
-import com.lowagie.text.Chunk;
-import com.lowagie.text.DocumentException;
-import com.lowagie.text.Element;
-import com.lowagie.text.Font;
-import com.lowagie.text.FontFactory;
-import com.lowagie.text.PageSize;
-import com.lowagie.text.Paragraph;
-import com.lowagie.text.Phrase;
-import com.lowagie.text.pdf.PdfPCell;
-import com.lowagie.text.pdf.PdfPTable;
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellStyle;
-import org.apache.poi.ss.usermodel.FillPatternType;
-import org.apache.poi.ss.usermodel.HorizontalAlignment;
-import org.apache.poi.ss.usermodel.IndexedColors;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.util.CellRangeAddress;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -53,11 +41,8 @@ import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
 import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.prefinancement.enums.Status;
-import staport.finance.gBanque.reports.service.StaportExcelReportService;
-import staport.finance.gBanque.reports.service.StaportPdfReportService;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
-import java.awt.Color;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -65,8 +50,6 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -74,10 +57,6 @@ public class AgiosService implements IAgiosService {
 
     private static final Logger log = LoggerFactory.getLogger(AgiosService.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final Color MED_BLUE = Color.decode("#2563eb");
-    private static final Color LIGHT_BLUE = Color.decode("#dbeafe");
-    private static final Color ROW_ALT = Color.decode("#f8fafc");
-    private static final Color BORDER_GRAY = Color.decode("#e5e7eb");
 
     private final GardeLienTransactionService gardeLienTransaction;
     private final AgiosRepository agiosRepository;
@@ -88,8 +67,7 @@ public class AgiosService implements IAgiosService {
     private final CreditSpotAgiosReader creditSpotAgiosReader;
     private final IBanqueService banqueService;
     private final AgiosMapper agiosMapper;
-    private final StaportPdfReportService staportPdfReportService;
-    private final StaportExcelReportService staportExcelReportService;
+    private final TableauExportService tableauExportService;
 
     public AgiosService(AgiosRepository agiosRepository,
                         AgiosJournalierRepository agiosJournalierRepository,
@@ -99,8 +77,7 @@ public class AgiosService implements IAgiosService {
                         CreditSpotAgiosReader creditSpotAgiosReader,
                         IBanqueService banqueService,
                         AgiosMapper agiosMapper,
-                        StaportPdfReportService staportPdfReportService,
-                        StaportExcelReportService staportExcelReportService,
+                        TableauExportService tableauExportService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
         this.agiosRepository = agiosRepository;
@@ -111,8 +88,7 @@ public class AgiosService implements IAgiosService {
         this.creditSpotAgiosReader = creditSpotAgiosReader;
         this.banqueService   = banqueService;
         this.agiosMapper     = agiosMapper;
-        this.staportPdfReportService = staportPdfReportService;
-        this.staportExcelReportService = staportExcelReportService;
+        this.tableauExportService = tableauExportService;
     }
 
     // ── Montants trimestriels (frais d'arrêté de compte) ──────────────────────
@@ -295,16 +271,30 @@ public class AgiosService implements IAgiosService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
-    public byte[] exportAgiosPdf(AgiosSearchDto dto) {
-        log.info("Export PDF des agios - Critères: {}", dto);
-        return generateAgiosListPdf(chargerPourExport(dto), buildFilterSummary(dto));
-    }
+    /** Colonnes exportables, dans l'ordre de la liste ; clés alignées sur {@code AGIOS_COLONNES_EXPORT} du frontend. */
+    static final List<ColonneExport<AgiosResponseDto>> COLONNES_EXPORT = List.of(
+            ColonneExport.texte("libelle", "Libellé", 20f, AgiosResponseDto::libelle),
+            ColonneExport.texte("banque", "Banque", 12f, AgiosResponseDto::banqueNom),
+            ColonneExport.texte("type", "Type", 12f, a -> a.typeAgios() != null ? a.typeAgios().getLibelle() : null),
+            ColonneExport.centre("periode", "Période", 8f, a -> a.annee() == null ? null : periodeLabel(a)),
+            ColonneExport.montant("montantFacture", "Facturé (MAD)", 11f, AgiosResponseDto::montantFacture),
+            ColonneExport.montant("montantCalcule", "Calculé TTC (MAD)", 11f, AgiosResponseDto::montantCalcule),
+            ColonneExport.montant("ecart", "Écart (MAD)", 10f, AgiosResponseDto::ecart,
+                    a -> "RECLAMATION".equals(a.natureEcart()) ? Ton.ROUGE : "BENEFIQUE".equals(a.natureEcart()) ? Ton.VERT : Ton.NOIR),
+            ColonneExport.centre("natureEcart", "Nature de l'écart", 10f, a -> a.natureEcart() == null ? null : natureEcartLabel(a.natureEcart())),
+            ColonneExport.statut("statut", "Statut", 7f, a -> a.status() == null ? null : a.status() == Status.PAYE ? "Payé" : "Prévu",
+                    a -> a.status() == Status.PAYE ? Ton.VERT : Ton.ROUGE));
 
+    /**
+     * Exporte, en PDF ou en Excel, les agios répondant aux critères de l'écran (sans pagination), avec les
+     * colonnes demandées ({@code null} : toutes).
+     */
     @Transactional(readOnly = true)
-    public byte[] exportAgiosExcel(AgiosSearchDto dto) {
-        log.info("Export Excel des agios - Critères: {}", dto);
-        return generateAgiosListExcel(chargerPourExport(dto), buildFilterSummary(dto));
+    public byte[] exporter(AgiosSearchDto dto, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des agios — critères: {}, colonnes: {}", format, dto, colonnes);
+        TableauExport<AgiosResponseDto> export = new TableauExport<>("Agios", "Agios", "agios",
+                buildFilterSummary(dto), chargerPourExport(dto));
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
     // ── Modification ──────────────────────────────────────────────────────────
@@ -416,9 +406,6 @@ public class AgiosService implements IAgiosService {
     // ── Export PDF ───────────────────────────────────────────────────────────
 
     /** Colonnes communes au PDF et à l'Excel de la liste des agios (même ordre, mêmes libellés). */
-    private static final String[] EXPORT_COLONNES = {
-            "Libellé", "Banque", "Type", "Période", "Facturé (MAD)", "Calculé TTC (MAD)", "Écart (MAD)", "Nature de l'écart", "Statut"
-    };
 
     private static String natureEcartLabel(String nature) {
         if (nature == null) return "—";
@@ -437,249 +424,13 @@ public class AgiosService implements IAgiosService {
         return String.valueOf(a.annee());
     }
 
-    private static String typeLabel(AgiosResponseDto a) {
-        return a.typeAgios() != null ? a.typeAgios().getLibelle() : "—";
-    }
-
-    private static BigDecimal somme(List<AgiosResponseDto> agios, Function<AgiosResponseDto, BigDecimal> champ) {
-        return agios.stream().map(champ).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
     /** Agios répondant aux critères de l'écran, sans pagination, du plus récent au plus ancien. */
     private List<AgiosResponseDto> chargerPourExport(AgiosSearchDto dto) {
-        List<Agios> trouves = agiosRepository.findAll(AgiosSpec.searchByCriteria(dto), Sort.by(Sort.Direction.DESC, "dateEmission"));
+        List<Agios> trouves = agiosRepository.findAll(AgiosSpec.searchByCriteria(dto), Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
         Map<Long, BigDecimal> complements = complementsParPrincipal(trouves);
         return trouves.stream()
                 .map(a -> agiosMapper.toResponseDto(a, complements.get(a.getId())))
                 .toList();
-    }
-
-    /**
-     * PDF de la liste d'agios (paysage) : libellé, banque, type, période, facturé, calculé TTC,
-     * écart et nature de l'écart, statut — plus le résumé des filtres appliqués et les totaux.
-     */
-    private byte[] generateAgiosListPdf(List<AgiosResponseDto> agios, List<String> filterLines) {
-        BigDecimal totalFacture = somme(agios, AgiosResponseDto::montantFacture);
-        BigDecimal totalCalcule = somme(agios, AgiosResponseDto::montantCalcule);
-        BigDecimal totalEcart = somme(agios, AgiosResponseDto::ecart);
-
-        try {
-            return staportPdfReportService.generateReport("Agios", PageSize.A4.rotate(), (doc, writer) -> {
-                try {
-                    Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                    Font subFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                    Font hdrFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                    Font cellFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-                    Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
-
-                    doc.add(Chunk.NEWLINE);
-                    doc.add(Chunk.NEWLINE);
-
-                    Paragraph titleParagraph = new Paragraph("Agios", titleFont);
-                    titleParagraph.setAlignment(Element.ALIGN_CENTER);
-                    doc.add(titleParagraph);
-
-                    String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT)
-                            + "  •  " + agios.size() + " agios";
-                    if (!filterLines.isEmpty()) {
-                        exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
-                    }
-                    Paragraph sub = new Paragraph(exportInfo, subFont);
-                    sub.setAlignment(Element.ALIGN_CENTER);
-                    sub.setSpacingAfter(8f);
-                    doc.add(sub);
-
-                    float[] colWidths = {22f, 14f, 13f, 8f, 12f, 12f, 11f, 11f, 8f};
-                    PdfPTable table = new PdfPTable(colWidths);
-                    table.setWidthPercentage(100f);
-                    table.setSpacingBefore(8f);
-                    table.setHeaderRows(1);
-
-                    for (String h : EXPORT_COLONNES) {
-                        PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                        c.setBackgroundColor(MED_BLUE);
-                        c.setPadding(5f);
-                        c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                        c.setBorderColor(Color.WHITE);
-                        c.setBorderWidth(0.5f);
-                        table.addCell(c);
-                    }
-
-                    for (int i = 0; i < agios.size(); i++) {
-                        AgiosResponseDto a = agios.get(i);
-                        Color rowBg = i % 2 == 0 ? Color.WHITE : ROW_ALT;
-
-                        addAgiosPdfCell(table, a.libelle(), cellFont, rowBg, Element.ALIGN_LEFT);
-                        addAgiosPdfCell(table, a.banqueNom(), cellFont, rowBg, Element.ALIGN_LEFT);
-                        addAgiosPdfCell(table, typeLabel(a), cellFont, rowBg, Element.ALIGN_LEFT);
-                        addAgiosPdfCell(table, periodeLabel(a), cellFont, rowBg, Element.ALIGN_CENTER);
-                        addAgiosPdfCell(table, MontantFormatter.format(a.montantFacture()), cellFont, rowBg, Element.ALIGN_RIGHT);
-                        addAgiosPdfCell(table, MontantFormatter.format(a.montantCalcule()), cellFont, rowBg, Element.ALIGN_RIGHT);
-                        addAgiosPdfCell(table, MontantFormatter.format(a.ecart()), cellFont, rowBg, Element.ALIGN_RIGHT);
-                        addAgiosPdfCell(table, natureEcartLabel(a.natureEcart()), cellFont, rowBg, Element.ALIGN_CENTER);
-
-                        PdfPCell statusCell = new PdfPCell(new Phrase(
-                                a.status() != null ? a.status().name() : "—",
-                                FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));
-                        statusCell.setBackgroundColor(a.status() == Status.PAYE ? Color.decode("#16a34a") : Color.decode("#ea580c"));
-                        statusCell.setPadding(4f);
-                        statusCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-                        statusCell.setBorderColor(BORDER_GRAY);
-                        statusCell.setBorderWidth(0.5f);
-                        table.addCell(statusCell);
-                    }
-
-                    PdfPCell totalLabel = new PdfPCell(new Phrase("TOTAL — " + agios.size() + " agios", totalFont));
-                    totalLabel.setColspan(4);
-                    totalLabel.setBackgroundColor(LIGHT_BLUE);
-                    totalLabel.setPadding(5f);
-                    totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                    totalLabel.setBorderColor(MED_BLUE);
-                    table.addCell(totalLabel);
-
-                    for (BigDecimal total : new BigDecimal[]{totalFacture, totalCalcule, totalEcart}) {
-                        PdfPCell totalVal = new PdfPCell(new Phrase(MontantFormatter.format(total), totalFont));
-                        totalVal.setBackgroundColor(LIGHT_BLUE);
-                        totalVal.setPadding(5f);
-                        totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                        totalVal.setBorderColor(MED_BLUE);
-                        table.addCell(totalVal);
-                    }
-
-                    PdfPCell empty = new PdfPCell(new Phrase(""));
-                    empty.setColspan(2);
-                    empty.setBackgroundColor(LIGHT_BLUE);
-                    empty.setBorderColor(MED_BLUE);
-                    table.addCell(empty);
-
-                    doc.add(table);
-                } catch (DocumentException e) {
-                    throw new RuntimeException("Erreur lors de la génération du contenu du PDF des agios.", e);
-                }
-            });
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur lors de la génération du PDF des agios.", e);
-        }
-    }
-
-    /** Excel de la liste d'agios : mêmes lignes, colonnes et totaux que le PDF, montants numériques. */
-    private byte[] generateAgiosListExcel(List<AgiosResponseDto> agios, List<String> filterLines) {
-        BigDecimal totalFacture = somme(agios, AgiosResponseDto::montantFacture);
-        BigDecimal totalCalcule = somme(agios, AgiosResponseDto::montantCalcule);
-        BigDecimal totalEcart = somme(agios, AgiosResponseDto::ecart);
-        int lastCol = EXPORT_COLONNES.length - 1;
-
-        return staportExcelReportService.generateReport("Agios", (workbook, sheet) -> {
-            short montantFormat = workbook.createDataFormat().getFormat(MontantFormatter.EXCEL_FORMAT);
-
-            org.apache.poi.ss.usermodel.Font titleFont = workbook.createFont();
-            titleFont.setBold(true);
-            titleFont.setFontHeightInPoints((short) 14);
-            CellStyle titleStyle = workbook.createCellStyle();
-            titleStyle.setFont(titleFont);
-            titleStyle.setAlignment(HorizontalAlignment.CENTER);
-
-            org.apache.poi.ss.usermodel.Font subFont = workbook.createFont();
-            subFont.setFontHeightInPoints((short) 9);
-            subFont.setColor(IndexedColors.GREY_50_PERCENT.getIndex());
-            CellStyle subStyle = workbook.createCellStyle();
-            subStyle.setFont(subFont);
-            subStyle.setAlignment(HorizontalAlignment.CENTER);
-
-            org.apache.poi.ss.usermodel.Font headerFont = workbook.createFont();
-            headerFont.setBold(true);
-            headerFont.setColor(IndexedColors.WHITE.getIndex());
-            CellStyle headerStyle = workbook.createCellStyle();
-            headerStyle.setFont(headerFont);
-            headerStyle.setFillForegroundColor(IndexedColors.ROYAL_BLUE.getIndex());
-            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-            headerStyle.setAlignment(HorizontalAlignment.CENTER);
-
-            CellStyle textStyle = workbook.createCellStyle();
-            CellStyle centerStyle = workbook.createCellStyle();
-            centerStyle.setAlignment(HorizontalAlignment.CENTER);
-            CellStyle numberStyle = workbook.createCellStyle();
-            numberStyle.setDataFormat(montantFormat);
-            numberStyle.setAlignment(HorizontalAlignment.RIGHT);
-
-            org.apache.poi.ss.usermodel.Font totalFont = workbook.createFont();
-            totalFont.setBold(true);
-            CellStyle totalLabelStyle = workbook.createCellStyle();
-            totalLabelStyle.setFont(totalFont);
-            totalLabelStyle.setFillForegroundColor(IndexedColors.PALE_BLUE.getIndex());
-            totalLabelStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-            totalLabelStyle.setAlignment(HorizontalAlignment.RIGHT);
-            CellStyle totalValueStyle = workbook.createCellStyle();
-            totalValueStyle.cloneStyleFrom(totalLabelStyle);
-            totalValueStyle.setDataFormat(montantFormat);
-
-            int rowIdx = 0;
-
-            Row titleRow = sheet.createRow(rowIdx++);
-            Cell titleCell = titleRow.createCell(0);
-            titleCell.setCellValue("Agios");
-            titleCell.setCellStyle(titleStyle);
-            sheet.addMergedRegion(new CellRangeAddress(titleRow.getRowNum(), titleRow.getRowNum(), 0, lastCol));
-
-            String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT) + "  •  " + agios.size() + " agios";
-            if (!filterLines.isEmpty()) {
-                exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
-            }
-            Row subRow = sheet.createRow(rowIdx++);
-            Cell subCell = subRow.createCell(0);
-            subCell.setCellValue(exportInfo);
-            subCell.setCellStyle(subStyle);
-            sheet.addMergedRegion(new CellRangeAddress(subRow.getRowNum(), subRow.getRowNum(), 0, lastCol));
-
-            rowIdx++; // ligne vide de séparation
-
-            Row headerRow = sheet.createRow(rowIdx++);
-            for (int i = 0; i <= lastCol; i++) {
-                Cell cell = headerRow.createCell(i);
-                cell.setCellValue(EXPORT_COLONNES[i]);
-                cell.setCellStyle(headerStyle);
-            }
-
-            for (AgiosResponseDto a : agios) {
-                Row row = sheet.createRow(rowIdx++);
-                texte(row, 0, a.libelle(), textStyle);
-                texte(row, 1, a.banqueNom(), textStyle);
-                texte(row, 2, typeLabel(a), textStyle);
-                texte(row, 3, periodeLabel(a), centerStyle);
-                montant(row, 4, a.montantFacture(), numberStyle);
-                montant(row, 5, a.montantCalcule(), numberStyle);
-                montant(row, 6, a.ecart(), numberStyle);
-                texte(row, 7, natureEcartLabel(a.natureEcart()), centerStyle);
-                texte(row, 8, a.status() != null ? a.status().name() : "—", centerStyle);
-            }
-
-            Row totalRow = sheet.createRow(rowIdx);
-            for (int i = 0; i <= lastCol; i++) {
-                totalRow.createCell(i).setCellStyle(i >= 4 && i <= 6 ? totalValueStyle : totalLabelStyle);
-            }
-            totalRow.getCell(0).setCellValue("TOTAL — " + agios.size() + " agios");
-            sheet.addMergedRegion(new CellRangeAddress(totalRow.getRowNum(), totalRow.getRowNum(), 0, 3));
-            totalRow.getCell(4).setCellValue(totalFacture.doubleValue());
-            totalRow.getCell(5).setCellValue(totalCalcule.doubleValue());
-            totalRow.getCell(6).setCellValue(totalEcart.doubleValue());
-
-            for (int i = 0; i <= lastCol; i++) {
-                sheet.autoSizeColumn(i);
-            }
-        });
-    }
-
-    private static void texte(Row row, int col, String valeur, CellStyle style) {
-        Cell cell = row.createCell(col);
-        cell.setCellValue(valeur != null ? valeur : "—");
-        cell.setCellStyle(style);
-    }
-
-    /** Montant absent → cellule vide (et non 0) : l'absence d'un facturé ne doit pas se lire comme un zéro. */
-    private static void montant(Row row, int col, BigDecimal valeur, CellStyle style) {
-        Cell cell = row.createCell(col);
-        cell.setCellStyle(style);
-        if (valeur != null) cell.setCellValue(valeur.doubleValue());
     }
 
     private List<String> buildFilterSummary(AgiosSearchDto dto) {
@@ -723,13 +474,4 @@ public class AgiosService implements IAgiosService {
         return lines;
     }
 
-    private void addAgiosPdfCell(PdfPTable table, String text, Font font, Color bg, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(4f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(BORDER_GRAY);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
-    }
 }

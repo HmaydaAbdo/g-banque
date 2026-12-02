@@ -64,12 +64,12 @@ export class TransactionService {
 
 
   /**
-   * Exporte en PDF les transactions d'une banque (mêmes critères que {@link getTransactionsByBanque},
-   * sans pagination) — écran "Rapprochement en cours".
+   * Exporte en PDF ou en Excel les transactions d'une banque (mêmes critères que {@link getTransactionsByBanque},
+   * sans pagination), avec les colonnes choisies — écran "Rapprochement en cours".
    */
-  exportBankTransactionsPdf(banqueId: number, searchDto: TransactionSearchDto): Observable<Blob> {
-    const params = this.buildFilterParams(searchDto);
-    return this.http.get(`${this.baseUrl}/${banqueId}/transactions/export/pdf`, { params, responseType: 'blob' });
+  exporterTransactionsBanque(banqueId: number, searchDto: TransactionSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${banqueId}/transactions/export/${format}`,
+      { params: avecColonnes(this.buildFilterParams(searchDto), colonnes), responseType: 'blob' });
   }
 
 

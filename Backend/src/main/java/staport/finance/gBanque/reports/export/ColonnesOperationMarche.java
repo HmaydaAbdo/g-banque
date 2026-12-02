@@ -1,9 +1,11 @@
 package staport.finance.gBanque.reports.export;
 
+import staport.finance.gBanque.reports.charte.Charte.Ton;
 import staport.finance.gBanque.marches.entities.Marche;
 import staport.finance.gBanque.prefinancement.enums.Status;
 import staport.finance.gBanque.prefinancement.enums.Type;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -43,12 +45,18 @@ public final class ColonnesOperationMarche {
                 l -> "Marché " + marche.apply(l).getNumero() + " — " + marche.apply(l).getNom());
     }
 
-    /** Colonne « Statut » : Payé (vert), Prévu (orange). */
+    /** Colonne « Statut » : Payé (vert), Prévu (rouge). */
     public static <T> ColonneExport<T> statut(Function<T, Status> statut) {
         return ColonneExport.statut("statut", "Statut", 7f,
                 l -> libelle(statut.apply(l)),
                 l -> statut.apply(l) == null ? null
-                        : statut.apply(l) == Status.PAYE ? ColonneExport.Teinte.SUCCES : ColonneExport.Teinte.ATTENTION);
+                        : statut.apply(l) == Status.PAYE ? Ton.VERT : Ton.ROUGE);
+    }
+
+    /** Colonne « Montant (MAD) » : vert pour un déblocage, rouge pour un remboursement. */
+    public static <T> ColonneExport<T> montant(Function<T, BigDecimal> montant, Function<T, Type> type) {
+        return ColonneExport.montant("montant", "Montant (MAD)", 10f, montant,
+                l -> type.apply(l) == null ? Ton.NOIR : type.apply(l) == Type.DEBLOCAGE ? Ton.VERT : Ton.ROUGE);
     }
 
     /** Colonne « Type » : Déblocage ou Remboursement. */
@@ -66,10 +74,11 @@ public final class ColonnesOperationMarche {
         return statut == Status.PAYE ? "Payé" : "Prévu";
     }
 
-    /** Ajoute « libellé : jj/mm/aaaa → jj/mm/aaaa » au rappel des filtres si l'une des bornes est posée. */
+    /** Ajoute « libellé : du jj/mm/aaaa au jj/mm/aaaa » au rappel des filtres si l'une des bornes est posée. */
     public static void plage(List<String> filtres, String libelle, LocalDate du, LocalDate au) {
         if (du != null || au != null) {
-            filtres.add(libelle + " : " + (du != null ? du.format(DATE_FMT) : "…") + " → " + (au != null ? au.format(DATE_FMT) : "…"));
+            filtres.add(libelle + " : " + (du != null ? "du " + du.format(DATE_FMT) : "") + (du != null && au != null ? " " : "")
+                    + (au != null ? "au " + au.format(DATE_FMT) : ""));
         }
     }
 }

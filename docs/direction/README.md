@@ -65,6 +65,7 @@ protègent jusqu'aux rapports qui l'éclairent.
 **Transverse**
 - [Chapitre 32 — Logs](#chapitre-32--logs)
 - [Chapitre 33 — Notifications](#chapitre-33--notifications)
+- [Chapitre 34 — Exports PDF et Excel](#chapitre-34--exports-pdf-et-excel)
 
 ---
 
@@ -1275,3 +1276,25 @@ permet à l'administration de diffuser une information générale à toute l'éq
 - **Accès** : consultation ouverte à tous les utilisateurs authentifiés ; déclenchement automatique
   sur Leasing, Crédit Moyen Terme et Lignes Fonctionnelles ; déclenchement manuel réservé à
   l'administrateur système.
+
+---
+
+## Chapitre 34 — Exports PDF et Excel
+
+### Ce que ce chantier résout
+
+Les états remis à la direction, aux banques et aux auditeurs ont désormais une présentation unique, sobre et
+professionnelle, quel que soit le module qui les produit.
+
+### Ce que le système apporte
+
+- **Une charte unique** pour tous les documents : noir sur blanc, filets fins, total sous double filet ; le vert et le
+  rouge ne servent qu'à signaler un montant ou un statut qui compte (crédit / débit, payé / prévu, disponible /
+  dépassement). Un état se lit d'un coup d'œil et s'imprime proprement.
+- **Toutes les listes exportables en PDF et en Excel**, avec le choix des colonnes et le rappel des filtres : plus de
+  trente listes (moyens de paiement, marchés et opérations, charges bancaires, anomalies, financements, cautions,
+  leasing, crédit spot) partagent le même bouton « Exporter ».
+- **Des fichiers Excel directement exploitables** : montants et dates réels (sommes, tris, tableaux croisés), en-tête
+  figé, filtres posés, impression sur une page en largeur.
+- **Des documents fiables** : pagination exacte (« Page n sur N »), aucun total isolé en haut d'une page, dossier d'un
+  marché sans page vide et deux fois plus compact, sommaire des marchés actifs complété des décomptes encaissés.

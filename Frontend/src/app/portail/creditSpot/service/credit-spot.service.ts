@@ -6,6 +6,7 @@ import { PageResponse } from '../../global/types/PageResponse';
 import {
   ConsultationEncours, CreditSpotEncoursResponseDto, CreditSpotRequestDto, CreditSpotResponseDto, CreditSpotSearchDto,
 } from '../dtos/credit-spot.dtos';
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 /** Vue prévisionnelle à aujourd'hui : la consultation par défaut (listes de choix des formulaires). */
 const AUJOURDHUI_PREVISIONNEL: ConsultationEncours = { dateReference: null, payeSeulement: false };
@@ -48,12 +49,13 @@ export class CreditSpotService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  exporter(format: 'pdf' | 'excel', criteres: CreditSpotSearchDto,
+  /** Exporte en PDF ou en Excel les crédits correspondant aux filtres et à la consultation de l'encours, avec les colonnes choisies. */
+  exporter(format: FormatExport, criteres: CreditSpotSearchDto, colonnes: string[],
            consultation: ConsultationEncours = AUJOURDHUI_PREVISIONNEL): Observable<Blob> {
     let params = CreditSpotService.avecConsultation(new HttpParams(), consultation);
     if (criteres.banqueId != null) params = params.set('banqueId', criteres.banqueId);
     if (criteres.statut) params = params.set('statut', criteres.statut);
-    return this.http.get(`${this.apiUrl}/export/${format}`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   private static avecConsultation(params: HttpParams, consultation: ConsultationEncours): HttpParams {

@@ -31,12 +31,15 @@ import { TvaInputComponent } from '../shared/tva-input/tva-input.component';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { dateEmissionModifiable, montantEtDateEmissionModifiables, montantTransaction, tvaProportionnelle } from '../../../../transactions/utils/edition-transaction';
 import { SaisieTva, saisieTvaParDefaut, messageErreurTva } from '../shared/tva-input/saisie-tva.model';
+import { ExportListeComponent, ExporterListe } from '../../../../global/shared-components/export-liste/export-liste.component';
+import { HISTORIQUE_COLONNES_EXPORT } from '../../../../transactions/dtos/historique-colonnes-export';
 
 
 @Component({
   selector: 'app-rapprochemnt-encours',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     TableModule,
     ButtonModule,
@@ -70,7 +73,6 @@ export class RapprochemntEncoursComponent implements OnInit, OnDestroy {
   transactions: TransactionResponseDto[] = [];
   totalRecords: number = 0;
   loading: boolean = false;
-  exporting: boolean = false;
   banqueIdFromRoute!: number;
   currentMonthYear: string | null = null;
 
@@ -407,30 +409,19 @@ export class RapprochemntEncoursComponent implements OnInit, OnDestroy {
     this.editDateForm.reset()
   }
 
-  exportPdf(): void {
-    if (!this.banqueIdFromRoute || !this.selectedRapprochementId) {
-      return;
-    }
-    this.exporting = true;
-    const searchDto: TransactionSearchDto = {
-      ...(this.searchForm.value as TransactionSearchDto),
-      rapprochementId: this.selectedRapprochementId
-    };
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = HISTORIQUE_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'rapprochement_transactions';
 
-    this.transactionService.exportBankTransactionsPdf(this.banqueIdFromRoute, searchDto).subscribe({
-      next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `rapprochement_transactions_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        window.URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.exporting = false;
-      }
-    });
-  }
+  /**
+   * Export PDF ou Excel exactement des lignes filtrées du rapprochement affiché, avec les colonnes choisies
+   * (le bouton n'est affiché qu'une fois la banque et le rapprochement connus).
+   */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.transactionService.exporterTransactionsBanque(this.banqueIdFromRoute!, {
+      ...(this.searchForm.value as TransactionSearchDto),
+      rapprochementId: this.selectedRapprochementId!
+    }, format, colonnes);
 
 }

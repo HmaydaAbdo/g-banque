@@ -27,11 +27,14 @@ import { RestitutionResponseDto } from '../../dtos/RestitutionResponseDto';
 import { RestitutionSearchDto } from '../../dtos/RestitutionSearchDto';
 import { RestitutionService } from '../../service/restitution.service';
 import { AuthService } from "../../../../auth/services/auth.service";
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { RESTITUTION_COLONNES_EXPORT } from '../../dtos/restitution-colonnes-export';
 
 @Component({
   selector: 'app-restitution-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule, ReactiveFormsModule, TableModule, DropdownModule, ButtonModule, RippleModule,
     BreadcrumbModule, ConfirmDialogModule, ToastModule, TooltipModule, RouterModule,
     DatePipe, DecimalPipe, InputTextModule, TagModule, ToolbarModule, CalendarModule
@@ -45,7 +48,6 @@ export class RestitutionListComponent implements OnInit {
   restitutions: RestitutionResponseDto[] = [];
   totalRecords = 0;
   loading = true;
-  exporting = false;
 
   searchCriteria: RestitutionSearchDto = {};
 
@@ -157,12 +159,13 @@ export class RestitutionListComponent implements OnInit {
     this.applyFilters();
   }
 
-  /**
-   * Exporte en PDF l'intégralité des restitutions correspondant aux filtres actuellement
-   * appliqués — pas seulement la page affichée à l'écran.
-   */
-  exportPdf(): void {
-    this.exporting = true;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = RESTITUTION_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'restitutions';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) => {
     const { banque, status, libelle, dateEmissionDebut, dateEmissionFin, dateOperationDebut, dateOperationFin, dateValeurDebut, dateValeurFin } = this.filterForm.getRawValue();
     this.searchCriteria.banqueId = banque?.id;
     this.searchCriteria.status = status ?? undefined;
@@ -173,22 +176,8 @@ export class RestitutionListComponent implements OnInit {
     this.searchCriteria.dateOperationFin = dateOperationFin ?? undefined;
     this.searchCriteria.dateValeurDebut = dateValeurDebut ?? undefined;
     this.searchCriteria.dateValeurFin = dateValeurFin ?? undefined;
-
-    this.restitutionService.exportPdf(this.searchCriteria).subscribe({
-      next: blob => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `restitutions_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.exporting = false;
-      }
-    });
-  }
+    return this.restitutionService.exporter(this.searchCriteria, format, colonnes);
+  };
 
   deleteRestitution(restitution: RestitutionResponseDto) {
     this.confirmationService.confirm({

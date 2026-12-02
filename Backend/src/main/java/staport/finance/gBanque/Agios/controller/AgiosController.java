@@ -1,5 +1,8 @@
 package staport.finance.gBanque.Agios.controller;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.FormatExport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -8,9 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +23,6 @@ import staport.finance.gBanque.Agios.dtos.AgiosResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosSearchDto;
 import staport.finance.gBanque.Agios.service.AgiosService;
 
-import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -127,34 +127,23 @@ public class AgiosController {
         return ResponseEntity.ok(agiosService.searchAgios(dto, pageable));
     }
 
-    // ── Export PDF ────────────────────────────────────────────────────────────
+    // ── Export PDF / Excel ──────────────────────────────────────────────────
 
-    @Operation(summary = "Exporter en PDF les agios ponctuels",
-            description = "Mêmes critères que POST /agios/search — sans pagination")
+    @Operation(summary = "Exporter les agios en PDF",
+            description = "Mêmes critères que POST /agios/search, sans pagination. Paramètre `colonnes` répétable : "
+                    + "colonnes à inclure, dans l'ordre de la liste ; absent ou sans clé reconnue : toutes.")
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exportAgiosPdf(AgiosSearchDto dto) {
-        byte[] pdf = agiosService.exportAgiosPdf(dto);
-        String filename = "agios_" + LocalDate.now() + ".pdf";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", filename);
-        return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
+    public ResponseEntity<byte[]> exporterPdf(AgiosSearchDto dto, @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.PDF, agiosService.exporter(dto, FormatExport.PDF, colonnes), "agios");
     }
 
-    // ── Export Excel ──────────────────────────────────────────────────────────
-
-    @Operation(summary = "Exporter en Excel la liste des agios",
-            description = "Mêmes critères et mêmes colonnes que /export/pdf — sans pagination")
+    @Operation(summary = "Exporter les agios en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
     @GetMapping("/export/excel")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exportAgiosExcel(AgiosSearchDto dto) {
-        byte[] excel = agiosService.exportAgiosExcel(dto);
-        String filename = "agios_" + LocalDate.now() + ".xlsx";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                .body(excel);
+    public ResponseEntity<byte[]> exporterExcel(AgiosSearchDto dto, @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.EXCEL, agiosService.exporter(dto, FormatExport.EXCEL, colonnes), "agios");
     }
 
     // ── Modification ──────────────────────────────────────────────────────────

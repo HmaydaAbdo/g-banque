@@ -1,5 +1,6 @@
 package staport.finance.gBanque.creditspot.services;
 
+import staport.finance.gBanque.reports.export.FormatExport;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -141,14 +142,8 @@ public class RemboursementCreditSpotServiceImpl implements IRemboursementCreditS
 
     @Override
     @Transactional(readOnly = true)
-    public byte[] exporterPdf(RemboursementCreditSpotSearchDto criteres) {
-        return exportService.pdf(chargerPourExport(criteres));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public byte[] exporterExcel(RemboursementCreditSpotSearchDto criteres) {
-        return exportService.excel(chargerPourExport(criteres));
+    public byte[] exporter(RemboursementCreditSpotSearchDto criteres, FormatExport format, List<String> colonnes) {
+        return exportService.exporter(chargerPourExport(criteres), format, colonnes);
     }
 
     private List<RemboursementCreditSpotResponseDto> chargerPourExport(RemboursementCreditSpotSearchDto criteres) {

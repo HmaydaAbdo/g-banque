@@ -1,5 +1,6 @@
 package staport.finance.gBanque.demandesCaution.services;
 
+import staport.finance.gBanque.reports.charte.Charte;
 import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
@@ -44,27 +45,23 @@ public class DossierSignaturePdfService {
     private static final ZoneId FUSEAU = ZoneId.of("Africa/Casablanca");
     private static final String VIDE = "—";
 
-    private static final Color BLEU = Color.decode("#163a63");
-    private static final Color BLEU_TEXTE = Color.decode("#45647e");
-    private static final Color GRIS_TEXTE = Color.decode("#526170");
-    private static final Color GRIS_BORDURE = Color.decode("#d3dce4");
-    private static final Color GRIS_CADRE = Color.decode("#aab6c2");
-    private static final Color FOND_BANQUE = Color.decode("#f7f9fb");
-    private static final Color FOND_NOTE = Color.decode("#eef4f8");
+    // Charte commune : noir sur blanc, gris pour les libellés et les filets, aucun aplat de couleur.
+    private static final Color GRIS_TEXTE = Charte.GRIS_TEXTE;
+    private static final Color GRIS_BORDURE = Charte.GRIS_FILET;
 
-    private static final Font F_ETIQUETTE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, BLEU_TEXTE);
-    private static final Font F_TITRE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, Color.decode("#18212b"));
+    private static final Font F_ETIQUETTE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, GRIS_TEXTE);
+    private static final Font F_TITRE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, Charte.NOIR);
     private static final Font F_REFERENCE = FontFactory.getFont(FontFactory.HELVETICA, 9, GRIS_TEXTE);
-    private static final Font F_ENTETE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 7.5f, BLEU_TEXTE);
-    private static final Font F_CELLULE = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#18212b"));
-    private static final Font F_CELLULE_GRAS = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.decode("#18212b"));
-    private static final Font F_NOTE = FontFactory.getFont(FontFactory.HELVETICA, 9, Color.decode("#18212b"));
-    private static final Font F_SECTION = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, Color.decode("#18212b"));
-    private static final Font F_CADRE_TITRE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, Color.decode("#18212b"));
+    private static final Font F_ENTETE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 7.5f, GRIS_TEXTE);
+    private static final Font F_CELLULE = FontFactory.getFont(FontFactory.HELVETICA, 8, Charte.NOIR);
+    private static final Font F_CELLULE_GRAS = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Charte.NOIR);
+    private static final Font F_NOTE = FontFactory.getFont(FontFactory.HELVETICA, 9, Charte.NOIR);
+    private static final Font F_SECTION = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, Charte.NOIR);
+    private static final Font F_CADRE_TITRE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, Charte.NOIR);
     private static final Font F_CADRE_TEXTE = FontFactory.getFont(FontFactory.HELVETICA, 8.5f, GRIS_TEXTE);
     private static final Font F_PIED = FontFactory.getFont(FontFactory.HELVETICA, 8, GRIS_TEXTE);
     private static final Font F_LIBELLE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, GRIS_TEXTE);
-    private static final Font F_VALEUR = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, Color.decode("#18212b"));
+    private static final Font F_VALEUR = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, Charte.NOIR);
 
     private static final String[] ENTETES = {"N°", "Objet", "Ville", "Nature", "Montant (MAD)", "Date d’ouverture", "Date souhaitée", "Dépôt", "Banque"};
     private static final float[] LARGEURS = {11, 23, 9, 10, 10, 9, 9, 8, 11};
@@ -116,7 +113,7 @@ public class DossierSignaturePdfService {
             PdfPCell cellule = new PdfPCell(new Phrase(ENTETES[i], F_ENTETE));
             cellule.setBorder(Rectangle.BOTTOM);
             cellule.setBorderWidthBottom(1.5f);
-            cellule.setBorderColorBottom(BLEU);
+            cellule.setBorderColorBottom(Charte.NOIR);
             cellule.setPadding(4f);
             cellule.setHorizontalAlignment(i == 4 ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT);
             table.addCell(cellule);
@@ -134,7 +131,6 @@ public class DossierSignaturePdfService {
             table.addCell(ligne(d.getDateSouhaitee().format(DATE_FMT), F_CELLULE, Element.ALIGN_LEFT));
             table.addCell(ligne(modeDepotCourt(d.getModeDepot()), F_CELLULE, Element.ALIGN_LEFT));
             PdfPCell banque = ligne("", F_CELLULE, Element.ALIGN_LEFT);
-            banque.setBackgroundColor(FOND_BANQUE);
             banque.setMinimumHeight(30f);
             table.addCell(banque);
         }
@@ -247,10 +243,9 @@ public class DossierSignaturePdfService {
         table.setWidthPercentage(100);
         table.setSpacingBefore(14f);
         PdfPCell cellule = new PdfPCell(new Phrase(texte, F_NOTE));
-        cellule.setBackgroundColor(FOND_NOTE);
         cellule.setBorder(Rectangle.LEFT);
-        cellule.setBorderWidthLeft(3f);
-        cellule.setBorderColorLeft(Color.decode("#39719b"));
+        cellule.setBorderWidthLeft(2f);
+        cellule.setBorderColorLeft(Charte.NOIR);
         cellule.setPadding(8f);
         table.addCell(cellule);
         doc.add(table);
@@ -270,7 +265,7 @@ public class DossierSignaturePdfService {
 
     private PdfPCell cadre(String titre, String texte, boolean ligneBanque) {
         PdfPCell cellule = new PdfPCell();
-        cellule.setBorderColor(GRIS_CADRE);
+        cellule.setBorderColor(GRIS_BORDURE);
         cellule.setPadding(10f);
         cellule.setMinimumHeight(ligneBanque ? 130f : 120f);
         cellule.addElement(new Paragraph(titre, F_CADRE_TITRE));
@@ -305,7 +300,7 @@ public class DossierSignaturePdfService {
     private void pied(PdfPCell cellule) {
         cellule.setBorder(Rectangle.TOP);
         cellule.setBorderWidthTop(1.5f);
-        cellule.setBorderColorTop(BLEU);
+        cellule.setBorderColorTop(Charte.NOIR);
         cellule.setPadding(5f);
     }
 

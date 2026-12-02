@@ -1,5 +1,7 @@
 package staport.finance.gBanque.provision.services;
 
+import java.util.List;
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.provision.dtos.ProvisionRequestDto;
@@ -25,5 +27,6 @@ public interface IProvisionService {
 
     void deleteProvision(Long id);
 
-    byte[] exporterPdf(ProvisionSearchDto searchDto);
+    /** Export PDF ou Excel de la liste filtrée, avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(ProvisionSearchDto searchDto, FormatExport format, List<String> colonnes);
 }

@@ -22,10 +22,7 @@
     </div>
 
     <div class="flex gap-2">
-      <button pButton pRipple icon="pi pi-file-pdf" class="hidden md:block h-fit mt-2" size="small"
-              severity="secondary" [loading]="exporting" (click)="exportPdf()" label="Exporter PDF"></button>
-      <button pButton pRipple pTooltip="Exporter PDF" class="md:hidden h-fit mt-2" size="small"
-              icon="pi pi-file-pdf" severity="secondary" [loading]="exporting" (click)="exportPdf()"></button>
+      <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"></app-export-liste>
       <button pButton pRipple label="Ajouter provision" class="hidden md:block h-fit mt-2" size="small"
               icon="pi pi-plus" severity="primary" routerLink="/portail/provisions/new"></button>
       <button pButton pRipple pTooltip="Ajouter provision" class="md:hidden h-fit mt-2" size="small"

@@ -88,11 +88,12 @@ describe('CreditSpotListComponent (GBAN-65, GBAN-71)', () => {
     charger([]);
     component.filterForm.patchValue({ dateReference: new Date(2026, 3, 15), payeSeulement: true });
 
-    component.exporter('pdf');
+    component.exporter('pdf', ['banque', 'statut']).subscribe();
     const req = http.expectOne(r => r.url.endsWith('credits-spot/export/pdf'));
     expect(req.request.params.get('dateReference')).toBe('2026-04-15');
     expect(req.request.params.get('payeSeulement')).toBe('true');
     expect(req.request.params.get('statut')).toBe('ACTIF');
+    expect(req.request.params.getAll('colonnes')).toEqual(['banque', 'statut']);
     req.flush(new Blob());
   });
 

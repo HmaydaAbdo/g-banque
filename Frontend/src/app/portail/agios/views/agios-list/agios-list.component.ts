@@ -3,7 +3,8 @@ import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ConfirmationService, MenuItem, MessageService, PrimeTemplate } from 'primeng/api';
 import { DatePipe, DecimalPipe, NgClass, NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { MenuModule } from 'primeng/menu';
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { AGIOS_COLONNES_EXPORT } from '../../dtos/agios-colonnes-export';
 import { DropdownModule } from 'primeng/dropdown';
 import { ButtonModule } from 'primeng/button';
 import { RippleModule } from 'primeng/ripple';
@@ -49,7 +50,7 @@ import { AuthService } from '../../../../auth/services/auth.service';
     TagModule,
     ToolbarModule,
     CalendarModule,
-    MenuModule,
+    ExportListeComponent,
   ],
   templateUrl: './agios-list.component.html',
   styles: [`
@@ -85,7 +86,6 @@ export class AgiosListComponent implements OnInit {
   agios: AgiosResponseDto[] = [];
   totalRecords = 0;
   loading = true;
-  exporting = false;
   recalculating = false;
 
   filterForm = this.fb.group({
@@ -194,8 +194,13 @@ export class AgiosListComponent implements OnInit {
     this.applyFilters();
   }
 
-  exporter(format: 'pdf' | 'excel'): void {
-    this.exporting = true;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = AGIOS_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'agios';
+
+  /** Export PDF ou Excel de tous les agios correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) => {
     const { banque, status, libelle, dateEmissionDebut, dateEmissionFin, dateOperationDebut, dateOperationFin, dateValeurDebut, dateValeurFin } = this.filterForm.getRawValue();
     const searchCriteria: AgiosSearchDto = {
       banqueId: banque?.id,
@@ -208,26 +213,8 @@ export class AgiosListComponent implements OnInit {
       dateValeurDebut: dateValeurDebut ?? undefined,
       dateValeurFin: dateValeurFin ?? undefined,
     };
-
-    const export$ = format === 'pdf'
-      ? this.agiosService.exportAgiosPdf(searchCriteria)
-      : this.agiosService.exportAgiosExcel(searchCriteria);
-    export$.subscribe({
-      next: (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `agios_${new Date().toISOString().slice(0, 10)}.${format === 'pdf' ? 'pdf' : 'xlsx'}`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: `Échec de l'export ${format === 'pdf' ? 'PDF' : 'Excel'}.` });
-        this.exporting = false;
-      }
-    });
-  }
+    return this.agiosService.exporter(searchCriteria, format, colonnes);
+  };
 
   recalculer(): void {
     this.recalculating = true;
@@ -257,12 +244,6 @@ export class AgiosListComponent implements OnInit {
       }
     });
   }
-
-  /** Menu du bouton « Exporter ». */
-  readonly exportItems: MenuItem[] = [
-    { label: 'PDF', icon: 'pi pi-file-pdf', command: () => this.exporter('pdf') },
-    { label: 'Excel', icon: 'pi pi-file-excel', command: () => this.exporter('excel') },
-  ];
 
   /** Un filtre est posé : le bouton de réinitialisation n'apparaît que dans ce cas. */
   get hasActiveFilter(): boolean {

@@ -78,30 +78,31 @@ class MarcheDossierPdfServiceTest {
     }
 
     @Test
-    void chaqueSectionOccupeSaPropreePage() throws Exception {
+    void laFicheEtLesSectionsSEnchainentSansPageVide() throws Exception {
         donnees(true, true, true, true);
 
         byte[] pdf = service.exporterDossier(7L);
-        java.nio.file.Files.write(java.nio.file.Path.of("target", "dossier-marche.pdf"), pdf);
+        java.nio.file.Files.createDirectories(java.nio.file.Path.of("target", "apercu"));
+        java.nio.file.Files.write(java.nio.file.Path.of("target", "apercu", "dossier-marche.pdf"), pdf);
         List<String> pages = pages(pdf);
 
-        assertThat(pages).hasSize(5);
-        assertThat(pages.get(0)).contains("Fiche du marché").contains("DRETLO").contains("12 500 000,00 MAD").contains("Actif");
-        assertThat(pages.get(1)).contains("Préfinancements").doesNotContain("Droits constatés");
-        assertThat(pages.get(2)).contains("Droits constatés").doesNotContain("Factoring");
-        assertThat(pages.get(3)).contains("Factoring").doesNotContain("Décomptes");
-        assertThat(pages.get(4)).contains("Décomptes").contains("DECOMPTE 1").contains("999,00");
+        assertThat(pages).as("sections à la suite, sans page par section").hasSizeLessThanOrEqualTo(2);
+        String texte = String.join(" ", pages);
+        assertThat(texte).contains("Dossier du marché 04/2023/DRETLO").contains("12 500 000,00 MAD").contains("Actif")
+                .contains("DECOMPTE 1").contains("999,00").contains("TOTAL — 1 décompte(s)");
+        assertThat(texte.indexOf("Préfinancements")).isLessThan(texte.indexOf("Droits constatés"));
+        assertThat(texte.indexOf("Droits constatés")).isLessThan(texte.indexOf("Factoring"));
+        assertThat(texte.indexOf("Factoring")).isLessThan(texte.indexOf("Décomptes"));
     }
 
     @Test
     void uneSectionSansDonneeEstOmise() throws Exception {
         donnees(false, true, false, false);
 
-        List<String> pages = pages(service.exporterDossier(7L));
+        String texte = String.join(" ", pages(service.exporterDossier(7L)));
 
-        assertThat(pages).hasSize(2);
-        assertThat(pages.get(0)).contains("Fiche du marché");
-        assertThat(pages.get(1)).contains("Droits constatés");
+        assertThat(texte).contains("Droits constatés").doesNotContain("Préfinancements").doesNotContain("Factoring")
+                .doesNotContain("Décomptes");
     }
 
     @Test
@@ -121,14 +122,16 @@ class MarcheDossierPdfServiceTest {
                 .thenReturn(List.of(marche(), autre));
 
         byte[] pdf = service.exporterDossiersMarchesActifs();
-        java.nio.file.Files.write(java.nio.file.Path.of("target", "dossiers-marches-actifs.pdf"), pdf);
+        java.nio.file.Files.createDirectories(java.nio.file.Path.of("target", "apercu"));
+        java.nio.file.Files.write(java.nio.file.Path.of("target", "apercu", "dossiers-marches-actifs.pdf"), pdf);
         List<String> pages = pages(pdf);
 
-        // sommaire, puis dossier 1 (fiche, préfinancements, décomptes), puis dossier 2 (fiche seule)
-        assertThat(pages).hasSize(5);
+        // sommaire, puis un dossier par page (fiche et sections à la suite)
+        assertThat(pages).hasSize(3);
         assertThat(pages.get(0)).contains("Sommaire — marchés actifs").contains("2 marché(s)")
-                .contains("04/2023/DRETLO").contains("20/2025/AREPGON").contains("Reste préfinancement");
-        assertThat(pages.get(1)).contains("Fiche du marché").contains("04/2023/DRETLO");
-        assertThat(pages.get(4)).contains("Fiche du marché").contains("ASSAZAG");
+                .contains("04/2023/DRETLO").contains("20/2025/AREPGON").contains("Reste préfinancement")
+                .contains("TOTAL — 2 marché(s)").contains("déblocages - remboursements");
+        assertThat(pages.get(1)).contains("Dossier du marché 04/2023/DRETLO").contains("Préfinancements").contains("Décomptes");
+        assertThat(pages.get(2)).contains("Dossier du marché 20/2025/AREPGON").contains("ASSAZAG");
     }
 }

@@ -258,7 +258,7 @@ public class DroitConstateServiceImpl implements IDroitConstateService {
             ColonneExport.centre("id", "ID", 4f, x -> x.getId() != null ? String.valueOf(x.getId()) : null),
             ColonneExport.texte("marche", "Marché", 12f, x -> x.getMarche() != null ? x.getMarche().getNumero() : null),
             ColonneExport.texte("banque", "Banque", 11f, x -> x.getBanque() != null ? x.getBanque().getNom() : null),
-            ColonneExport.montant("montant", "Montant (MAD)", 10f, DroitConstate::getMontant),
+            ColonnesOperationMarche.montant(DroitConstate::getMontant, DroitConstate::getType),
             ColonneExport.texte("observation", "Observation", 14f, DroitConstate::getObservation),
             ColonneExport.date("dateEmission", "Date d'émission", 8f, DroitConstate::getDateEmission),
             ColonneExport.date("dateOperation", "Date d'opération", 8f, DroitConstate::getDateOperation),

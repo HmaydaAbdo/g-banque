@@ -1,5 +1,7 @@
 package staport.finance.gBanque.recapitulatif.services;
 
+import staport.finance.gBanque.reports.charte.Charte.Ton;
+
 import staport.finance.gBanque.reports.export.ColonneExport;
 import staport.finance.gBanque.reports.export.FormatExport;
 import staport.finance.gBanque.reports.export.TableauExport;
@@ -186,8 +188,8 @@ public class RecapitulatifServiceImpl implements IRecapitulatifService {
             ColonneExport.date("dateEcheance", "Date d'échéance", 8f, RecaputilatifItem::dateEcheance),
             ColonneExport.texte("libelle", "Libellé", 18f, RecaputilatifItem::libelle),
             ColonneExport.texte("observations", "Observations", 14f, RecaputilatifItem::observations),
-            ColonneExport.montant("debit", "Débit (MAD)", 10f, RecaputilatifItem::debit),
-            ColonneExport.montant("credit", "Crédit (MAD)", 10f, RecaputilatifItem::credit),
+            ColonneExport.montant("debit", "Débit (MAD)", 10f, RecaputilatifItem::debit, l -> Ton.ROUGE),
+            ColonneExport.montant("credit", "Crédit (MAD)", 10f, RecaputilatifItem::credit, l -> Ton.VERT),
             ColonneExport.centre("source", "Source", 10f, it -> it.source() != null ? it.source().name() : null),
             ColonneExport.centre("idSource", "ID source", 6f, it -> it.id() != null ? String.valueOf(it.id()) : null));
 

@@ -1,5 +1,6 @@
 package staport.finance.gBanque.prelevements.service;
 
+import staport.finance.gBanque.reports.charte.Charte.Ton;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
@@ -207,14 +208,14 @@ public class PrelevementService implements IPrelevementService {
     static final List<ColonneExport<Prelevement>> COLONNES_EXPORT = List.of(
             ColonneExport.texte("libelle", "Libellé", 14f, Prelevement::getLibelle),
             ColonneExport.texte("banque", "Banque", 10f, p -> p.getBanque() != null ? p.getBanque().getNom() : null),
-            ColonneExport.montant("montant", "Montant (MAD)", 10f, Prelevement::getMontant),
+            ColonneExport.montant("montant", "Montant (MAD)", 10f, Prelevement::getMontant, p -> Ton.ROUGE),
             ColonneExport.date("dateEmission", "Date d'émission", 8f, Prelevement::getDateEmission),
             ColonneExport.date("dateOperation", "Date d'opération", 8f, Prelevement::getDateOperation),
             ColonneExport.date("dateValeur", "Date de valeur", 8f, Prelevement::getDateValeur),
             ColonneExport.texte("observation", "Observation", 12f, Prelevement::getObservation),
             ColonneExport.statut("statut", "Statut", 8f,
                     p -> libelleStatut(p.getStatus()),
-                    p -> p.getStatus() == Status.PAYE ? ColonneExport.Teinte.SUCCES : ColonneExport.Teinte.ATTENTION));
+                    p -> p.getStatus() == Status.PAYE ? Ton.VERT : Ton.ROUGE));
 
     /** Exporte tous les prélèvements filtrés (sans pagination), avec les colonnes demandées ({@code null} : toutes). */
     @Transactional(readOnly = true)

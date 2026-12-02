@@ -1,5 +1,7 @@
 package staport.finance.gBanque.operationErrone.services;
 
+import java.util.List;
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.operationErrone.dtos.OperationErroneRequestDto;
@@ -25,5 +27,6 @@ public interface IOperationErroneService {
 
     void deleteOperationErrone(Long id);
 
-    byte[] exporterPdf(OperationErroneSearchDto searchDto);
+    /** Export PDF ou Excel de la liste filtrée, avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(OperationErroneSearchDto searchDto, FormatExport format, List<String> colonnes);
 }

@@ -8,7 +8,6 @@ import { ButtonModule } from 'primeng/button';
 import { CalendarModule } from 'primeng/calendar';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DropdownModule } from 'primeng/dropdown';
-import { MenuModule } from 'primeng/menu';
 import { RippleModule } from 'primeng/ripple';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -24,14 +23,17 @@ import {
   ConsultationEncours, CreditSpotResponseDto, CreditSpotSearchDto, StatutCreditSpot,
 } from '../../dtos/credit-spot.dtos';
 import { CreditSpotService } from '../../service/credit-spot.service';
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { CREDIT_SPOT_COLONNES_EXPORT } from '../../dtos/credit-spot-colonnes-export';
 
 @Component({
   selector: 'app-credit-spot-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     ReactiveFormsModule, TableModule, DropdownModule, ButtonModule, RippleModule, BreadcrumbModule,
     ConfirmDialogModule, ToastModule, TooltipModule, RouterLink, PrimeTemplate, DatePipe, DecimalPipe,
-    NgClass, TagModule, MenuModule, CalendarModule,
+    NgClass, TagModule, CalendarModule,
   ],
   templateUrl: './credit-spot-list.component.html',
   styles: [`
@@ -66,7 +68,6 @@ export class CreditSpotListComponent {
   credits: CreditSpotResponseDto[] = [];
   totalRecords = 0;
   loading = true;
-  exporting = false;
 
   readonly statutOptions: { label: string; value: StatutCreditSpot }[] = [
     { label: 'Actif', value: 'ACTIF' },
@@ -101,11 +102,6 @@ export class CreditSpotListComponent {
     { icon: 'pi pi-money-bill', route: '/portail/credits-spot', label: 'Crédit spot' },
   ];
 
-  /** Menu du bouton « Exporter ». */
-  readonly exportItems: MenuItem[] = [
-    { label: 'PDF', icon: 'pi pi-file-pdf', command: () => this.exporter('pdf') },
-    { label: 'Excel', icon: 'pi pi-file-excel', command: () => this.exporter('excel') },
-  ];
 
   private criteres(): CreditSpotSearchDto {
     const { banque, statut } = this.filterForm.getRawValue();
@@ -164,24 +160,14 @@ export class CreditSpotListComponent {
     this.applyFilters();
   }
 
-  exporter(format: 'pdf' | 'excel'): void {
-    this.exporting = true;
-    this.service.exporter(format, this.criteres(), this.consultation()).subscribe({
-      next: (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `credits_spot_${new Date().toISOString().slice(0, 10)}.${format === 'pdf' ? 'pdf' : 'xlsx'}`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: `Échec de l’export ${format === 'pdf' ? 'PDF' : 'Excel'}.` });
-        this.exporting = false;
-      },
-    });
-  }
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = CREDIT_SPOT_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'credits_spot';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.service.exporter(format, this.criteres(), colonnes, this.consultation());
 
   /** Une action inutilisable n'est pas affichée : un crédit archivé ne se modifie ni ne s'archive. */
   peutModifier(credit: CreditSpotResponseDto): boolean {

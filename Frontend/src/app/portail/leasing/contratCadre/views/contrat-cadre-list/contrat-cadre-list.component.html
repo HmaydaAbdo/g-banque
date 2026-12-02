@@ -7,8 +7,7 @@
   <div class="portail-section flex flex-wrap justify-content-between align-items-center">
     <h3 class="m-0">Les Contrats Cadres</h3>
     <div class="flex gap-2">
-      <button pButton pRipple label="Exporter PDF" class="p-button-outlined p-button-danger h-fit" size="small"
-              icon="pi pi-file-pdf" [loading]="exporting" (click)="exportPdf()"></button>
+      <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"></app-export-liste>
       @if (canModify()) {
         <p-button label="Nouveau Contrat Cadre" icon="pi pi-plus" severity="primary"
                   (click)="openCreateDialog()" />

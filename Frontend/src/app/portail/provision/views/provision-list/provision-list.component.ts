@@ -26,11 +26,14 @@ import { Status } from "../../../prefinancements/enums/Status";
 import { PageResponse } from "../../../global/types/PageResponse";
 import { TransactionSource } from "../../../transactions/dtos/TransactionSource";
 import { SensOperation } from "../../../transactions/dtos/SensOperation";
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { PROVISION_COLONNES_EXPORT } from '../../dtos/provision-colonnes-export';
 
 @Component({
   selector: 'app-provision-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule, ReactiveFormsModule, TableModule, DropdownModule, ButtonModule, RippleModule,
     BreadcrumbModule, ConfirmDialogModule, ToastModule, TooltipModule, RouterLink,
     PrimeTemplate, DatePipe, DecimalPipe, NgClass, NgFor, NgIf, InputTextModule,
@@ -45,7 +48,6 @@ export class ProvisionListComponent implements OnInit {
   provisions: ProvisionResponseDto[] = [];
   totalRecords = 0;
   loading = true;
-  exporting = false;
 
   searchCriteria: ProvisionSearchDto = {};
 
@@ -194,12 +196,13 @@ export class ProvisionListComponent implements OnInit {
     this.applyFilters();
   }
 
-  /**
-   * Exporte en PDF l'intégralité des provisions correspondant aux filtres actuellement appliqués
-   * — pas seulement la page affichée à l'écran.
-   */
-  exportPdf(): void {
-    this.exporting = true;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = PROVISION_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'provisions';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) => {
     const { banque, status, motif, sens, libelle, dateEmissionDebut, dateEmissionFin, dateOperationDebut, dateOperationFin, dateValeurDebut, dateValeurFin } = this.filterForm.getRawValue();
     this.searchCriteria.banqueId = banque?.id;
     this.searchCriteria.status = status ?? undefined;
@@ -212,22 +215,8 @@ export class ProvisionListComponent implements OnInit {
     this.searchCriteria.dateOperationFin = dateOperationFin ?? undefined;
     this.searchCriteria.dateValeurDebut = dateValeurDebut ?? undefined;
     this.searchCriteria.dateValeurFin = dateValeurFin ?? undefined;
-
-    this.provisionService.exportPdf(this.searchCriteria).subscribe({
-      next: blob => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `provisions_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.exporting = false;
-      }
-    });
-  }
+    return this.provisionService.exporter(this.searchCriteria, format, colonnes);
+  };
 
   deleteProvision(provision: ProvisionResponseDto) {
     this.confirmationService.confirm({

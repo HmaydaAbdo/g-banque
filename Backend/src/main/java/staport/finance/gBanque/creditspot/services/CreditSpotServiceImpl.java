@@ -1,5 +1,6 @@
 package staport.finance.gBanque.creditspot.services;
 
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -166,16 +167,10 @@ public class CreditSpotServiceImpl implements ICreditSpotService {
 
     @Override
     @Transactional(readOnly = true)
-    public byte[] exporterPdf(CreditSpotSearchDto criteres, LocalDate dateReference, boolean payeSeulement) {
+    public byte[] exporter(CreditSpotSearchDto criteres, LocalDate dateReference, boolean payeSeulement,
+                           FormatExport format, List<String> colonnes) {
         LocalDate date = encoursCalculateur.resoudreDate(dateReference);
-        return exportService.pdf(chargerPourExport(criteres, date, payeSeulement), date, payeSeulement);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public byte[] exporterExcel(CreditSpotSearchDto criteres, LocalDate dateReference, boolean payeSeulement) {
-        LocalDate date = encoursCalculateur.resoudreDate(dateReference);
-        return exportService.excel(chargerPourExport(criteres, date, payeSeulement), date, payeSeulement);
+        return exportService.exporter(chargerPourExport(criteres, date, payeSeulement), date, payeSeulement, format, colonnes);
     }
 
     private List<CreditSpotResponseDto> chargerPourExport(CreditSpotSearchDto criteres, LocalDate date, boolean payeSeulement) {

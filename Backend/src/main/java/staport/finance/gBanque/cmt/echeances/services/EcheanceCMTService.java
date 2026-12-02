@@ -1,11 +1,10 @@
 package staport.finance.gBanque.cmt.echeances.services;
 
-
-import com.lowagie.text.Chunk;
+import staport.finance.gBanque.reports.charte.Charte.Ton;
+import staport.finance.gBanque.reports.charte.Charte;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
-import com.lowagie.text.FontFactory;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.Phrase;
 import com.lowagie.text.pdf.PdfPCell;
@@ -34,14 +33,12 @@ import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.reports.service.StaportPdfReportService;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
-import java.awt.Color;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-
 
 /**
  * Service pour la gestion des échéances d'un crédit à moyen terme (CMT).
@@ -53,12 +50,6 @@ public class EcheanceCMTService implements IEcheanceCMTService {
     private static final Logger log = LoggerFactory.getLogger(EcheanceCMTService.class);
     private static final int SCALE = 2;
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final Color MED_BLUE = Color.decode("#2563eb");
-    private static final Color LIGHT_BLUE = Color.decode("#dbeafe");
-    private static final Color ROW_ALT = Color.decode("#f8fafc");
-    private static final Color GREEN = Color.decode("#16a34a");
-    private static final Color ORANGE = Color.decode("#ea580c");
-    private static final Color BORDER_GRAY = Color.decode("#e5e7eb");
 
     private final EcheanceCMTRepository echeanceCmtRepository;
     private final EcheanceCMTMapper echeanceCmtMapper;
@@ -267,28 +258,18 @@ public class EcheanceCMTService implements IEcheanceCMTService {
         try {
             return staportPdfReportService.generateReport(title, (doc, writer) -> {
                 try {
-                    Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                    Font subFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                    Font hdrFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                    Font cellFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-                    Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
+                    Font subFont = Charte.discrete(8);
+                    Font cellFont = Charte.police(8);
+                    Font totalFont = Charte.gras(9);
 
-                    doc.add(Chunk.NEWLINE);
-                    doc.add(Chunk.NEWLINE);
-
-                    Paragraph titleParagraph = new Paragraph(title, titleFont);
-                    titleParagraph.setAlignment(Element.ALIGN_CENTER);
-                    doc.add(titleParagraph);
+                    doc.add(Charte.titre(title));
 
                     String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT)
                             + "  •  " + echeances.size() + " échéance(s)";
                     if (!filterLines.isEmpty()) {
                         exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
                     }
-                    Paragraph sub = new Paragraph(exportInfo, subFont);
-                    sub.setAlignment(Element.ALIGN_CENTER);
-                    sub.setSpacingAfter(6f);
-                    doc.add(sub);
+                    doc.add(Charte.sousTitre(exportInfo));
 
                     // Résumé Endettement / Payé / Restant, identique à l'écran
                     PdfPTable summaryTable = new PdfPTable(3);
@@ -300,39 +281,22 @@ public class EcheanceCMTService implements IEcheanceCMTService {
                     doc.add(summaryTable);
 
                     float[] colWidths = {10f, 15f, 15f, 12f};
-                    PdfPTable table = new PdfPTable(colWidths);
-                    table.setWidthPercentage(100f);
+                    PdfPTable table = Charte.tableau(colWidths);
                     table.setSpacingBefore(4f);
                     table.setHeaderRows(1);
 
-                    for (String h : new String[]{"N° Échéance", "Date d'échéance", "Montant TTC (MAD)", "Statut"}) {
-                        PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                        c.setBackgroundColor(MED_BLUE);
-                        c.setPadding(5f);
-                        c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                        c.setBorderColor(Color.WHITE);
-                        c.setBorderWidth(0.5f);
-                        table.addCell(c);
+                    String[] entetes = {"N° échéance", "Date d'échéance", "Montant TTC (MAD)", "Statut"};
+                    int[] alignements = {Element.ALIGN_CENTER, Element.ALIGN_CENTER, Element.ALIGN_RIGHT, Element.ALIGN_CENTER};
+                    for (int i = 0; i < entetes.length; i++) {
+                        table.addCell(Charte.entete(entetes[i], 8, alignements[i]));
                     }
 
-                    for (int i = 0; i < echeances.size(); i++) {
-                        EcheanceCMT e = echeances.get(i);
-                        Color rowBg = i % 2 == 0 ? Color.WHITE : ROW_ALT;
-
-                        addPdfCell(table, String.valueOf(e.getNumeroEcheance()), cellFont, rowBg, BORDER_GRAY, Element.ALIGN_CENTER);
-                        addPdfCell(table, e.getDateEcheance() != null ? e.getDateEcheance().format(DATE_FMT) : "—", cellFont, rowBg, BORDER_GRAY, Element.ALIGN_CENTER);
-                        addPdfCell(table, MontantFormatter.format(e.getMontant()), cellFont, rowBg, BORDER_GRAY, Element.ALIGN_RIGHT);
-
+                    for (EcheanceCMT e : echeances) {
+                        table.addCell(Charte.donnee(String.valueOf(e.getNumeroEcheance()), cellFont, Element.ALIGN_CENTER));
+                        table.addCell(Charte.donnee(e.getDateEcheance() != null ? e.getDateEcheance().format(DATE_FMT) : null, cellFont, Element.ALIGN_CENTER));
+                        table.addCell(Charte.donnee(MontantFormatter.format(e.getMontant()), cellFont, Element.ALIGN_RIGHT));
                         boolean paye = e.getStatutPaiement() == StatutEcheanceCMT.PAYE;
-                        PdfPCell statusCell = new PdfPCell(new Phrase(
-                                paye ? "PAYÉ" : "PRÉVU",
-                                FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));
-                        statusCell.setBackgroundColor(paye ? GREEN : ORANGE);
-                        statusCell.setPadding(4f);
-                        statusCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-                        statusCell.setBorderColor(BORDER_GRAY);
-                        statusCell.setBorderWidth(0.5f);
-                        table.addCell(statusCell);
+                        table.addCell(Charte.donnee(paye ? "Payé" : "Prévu", Charte.police(8, true, paye ? Ton.VERT : Ton.ROUGE), Element.ALIGN_CENTER));
                     }
 
                     doc.add(table);
@@ -349,11 +313,9 @@ public class EcheanceCMTService implements IEcheanceCMTService {
         Paragraph content = new Paragraph();
         content.add(new Phrase(label + "\n", labelFont));
         content.add(new Phrase(value + " MAD", valueFont));
-        PdfPCell cell = new PdfPCell(content);
-        cell.setBackgroundColor(LIGHT_BLUE);
+        PdfPCell cell = Charte.styleDonnee(new PdfPCell(content));
         cell.setPadding(6f);
         cell.setHorizontalAlignment(Element.ALIGN_CENTER);
-        cell.setBorderColor(MED_BLUE);
         table.addCell(cell);
     }
 
@@ -372,13 +334,4 @@ public class EcheanceCMTService implements IEcheanceCMTService {
         return lines;
     }
 
-    private void addPdfCell(PdfPTable table, String text, Font font, Color bg, Color border, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(4f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(border);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
-    }
 }

@@ -1,5 +1,9 @@
 package staport.finance.gBanque.leasing.lesOrganismsLeasing.controllers;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import java.util.List;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.FormatExport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -7,9 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -86,16 +88,27 @@ public class OrganismeLeasingController {
         return ResponseEntity.ok(organismeLeasingService.search(criteria, pageable));
     }
 
-    @Operation(summary = "Exporter en PDF les organismes de leasing",
-            description = "Mêmes critères que GET /OrganismesLeasing — sans pagination")
-    @PreAuthorize(FINANCE_OR_ADMIN)
+    @Operation(summary = "Exporter les organismes de leasing en PDF",
+            description = "Mêmes critères que la liste, sans pagination. Paramètre `colonnes` répétable : colonnes à "
+                    + "inclure, dans l'ordre de la liste ; absent ou sans clé reconnue : toutes.")
     @GetMapping("/export/pdf")
-    public ResponseEntity<byte[]> exportPdf(@ModelAttribute OrganismeLeasingSearchDTO criteria) {
-        byte[] pdf = organismeLeasingService.exportPdf(criteria);
-        String filename = "organismes_leasing_" + LocalDate.now() + ".pdf";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", filename);
-        return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute OrganismeLeasingSearchDTO criteria,
+                                              @RequestParam(required = false) List<String> colonnes) {
+        return exporter(criteria, FormatExport.PDF, colonnes);
     }
+
+    @Operation(summary = "Exporter les organismes de leasing en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterExcel(@ModelAttribute OrganismeLeasingSearchDTO criteria,
+                                                @RequestParam(required = false) List<String> colonnes) {
+        return exporter(criteria, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exporter(OrganismeLeasingSearchDTO criteria, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, organismeLeasingService.exporter(criteria, format, colonnes), "organismes_leasing");
+    }
+
 }

@@ -1,5 +1,6 @@
 package staport.finance.gBanque.impot_taxes.service;
 
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.impot_taxes.dtos.request.ImpotEtTaxeFusionRequest;
 import staport.finance.gBanque.impot_taxes.dtos.request.ImpotEtTaxeRequestDto;
@@ -33,7 +34,8 @@ public interface IImpotEtTaxeService {
      * résultats filtrés, pas seulement la page actuellement affichée à l'écran. Réutilisé par les
      * écrans qui filtrent sur un {@code motif} donné (ex. TVA sur cautions).
      */
-    byte[] exporterPdf(ImpotEtTaxeSearchDto searchDto);
+    /** Export PDF ou Excel de la liste filtrée, avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(ImpotEtTaxeSearchDto searchDto, FormatExport format, List<String> colonnes);
 
     ImpotEtTaxeResponseDto updateImpotEtTaxe(Long id, ImpotEtTaxeRequestDto requestDto);
 

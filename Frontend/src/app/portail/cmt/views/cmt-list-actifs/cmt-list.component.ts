@@ -24,12 +24,15 @@ import {BanqueResponse} from "../../../comptes-bancaire/dtos/BanqueResponse";
 import {CreditMoyenTermeSearchDto} from "../../dtos/CreditMoyenTermeSearchDto";
 import {BreadcrumbModule} from "primeng/breadcrumb";
 import {AuthService} from "../../../../auth/services/auth.service";
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { CMT_COLONNES_EXPORT } from '../../dtos/cmt-colonnes-export';
 
 @Component({
   selector: 'app-cmt-list-actifs',
   templateUrl: './cmt-list.component.html',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     ReactiveFormsModule,
     CardModule,
@@ -53,7 +56,6 @@ export class CmtListComponent implements OnInit, OnDestroy {
   credits: CreditMoyenTermeResponseDto[] = [];
   totalRecords: number = 0;
   loading: boolean = false;
-  exporting: boolean = false;
 
   searchForm!: FormGroup;
 
@@ -213,31 +215,21 @@ export class CmtListComponent implements OnInit, OnDestroy {
     this.router.navigate(['portail/cmt/new']);
   }
 
-  exportPdf(): void {
-    this.exporting = true;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = CMT_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'credits_cmt_actifs';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) => {
     const searchCriteria: CreditMoyenTermeSearchDto = {
       designation: this.searchForm.get('designation')?.value,
       banqueId: this.searchForm.get('banqueId')?.value,
       dateDebutMin: this.searchForm.get('dateDebutMin')?.value ?? undefined,
       dateDebutMax: this.searchForm.get('dateDebutMax')?.value ?? undefined,
     };
-
-    this.cmtService.exportActiveCreditsPdf(searchCriteria).subscribe({
-      next: (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `credits_cmt_actifs_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
-        this.exporting = false;
-      }
-    });
-  }
+    return this.cmtService.exporterActifs(searchCriteria, format, colonnes);
+  };
 
   viewAmortizationTable(creditId: number): void {
     this.router.navigate(['portail/cmt', creditId, 'tableau-amortissement']);

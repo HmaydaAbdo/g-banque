@@ -1,5 +1,9 @@
 package staport.finance.gBanque.cmt.controllers;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import java.util.List;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.FormatExport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -7,9 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -98,39 +100,67 @@ public class CreditMoyenTermeController {
         return ResponseEntity.ok(creditMoyenTermeService.update(id, requestDto));
     }
 
-    @Operation(summary = "Exporter en PDF les crédits actifs filtrés",
-            description = "Mêmes critères que GET /credits-cmt/actifs — sans pagination, le fichier contient tous les résultats filtrés")
+    @Operation(summary = "Exporter les crédits actifs en PDF",
+            description = "Mêmes critères que GET /credits-cmt/actifs, sans pagination. Paramètre `colonnes` répétable : "
+                    + "colonnes à inclure, dans l'ordre de la liste ; absent ou sans clé reconnue : toutes.")
     @PreAuthorize(FINANCE_OR_ADMIN)
     @GetMapping("/actifs/export/pdf")
-    public ResponseEntity<byte[]> exportActiveCreditsPdf(@ModelAttribute CreditMoyenTermeSearchDto searchDto) {
-        byte[] pdf = creditMoyenTermeService.exportActiveCreditsPdf(searchDto);
-        return pdfResponse(pdf, "credits_cmt_actifs");
+    public ResponseEntity<byte[]> exporterActifsPdf(@ModelAttribute CreditMoyenTermeSearchDto searchDto,
+                                                 @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.PDF,
+                creditMoyenTermeService.exporterActifs(searchDto, FormatExport.PDF, colonnes), "credits_cmt_actifs");
     }
 
-    @Operation(summary = "Exporter en PDF les crédits en attente de main levée filtrés",
-            description = "Mêmes critères que GET /credits-cmt/en-attente-de-main-levees — sans pagination")
+    @Operation(summary = "Exporter les crédits actifs en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /actifs/export/pdf.")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    @GetMapping("/actifs/export/excel")
+    public ResponseEntity<byte[]> exporterActifsExcel(@ModelAttribute CreditMoyenTermeSearchDto searchDto,
+                                                   @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.EXCEL,
+                creditMoyenTermeService.exporterActifs(searchDto, FormatExport.EXCEL, colonnes), "credits_cmt_actifs");
+    }
+
+    @Operation(summary = "Exporter les crédits en attente de main levée en PDF",
+            description = "Mêmes critères que GET /credits-cmt/en-attente-de-main-levees, sans pagination. Paramètre `colonnes` répétable : "
+                    + "colonnes à inclure, dans l'ordre de la liste ; absent ou sans clé reconnue : toutes.")
     @PreAuthorize(FINANCE_OR_ADMIN)
     @GetMapping("/en-attente-de-main-levees/export/pdf")
-    public ResponseEntity<byte[]> exportPendingClosureCreditsPdf(@ModelAttribute CreditMoyenTermeSearchDto searchDto) {
-        byte[] pdf = creditMoyenTermeService.exportPendingClosureCreditsPdf(searchDto);
-        return pdfResponse(pdf, "credits_cmt_en_attente_de_main_levee");
+    public ResponseEntity<byte[]> exporterEnAttenteDeMainLeveePdf(@ModelAttribute CreditMoyenTermeSearchDto searchDto,
+                                                 @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.PDF,
+                creditMoyenTermeService.exporterEnAttenteDeMainLevee(searchDto, FormatExport.PDF, colonnes), "credits_cmt_en_attente_de_main_levee");
     }
 
-    @Operation(summary = "Exporter en PDF les crédits archivés filtrés",
-            description = "Mêmes critères que GET /credits-cmt/archives — sans pagination")
+    @Operation(summary = "Exporter les crédits en attente de main levée en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /en-attente-de-main-levees/export/pdf.")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    @GetMapping("/en-attente-de-main-levees/export/excel")
+    public ResponseEntity<byte[]> exporterEnAttenteDeMainLeveeExcel(@ModelAttribute CreditMoyenTermeSearchDto searchDto,
+                                                   @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.EXCEL,
+                creditMoyenTermeService.exporterEnAttenteDeMainLevee(searchDto, FormatExport.EXCEL, colonnes), "credits_cmt_en_attente_de_main_levee");
+    }
+
+    @Operation(summary = "Exporter les crédits archivés en PDF",
+            description = "Mêmes critères que GET /credits-cmt/archives, sans pagination. Paramètre `colonnes` répétable : "
+                    + "colonnes à inclure, dans l'ordre de la liste ; absent ou sans clé reconnue : toutes.")
     @PreAuthorize(FINANCE_OR_ADMIN)
     @GetMapping("/archives/export/pdf")
-    public ResponseEntity<byte[]> exportArchivedCreditsPdf(@ModelAttribute CreditMoyenTermeSearchDto searchDto) {
-        byte[] pdf = creditMoyenTermeService.exportArchivedCreditsPdf(searchDto);
-        return pdfResponse(pdf, "credits_cmt_archives");
+    public ResponseEntity<byte[]> exporterArchivesPdf(@ModelAttribute CreditMoyenTermeSearchDto searchDto,
+                                                 @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.PDF,
+                creditMoyenTermeService.exporterArchives(searchDto, FormatExport.PDF, colonnes), "credits_cmt_archives");
     }
 
-    private ResponseEntity<byte[]> pdfResponse(byte[] pdf, String filenamePrefix) {
-        String filename = filenamePrefix + "_" + LocalDate.now() + ".pdf";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", filename);
-        return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
+    @Operation(summary = "Exporter les crédits archivés en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /archives/export/pdf.")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    @GetMapping("/archives/export/excel")
+    public ResponseEntity<byte[]> exporterArchivesExcel(@ModelAttribute CreditMoyenTermeSearchDto searchDto,
+                                                   @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.EXCEL,
+                creditMoyenTermeService.exporterArchives(searchDto, FormatExport.EXCEL, colonnes), "credits_cmt_archives");
     }
 
     @Operation(summary = "Supprimer un crédit à moyen terme",

@@ -1,5 +1,9 @@
 package staport.finance.gBanque.impayees.controller;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import java.util.List;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.FormatExport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -7,16 +11,12 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import staport.finance.gBanque.impayees.dtos.*;
 import staport.finance.gBanque.impayees.service.IImpayeeService;
-
-import java.time.LocalDate;
 
 /**
  * Injecte {@link IImpayeeService} (DIP — jamais la classe concrète).
@@ -84,25 +84,27 @@ public class ImpayeeController {
         return ResponseEntity.noContent().build();
     }
 
-    /**
-     * Exporte en PDF l'intégralité des impayées correspondant aux critères fournis (mêmes filtres
-     * que {@code POST /impayees/search}) — sans pagination : le fichier contient tous les
-     * résultats filtrés, pas seulement la page actuellement affichée à l'écran.
-     */
-    @Operation(summary = "Exporter les impayées filtrées en PDF",
-            description = "Ignore la pagination — exporte tous les résultats filtrés.")
+    @Operation(summary = "Exporter les impayées en PDF",
+            description = "Mêmes critères que la liste, sans pagination. Paramètre `colonnes` répétable : colonnes à "
+                    + "inclure, dans l'ordre de la liste ; absent ou sans clé reconnue : toutes.")
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute ImpayeeSearchDto searchDto) {
-        log.info("GET /impayees/export/pdf — critères: {}", searchDto);
+    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute ImpayeeSearchDto searchDto,
+                                              @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.PDF, colonnes);
+    }
 
-        byte[] pdf = impayeeService.exporterPdf(searchDto);
-        String filename = "impayees_" + LocalDate.now() + ".pdf";
+    @Operation(summary = "Exporter les impayées en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterExcel(@ModelAttribute ImpayeeSearchDto searchDto,
+                                                @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.EXCEL, colonnes);
+    }
 
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
+    private ResponseEntity<byte[]> exporter(ImpayeeSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, impayeeService.exporter(searchDto, format, colonnes), "impayees");
     }
 
 }

@@ -1,5 +1,6 @@
 package staport.finance.gBanque.marches.service;
 
+import staport.finance.gBanque.reports.charte.Charte.Ton;
 import staport.finance.gBanque.validation.services.cumul.DepassementRemboursementService;
 import staport.finance.gBanque.Bank.entities.Banque;
 import staport.finance.gBanque.audit.AuditOperation;
@@ -259,9 +260,18 @@ public class MarcheService implements IMarcheService {
             ColonneExport.texte("banque", "Banque", 10f, m -> m.getBanque() != null ? m.getBanque().getNom() : null),
             ColonneExport.date("dateDebutDesTravaux", "Début des travaux", 8f, Marche::getDateDebutDesTravaux),
             ColonneExport.date("dateDAchievementDesTravaux", "Fin des travaux", 8f, Marche::getDateDAchievementDesTravaux),
+            ColonneExport.montant("decomptesEncaisses", "Décomptes encaissés (MAD)", 10f, MarcheService::decomptesEncaisses, m -> Ton.VERT),
             ColonneExport.statut("statut", "Statut", 7f,
                     m -> m.isActif() ? "Actif" : "Archivé",
-                    m -> m.isActif() ? ColonneExport.Teinte.SUCCES : ColonneExport.Teinte.ATTENTION));
+                    m -> m.isActif() ? Ton.VERT : Ton.ROUGE));
+
+    /** Somme des décomptes du marché au statut Payé (montant encaissé). */
+    static BigDecimal decomptesEncaisses(Marche marche) {
+        return marche.getDecomptes().stream()
+                .filter(d -> d.getStatus() == staport.finance.gBanque.prefinancement.enums.Status.PAYE)
+                .map(d -> d.getMontant() == null ? BigDecimal.ZERO : d.getMontant())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
 
     /** Exporte tous les marchés filtrés (sans pagination), avec les colonnes demandées ({@code null} : toutes). */
     @Override

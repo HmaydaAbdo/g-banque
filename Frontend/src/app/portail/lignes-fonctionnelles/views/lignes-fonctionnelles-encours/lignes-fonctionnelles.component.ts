@@ -39,12 +39,15 @@ const MARCHE_PAGE_SIZE = 10;
 const DEBOUNCE_TIME = 300;
 
 import { ENCOURS_DATE_MINIMALE } from '../../../global/utils/encours-date-minimale';
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { LIGNE_FONCTIONNELLE_COLONNES_EXPORT } from '../../dtos/ligne-fonctionnelle-colonnes-export';
 @Component({
   selector: 'app-lignes-fonctionnelles-encours',
   templateUrl: './lignes-fonctionnelles.component.html',
   styleUrls: ['./lignes-fonctionnelles.component.scss'],
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule, ReactiveFormsModule, FormsModule, DecimalPipe, DatePipe,
     RouterLink, RouterLinkActive, TableModule, InputTextModule, ButtonModule,
     RippleModule, ToastModule, ConfirmDialogModule, ToolbarModule, TagModule,
@@ -65,7 +68,6 @@ export class LignesFonctionnellesComponent implements OnInit, OnDestroy {
   lignesFonctionnelles: LigneFonctionnelleResponse[] = [];
   totalRecords = 0;
   loading = false;
-  exporting = false;
   first = 0;
   rows = 10;
   sortField: string | string[] | null | undefined;
@@ -469,28 +471,18 @@ export class LignesFonctionnellesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ========== EXPORT PDF ==========
+  // ========== EXPORT PDF / EXCEL ==========
 
-  exportPdf(): void {
-    this.exporting = true;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = LIGNE_FONCTIONNELLE_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'lignes_fonctionnelles_encours';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) => {
     const { criteria, dateReference } = this.splitCriteria();
-
-    this.ligneFonctionnelleService.exportPdf(criteria, dateReference).subscribe({
-      next: (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `lignes_fonctionnelles_encours_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
-        this.exporting = false;
-      }
-    });
-  }
+    return this.ligneFonctionnelleService.exporter(criteria, format, colonnes, dateReference);
+  };
 
   // ========== HELPERS ==========
 

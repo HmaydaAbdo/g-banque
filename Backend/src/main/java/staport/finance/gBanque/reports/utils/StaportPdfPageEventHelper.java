@@ -2,13 +2,13 @@ package staport.finance.gBanque.reports.utils;
 
 import com.lowagie.text.*;
 import com.lowagie.text.pdf.*;
-import java.awt.Color;
+import staport.finance.gBanque.reports.charte.Charte;
 import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Helper pour gérer les en-têtes et pieds de page professionnels STAPORT
- * Version optimisée : header réduit de 150pt → 68pt, footer de 80pt → 50pt
+ * En-tête et pied de page de tous les PDF STAPORT, dans la charte commune (noir sur blanc) : logo ou nom,
+ * raison sociale, filet noir ; pied de page avec les mentions légales en gris et « Page n sur N ».
  */
 public class StaportPdfPageEventHelper extends PdfPageEventHelper {
 
@@ -23,10 +23,10 @@ public class StaportPdfPageEventHelper extends PdfPageEventHelper {
     private static final String FOOTER_LINE2 = "R.C : 96 537 - C.N.S.S : 606 7111 Patente : 30318873 - I.F : 2201604 - ICE : 001515324000076";
     private static final String FOOTER_LINE3 = "Tél(Casablanca) : 0522 34 46 63 - Fax(Casablanca) : 0522 35 17 87";
 
-    // --- COULEURS ET POLICES ---
-    private static final Color STAPORT_BLUE = Color.decode("#1a5490");
-    private static final Font COMPANY_TITLE_FONT = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, Color.BLACK);
-    private static final Font DETAILED_FOOTER_FONT = FontFactory.getFont(FontFactory.HELVETICA, 6.5f, STAPORT_BLUE);
+    // --- COULEURS ET POLICES (charte commune) ---
+    private static final Font COMPANY_TITLE_FONT = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, Charte.NOIR);
+    private static final Font DETAILED_FOOTER_FONT = FontFactory.getFont(FontFactory.HELVETICA, 6.5f, Charte.GRIS_TEXTE);
+    private static final Font PAGE_FONT = FontFactory.getFont(FontFactory.HELVETICA, 7f, Charte.NOIR);
 
     // --- DIMENSIONS HEADER (optimisées) ---
     private static final float LOGO_HEIGHT_PX = 30f;      // était 45
@@ -96,8 +96,8 @@ public class StaportPdfPageEventHelper extends PdfPageEventHelper {
 
             // 3. Ligne de séparation header
             currentY -= SEPARATOR_OFFSET;
-            canvas.setLineWidth(1f);
-            canvas.setColorStroke(STAPORT_BLUE);
+            canvas.setLineWidth(0.8f);
+            canvas.setColorStroke(Charte.NOIR);
             canvas.moveTo(leftMargin, currentY);
             canvas.lineTo(rightMargin, currentY);
             canvas.stroke();
@@ -124,8 +124,8 @@ public class StaportPdfPageEventHelper extends PdfPageEventHelper {
 
             // Ligne de séparation footer
             float footerSeparatorY = baseY + (3 * footerLineSpacing) + 1f;
-            canvas.setLineWidth(1f);
-            canvas.setColorStroke(STAPORT_BLUE);
+            canvas.setLineWidth(0.4f);
+            canvas.setColorStroke(Charte.GRIS_FILET);
             canvas.moveTo(leftMargin, footerSeparatorY);
             canvas.lineTo(rightMargin, footerSeparatorY);
             canvas.stroke();
@@ -134,7 +134,7 @@ public class StaportPdfPageEventHelper extends PdfPageEventHelper {
             float pageNumY = footerSeparatorY + 4f;
             String pageText = "Page " + writer.getPageNumber() + " sur ";
             ColumnText.showTextAligned(canvas, Element.ALIGN_RIGHT,
-                    new Phrase(pageText, DETAILED_FOOTER_FONT),
+                    new Phrase(pageText, PAGE_FONT),
                     rightMargin - 15, pageNumY, 0);
 
             // Template total pages
@@ -145,12 +145,16 @@ public class StaportPdfPageEventHelper extends PdfPageEventHelper {
         }
     }
 
+    /**
+     * Nombre total de pages. À la fermeture du document, le compteur du writer a déjà avancé d'une page
+     * (celle qui aurait suivi la dernière) : le total est donc {@code getPageNumber() - 1}.
+     */
     @Override
     public void onCloseDocument(PdfWriter writer, Document document) {
         ColumnText.showTextAligned(
                 totalPages,
                 Element.ALIGN_LEFT,
-                new Phrase(String.valueOf(writer.getPageNumber()), DETAILED_FOOTER_FONT),
+                new Phrase(String.valueOf(writer.getPageNumber() - 1), PAGE_FONT),
                 0, 0, 0
         );
     }

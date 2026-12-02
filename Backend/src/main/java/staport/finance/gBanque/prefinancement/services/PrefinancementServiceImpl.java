@@ -261,7 +261,7 @@ public class PrefinancementServiceImpl implements IPrefinancementService {
             ColonneExport.centre("id", "ID", 4f, x -> x.getId() != null ? String.valueOf(x.getId()) : null),
             ColonneExport.texte("marche", "Marché", 12f, x -> x.getMarche() != null ? x.getMarche().getNumero() : null),
             ColonneExport.texte("banque", "Banque", 11f, x -> x.getMarche() != null && x.getMarche().getBanque() != null ? x.getMarche().getBanque().getNom() : null),
-            ColonneExport.montant("montant", "Montant (MAD)", 10f, Prefinancement::getMontant),
+            ColonnesOperationMarche.montant(Prefinancement::getMontant, Prefinancement::getType),
             ColonneExport.texte("observation", "Observation", 14f, Prefinancement::getObservation),
             ColonneExport.date("dateEmission", "Date d'émission", 8f, Prefinancement::getDateEmission),
             ColonneExport.date("dateOperation", "Date d'opération", 8f, Prefinancement::getDateOperation),

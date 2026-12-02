@@ -10,6 +10,7 @@ import { CloturerCautionResponse } from '../dtos/CloturerCautionResponse';
 import { RouvrirCautionRequest }   from '../dtos/RouvrirCautionRequest';
 import { RouvrirCautionResponse }  from '../dtos/RouvrirCautionResponse';
 import { PageResponse }            from '../../global/types/PageResponse';
+import { FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 export interface RattrapageCommissionCautionRequest {
   annee: number;
@@ -171,26 +172,12 @@ export class CautionService {
   }
 
   /**
-   * Exporte en PDF l'intégralité des cautions correspondant aux filtres actifs
-   * (mêmes critères que {@link rechercher}, sans pagination — le PDF contient tous
-   * les résultats filtrés, pas seulement la page actuellement affichée).
-   *
-   * @param colonnes clés des colonnes à inclure dans le PDF (voir `CAUTION_EXPORT_COLUMNS`
-   *                 dans `caution-list.component.ts`) ; omis ou vide = toutes les colonnes.
+   * Exporte en PDF ou en Excel les cautions correspondant aux filtres actifs (mêmes critères que
+   * {@link rechercher}, sans pagination), avec les colonnes choisies (vide = toutes). Le PDF présente les
+   * cautions actives par banque et par nature ; l'Excel liste toutes les cautions filtrées.
    */
-  exportPdf(criteres: CautionSearchDto, colonnes?: string[]): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/export/pdf`, {
-      params: this.buildExportParams(criteres, colonnes),
-      responseType: 'blob',
-    });
-  }
-
-  /**
-   * Exporte en Excel (.xlsx) l'intégralité des cautions correspondant aux filtres actifs —
-   * mêmes critères et mêmes colonnes que {@link exportPdf}, seul le format diffère.
-   */
-  exportExcel(criteres: CautionSearchDto, colonnes?: string[]): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/export/excel`, {
+  exporter(criteres: CautionSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/export/${format}`, {
       params: this.buildExportParams(criteres, colonnes),
       responseType: 'blob',
     });

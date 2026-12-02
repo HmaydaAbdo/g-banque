@@ -24,11 +24,14 @@ import {AuthService} from '../../../../auth/services/auth.service';
 import {TagModule} from 'primeng/tag';
 import {ToolbarModule} from 'primeng/toolbar';
 import {CalendarModule} from 'primeng/calendar';
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { COMMISSION_COLONNES_EXPORT } from '../../dtos/commission-colonnes-export';
 
 @Component({
   selector: 'app-commission-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     ReactiveFormsModule,
     TableModule,
@@ -60,7 +63,6 @@ export class CommissionListComponent implements OnInit {
   commissions: CommissionResponseDto[] = [];
   totalRecords = 0;
   loading = true;
-  exporting = false;
 
   filterForm!: FormGroup;
 
@@ -187,23 +189,14 @@ export class CommissionListComponent implements OnInit {
     this.applyFilters();
   }
 
-  exportPdf(): void {
-    this.exporting = true;
-    this.commissionService.exportPdf(this.searchCriteria).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `commissions_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.exporting = false;
-      }
-    });
-  }
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = COMMISSION_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'commissions';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.commissionService.exporter(this.searchCriteria, format, colonnes);
 
   deleteCommission(commission: CommissionResponseDto): void {
     this.confirmationService.confirm({

@@ -1,5 +1,7 @@
 package staport.finance.gBanque.fraisBancaires.service;
 
+import java.util.List;
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.fraisBancaires.dtos.FraisBancaireRequestDto;
@@ -33,7 +35,8 @@ public interface IFraisBancaireService {
      * Exporte en PDF l'intégralité des frais bancaires correspondant aux critères fournis (mêmes
      * critères que {@link #searchFraisBancaire}, sans pagination).
      */
-    byte[] exportFraisBancairePdf(FraisBancaireSearchDto searchDto);
+    /** Export PDF ou Excel de la liste filtrée, avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(FraisBancaireSearchDto searchDto, FormatExport format, List<String> colonnes);
 
     FraisBancaireResponseDto updateFraisBancaire(Long id, FraisBancaireRequestDto requestDto);
 

@@ -1,5 +1,7 @@
 package staport.finance.gBanque.leasing.lesOrganismsLeasing.services.interfaces;
 
+import java.util.List;
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.leasing.lesOrganismsLeasing.dtos.OrganismeLeasingRequestDTO;
@@ -22,7 +24,8 @@ public interface OrganismeLeasingService {
      * Exporte en PDF l'intégralité des organismes de leasing correspondant aux filtres fournis
      * (mêmes critères que {@link #search}) — sans pagination.
      */
-    byte[] exportPdf(OrganismeLeasingSearchDTO criteria);
+    /** Export PDF ou Excel de la liste filtrée, avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(OrganismeLeasingSearchDTO criteria, FormatExport format, List<String> colonnes);
 
     /**
      * Retourne l'entité OrganismeLeasing ou lève ResourceNotFoundException.

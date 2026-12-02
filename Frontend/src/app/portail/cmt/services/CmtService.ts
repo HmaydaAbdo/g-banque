@@ -9,6 +9,7 @@ import { PageResponse } from "../../global/types/PageResponse";
 import { CreditMoyenTermeRequestDto } from "../dtos/CreditMoyenTermeRequestDto";
 import { DeleteResponseDto } from "../dtos/DeleteResponseDto";
 import { toLocalDateString } from "../../global/types/date.utils";
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 @Injectable({
   providedIn: 'root'
@@ -49,28 +50,19 @@ export class CmtService {
     return this.http.get<CreditMoyenTermeResponseDto>(`${this.apiUrl}/${id}`);
   }
 
-  /**
-   * Exporte en PDF l'intégralité des crédits actifs correspondant aux filtres fournis
-   * (mêmes critères que {@link searchActiveCredits}, sans pagination).
-   */
-  exportActiveCreditsPdf(searchDto: CreditMoyenTermeSearchDto): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/actifs/export/pdf`, { params: this.buildFilterParams(searchDto), responseType: 'blob' });
+  /** Export PDF ou Excel des crédits actifs filtrés (sans pagination), avec les colonnes choisies. */
+  exporterActifs(searchDto: CreditMoyenTermeSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/actifs/export/${format}`, { params: avecColonnes(this.buildFilterParams(searchDto), colonnes), responseType: 'blob' });
   }
 
-  /**
-   * Exporte en PDF l'intégralité des crédits en attente de main levée correspondant aux
-   * filtres fournis (mêmes critères que {@link searchPendingClosureCredits}, sans pagination).
-   */
-  exportPendingClosureCreditsPdf(searchDto: CreditMoyenTermeSearchDto): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/en-attente-de-main-levees/export/pdf`, { params: this.buildFilterParams(searchDto), responseType: 'blob' });
+  /** Export PDF ou Excel des crédits en attente de main levée filtrés (sans pagination), avec les colonnes choisies. */
+  exporterEnAttenteDeMainLevee(searchDto: CreditMoyenTermeSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/en-attente-de-main-levees/export/${format}`, { params: avecColonnes(this.buildFilterParams(searchDto), colonnes), responseType: 'blob' });
   }
 
-  /**
-   * Exporte en PDF l'intégralité des crédits archivés correspondant aux filtres fournis
-   * (mêmes critères que {@link searchArchivedCredits}, sans pagination).
-   */
-  exportArchivedCreditsPdf(searchDto: CreditMoyenTermeSearchDto): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/archives/export/pdf`, { params: this.buildFilterParams(searchDto), responseType: 'blob' });
+  /** Export PDF ou Excel des crédits archivés filtrés (sans pagination), avec les colonnes choisies. */
+  exporterArchives(searchDto: CreditMoyenTermeSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/archives/export/${format}`, { params: avecColonnes(this.buildFilterParams(searchDto), colonnes), responseType: 'blob' });
   }
 
   /**

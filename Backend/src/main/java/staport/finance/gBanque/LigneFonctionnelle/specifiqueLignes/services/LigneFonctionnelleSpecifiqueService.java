@@ -1,15 +1,10 @@
 package staport.finance.gBanque.LigneFonctionnelle.specifiqueLignes.services;
 
-import com.lowagie.text.Chunk;
-import com.lowagie.text.DocumentException;
-import com.lowagie.text.Element;
-import com.lowagie.text.Font;
-import com.lowagie.text.FontFactory;
-import com.lowagie.text.PageSize;
-import com.lowagie.text.Paragraph;
-import com.lowagie.text.Phrase;
-import com.lowagie.text.pdf.PdfPCell;
-import com.lowagie.text.pdf.PdfPTable;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.charte.Charte.Ton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -19,7 +14,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import staport.finance.gBanque.reports.service.StaportPdfReportService;
 import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.entities.NatureLigneFonctionnelle;
 import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.enums.PorteeNature;
 import staport.finance.gBanque.LigneFonctionnelle.generalLignes.entities.LigneFonctionnelle;
@@ -62,14 +56,11 @@ import staport.finance.gBanque.prefinancement.services.PrefinancementReader;
 import staport.finance.gBanque.prefinancement.spec.PrefinancementSpecification;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
-import java.awt.Color;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -91,15 +82,14 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
 
     private final FactoringReader factoringReader;
     private final FactoringMapper factoringMapper;
-    private final StaportPdfReportService staportPdfReportService;
+    private final TableauExportService tableauExportService;
     private final EncoursCalculatorService encoursCalculatorService;
     private final EncoursCautionService encoursCautionService;
-
 
     public LigneFonctionnelleSpecifiqueService(
             LigneFonctionnelleSpecifiqueRepository ligneFonctionnelleSpecifiqueRepository, LigneFonctionnelleReader ligneFonctionnelleReader,
             LigneFonctionnelleSpecifiqueMapper ligneFonctionnelleSpecifiqueMapper,
-            IMarcheService marcheService, PrefinancementReader prefinancementReader, PrefinancementMapper prefinancementMapper, DroitConstateReader droitConstateReader, DroitConstateMapper droitConstateMapper, FactoringReader factoringReader, FactoringMapper factoringMapper, StaportPdfReportService staportPdfReportService,
+            IMarcheService marcheService, PrefinancementReader prefinancementReader, PrefinancementMapper prefinancementMapper, DroitConstateReader droitConstateReader, DroitConstateMapper droitConstateMapper, FactoringReader factoringReader, FactoringMapper factoringMapper, TableauExportService tableauExportService,
             EncoursCalculatorService encoursCalculatorService, EncoursCautionService encoursCautionService) {
         this.ligneFonctionnelleSpecifiqueRepository = ligneFonctionnelleSpecifiqueRepository;
         this.ligneFonctionnelleReader = ligneFonctionnelleReader;
@@ -111,7 +101,7 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
         this.droitConstateMapper = droitConstateMapper;
         this.factoringReader = factoringReader;
         this.factoringMapper = factoringMapper;
-        this.staportPdfReportService = staportPdfReportService;
+        this.tableauExportService = tableauExportService;
         this.encoursCalculatorService = encoursCalculatorService;
         this.encoursCautionService = encoursCautionService;
     }
@@ -403,7 +393,6 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
         return page.map(entity -> ligneFonctionnelleSpecifiqueMapper.toDto(entity));
     }
 
-
     @Override
     @Transactional(readOnly = true)
     public AgregatedSuiviePrefiLigneResponseDto getSuiviePrefiLigneResponse(Long lineId, Pageable pageable) {
@@ -567,7 +556,6 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
         return aggregatedDto;
     }
 
-
     /**
      * Vérifie qu'il n'existe pas de LigneFonctionnelle générale active avec la même nature
      * pour le marché spécifié.
@@ -617,159 +605,54 @@ public class LigneFonctionnelleSpecifiqueService implements ILigneFonctionnelleS
 
     // ── Export PDF ───────────────────────────────────────────────────────────
 
+    // ── Export PDF / Excel ────────────────────────────────────────────────────
+
+    /** Colonnes exportables, dans l'ordre de la liste ; clés alignées sur le catalogue du frontend. */
+    static final List<ColonneExport<LigneFonctionnelleSpecifiqueResponse>> COLONNES_EXPORT = List.of(
+            ColonneExport.texte("banque", "Banque", 11f, LigneFonctionnelleSpecifiqueResponse::banqueNom),
+            ColonneExport.texte("nature", "Nature", 11f, LigneFonctionnelleSpecifiqueResponse::natureLigneFonctionnelleLabel),
+            ColonneExport.texte("marche", "Marché", 12f, LigneFonctionnelleSpecifiqueResponse::marcheNumero),
+            ColonneExport.montant("plafond", "Plafond (MAD)", 10f, LigneFonctionnelleSpecifiqueResponse::plafond),
+            ColonneExport.montant("encours", "Encours (MAD)", 10f, LigneFonctionnelleSpecifiqueResponse::encours),
+            ColonneExport.montant("disponible", "Disponible (MAD)", 10f, LigneFonctionnelleSpecifiqueResponse::solde, l -> Ton.duSigne(l.solde())),
+            ColonneExport.centre("taux", "Taux (%)", 6f, l -> l.taux() != null ? MontantFormatter.format(l.taux()) : null),
+            ColonneExport.date("dateDepart", "Date de départ", 8f, LigneFonctionnelleSpecifiqueResponse::dateDepart),
+            ColonneExport.date("dateFin", "Date de fin", 8f, LigneFonctionnelleSpecifiqueResponse::dateFin),
+            ColonneExport.statut("statut", "Statut", 7f, l -> l.expired() ? "Expirée" : "En cours",
+                    l -> l.expired() ? Ton.ROUGE : Ton.VERT));
+
     /**
-     * Exporte en PDF l'intégralité des lignes fonctionnelles spécifiques correspondant aux filtres
-     * fournis (mêmes critères que {@link #getLignesFonctionnellesSpecifiques}) — sans pagination.
-     * Réutilisé par les écrans encours ({@code criteria.actif() == true}) et archivées
-     * ({@code criteria.actif() == false}) : seul le titre du rapport varie selon ce critère.
-     * <p>
-     * Passe par {@link LigneFonctionnelleSpecifiqueMapper#toDto} pour le calcul encours/solde/expired
-     * — jamais recalculé ici (pas de duplication de logique métier, cf. CLAUDE.md).
+     * Exporte, en PDF ou en Excel, toutes les lignes correspondant aux filtres (sans pagination), à la date
+     * de consultation demandée, avec les colonnes demandées ({@code null} : toutes). Réutilisé par les
+     * écrans encours ({@code criteria.actif() == true}) et archivées ({@code criteria.actif() == false}).
+     * L'encours et le disponible viennent du mapper, comme à l'écran (jamais recalculés ici).
      */
     @Override
     @Transactional(readOnly = true)
-    public byte[] exportPdf(LigneFonctionnelleSpecifiqueSearchCriteria criteria, LocalDate dateReference, boolean payeSeulement) {
+    public byte[] exporter(LigneFonctionnelleSpecifiqueSearchCriteria criteria, LocalDate dateReference, boolean payeSeulement,
+                           FormatExport format, List<String> colonnes) {
         LocalDate dateD = encoursCautionService.resoudreDateConsultation(dateReference);
-        log.info("Export PDF des lignes fonctionnelles spécifiques — critères: {}, date de consultation: {}", criteria, dateD);
-
-        Specification<LigneFonctionnelleSpecifique> spec = LigneFonctionnelleSpecifiqueSpecification.searchByCriteria(criteria);
-        List<LigneFonctionnelleSpecifique> entities = ligneFonctionnelleSpecifiqueRepository.findAll(spec, Sort.by(Sort.Direction.ASC, "id"));
-        List<LigneFonctionnelleSpecifiqueResponse> lignes = entities.stream()
+        log.info("Export {} « Lignes fonctionnelles spécifiques » — critères: {}, date de consultation: {}, colonnes: {}", format, criteria, dateD, colonnes);
+        List<LigneFonctionnelleSpecifiqueResponse> lignes = ligneFonctionnelleSpecifiqueRepository.findAll(
+                        LigneFonctionnelleSpecifiqueSpecification.searchByCriteria(criteria), Sort.by(Sort.Direction.ASC, "id")).stream()
                 .map(entity -> ligneFonctionnelleSpecifiqueMapper.toDto(entity, dateD, payeSeulement))
-                .collect(Collectors.toList());
-
-        String title = "Lignes Fonctionnelles Spécifiques" + statusSuffix(criteria);
-        BigDecimal totalPlafond = lignes.stream()
-                .map(LigneFonctionnelleSpecifiqueResponse::plafond)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(2, RoundingMode.HALF_UP);
-
-        Color medBlue = Color.decode("#2563eb");
-        Color lightBlue = Color.decode("#dbeafe");
-        Color rowAlt = Color.decode("#f8fafc");
-        Color green = Color.decode("#16a34a");
-        Color red = Color.decode("#dc2626");
-        Color borderGray = Color.decode("#e5e7eb");
-        DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
-        try {
-            return staportPdfReportService.generateReport(title, PageSize.A4.rotate(), (doc, writer) -> {
-                try {
-                    Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                    Font subFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                    Font hdrFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                    Font cellFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-                    Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
-
-                    doc.add(Chunk.NEWLINE);
-                    doc.add(Chunk.NEWLINE);
-
-                    Paragraph titleParagraph = new Paragraph(title, titleFont);
-                    titleParagraph.setAlignment(Element.ALIGN_CENTER);
-                    doc.add(titleParagraph);
-
-                    Paragraph sub = new Paragraph(
-                            "Exporté le " + LocalDate.now().format(dateFmt)
-                                    + (dateD.isBefore(LocalDate.now())
-                                            ? "  •  Encours des lignes au " + dateD.format(dateFmt) : "")
-                                    + (payeSeulement ? "  •  Opérations payées uniquement" : "")
-                                    + "  •  " + lignes.size() + " ligne(s)",
-                            subFont);
-                    sub.setAlignment(Element.ALIGN_CENTER);
-                    sub.setSpacingAfter(8f);
-                    doc.add(sub);
-
-                    float[] colWidths = {14f, 12f, 12f, 10f, 10f, 10f, 8f, 10f, 10f, 8f};
-                    PdfPTable table = new PdfPTable(colWidths);
-                    table.setWidthPercentage(100f);
-                    table.setSpacingBefore(8f);
-                    table.setHeaderRows(1);
-
-                    for (String h : new String[]{
-                            "Banque", "Nature", "Marché", "Plafond (MAD)", "Encours (MAD)",
-                            "Disponible (MAD)", "Taux (%)", "Date Départ", "Date Fin", "Statut"}) {
-                        PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                        c.setBackgroundColor(medBlue);
-                        c.setPadding(5f);
-                        c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                        c.setBorderColor(Color.WHITE);
-                        c.setBorderWidth(0.5f);
-                        table.addCell(c);
-                    }
-
-                    for (int i = 0; i < lignes.size(); i++) {
-                        LigneFonctionnelleSpecifiqueResponse l = lignes.get(i);
-                        Color rowBg = i % 2 == 0 ? Color.WHITE : rowAlt;
-
-                        addPdfCell(table, l.banqueNom(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                        addPdfCell(table, l.natureLigneFonctionnelleLabel(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                        addPdfCell(table, l.marcheNumero(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                        addPdfCell(table, MontantFormatter.format(l.plafond()), cellFont, rowBg, borderGray, Element.ALIGN_RIGHT);
-                        addPdfCell(table, MontantFormatter.format(l.encours()), cellFont, rowBg, borderGray, Element.ALIGN_RIGHT);
-                        addPdfCell(table, MontantFormatter.format(l.solde()), cellFont, rowBg, borderGray, Element.ALIGN_RIGHT);
-                        addPdfCell(table, MontantFormatter.format(l.taux()), cellFont, rowBg, borderGray, Element.ALIGN_RIGHT);
-                        addPdfCell(table, l.dateDepart() != null ? l.dateDepart().format(dateFmt) : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-                        addPdfCell(table, l.dateFin() != null ? l.dateFin().format(dateFmt) : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-
-                        boolean expired = l.expired();
-                        PdfPCell statusCell = new PdfPCell(new Phrase(
-                                expired ? "EXPIRÉE" : "EN COURS",
-                                FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));
-                        statusCell.setBackgroundColor(expired ? red : green);
-                        statusCell.setPadding(4f);
-                        statusCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-                        statusCell.setBorderColor(borderGray);
-                        statusCell.setBorderWidth(0.5f);
-                        table.addCell(statusCell);
-                    }
-
-                    PdfPCell totalLabel = new PdfPCell(
-                            new Phrase("TOTAL — " + lignes.size() + " ligne(s)", totalFont));
-                    totalLabel.setColspan(3);
-                    totalLabel.setBackgroundColor(lightBlue);
-                    totalLabel.setPadding(5f);
-                    totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                    totalLabel.setBorderColor(medBlue);
-                    table.addCell(totalLabel);
-
-                    PdfPCell totalVal = new PdfPCell(
-                            new Phrase(MontantFormatter.format(totalPlafond), totalFont));
-                    totalVal.setBackgroundColor(lightBlue);
-                    totalVal.setPadding(5f);
-                    totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                    totalVal.setBorderColor(medBlue);
-                    table.addCell(totalVal);
-
-                    for (int j = 0; j < 6; j++) {
-                        PdfPCell empty = new PdfPCell(new Phrase(""));
-                        empty.setBackgroundColor(lightBlue);
-                        empty.setBorderColor(medBlue);
-                        table.addCell(empty);
-                    }
-
-                    doc.add(table);
-                } catch (DocumentException e) {
-                    throw new RuntimeException("Erreur lors de la génération du contenu du PDF des lignes fonctionnelles spécifiques.", e);
-                }
-            });
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur lors de la génération du PDF des lignes fonctionnelles spécifiques.", e);
+                .toList();
+        // Rappel des filtres : la date de consultation si elle est passée, la vue « payé uniquement » si elle est choisie.
+        List<String> filtres = new java.util.ArrayList<>();
+        if (dateD.isBefore(LocalDate.now())) {
+            filtres.add("Encours des lignes au " + dateD.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
         }
+        if (payeSeulement) {
+            filtres.add("Opérations payées uniquement");
+        }
+        TableauExport<LigneFonctionnelleSpecifiqueResponse> export = new TableauExport<>("Lignes fonctionnelles spécifiques" + statusSuffix(criteria), "Lignes spécifiques",
+                "ligne(s)", filtres, lignes);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
-    private String statusSuffix(LigneFonctionnelleSpecifiqueSearchCriteria criteria) {
+    private static String statusSuffix(LigneFonctionnelleSpecifiqueSearchCriteria criteria) {
         if (criteria == null || criteria.actif() == null) return "";
         return criteria.actif() ? " — En Cours" : " — Archivées";
     }
 
-    private void addPdfCell(PdfPTable table, String text, Font font, Color bg, Color border, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(4f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(border);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
-    }
 }

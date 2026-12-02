@@ -1,5 +1,6 @@
 package staport.finance.gBanque.commision.service;
 
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.commision.dtos.CommissionFusionRequest;
 import staport.finance.gBanque.commision.dtos.CommissionFusionResponse;
@@ -43,7 +44,8 @@ public interface ICommissionService {
     CommissionResponseDto updateCommission(Long id, CommissionRequestDto requestDto);
 
     /** Exporte en PDF l'intégralité des commissions correspondant aux critères fournis. */
-    byte[] exporterPdf(CommissionSearchDto searchDto);
+    /** Export PDF ou Excel de la liste filtrée, avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(CommissionSearchDto searchDto, FormatExport format, List<String> colonnes);
 
     /** Fusionne plusieurs commissions sur cautions en une seule (voir docs/modules/commission.md, §9). */
     CommissionFusionResponse fusionner(CommissionFusionRequest request);

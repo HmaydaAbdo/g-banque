@@ -1,6 +1,10 @@
 package staport.finance.gBanque.impayees.service;
 
-
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.charte.Charte.Ton;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import org.apache.logging.log4j.LogManager;
@@ -8,7 +12,6 @@ import org.apache.logging.log4j.Logger;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import staport.finance.gBanque.Bank.entities.Banque;
@@ -24,16 +27,9 @@ import staport.finance.gBanque.impayees.repository.ImpayeeRepository;
 import staport.finance.gBanque.impayees.specs.ImpayeeSpecifications;
 import staport.finance.gBanque.moyensDePaiements.virements.enums.Type;
 import staport.finance.gBanque.prefinancement.enums.Status;
-import staport.finance.gBanque.reports.service.StaportPdfReportService;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
-import com.lowagie.text.*;
-import com.lowagie.text.pdf.*;
-
-import java.awt.Color;
-import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,16 +51,16 @@ public class ImpayeeServiceImpl implements IImpayeeService {
     private final ImpayeeRepository impayeeRepository;
     private final IBanqueService banqueService;
     private final ImpayeeMapper impayeeMapper;
-    private final StaportPdfReportService staportPdfReportService;
+    private final TableauExportService tableauExportService;
 
     public ImpayeeServiceImpl(ImpayeeRepository impayeeRepository, IBanqueService banqueService, ImpayeeMapper impayeeMapper,
-                               StaportPdfReportService staportPdfReportService,
+                               TableauExportService tableauExportService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
         this.impayeeRepository = impayeeRepository;
         this.banqueService = banqueService;
         this.impayeeMapper = impayeeMapper;
-        this.staportPdfReportService = staportPdfReportService;
+        this.tableauExportService = tableauExportService;
     }
 
     @Override
@@ -175,162 +171,41 @@ public class ImpayeeServiceImpl implements IImpayeeService {
         }
     }
 
-    // ── Export PDF ────────────────────────────────────────────────────────────
+    // ── Export PDF / Excel ────────────────────────────────────────────────────
+
+    /** Colonnes exportables, dans l'ordre de la liste ; clés alignées sur le catalogue du frontend. */
+    static final List<ColonneExport<Impayee>> COLONNES_EXPORT = List.of(
+            ColonneExport.texte("libelle", "Libellé", 14f, Impayee::getLibelle),
+            ColonneExport.texte("banque", "Banque", 10f, x -> x.getBanque() != null ? x.getBanque().getNom() : null),
+            ColonneExport.texte("motif", "Motif", 10f, x -> x.getMotif() != null ? x.getMotif().name() : null),
+            ColonneExport.texte("numero", "Numéro", 9f, Impayee::getNumero),
+            ColonneExport.centre("type", "Type", 9f, x -> x.getType() == null ? null : x.getType() == Type.ENCAISSEMENT ? "Encaissement" : "Décaissement"),
+            ColonneExport.montant("montant", "Montant (MAD)", 10f, Impayee::getMontant,
+                    x -> x.getType() == null ? Ton.NOIR : x.getType() == Type.ENCAISSEMENT ? Ton.VERT : Ton.ROUGE),
+            ColonneExport.date("dateEmission", "Date d'émission", 8f, Impayee::getDateEmission),
+            ColonneExport.date("dateOperation", "Date d'opération", 8f, Impayee::getDateOperation),
+            ColonneExport.date("dateValeur", "Date de valeur", 8f, Impayee::getDateValeur),
+            ColonneExport.texte("observation", "Observation", 12f, Impayee::getObservation),
+            ColonneExport.statut("statut", "Statut", 7f, x -> x.getStatus() == null ? null : x.getStatus() == Status.PAYE ? "Payée" : "Prévue",
+                    x -> x.getStatus() == Status.PAYE ? Ton.VERT : Ton.ROUGE));
 
     /**
-     * Génère un export PDF de l'intégralité des impayées correspondant aux critères fournis
-     * (mêmes filtres que {@link #searchImpayees}) — sans pagination : le fichier imprime la
-     * totalité des résultats filtrés, pas seulement la page affichée à l'écran.
+     * Exporte, en PDF ou en Excel, toutes les lignes correspondant aux critères de la liste (sans
+     * pagination), avec les colonnes demandées ({@code null} : toutes).
      */
     @Override
     @Transactional(readOnly = true)
-    public byte[] exporterPdf(ImpayeeSearchDto searchDto) {
-        log.info("Export PDF impayées — critères: {}", searchDto);
-
-        Specification<Impayee> spec = ImpayeeSpecifications.buildSpecification(searchDto);
-        List<Impayee> impayees = impayeeRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateEmission"));
-
-        BigDecimal totalMontant = sumMontant(impayees);
-        List<String> filterLines = buildFilterSummary(searchDto);
-
-        return genererPdf("État des Impayées", impayees, totalMontant, filterLines);
+    public byte[] exporter(ImpayeeSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des impayées — critères: {}, colonnes: {}", format, searchDto, colonnes);
+        List<Impayee> lignes = impayeeRepository.findAll(ImpayeeSpecifications.buildSpecification(searchDto),
+                Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
+        TableauExport<Impayee> export = new TableauExport<>("État des Impayées", "Impayées", "impayée(s)",
+                buildFilterSummary(searchDto), lignes);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
     private String libelleType(Type type) {
         return type == Type.ENCAISSEMENT ? "Encaissements" : "Décaissements";
-    }
-
-    private BigDecimal sumMontant(List<Impayee> impayees) {
-        return impayees.stream()
-                .map(Impayee::getMontant)
-                .filter(java.util.Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    private byte[] genererPdf(String title, List<Impayee> impayees, BigDecimal totalMontant, List<String> filterLines) {
-        try {
-            return staportPdfReportService.generateReport(
-                title,
-                PageSize.A4.rotate(),
-                (doc, writer) -> {
-                    try {
-                        doc.add(Chunk.NEWLINE);
-                        doc.add(Chunk.NEWLINE);
-
-                        Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                        Font subFont   = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                        Font hdrFont   = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                        Font cellFont  = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-                        Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
-
-                        Paragraph titlePara = new Paragraph(title, titleFont);
-                        titlePara.setAlignment(Element.ALIGN_CENTER);
-                        doc.add(titlePara);
-
-                        String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT)
-                                + "  •  " + impayees.size() + " ligne(s)";
-                        if (!filterLines.isEmpty()) {
-                            exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
-                        }
-                        Paragraph sub = new Paragraph(exportInfo, subFont);
-                        sub.setAlignment(Element.ALIGN_CENTER);
-                        sub.setSpacingAfter(8f);
-                        doc.add(sub);
-
-                        Color medBlue    = Color.decode("#2563eb");
-                        Color lightBlue  = Color.decode("#dbeafe");
-                        Color rowAlt     = Color.decode("#f8fafc");
-                        Color green      = Color.decode("#16a34a");
-                        Color orange     = Color.decode("#ea580c");
-                        Color borderGray = Color.decode("#e5e7eb");
-
-                        float[] colWidths = {17f, 13f, 11f, 10f, 11f, 12f, 12f, 10f};
-                        PdfPTable table = new PdfPTable(colWidths);
-                        table.setWidthPercentage(100f);
-                        table.setSpacingBefore(8f);
-                        table.setHeaderRows(1);
-
-                        for (String h : new String[]{
-                                "Libellé", "Banque", "Motif", "Numéro", "Type", "Montant (MAD)", "Date émission", "Statut"}) {
-                            PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                            c.setBackgroundColor(medBlue);
-                            c.setPadding(5f);
-                            c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                            c.setBorderColor(Color.WHITE);
-                            c.setBorderWidth(0.5f);
-                            table.addCell(c);
-                        }
-
-                        for (int i = 0; i < impayees.size(); i++) {
-                            Impayee p = impayees.get(i);
-                            Color rowBg = i % 2 == 0 ? Color.WHITE : rowAlt;
-
-                            addPdfCell(table, p.getLibelle(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                            addPdfCell(table, p.getBanque() != null ? p.getBanque().getNom() : "—", cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                            addPdfCell(table, p.getMotif() != null ? p.getMotif().name() : "—", cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                            addPdfCell(table, p.getNumero(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                            addPdfCell(table, p.getType() != null ? p.getType().name() : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-                            addPdfCell(table, MontantFormatter.format(p.getMontant()), cellFont, rowBg, borderGray, Element.ALIGN_RIGHT);
-                            addPdfCell(table, p.getDateEmission() != null ? p.getDateEmission().format(DATE_FMT) : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-
-                            boolean paye = p.getStatus() == Status.PAYE;
-                            PdfPCell statusCell = new PdfPCell(new Phrase(
-                                    paye ? "PAYÉE" : "PRÉVUE",
-                                    FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));
-                            statusCell.setBackgroundColor(paye ? green : orange);
-                            statusCell.setPadding(4f);
-                            statusCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-                            statusCell.setBorderColor(borderGray);
-                            statusCell.setBorderWidth(0.5f);
-                            table.addCell(statusCell);
-                        }
-
-                        // Ligne total
-                        PdfPCell totalLabel = new PdfPCell(
-                                new Phrase("TOTAL — " + impayees.size() + " ligne(s)", totalFont));
-                        totalLabel.setColspan(5);
-                        totalLabel.setBackgroundColor(lightBlue);
-                        totalLabel.setPadding(5f);
-                        totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                        totalLabel.setBorderColor(medBlue);
-                        table.addCell(totalLabel);
-
-                        PdfPCell totalVal = new PdfPCell(
-                                new Phrase(MontantFormatter.format(totalMontant) + " MAD", totalFont));
-                        totalVal.setBackgroundColor(lightBlue);
-                        totalVal.setPadding(5f);
-                        totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                        totalVal.setBorderColor(medBlue);
-                        table.addCell(totalVal);
-
-                        for (int j = 0; j < 2; j++) {
-                            PdfPCell empty = new PdfPCell(new Phrase(""));
-                            empty.setBackgroundColor(lightBlue);
-                            empty.setBorderColor(medBlue);
-                            table.addCell(empty);
-                        }
-
-                        doc.add(table);
-
-                    } catch (DocumentException e) {
-                        throw new RuntimeException("Erreur génération contenu PDF impayées", e);
-                    }
-                }
-            );
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur lors de la génération du PDF des impayées", e);
-        }
-    }
-
-    private void addPdfCell(PdfPTable table, String text, Font font,
-                             Color bg, Color border, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(4f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(border);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
     }
 
     private List<String> buildFilterSummary(ImpayeeSearchDto dto) {

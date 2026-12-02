@@ -108,7 +108,7 @@ public class RecapMoyenPaiementServiceImpl implements IRecapMoyenPaiementService
                 type == Type.ENCAISSEMENT
                         ? ColonneExport.texte("tiers", "Émetteur", 11f, RecapMoyenPaiementItem::emetteur)
                         : ColonneExport.texte("tiers", "Bénéficiaire", 11f, RecapMoyenPaiementItem::beneficiaire),
-                ColonneExport.montant("montant", "Montant (MAD)", 10f, RecapMoyenPaiementItem::montant),
+                ColonnesMoyenPaiement.montant(RecapMoyenPaiementItem::montant, l -> type),
                 ColonneExport.date("dateOperation", "Date d'opération", 8f, RecapMoyenPaiementItem::dateOperation),
                 ColonneExport.date("dateValeur", "Date de valeur", 8f, RecapMoyenPaiementItem::dateValeur),
                 ColonneExport.date("dateEcheance", "Date d'échéance", 8f, RecapMoyenPaiementItem::dateEcheance),

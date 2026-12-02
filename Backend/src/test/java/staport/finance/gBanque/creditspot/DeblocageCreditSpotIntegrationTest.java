@@ -398,7 +398,7 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
         assertThatThrownBy(() -> controller.getById(1L)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.rechercher(new DeblocageCreditSpotSearchDto(null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null), PageRequest.of(0, 10))).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> controller.exporterPdf(null)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> controller.exporterPdf(null, null)).isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
@@ -420,8 +420,8 @@ class DeblocageCreditSpotIntegrationTest extends AbstractIntegrationTest {
                 null, null, null, null, null, null, null, null, null), PageRequest.of(0, 10)).getBody().getTotalElements()).isZero();
 
         var criteres = new DeblocageCreditSpotSearchDto(banqueId, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
-        assertThat(controller.exporterPdf(criteres).getBody()).startsWith("%PDF".getBytes());
-        assertThat(controller.exporterExcel(criteres).getBody()).isNotEmpty();
+        assertThat(controller.exporterPdf(criteres, null).getBody()).startsWith("%PDF".getBytes());
+        assertThat(controller.exporterExcel(criteres, null).getBody()).isNotEmpty();
     }
 
     private List<DeblocageCreditSpotResponseDto> chercher(long banqueId, String libelle, String observation, BigDecimal min, BigDecimal max) {

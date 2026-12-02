@@ -213,7 +213,7 @@ public class ChequeService {
             ColonneExport.date("dateEcheance", "Date d'échéance", 8f, Cheque::getDateEcheance),
             ColonneExport.date("dateOperation", "Date d'opération", 8f, Cheque::getDateOperation),
             ColonneExport.date("dateValeur", "Date de valeur", 8f, Cheque::getDateValeur),
-            ColonneExport.montant("montant", "Montant (MAD)", 10f, Cheque::getMontant),
+            ColonnesMoyenPaiement.montant(Cheque::getMontant, Cheque::getType),
             ColonneExport.texte("emetteur", "Émetteur", 11f, Cheque::getEmetteur),
             ColonneExport.texte("beneficiaire", "Bénéficiaire", 11f, Cheque::getBeneficiaire),
             ColonneExport.texte("banque", "Banque", 10f, c -> c.getBanque() != null ? c.getBanque().getNom() : null),

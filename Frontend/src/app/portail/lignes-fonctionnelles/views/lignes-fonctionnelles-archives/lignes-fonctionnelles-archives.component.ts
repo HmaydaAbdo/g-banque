@@ -24,6 +24,8 @@ import { LigneFonctionnelleSearchCriteria } from "../../dtos/LigneFonctionnelleS
 import { Subject, BehaviorSubject, combineLatest, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil, switchMap, catchError, tap } from 'rxjs/operators';
 import {LineNavigationService, LineType} from "../../services/LineNavigationService";
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { LIGNE_FONCTIONNELLE_COLONNES_EXPORT } from '../../dtos/ligne-fonctionnelle-colonnes-export';
 
 const MARCHE_PAGE_SIZE = 10;
 const DEBOUNCE_TIME = 300;
@@ -32,6 +34,7 @@ const DEBOUNCE_TIME = 300;
   selector: 'app-lignes-fonctionnelles-archives',
   standalone: true,
   imports: [
+    ExportListeComponent,
     BreadcrumbModule,
     ButtonDirective,
     ConfirmDialogModule,
@@ -67,7 +70,6 @@ export class LignesFonctionnellesArchivesComponent implements OnInit, OnDestroy 
   // true dès le départ : la table lazy déclenche son premier chargement à l'initialisation ;
   // démarrer à false provoquerait NG0100 (valeur modifiée pendant le premier cycle de détection).
   loading: boolean = true;
-  exporting: boolean = false;
   first: number = 0;
   rows: number = 10;
   sortField: string | string[] = 'id';
@@ -372,27 +374,17 @@ export class LignesFonctionnellesArchivesComponent implements OnInit, OnDestroy 
     this.lineNavigationService.redirectToLineDetails(lineId, label, LineType.GENERAL, { natureCaution });
   }
 
-  // ========== EXPORT PDF ==========
+  // ========== EXPORT PDF / EXCEL ==========
 
-  exportPdf(): void {
-    this.exporting = true;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = LIGNE_FONCTIONNELLE_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'lignes_fonctionnelles_archivees';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) => {
     const criteria: LigneFonctionnelleSearchCriteria = this.searchForm.value;
-
-    this.ligneFonctionnelleService.exportPdf(criteria).subscribe({
-      next: (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `lignes_fonctionnelles_archivees_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
-        this.exporting = false;
-      }
-    });
-  }
+    return this.ligneFonctionnelleService.exporter(criteria, format, colonnes);
+  };
 
 }

@@ -1,5 +1,9 @@
 package staport.finance.gBanque.fraisBancaires.controller;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import java.util.List;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.FormatExport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -7,9 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -74,18 +75,27 @@ public class FraisBancaireController {
         return ResponseEntity.ok(page);
     }
 
-    @Operation(summary = "Exporter en PDF les frais bancaires",
-            description = "Mêmes critères que POST /frais-bancaire/search — sans pagination")
+    @Operation(summary = "Exporter les frais bancaires en PDF",
+            description = "Mêmes critères que la liste, sans pagination. Paramètre `colonnes` répétable : colonnes à "
+                    + "inclure, dans l'ordre de la liste ; absent ou sans clé reconnue : toutes.")
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exportFraisBancairePdf(FraisBancaireSearchDto searchDto) {
-        log.info("Requête REST pour exporter en PDF les frais bancaires - Critères: {}", searchDto);
-        byte[] pdf = fraisBancaireService.exportFraisBancairePdf(searchDto);
-        String filename = "frais_bancaires_" + LocalDate.now() + ".pdf";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", filename);
-        return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
+    public ResponseEntity<byte[]> exporterPdf(FraisBancaireSearchDto searchDto,
+                                              @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.PDF, colonnes);
+    }
+
+    @Operation(summary = "Exporter les frais bancaires en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterExcel(FraisBancaireSearchDto searchDto,
+                                                @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exporter(FraisBancaireSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, fraisBancaireService.exporter(searchDto, format, colonnes), "frais_bancaires");
     }
 
     @Operation(summary = "Modifier un frais bancaire")

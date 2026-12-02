@@ -36,10 +36,8 @@ import { InputNumberModule } from "primeng/inputnumber";
 import { parseLocalDate } from '../../../../global/types/date.utils';
 import {AuthService} from "../../../../../auth/services/auth.service";
 import { CalendarModule } from "primeng/calendar";
-import { OverlayPanel, OverlayPanelModule } from "primeng/overlaypanel";
-import { CheckboxModule } from "primeng/checkbox";
-import { FormsModule } from "@angular/forms";
-import { CONTRAT_LEASING_EXPORT_COLUMNS, ContratLeasingExportFormat } from "../../dtos/contrat-leasing-export-columns";
+import { CONTRAT_LEASING_EXPORT_COLUMNS } from "../../dtos/contrat-leasing-export-columns";
+import { ExportListeComponent, ExporterListe } from '../../../../global/shared-components/export-liste/export-liste.component';
 
 @Component({
   selector: 'app-contrat-leasing-list',
@@ -47,6 +45,7 @@ import { CONTRAT_LEASING_EXPORT_COLUMNS, ContratLeasingExportFormat } from "../.
   styleUrls: ['./contrats-leasing-list.component.scss'],
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     ReactiveFormsModule,
     CardModule,
@@ -65,10 +64,7 @@ import { CONTRAT_LEASING_EXPORT_COLUMNS, ContratLeasingExportFormat } from "../.
     BreadcrumbModule,
     ProgressSpinnerModule,
     InputNumberModule,
-    CalendarModule,
-    FormsModule,
-    OverlayPanelModule,
-    CheckboxModule
+    CalendarModule
   ],
   providers: [MessageService, DialogService, ConfirmationService]
 })
@@ -87,7 +83,6 @@ export class ContratLeasingListComponent implements OnInit, OnDestroy {
   contrats: ContratLeasingResponseDTO[] = [];
   totalRecords: number = 0;
   loading: boolean = false;
-  exporting: boolean = false;
 
   searchForm!: FormGroup;
 
@@ -255,37 +250,13 @@ export class ContratLeasingListComponent implements OnInit, OnDestroy {
     }
   }
 
-  @ViewChild('exportColumnsPanel') exportColumnsPanel!: OverlayPanel;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = CONTRAT_LEASING_EXPORT_COLUMNS;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'contrats_leasing_actifs';
 
-  /** Format sélectionné dans le panneau d'export — PDF par défaut. */
-  exportFormat: ContratLeasingExportFormat = 'pdf';
-
-  /** Colonnes exportables (PDF et Excel) — toutes cochées par défaut. */
-  exportColumns = CONTRAT_LEASING_EXPORT_COLUMNS.map(c => ({ ...c, checked: true }));
-
-  get hasSelectedColumns(): boolean {
-    return this.exportColumns.some(c => c.checked);
-  }
-
-  /** Ouvre/ferme le panneau de sélection du format et des colonnes, ancré au bouton "Exporter". */
-  toggleExportPanel(event: Event): void {
-    this.exportColumnsPanel.toggle(event);
-  }
-
-  toggleAllColumns(checked: boolean): void {
-    this.exportColumns.forEach(c => c.checked = checked);
-  }
-
-  /**
-   * Exporte (PDF ou Excel selon {@link exportFormat}) l'intégralité des contrats correspondant aux
-   * filtres actuellement appliqués — pas seulement la page affichée — en ne retenant que les
-   * colonnes cochées dans le panneau d'export.
-   */
-  confirmExport(): void {
-    if (!this.hasSelectedColumns) return;
-
-    this.exportColumnsPanel.hide();
-    this.exporting = true;
+  /** Export PDF ou Excel de tous les contrats correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) => {
     const searchCriteria: ContratLeasingSearchDTO = {
       numeroContrat: this.searchForm.get('numeroContrat')?.value || undefined,
       immobilisation: this.searchForm.get('immobilisation')?.value || undefined,
@@ -296,26 +267,8 @@ export class ContratLeasingListComponent implements OnInit, OnDestroy {
       dateDebutMin: this.searchForm.get('dateDebutMin')?.value ?? undefined,
       dateDebutMax: this.searchForm.get('dateDebutMax')?.value ?? undefined
     };
-
-    const colonnes = this.exportColumns.filter(c => c.checked).map(c => c.key);
-    const extension = this.exportFormat === 'pdf' ? 'pdf' : 'xlsx';
-
-    this.contratLeasingService.exportActiveContrats(searchCriteria, this.exportFormat, colonnes).subscribe({
-      next: (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `contrats_leasing_actifs_${new Date().toISOString().slice(0, 10)}.${extension}`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export." });
-        this.exporting = false;
-      }
-    });
-  }
+    return this.contratLeasingService.exportActiveContrats(searchCriteria, format, colonnes);
+  };
 
   createNewContrat(): void {
     this.wizardService.resetContract();

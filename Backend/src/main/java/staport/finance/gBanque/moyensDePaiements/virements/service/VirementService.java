@@ -224,7 +224,7 @@ public class VirementService {
                 ColonneExport.texte("banqueBeneficiaire", type == Type.ENCAISSEMENT ? "Banque d'encaissement" : "Banque bénéficiaire", 10f,
                         VirementService::banqueBeneficiaireNom),
                 ColonneExport.texte("ribBeneficiaire", "RIB bénéficiaire", 12f, Virement::getRibBeneficiaire),
-                ColonneExport.montant("montant", "Montant (MAD)", 10f, Virement::getMontant),
+                ColonnesMoyenPaiement.montant(Virement::getMontant, Virement::getType),
                 ColonneExport.texte("libelle", "Libellé", 11f, VirementService::libelle),
                 ColonneExport.texte("observation", "Observation", 9f, VirementService::observation),
                 ColonnesMoyenPaiement.statut(Virement::getStatut));

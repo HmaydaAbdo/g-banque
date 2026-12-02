@@ -156,10 +156,10 @@
 
           <span class="flex-auto"></span>
 
-          <button type="button" pButton pRipple label="Exporter PDF" icon="pi pi-file-pdf"
-                  size="small" severity="secondary"
-                  pTooltip="Exporte exactement les lignes filtrées" tooltipPosition="left"
-                  [loading]="exporting" (click)="exportPdf()"></button>
+          @if (banqueIdFromRoute && selectedRapprochementId) {
+            <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"
+                              infoBulle="Exporte exactement les lignes filtrées, en PDF ou en Excel, avec les colonnes choisies."></app-export-liste>
+          }
         </div>
       </ng-template>
 

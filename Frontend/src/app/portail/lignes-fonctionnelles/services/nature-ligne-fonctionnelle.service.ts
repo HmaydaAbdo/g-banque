@@ -8,6 +8,7 @@ import { NatureLigneFonctionnelleRequest } from '../dtos/nature-ligne-fonctionne
 import { NatureLigneFonctionnelleSearchCriteria } from '../dtos/nature-ligne-fonctionnelle/NatureLigneFonctionnelleSearchCriteria';
 import { PorteeNature } from '../dtos/nature-ligne-fonctionnelle/PorteeNature';
 import { PageResponse } from '../../global/types/PageResponse';
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 @Injectable({
   providedIn: 'root',
@@ -106,12 +107,8 @@ export class NatureLigneFonctionnelleService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  /**
-   * Exporte en PDF les natures correspondant aux filtres fournis (mêmes critères que
-   * {@link getAllNatureLigneFonctionnelles}) — sans pagination.
-   * GET /natures-lignes-fonctionnelles/export/pdf
-   */
-  exportNaturesPdf(criteria: NatureLigneFonctionnelleSearchCriteria): Observable<Blob> {
+  /** Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres (sans pagination), avec les colonnes choisies. */
+  exporter(criteria: NatureLigneFonctionnelleSearchCriteria, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
     if (criteria?.code) {
       params = params.append('code', criteria.code);
@@ -125,6 +122,6 @@ export class NatureLigneFonctionnelleService {
     if (criteria?.portee) {
       params = params.append('portee', criteria.portee);
     }
-    return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 }

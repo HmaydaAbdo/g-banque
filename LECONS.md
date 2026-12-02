@@ -76,3 +76,14 @@ posée en ligne à côté du bouton « Réinitialiser » : la carte s'élargissa
 Préfinancements, Factoring…). Corrigé une fois dans `styles.scss` (`min-width: 0`, `max-width: 100%`, rétrécissement autorisé
 dans un conteneur `md:flex-row`). De même, un bloc `overflow: hidden` dans une page en colonne flexible doit garder
 `flex-shrink: 0`, sinon il se rétrécit à la hauteur de l'écran et coupe son contenu (liste des Marchés).
+
+## 8. Un document exporté se juge ouvert, sur de vraies données (02/12/2026)
+
+Les exports avaient passé leurs tests (bonnes lignes, bons totaux) et ont pourtant été jugés « chaotiques » : couleurs
+de fond partout, styles différents d'un document à l'autre, « Page 1 sur 3 » sur 2 pages, total seul en haut d'une page,
+dossier de 68 pages dont la moitié presque vides. Un test sur le texte ne voit rien de tout cela.
+
+**Règle** : un export (PDF ou Excel) n'est terminé qu'après avoir été **ouvert et regardé**, page par page, sur les
+données réelles (rendu en image du PDF ; en-tête figée, filtres, dates et montants réels de l'Excel), y compris une fin
+de page. Toute mise en forme passe par la charte commune (`conventions/design-patterns.md`, « Exports PDF et Excel ») :
+pas de style propre à un module.

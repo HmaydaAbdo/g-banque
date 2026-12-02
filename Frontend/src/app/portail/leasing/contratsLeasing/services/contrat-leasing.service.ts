@@ -7,7 +7,7 @@ import { PageResponse } from "../../../global/types/PageResponse";
 import { ContratLeasingSearchDTO } from "../dtos/contrat-leasing-search";
 import { environment } from "../../../../../environments/environment";
 import { toLocalDateString } from "../../../global/types/date.utils";
-import { ContratLeasingExportFormat } from "../dtos/contrat-leasing-export-columns";
+import { avecColonnes, FormatExport } from '../../../global/shared-components/export-liste/export-liste.component';
 
 
 
@@ -118,7 +118,7 @@ export class ContratLeasingService {
    * Exporte (PDF ou Excel) l'intégralité des contrats actifs correspondant aux filtres fournis
    * (mêmes critères que {@link getActiveContrats}, sans pagination), limitée aux colonnes demandées.
    */
-  exportActiveContrats(searchDTO: ContratLeasingSearchDTO, format: ContratLeasingExportFormat, colonnes: string[]): Observable<Blob> {
+  exportActiveContrats(searchDTO: ContratLeasingSearchDTO, format: FormatExport, colonnes: string[]): Observable<Blob> {
     return this.export('actifs', format, searchDTO, colonnes);
   }
 
@@ -126,7 +126,7 @@ export class ContratLeasingService {
    * Exporte (PDF ou Excel) l'intégralité des contrats en attente de main levée correspondant
    * aux filtres fournis (mêmes critères que {@link getPendingLienReleaseContrats}).
    */
-  exportPendingLienReleaseContrats(searchDTO: ContratLeasingSearchDTO, format: ContratLeasingExportFormat, colonnes: string[]): Observable<Blob> {
+  exportPendingLienReleaseContrats(searchDTO: ContratLeasingSearchDTO, format: FormatExport, colonnes: string[]): Observable<Blob> {
     return this.export('en-attente-main-levee', format, searchDTO, colonnes);
   }
 
@@ -134,19 +134,17 @@ export class ContratLeasingService {
    * Exporte (PDF ou Excel) l'intégralité des contrats clôturés correspondant aux filtres fournis
    * (mêmes critères que {@link getInactiveContrats}).
    */
-  exportInactiveContrats(searchDTO: ContratLeasingSearchDTO, format: ContratLeasingExportFormat, colonnes: string[]): Observable<Blob> {
+  exportInactiveContrats(searchDTO: ContratLeasingSearchDTO, format: FormatExport, colonnes: string[]): Observable<Blob> {
     return this.export('inactifs', format, searchDTO, colonnes);
   }
 
   private export(
     path: 'actifs' | 'en-attente-main-levee' | 'inactifs',
-    format: ContratLeasingExportFormat,
+    format: FormatExport,
     searchDTO: ContratLeasingSearchDTO,
     colonnes: string[]
   ): Observable<Blob> {
-    let params = this.buildFilterParams(searchDTO);
-    colonnes.forEach(colonne => params = params.append('colonnes', colonne));
-    return this.http.get(`${this.apiUrl}/${path}/export/${format}`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/${path}/export/${format}`, { params: avecColonnes(this.buildFilterParams(searchDTO), colonnes), responseType: 'blob' });
   }
 
   getActiveContrats(

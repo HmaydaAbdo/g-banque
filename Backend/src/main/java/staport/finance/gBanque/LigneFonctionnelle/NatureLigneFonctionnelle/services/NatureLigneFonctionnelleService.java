@@ -1,14 +1,9 @@
 package staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services;
 
-import com.lowagie.text.Chunk;
-import com.lowagie.text.DocumentException;
-import com.lowagie.text.Element;
-import com.lowagie.text.Font;
-import com.lowagie.text.FontFactory;
-import com.lowagie.text.Paragraph;
-import com.lowagie.text.Phrase;
-import com.lowagie.text.pdf.PdfPCell;
-import com.lowagie.text.pdf.PdfPTable;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.ColonneExport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -33,9 +28,7 @@ import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.exception.customExceptions.DuplicateEntryException;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
-import staport.finance.gBanque.reports.service.StaportPdfReportService;
 
-import java.awt.Color;
 import java.util.List;
 import java.util.Optional;
 
@@ -82,19 +75,19 @@ public class NatureLigneFonctionnelleService implements INatureLigneFonctionnell
     private final NatureLigneFonctionnelleMapper mapper;
     private final ILigneFonctionnelleService ligneFonctionnelleService;
     private final ILigneFonctionnelleSpecifiqueService ligneFonctionnelleSpecifiqueService;
-    private final StaportPdfReportService staportPdfReportService;
+    private final TableauExportService tableauExportService;
 
     public NatureLigneFonctionnelleService(
             NatureLigneFonctionnelleRepository repository,
             NatureLigneFonctionnelleMapper mapper,
             ILigneFonctionnelleService ligneFonctionnelleService,
             ILigneFonctionnelleSpecifiqueService ligneFonctionnelleSpecifiqueService,
-            StaportPdfReportService staportPdfReportService) {
+            TableauExportService tableauExportService) {
         this.repository                   = repository;
         this.mapper                       = mapper;
         this.ligneFonctionnelleService = ligneFonctionnelleService;
         this.ligneFonctionnelleSpecifiqueService = ligneFonctionnelleSpecifiqueService;
-        this.staportPdfReportService = staportPdfReportService;
+        this.tableauExportService = tableauExportService;
     }
 
     // ── Create ───────────────────────────────────────────────────────────────
@@ -192,7 +185,6 @@ public class NatureLigneFonctionnelleService implements INatureLigneFonctionnell
         repository.deleteById(id);
     }
 
-
     @Override
     public Long findFaciliteDeCaisseNatureId() {
         return repository.findByCode(FC_CODE)
@@ -208,7 +200,6 @@ public class NatureLigneFonctionnelleService implements INatureLigneFonctionnell
                         "Nature de ligne fonctionnelle non trouvée avec l'ID : " + id));
     }
 
-
     @Override
     public Optional<NatureLigneFonctionnelle> findByCode(String code) {
         return repository.findByCode(code);
@@ -219,96 +210,31 @@ public class NatureLigneFonctionnelleService implements INatureLigneFonctionnell
         return repository.findByLabel(label);
     }
 
-    // ── Export PDF ───────────────────────────────────────────────────────────
+    // ── Export PDF / Excel ────────────────────────────────────────────────────
+
+    /** Colonnes exportables, dans l'ordre de la liste ; clés alignées sur le catalogue du frontend. */
+    static final List<ColonneExport<NatureLigneFonctionnelle>> COLONNES_EXPORT = List.of(
+            ColonneExport.centre("code", "Code", 8f, NatureLigneFonctionnelle::getCode),
+            ColonneExport.texte("libelle", "Libellé", 16f, NatureLigneFonctionnelle::getLabel),
+            ColonneExport.texte("description", "Description", 24f, NatureLigneFonctionnelle::getDescription),
+            ColonneExport.centre("portee", "Portée", 12f, x -> porteeLabel(x.getPortee())));
 
     /**
-     * Exporte en PDF l'intégralité des natures correspondant aux filtres fournis (mêmes critères
-     * que {@code GET /natures-lignes-fonctionnelles}) — sans pagination : le fichier contient
-     * tous les résultats filtrés, pas seulement la page affichée à l'écran.
+     * Exporte, en PDF ou en Excel, toutes les lignes correspondant aux critères de la liste (sans
+     * pagination), avec les colonnes demandées ({@code null} : toutes).
      */
     @Override
     @Transactional(readOnly = true)
-    public byte[] exportNaturesPdf(NatureLigneFonctionnelleSearchCriteria criteria) {
-        log.info("Export PDF des natures de lignes fonctionnelles — critères: {}", criteria);
-
-        Specification<NatureLigneFonctionnelle> spec = NatureLigneFonctionnelleSpecification.searchByCriteria(criteria);
-        List<NatureLigneFonctionnelle> natures = repository.findAll(spec, Sort.by(Sort.Direction.ASC, "id"));
-
-        String title = "Natures de Lignes Fonctionnelles";
-        Color medBlue = Color.decode("#2563eb");
-        Color rowAlt = Color.decode("#f8fafc");
-        Color borderGray = Color.decode("#e5e7eb");
-
-        try {
-            return staportPdfReportService.generateReport(title, (doc, writer) -> {
-                try {
-                    Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                    Font subFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                    Font hdrFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                    Font cellFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-
-                    doc.add(Chunk.NEWLINE);
-                    doc.add(Chunk.NEWLINE);
-
-                    Paragraph titleParagraph = new Paragraph(title, titleFont);
-                    titleParagraph.setAlignment(Element.ALIGN_CENTER);
-                    doc.add(titleParagraph);
-
-                    Paragraph sub = new Paragraph(
-                            "Exporté le " + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                                    + "  •  " + natures.size() + " nature(s)",
-                            subFont);
-                    sub.setAlignment(Element.ALIGN_CENTER);
-                    sub.setSpacingAfter(8f);
-                    doc.add(sub);
-
-                    float[] colWidths = {15f, 20f, 35f, 20f};
-                    PdfPTable table = new PdfPTable(colWidths);
-                    table.setWidthPercentage(100f);
-                    table.setSpacingBefore(8f);
-                    table.setHeaderRows(1);
-
-                    for (String h : new String[]{"Code", "Libellé", "Description", "Portée"}) {
-                        PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                        c.setBackgroundColor(medBlue);
-                        c.setPadding(5f);
-                        c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                        c.setBorderColor(Color.WHITE);
-                        c.setBorderWidth(0.5f);
-                        table.addCell(c);
-                    }
-
-                    for (int i = 0; i < natures.size(); i++) {
-                        NatureLigneFonctionnelle n = natures.get(i);
-                        Color rowBg = i % 2 == 0 ? Color.WHITE : rowAlt;
-
-                        addPdfCell(table, n.getCode(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                        addPdfCell(table, n.getLabel(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                        addPdfCell(table, n.getDescription(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                        addPdfCell(table, porteeLabel(n.getPortee()), cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-                    }
-
-                    doc.add(table);
-                } catch (DocumentException e) {
-                    throw new RuntimeException("Erreur lors de la génération du contenu du PDF des natures.", e);
-                }
-            });
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur lors de la génération du PDF des natures.", e);
-        }
+    public byte[] exporter(NatureLigneFonctionnelleSearchCriteria criteria, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des natures de lignes fonctionnelles — critères: {}, colonnes: {}", format, criteria, colonnes);
+        List<NatureLigneFonctionnelle> lignes = repository.findAll(NatureLigneFonctionnelleSpecification.searchByCriteria(criteria),
+                Sort.by(Sort.Direction.ASC, "id"));
+        TableauExport<NatureLigneFonctionnelle> export = new TableauExport<>("Natures de lignes fonctionnelles", "Natures",
+                "nature(s)", List.of(), lignes);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
-    private void addPdfCell(PdfPTable table, String text, Font font, Color bg, Color border, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(4f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(border);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
-    }
-
-    private String porteeLabel(PorteeNature portee) {
+    private static String porteeLabel(PorteeNature portee) {
         if (portee == null) return "—";
         return switch (portee) {
             case GENERALE -> "Générale uniquement";

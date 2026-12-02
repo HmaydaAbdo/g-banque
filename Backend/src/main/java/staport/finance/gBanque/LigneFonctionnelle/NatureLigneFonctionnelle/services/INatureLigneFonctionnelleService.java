@@ -1,5 +1,6 @@
 package staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services;
 
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.dtos.NatureLigneFonctionnelleRequest;
@@ -88,5 +89,6 @@ public interface INatureLigneFonctionnelleService {
      * Exporte en PDF l'intégralité des natures correspondant aux filtres fournis (mêmes critères
      * que {@link #getAllNatureLigneFonctionnelles}) — sans pagination.
      */
-    byte[] exportNaturesPdf(NatureLigneFonctionnelleSearchCriteria criteria);
+    /** Export PDF ou Excel de la liste filtrée, avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(NatureLigneFonctionnelleSearchCriteria criteria, FormatExport format, List<String> colonnes);
 }

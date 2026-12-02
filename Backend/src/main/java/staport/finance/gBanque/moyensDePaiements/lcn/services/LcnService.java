@@ -309,7 +309,7 @@ public class LcnService {
             ColonneExport.date("dateEcheance", "Date d'échéance", 8f, Lcn::getDateEcheance),
             ColonneExport.date("dateOperation", "Date d'opération", 8f, Lcn::getDateOperation),
             ColonneExport.date("dateValeur", "Date de valeur", 8f, Lcn::getDateValeur),
-            ColonneExport.montant("montant", "Montant (MAD)", 10f, Lcn::getMontant),
+            ColonnesMoyenPaiement.montant(Lcn::getMontant, Lcn::getType),
             ColonneExport.texte("emetteur", "Émetteur", 11f, Lcn::getEmetteur),
             ColonneExport.texte("beneficiaire", "Bénéficiaire", 11f, Lcn::getBeneficiaire),
             ColonneExport.texte("banque", "Banque", 10f, l -> l.getBanque() != null ? l.getBanque().getNom() : null),

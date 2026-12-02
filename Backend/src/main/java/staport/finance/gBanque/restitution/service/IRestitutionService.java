@@ -1,5 +1,7 @@
 package staport.finance.gBanque.restitution.service;
 
+import java.util.List;
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.restitution.dtos.RestitutionRequestDto;
@@ -25,5 +27,6 @@ public interface IRestitutionService {
 
     void deleteRestitution(Long id);
 
-    byte[] exporterPdf(RestitutionSearchDto searchDto);
+    /** Export PDF ou Excel de la liste filtrée, avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(RestitutionSearchDto searchDto, FormatExport format, List<String> colonnes);
 }

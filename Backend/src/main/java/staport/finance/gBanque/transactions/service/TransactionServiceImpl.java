@@ -1,19 +1,11 @@
 package staport.finance.gBanque.transactions.service;
 
+import staport.finance.gBanque.reports.charte.Charte.Ton;
+
 import staport.finance.gBanque.reports.export.ColonneExport;
 import staport.finance.gBanque.reports.export.FormatExport;
 import staport.finance.gBanque.reports.export.TableauExport;
 import staport.finance.gBanque.reports.export.TableauExportService;
-import com.lowagie.text.Chunk;
-import com.lowagie.text.DocumentException;
-import com.lowagie.text.Element;
-import com.lowagie.text.Font;
-import com.lowagie.text.FontFactory;
-import com.lowagie.text.PageSize;
-import com.lowagie.text.Paragraph;
-import com.lowagie.text.Phrase;
-import com.lowagie.text.pdf.PdfPCell;
-import com.lowagie.text.pdf.PdfPTable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
@@ -25,7 +17,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import staport.finance.gBanque.Agios.service.AgiosOrchestrateurService;
-import staport.finance.gBanque.reports.service.StaportPdfReportService;
 import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
@@ -46,7 +37,6 @@ import staport.finance.gBanque.transactions.mapper.TransactionMapper;
 import staport.finance.gBanque.transactions.repositories.TransactionRepository;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
-import java.awt.Color;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -68,13 +58,8 @@ public class TransactionServiceImpl implements ITransactionService {
 
     private static final Logger log = LoggerFactory.getLogger(TransactionServiceImpl.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final Color MED_BLUE = Color.decode("#2563eb");
-    private static final Color LIGHT_BLUE = Color.decode("#dbeafe");
-    private static final Color ROW_ALT = Color.decode("#f8fafc");
-    private static final Color BORDER_GRAY = Color.decode("#e5e7eb");
     private final TransactionRepository transactionRepository;
     private final TransactionMapper transactionMapper;
-    private final StaportPdfReportService staportPdfReportService;
     private final TableauExportService tableauExportService;
     /** {@code @Lazy} : l'orchestrateur d'agios ferme sinon un cycle de beans via les calculateurs et les lignes fonctionnelles. */
     private final AgiosOrchestrateurService agiosOrchestrateurService;
@@ -85,14 +70,12 @@ public class TransactionServiceImpl implements ITransactionService {
 
     public TransactionServiceImpl(TransactionRepository transactionRepository,
                               TransactionMapper transactionMapper,
-                              StaportPdfReportService staportPdfReportService,
                               TableauExportService tableauExportService,
                               @Lazy AgiosOrchestrateurService agiosOrchestrateurService,
                               SoldeCascadeService soldeCascadeService,
                               List<TransactionSyncHandler> syncHandlers) {
         this.transactionRepository = transactionRepository;
         this.transactionMapper = transactionMapper;
-        this.staportPdfReportService = staportPdfReportService;
         this.tableauExportService = tableauExportService;
         this.agiosOrchestrateurService = agiosOrchestrateurService;
         this.soldeCascadeService = soldeCascadeService;
@@ -124,8 +107,8 @@ public class TransactionServiceImpl implements ITransactionService {
             ColonneExport.date("dateEmission", "Date d'émission", 7f, TransactionResponseDto::dateEmission),
             ColonneExport.date("dateOperation", "Date d'opération", 7f, TransactionResponseDto::dateOperations),
             ColonneExport.date("dateValeur", "Date de valeur", 7f, TransactionResponseDto::dateValeur),
-            ColonneExport.montant("debit", "Débit (MAD)", 9f, TransactionResponseDto::debit),
-            ColonneExport.montant("credit", "Crédit (MAD)", 9f, TransactionResponseDto::credit),
+            ColonneExport.montant("debit", "Débit (MAD)", 9f, TransactionResponseDto::debit, l -> Ton.ROUGE),
+            ColonneExport.montant("credit", "Crédit (MAD)", 9f, TransactionResponseDto::credit, l -> Ton.VERT),
             ColonneExport.montant("tvaDeductible", "TVA déductible (MAD)", 8f, TransactionResponseDto::tvaDeductible),
             ColonneExport.montant("tvaCollectee", "TVA collectée (MAD)", 8f, TransactionResponseDto::tvaCollectee),
             ColonneExport.centre("source", "Source", 9f, t -> t.transactionSource() != null ? t.transactionSource().name() : null),
@@ -249,21 +232,20 @@ public class TransactionServiceImpl implements ITransactionService {
 
     @Override
     @Transactional(readOnly = true)
-    public byte[] exportBankTransactionsPdf(Long banqueId, TransactionSearchDto searchDto) {
-        log.info("Export PDF des transactions de la banque ID: {}. Filtres: {}", banqueId, searchDto);
-
-        Specification<Transaction> combinedSpec = buildBankTransactionsSpec(banqueId, searchDto);
+    public byte[] exporterTransactionsBanque(Long banqueId, TransactionSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des transactions de la banque ID: {}. Filtres: {}, colonnes: {}", format, banqueId, searchDto, colonnes);
         List<TransactionResponseDto> transactions = transactionRepository
-                .findAll(combinedSpec, Sort.by(Sort.Direction.DESC, "dateEmission")).stream()
+                .findAll(buildBankTransactionsSpec(banqueId, searchDto), Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id"))).stream()
                 .map(transactionMapper::toDto)
                 .toList();
-
-        return generateTransactionHistoryPdf("Rapprochement en Cours — Transactions", transactions, buildBankFilterSummary(searchDto));
+        TableauExport<TransactionResponseDto> export = new TableauExport<>("Rapprochement en cours — transactions", "Transactions",
+                "transaction(s)", buildBankFilterSummary(searchDto), transactions);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_HISTORIQUE, colonnes));
     }
 
     /**
      * Construit la spécification de recherche partagée par {@link #getTransactionsByBanque} et
-     * {@link #exportBankTransactionsPdf} — mêmes critères, jamais dupliqués.
+     * {@link #exporterTransactionsBanque} — mêmes critères, jamais dupliqués.
      */
     private Specification<Transaction> buildBankTransactionsSpec(Long banqueId, TransactionSearchDto searchDto) {
         List<Specification<Transaction>> specs = new ArrayList<>();
@@ -466,7 +448,6 @@ public class TransactionServiceImpl implements ITransactionService {
         return transactionMapper.toDto(saved).avecAvertissements(avertissements);
     }
 
-
     /**
      * Garde-fous d'une modification de montant ou de date d'émission : refusée sur un rapprochement clôturé
      * définitivement, et sur la date d'émission des sources où elle reprend la date d'échéance contractuelle.
@@ -600,125 +581,6 @@ public class TransactionServiceImpl implements ITransactionService {
     // ── Export PDF ───────────────────────────────────────────────────────────────────────────
 
     /**
-     * Génère le PDF de l'historique des transactions filtré — mêmes colonnes que l'écran
-     * "Historique des transactions" (ID, Banque, dates, débit/crédit, TVA, source, statut,
-     * libellé, observation), plus un résumé des filtres appliqués et les totaux débit/crédit.
-     */
-    private byte[] generateTransactionHistoryPdf(String title, List<TransactionResponseDto> transactions, List<String> filterLines) {
-        BigDecimal totalDebit = transactions.stream()
-                .map(TransactionResponseDto::debit)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalCredit = transactions.stream()
-                .map(TransactionResponseDto::credit)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        try {
-            return staportPdfReportService.generateReport(title, PageSize.A4.rotate(), (doc, writer) -> {
-                try {
-                    Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                    Font subFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                    Font hdrFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 7, Color.WHITE);
-                    Font cellFont = FontFactory.getFont(FontFactory.HELVETICA, 7, Color.BLACK);
-                    Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
-
-                    doc.add(Chunk.NEWLINE);
-                    doc.add(Chunk.NEWLINE);
-
-                    Paragraph titleParagraph = new Paragraph(title, titleFont);
-                    titleParagraph.setAlignment(Element.ALIGN_CENTER);
-                    doc.add(titleParagraph);
-
-                    String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT)
-                            + "  •  " + transactions.size() + " transaction(s)";
-                    if (!filterLines.isEmpty()) {
-                        exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
-                    }
-                    Paragraph sub = new Paragraph(exportInfo, subFont);
-                    sub.setAlignment(Element.ALIGN_CENTER);
-                    sub.setSpacingAfter(8f);
-                    doc.add(sub);
-
-                    float[] colWidths = {5f, 10f, 8f, 8f, 8f, 8f, 8f, 8f, 8f, 9f, 8f, 12f, 12f};
-                    PdfPTable table = new PdfPTable(colWidths);
-                    table.setWidthPercentage(100f);
-                    table.setSpacingBefore(8f);
-                    table.setHeaderRows(1);
-
-                    for (String h : new String[]{
-                            "ID", "Banque", "Date émission", "Date opération", "Date valeur",
-                            "Débit (MAD)", "Crédit (MAD)", "TVA Déd.", "TVA Coll.", "Source", "Statut", "Libellé", "Observation"}) {
-                        PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                        c.setBackgroundColor(MED_BLUE);
-                        c.setPadding(4f);
-                        c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                        c.setBorderColor(Color.WHITE);
-                        c.setBorderWidth(0.5f);
-                        table.addCell(c);
-                    }
-
-                    for (int i = 0; i < transactions.size(); i++) {
-                        TransactionResponseDto t = transactions.get(i);
-                        Color rowBg = i % 2 == 0 ? Color.WHITE : ROW_ALT;
-
-                        addTxPdfCell(table, String.valueOf(t.id()), cellFont, rowBg, Element.ALIGN_CENTER);
-                        addTxPdfCell(table, t.banqueDePrelevementNom(), cellFont, rowBg, Element.ALIGN_LEFT);
-                        addTxPdfCell(table, t.dateEmission() != null ? t.dateEmission().format(DATE_FMT) : "—", cellFont, rowBg, Element.ALIGN_CENTER);
-                        addTxPdfCell(table, t.dateOperations() != null ? t.dateOperations().format(DATE_FMT) : "—", cellFont, rowBg, Element.ALIGN_CENTER);
-                        addTxPdfCell(table, t.dateValeur() != null ? t.dateValeur().format(DATE_FMT) : "—", cellFont, rowBg, Element.ALIGN_CENTER);
-                        addTxPdfCell(table, MontantFormatter.format(t.debit()), cellFont, rowBg, Element.ALIGN_RIGHT);
-                        addTxPdfCell(table, MontantFormatter.format(t.credit()), cellFont, rowBg, Element.ALIGN_RIGHT);
-                        addTxPdfCell(table, MontantFormatter.format(t.tvaDeductible()), cellFont, rowBg, Element.ALIGN_RIGHT);
-                        addTxPdfCell(table, MontantFormatter.format(t.tvaCollectee()), cellFont, rowBg, Element.ALIGN_RIGHT);
-                        addTxPdfCell(table, t.transactionSource() != null ? t.transactionSource().name() : "—", cellFont, rowBg, Element.ALIGN_CENTER);
-                        addTxPdfCell(table, t.statutRapprochement() != null ? t.statutRapprochement().name() : "—", cellFont, rowBg, Element.ALIGN_CENTER);
-                        addTxPdfCell(table, t.libelle(), cellFont, rowBg, Element.ALIGN_LEFT);
-                        addTxPdfCell(table, t.observation(), cellFont, rowBg, Element.ALIGN_LEFT);
-                    }
-
-                    PdfPCell totalLabel = new PdfPCell(
-                            new Phrase("TOTAL — " + transactions.size() + " transaction(s)", totalFont));
-                    totalLabel.setColspan(5);
-                    totalLabel.setBackgroundColor(LIGHT_BLUE);
-                    totalLabel.setPadding(5f);
-                    totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                    totalLabel.setBorderColor(MED_BLUE);
-                    table.addCell(totalLabel);
-
-                    PdfPCell totalDebitVal = new PdfPCell(new Phrase(MontantFormatter.format(totalDebit), totalFont));
-                    totalDebitVal.setBackgroundColor(LIGHT_BLUE);
-                    totalDebitVal.setPadding(5f);
-                    totalDebitVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                    totalDebitVal.setBorderColor(MED_BLUE);
-                    table.addCell(totalDebitVal);
-
-                    PdfPCell totalCreditVal = new PdfPCell(new Phrase(MontantFormatter.format(totalCredit), totalFont));
-                    totalCreditVal.setBackgroundColor(LIGHT_BLUE);
-                    totalCreditVal.setPadding(5f);
-                    totalCreditVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                    totalCreditVal.setBorderColor(MED_BLUE);
-                    table.addCell(totalCreditVal);
-
-                    // colonnes restantes : TVA Déd., TVA Coll., Source, Statut, Libellé, Observation (6 colonnes)
-                    for (int j = 0; j < 6; j++) {
-                        PdfPCell empty = new PdfPCell(new Phrase(""));
-                        empty.setBackgroundColor(LIGHT_BLUE);
-                        empty.setBorderColor(MED_BLUE);
-                        table.addCell(empty);
-                    }
-
-                    doc.add(table);
-                } catch (DocumentException e) {
-                    throw new RuntimeException("Erreur lors de la génération du contenu du PDF de l'historique des transactions.", e);
-                }
-            });
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur lors de la génération du PDF de l'historique des transactions.", e);
-        }
-    }
-
-    /**
      * Résumé texte des filtres appliqués. Le nom de la banque est lu depuis la première ligne du
      * résultat (déjà dénormalisé sur {@link TransactionResponseDto}) plutôt que via une nouvelle
      * dépendance vers le domaine Banque — {@code BanqueServiceImpl} dépend déjà de
@@ -771,13 +633,4 @@ public class TransactionServiceImpl implements ITransactionService {
         return lines;
     }
 
-    private void addTxPdfCell(PdfPTable table, String text, Font font, Color bg, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(3f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(BORDER_GRAY);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
-    }
 }

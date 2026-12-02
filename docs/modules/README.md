@@ -63,6 +63,7 @@
 - **Transverse**
   - [Chapitre 32 — Module Logs](#chap32)
   - [Chapitre 33 — Module Notifications](#chap33)
+  - [Chapitre 34 — Exports PDF et Excel (charte commune)](#chap34)
 
 ---
 
@@ -666,11 +667,11 @@ Le statut de l'avance (échéance n°1) fait exception : elle **suit directement
 
 | Écran | Description |
 |-------|-------------|
-| Liste des crédits encours | Vue principale, filtrable par désignation et banque. Export PDF disponible. |
+| Liste des crédits encours | Vue principale, filtrable par désignation et banque. Export PDF ou Excel disponible, colonnes au choix (chapitre 34). |
 | Création / modification d'un crédit | Formulaire — la modification régénère le plan de remboursement et est bloquée si des échéances sont déjà payées |
-| Crédits en attente de main levée | Crédits dont toutes les échéances sont PAYÉES. Export PDF disponible. |
-| Archives | Crédits clôturés (main levée effectuée). Export PDF disponible. |
-| Tableau d'amortissement | Détail des échéances d'un crédit, avec totaux (endettement, déjà payé, restant à payer), filtrable par numéro d'échéance, mois, année, statut. Export PDF disponible. |
+| Crédits en attente de main levée | Crédits dont toutes les échéances sont PAYÉES. Export PDF ou Excel disponible, colonnes au choix (chapitre 34). |
+| Archives | Crédits clôturés (main levée effectuée). Export PDF ou Excel disponible, colonnes au choix (chapitre 34). |
+| Tableau d'amortissement | Détail des échéances d'un crédit, avec totaux (endettement, déjà payé, restant à payer), filtrable par numéro d'échéance, mois, année, statut. Export PDF ou Excel disponible, colonnes au choix (chapitre 34). |
 | Encours | Encours global de CMT par banque. Export PDF disponible (nouveau, 23/07/2026). |
 
 ---
@@ -860,11 +861,11 @@ Les deux seuils sont administrables (voir section 6).
 
 | Écran | Description |
 |---|---|
-| Natures de lignes fonctionnelles | Référentiel : liste filtrable par code/libellé/description/portée, création, modification (le code est immuable), suppression. Export PDF disponible. |
-| Lignes fonctionnelles — encours | Liste des lignes générales actives (mères et indépendantes), filtrable, avec gestion des sous-lignes. Export PDF disponible. |
-| Lignes fonctionnelles — archivées | Lignes générales désactivées. Export PDF disponible. |
-| Lignes fonctionnelles spécifiques — encours | Liste des lignes spécifiques actives, par marché. Export PDF disponible. |
-| Lignes fonctionnelles spécifiques — archivées | Lignes spécifiques désactivées. Export PDF disponible. |
+| Natures de lignes fonctionnelles | Référentiel : liste filtrable par code/libellé/description/portée, création, modification (le code est immuable), suppression. Export PDF ou Excel disponible, colonnes au choix (chapitre 34). |
+| Lignes fonctionnelles — encours | Liste des lignes générales actives (mères et indépendantes), filtrable, avec gestion des sous-lignes. Export PDF ou Excel disponible, colonnes au choix (chapitre 34). |
+| Lignes fonctionnelles — archivées | Lignes générales désactivées. Export PDF ou Excel disponible, colonnes au choix (chapitre 34). |
+| Lignes fonctionnelles spécifiques — encours | Liste des lignes spécifiques actives, par marché. Export PDF ou Excel disponible, colonnes au choix (chapitre 34). |
+| Lignes fonctionnelles spécifiques — archivées | Lignes spécifiques désactivées. Export PDF ou Excel disponible, colonnes au choix (chapitre 34). |
 | Suivi d'une ligne spécifique | Détail des opérations (droits constatés / factoring / préfinancement) rattachées au marché de la ligne, avec totaux débit/crédit/reste |
 | Historique (graphique) | Évolution du taux et du plafond d'une ligne générale dans le temps, par banque et nature |
 
@@ -965,13 +966,13 @@ s'applique à la prochaine exécution du batch.
 | **Natures** — consulter (référentiel, dropdowns) | ✅ | ✅ | ✅ *(tout utilisateur authentifié)* |
 | **Natures** — créer, modifier | ✅ | ✅ | ✅ |
 | **Natures** — supprimer | ✅ | ❌ | ❌ |
-| **Natures** — exporter en PDF | ✅ | ✅ | ✅ *(tout utilisateur authentifié)* |
+| **Natures** — exporter en PDF ou Excel | ✅ | ✅ | ✅ *(tout utilisateur authentifié)* |
 | **Lignes générales** — consulter, créer, modifier, désactiver (dont sous-lignes) | ✅ | ✅ | ✅ |
 | **Lignes générales** — supprimer | ✅ | ❌ | ❌ |
-| **Lignes générales** — exporter en PDF | ✅ | ✅ | ✅ |
+| **Lignes générales** — exporter en PDF ou Excel | ✅ | ✅ | ✅ |
 | **Lignes spécifiques** — consulter, créer, modifier, désactiver | ✅ | ✅ | ✅ |
 | **Lignes spécifiques** — supprimer | ✅ | ❌ | ❌ |
-| **Lignes spécifiques** — exporter en PDF | ✅ | ✅ | ✅ |
+| **Lignes spécifiques** — exporter en PDF ou Excel | ✅ | ✅ | ✅ |
 | **Configuration des seuils d'expiration** (alerte/avertissement) | ✅ | ❌ | ❌ |
 | **Déclenchement manuel du batch de suivi des expirations** | ✅ | ❌ | ❌ |
 
@@ -1253,7 +1254,7 @@ La valeur résiduelle, le taux de TVA et les deux seuils d'alerte ne sont plus d
 | **Échéances** — modifier manuellement | ✅ | ❌ | ❌ |
 | **Batch main levée** — déclencher manuellement | ✅ | ❌ | ❌ |
 | **Configuration leasing** — consulter, modifier | ✅ | ❌ | ❌ |
-| **Export PDF** (organismes, contrats cadres, contrats, tableau d'amortissement) | ✅ | ✅ | ✅ |
+| **Export PDF ou Excel** (organismes, contrats cadres, contrats ; PDF du tableau d'amortissement) | ✅ | ✅ | ✅ |
 
 > **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 
@@ -1406,17 +1407,19 @@ Finance.
 - **Consulter les lignes fonctionnelles** (générales et spécifiques) rattachées à un marché.
 - **Supprimer** définitivement un marché — réservée à l'administrateur système, et uniquement si
   aucune donnée financière n'y est rattachée.
-- **Exporter la liste** : bouton **Exporter** (Excel et choix des colonnes depuis le 01/12/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure parmi numéro, nom, montant, maître d'ouvrage, banque, début des travaux, fin des travaux et statut (Actif / Archivé) (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous la colonne Montant si elle est retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). Les filtres pris en compte sont ceux de l'écran : numéro, nom, maître d'ouvrage, banque, statut, période sur les dates de début et d'achèvement des travaux.
+- **Exporter la liste** : bouton **Exporter** (Excel et choix des colonnes depuis le 01/12/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure parmi numéro, nom, montant, maître d'ouvrage, banque, début des travaux, fin des travaux, **décomptes encaissés** (somme des décomptes du marché au statut Payé ; depuis le 02/12/2026) et statut (Actif / Archivé) (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous la colonne Montant si elle est retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). Les filtres pris en compte sont ceux de l'écran : numéro, nom, maître d'ouvrage, banque, statut, période sur les dates de début et d'achèvement des travaux.
 - **Export global** : bouton distinct, à côté de **Exporter** ; une info-bulle rappelle ce que fait chacun des deux boutons.
   - Un document PDF unique qui ignore les filtres. Il s'ouvre sur un **sommaire** (une ligne par
     marché actif : numéro, nom, banque, montant du marché, reste à payer en préfinancement, en droits
-    constatés et en factoring — reste à payer = déblocages moins remboursements, tous statuts compris —
-    avec le total de chaque reste), puis reprend le **dossier de chacun des marchés actifs**, par numéro
+    constatés et en factoring — reste à payer = déblocages moins remboursements, tous statuts compris ; un
+    reste nul s'affiche « — » — et les **décomptes encaissés** (somme des décomptes au statut Payé ; depuis le
+    02/12/2026), avec une ligne TOTAL), puis reprend le **dossier de chacun des marchés actifs**, par numéro
     de marché, chaque dossier commençant sur une nouvelle page. Les marchés archivés n'y figurent pas.
 - **Exporter le dossier PDF d'un marché** : un seul document regroupe tout ce que G-Banque sait du
-  marché, à raison d'une section par page (un saut de page termine chaque section) :
-  1. **Fiche du marché** — numéro, nom, maître d'ouvrage, banque, montant, dates de début et
-     d'achèvement des travaux, statut (actif ou archivé) ;
+  marché. Depuis le 02/12/2026, la fiche du marché et les sections s'enchaînent sans saut de page (une
+  section qui ne trouve plus la place de son intitulé et de ses premières lignes commence sur la page suivante) :
+  1. **Fiche du marché** — compacte, sur deux colonnes : numéro, nom, maître d'ouvrage, banque, montant,
+     dates de début et d'achèvement des travaux, statut (actif ou archivé) ;
   2. **Préfinancements** ;
   3. **Droits constatés** ;
   4. **Factoring** — ces trois sections présentent les opérations du marché classées par date de
@@ -1427,8 +1430,8 @@ Finance.
   5. **Décomptes** — libellé, observation, banque d'encaissement, montant, dates d'émission,
      d'opération et de valeur, statut, puis le total des montants.
 
-  Une section qui ne contient aucune donnée pour le marché est omise : le document n'a jamais de
-  page vide (la fiche du marché est toujours présente). Le dossier se télécharge depuis la liste des
+  Une section qui ne contient aucune donnée pour le marché est omise : le document ne présente jamais
+  de tableau vide (la fiche du marché est toujours présente). Mise en forme : charte commune (chapitre 34). Le dossier se télécharge depuis la liste des
   marchés (icône PDF de la ligne) et depuis la page de modification d'un marché ; il ignore les filtres de la liste.
 
 ---
@@ -1742,8 +1745,8 @@ déclenche son recalcul automatique.
 |---|---|
 | Liste des cautions | Vue principale, filtrable par numéro, banque, nature, marché, organisme, date de prise, montant, statut ; une colonne **N° AO** affiche le numéro d'appel d'offres des cautions provisoires qui en portent un (« — » sinon, notamment pour les cautions existantes avant son introduction), triable et reprise dans l'export |
 | Création / modification d'une caution | Formulaire — la date de main levée n'apparaît qu'en modification d'une caution déjà clôturée (correction) |
-| Commissions sur cautions | Liste des commissions générées (prorata d'entrée, mensuelles, clôture) — export PDF disponible |
-| TVA sur cautions | Liste des TVA générées sur les commissions (banques concernées uniquement) — export PDF disponible (nouveau, 2026-07-22) |
+| Commissions sur cautions | Liste des commissions générées (prorata d'entrée, mensuelles, clôture) — export PDF ou Excel, colonnes au choix (chapitre 34) |
+| TVA sur cautions | Liste des TVA générées sur les commissions (banques concernées uniquement) — export PDF ou Excel, colonnes au choix (chapitre 34) |
 | Export (PDF ou Excel) | Export (colonne **N° AO** comprise, sélectionnable comme les autres) de l'intégralité des cautions filtrées (pas seulement la page affichée) — format et colonnes du document sélectionnables à la demande (Excel : nouveau, 20/09/2026). Le PDF est structuré par banque puis par nature, avec une synthèse d'orientation des nouvelles demandes (voir « Contenu du PDF des cautions » ci-dessous) |
 | Rattrapage des commissions | Assistant réservé à l'administrateur système : choix du mois de génération, lot début/fin et banques, aperçu des lignes manquantes et sélection avant création |
 
@@ -1770,8 +1773,8 @@ déclenche son recalcul automatique.
   (PDF ou Excel) et les colonnes à inclure dans le document (numéro de caution, banque, nature,
   marché, organisme, désignation, date de prise, main levée, montant, taux, statut) — au moins une
   colonne doit être sélectionnée ; toutes sont cochées par défaut, le format PDF est présélectionné.
-- **Exporter en PDF** les commissions sur cautions ou les TVA sur cautions selon les filtres
-  appliqués à chacun de ces deux écrans (sélection de colonnes non disponible sur ces deux exports).
+- **Exporter en PDF ou en Excel**, colonnes au choix, les commissions sur cautions ou les TVA sur cautions selon les
+  filtres appliqués à chacun de ces deux écrans (chapitre 34).
 
 - **Générer manuellement** les commissions du mois (normalement automatique, voir section 6).
 
@@ -6660,3 +6663,51 @@ diagnostic.
 | **Utilisateurs** | Chaque notification a un statut lu/non-lu propre à chaque utilisateur. |
 
 ---
+
+---
+
+<a id="chap34"></a>
+## Chapitre 34 — Exports PDF et Excel (charte commune)
+
+Depuis le 02/12/2026, tous les documents produits par G-Banque suivent **une seule charte**, et toutes les listes
+s'exportent de la même façon.
+
+### Charte des documents
+
+- Fond blanc, texte noir ; en-tête de tableau en gras noir souligné d'un filet noir ; lignes séparées par un filet gris
+  fin ; ligne de total en gras sous un double filet. **Aucun aplat de couleur** (ni bandeau bleu, ni case remplie).
+- Le **vert** et le **rouge** ne colorent que du texte : un montant porteur d'un sens (vert : crédit, déblocage,
+  encaissement, disponible ou reste positif ; rouge : débit, remboursement, décaissement, prélèvement, charge, reste
+  négatif) et un statut (vert : payé, réglé, actif, terminé, en cours de validité ; rouge : prévu, en cours, archivé,
+  expiré, clôturé selon le module). Un montant sans sens particulier (montant d'un marché, plafond, total d'une
+  colonne) reste noir.
+- Une valeur absente s'affiche « — » en gris.
+- En-tête et pied de page Staport sur chaque page, avec « Page n sur N » (le total de pages est exact).
+- Un total n'est jamais imprimé seul en haut d'une page : il reste avec la dernière ligne de son tableau ; s'il passe à
+  la page suivante, la dernière ligne et les en-têtes de colonnes l'accompagnent.
+
+### Export d'une liste
+
+Chaque liste propose **un seul bouton « Exporter »** : l'utilisateur choisit le format (**PDF** ou **Excel**) et les
+colonnes (toutes cochées à l'ouverture, au moins une). Le fichier contient toutes les lignes correspondant aux filtres
+de l'écran (pas seulement la page affichée), un rappel des filtres et une ligne de total sous chaque colonne de
+montants (sauf un montant répété d'une ligne à l'autre, comme le plafond d'un organisme de leasing).
+
+Le fichier **Excel** garde des montants numériques (additionnables) et de vraies dates (triables) ; la ligne d'en-tête
+reste figée au défilement, chaque colonne a un filtre, la largeur des colonnes est bornée (le texte long passe à la
+ligne) et l'impression tient sur une page en largeur.
+
+Listes concernées : chèques, LCN, virements, virements internationaux, mises à disposition, récapitulatifs des moyens de
+paiement, prélèvements, historique des transactions, transactions d'une banque (rapprochement en cours), marchés,
+décomptes, préfinancements, droits constatés, factoring, impayées, impôts et taxes (et TVA sur cautions), opérations
+erronées, provisions, restitutions, frais bancaires, commissions (et commissions sur cautions), agios, crédits moyen terme
+(actifs, en attente de main levée, archivés), lignes fonctionnelles générales et spécifiques (encours et archivées),
+natures de lignes fonctionnelles, organismes de leasing, contrats cadres, contrats de leasing (actifs, en attente de
+main levée, archivés), crédits spot, déblocages et remboursements de crédit spot, cautions (Excel).
+
+### Documents à mise en page propre
+
+Ces documents gardent leur structure métier et appliquent la charte : état des cautions (PDF regroupé par banque et
+nature), dossier d'un marché et PDF global des marchés actifs, tableaux d'amortissement (CMT, leasing), récapitulatifs
+et plan de trésorerie, rapport de rapprochement, document de signature des demandes de caution, modèle Excel d'import
+des demandes de caution.

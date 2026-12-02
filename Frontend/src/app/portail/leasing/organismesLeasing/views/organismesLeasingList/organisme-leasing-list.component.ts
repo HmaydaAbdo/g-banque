@@ -18,11 +18,14 @@ import { RippleModule } from "primeng/ripple";
 import { TooltipModule } from "primeng/tooltip";
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../../auth/services/auth.service';
+import { ExportListeComponent, ExporterListe } from '../../../../global/shared-components/export-liste/export-liste.component';
+import { ORGANISME_LEASING_COLONNES_EXPORT } from '../../dtos/organisme-leasing-colonnes-export';
 
 @Component({
   selector: 'app-organisme-leasing-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     TableModule,
     ButtonModule,
@@ -56,7 +59,6 @@ export class OrganismeLeasingListComponent implements OnInit, OnDestroy {
   organismeLeasings: OrganismeLeasingResponse[] = [];
   totalRecords: number = 0;
   loading: boolean = false;
-  exporting: boolean = false;
   first: number = 0;
   rows: number | undefined = 3;
   sortField: string | string[] = 'id';
@@ -135,28 +137,18 @@ export class OrganismeLeasingListComponent implements OnInit, OnDestroy {
     }
   }
 
-  exportPdf(): void {
-    this.exporting = true;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = ORGANISME_LEASING_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'organismes_leasing';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) => {
     const searchCriteria: OrganismeLeasingSearch = {
       nom: this.searchForm.get('nom')?.value || ''
     };
-
-    this.organismeLeasingService.exportPdf(searchCriteria).subscribe({
-      next: (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `organismes_leasing_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
-        this.exporting = false;
-      }
-    });
-  }
+    return this.organismeLeasingService.exporter(searchCriteria, format, colonnes);
+  };
 
   openNewOrganismeLeasingPage(): void {
     this.router.navigate(['/portail/leasing/organismesLeasing/new']);

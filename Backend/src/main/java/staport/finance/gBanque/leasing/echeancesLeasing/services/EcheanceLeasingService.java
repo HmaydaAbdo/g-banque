@@ -1,5 +1,7 @@
     package staport.finance.gBanque.leasing.echeancesLeasing.services;
 
+import staport.finance.gBanque.reports.charte.Charte.Ton;
+import staport.finance.gBanque.reports.charte.Charte;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
     import com.lowagie.text.Chunk;
@@ -53,7 +55,6 @@ import java.math.BigDecimal;
     import java.util.List;
         import java.util.Map;
 
-
     /**
      * Service pour la gestion (consultation, mise à jour de statut) et les calculs agrégés
      * des échéances de leasing avec génération automatique des commissions.
@@ -63,12 +64,6 @@ import java.math.BigDecimal;
 
         private static final Logger log = LoggerFactory.getLogger(EcheanceLeasingService.class);
         private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        private static final Color MED_BLUE = Color.decode("#2563eb");
-        private static final Color LIGHT_BLUE = Color.decode("#dbeafe");
-        private static final Color ROW_ALT = Color.decode("#f8fafc");
-        private static final Color GREEN = Color.decode("#16a34a");
-        private static final Color ORANGE = Color.decode("#ea580c");
-        private static final Color BORDER_GRAY = Color.decode("#e5e7eb");
 
         private final ICommissionService commissionService;
         private final ICommissionConfigService commissionConfigService;
@@ -388,8 +383,6 @@ import java.math.BigDecimal;
             );
         }
 
-
-
         // ==================== MÉTHODES EXISTANTES (INCHANGÉES) ====================
 
         @Transactional(readOnly = true)
@@ -526,8 +519,6 @@ import java.math.BigDecimal;
 
         public void deleteEcheancesAndCommissionByContrat(ContratLeasing contrat){
 
-
-
             // 3. Supprimer d'abord les anciennes commissions
             log.debug("Suppression des anciennes commissions pour le contrat N° : {}", contrat.getNumeroContrat());
             commissionService.deleteCommissionsByContratLeasing(contrat.getNumeroContrat());
@@ -571,28 +562,18 @@ import java.math.BigDecimal;
             try {
                 return staportPdfReportService.generateReport(title, (doc, writer) -> {
                     try {
-                        Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                        Font subFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                        Font hdrFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                        Font cellFont = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-                        Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
+                        Font subFont = Charte.discrete(8);
+                        Font cellFont = Charte.police(8);
+                        Font totalFont = Charte.gras(9);
 
-                        doc.add(Chunk.NEWLINE);
-                        doc.add(Chunk.NEWLINE);
-
-                        Paragraph titleParagraph = new Paragraph(title, titleFont);
-                        titleParagraph.setAlignment(Element.ALIGN_CENTER);
-                        doc.add(titleParagraph);
+                        doc.add(Charte.titre(title));
 
                         String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT)
                                 + "  •  " + echeances.size() + " échéance(s)";
                         if (!filterLines.isEmpty()) {
                             exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
                         }
-                        Paragraph sub = new Paragraph(exportInfo, subFont);
-                        sub.setAlignment(Element.ALIGN_CENTER);
-                        sub.setSpacingAfter(6f);
-                        doc.add(sub);
+                        doc.add(Charte.sousTitre(exportInfo));
 
                         // Résumé Endettement / Payé / Restant, identique à l'écran
                         PdfPTable summaryTable = new PdfPTable(3);
@@ -604,39 +585,22 @@ import java.math.BigDecimal;
                         doc.add(summaryTable);
 
                         float[] colWidths = {10f, 15f, 15f, 12f};
-                        PdfPTable table = new PdfPTable(colWidths);
-                        table.setWidthPercentage(100f);
+                        PdfPTable table = Charte.tableau(colWidths);
                         table.setSpacingBefore(4f);
                         table.setHeaderRows(1);
 
-                        for (String h : new String[]{"N° Échéance", "Date d'échéance", "Montant TTC (MAD)", "Statut"}) {
-                            PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                            c.setBackgroundColor(MED_BLUE);
-                            c.setPadding(5f);
-                            c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                            c.setBorderColor(Color.WHITE);
-                            c.setBorderWidth(0.5f);
-                            table.addCell(c);
+                        String[] entetes = {"N° échéance", "Date d'échéance", "Montant TTC (MAD)", "Statut"};
+                        int[] alignements = {Element.ALIGN_CENTER, Element.ALIGN_CENTER, Element.ALIGN_RIGHT, Element.ALIGN_CENTER};
+                        for (int i = 0; i < entetes.length; i++) {
+                            table.addCell(Charte.entete(entetes[i], 8, alignements[i]));
                         }
 
-                        for (int i = 0; i < echeances.size(); i++) {
-                            EcheanceLeasing e = echeances.get(i);
-                            Color rowBg = i % 2 == 0 ? Color.WHITE : ROW_ALT;
-
-                            addPdfCell(table, String.valueOf(e.getNumeroEcheance()), cellFont, rowBg, BORDER_GRAY, Element.ALIGN_CENTER);
-                            addPdfCell(table, e.getDateEcheance() != null ? e.getDateEcheance().format(DATE_FMT) : "—", cellFont, rowBg, BORDER_GRAY, Element.ALIGN_CENTER);
-                            addPdfCell(table, MontantFormatter.format(e.getMontantTTC()), cellFont, rowBg, BORDER_GRAY, Element.ALIGN_RIGHT);
-
+                        for (EcheanceLeasing e : echeances) {
+                            table.addCell(Charte.donnee(String.valueOf(e.getNumeroEcheance()), cellFont, Element.ALIGN_CENTER));
+                            table.addCell(Charte.donnee(e.getDateEcheance() != null ? e.getDateEcheance().format(DATE_FMT) : null, cellFont, Element.ALIGN_CENTER));
+                            table.addCell(Charte.donnee(MontantFormatter.format(e.getMontantTTC()), cellFont, Element.ALIGN_RIGHT));
                             boolean paye = e.getStatutPaiement() == StatutEcheanceLeasing.PAYE;
-                            PdfPCell statusCell = new PdfPCell(new Phrase(
-                                    paye ? "PAYÉ" : "PRÉVU",
-                                    FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));
-                            statusCell.setBackgroundColor(paye ? GREEN : ORANGE);
-                            statusCell.setPadding(4f);
-                            statusCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-                            statusCell.setBorderColor(BORDER_GRAY);
-                            statusCell.setBorderWidth(0.5f);
-                            table.addCell(statusCell);
+                            table.addCell(Charte.donnee(paye ? "Payé" : "Prévu", Charte.police(8, true, paye ? Ton.VERT : Ton.ROUGE), Element.ALIGN_CENTER));
                         }
 
                         doc.add(table);
@@ -653,11 +617,9 @@ import java.math.BigDecimal;
             Paragraph content = new Paragraph();
             content.add(new Phrase(label + "\n", labelFont));
             content.add(new Phrase(value + " MAD", valueFont));
-            PdfPCell cell = new PdfPCell(content);
-            cell.setBackgroundColor(LIGHT_BLUE);
+            PdfPCell cell = Charte.styleDonnee(new PdfPCell(content));
             cell.setPadding(6f);
             cell.setHorizontalAlignment(Element.ALIGN_CENTER);
-            cell.setBorderColor(MED_BLUE);
             table.addCell(cell);
         }
 
@@ -692,13 +654,4 @@ import java.math.BigDecimal;
             return lines;
         }
 
-        private void addPdfCell(PdfPTable table, String text, Font font, Color bg, Color border, int align) {
-            PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-            cell.setBackgroundColor(bg);
-            cell.setPadding(4f);
-            cell.setHorizontalAlignment(align);
-            cell.setBorderColor(border);
-            cell.setBorderWidth(0.5f);
-            table.addCell(cell);
-        }
     }

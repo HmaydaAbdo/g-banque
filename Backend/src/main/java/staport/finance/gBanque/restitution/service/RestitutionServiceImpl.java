@@ -1,5 +1,10 @@
 package staport.finance.gBanque.restitution.service;
 
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.TableauExport;
+import staport.finance.gBanque.reports.export.FormatExport;
+import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.charte.Charte.Ton;
 import staport.finance.gBanque.transactions.service.GardeLienTransactionService;
 import java.util.Set;
 import staport.finance.gBanque.transactions.enums.TransactionSource;
@@ -8,7 +13,6 @@ import org.apache.logging.log4j.Logger;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import staport.finance.gBanque.Bank.entities.Banque;
@@ -25,15 +29,8 @@ import staport.finance.gBanque.restitution.entities.Restitution;
 import staport.finance.gBanque.restitution.mapper.RestitutionMapper;
 import staport.finance.gBanque.restitution.repository.RestitutionRepository;
 import staport.finance.gBanque.restitution.specs.RestitutionSpec;
-import staport.finance.gBanque.reports.service.StaportPdfReportService;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
-import com.lowagie.text.*;
-import com.lowagie.text.pdf.*;
-
-import java.awt.Color;
-import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -59,16 +56,16 @@ public class RestitutionServiceImpl implements IRestitutionService {
     private final RestitutionRepository restitutionRepository;
     private final IBanqueService banqueService;
     private final RestitutionMapper restitutionMapper;
-    private final StaportPdfReportService staportPdfReportService;
+    private final TableauExportService tableauExportService;
 
     public RestitutionServiceImpl(RestitutionRepository restitutionRepository, IBanqueService banqueService,
-                                   RestitutionMapper restitutionMapper, StaportPdfReportService staportPdfReportService,
+                                   RestitutionMapper restitutionMapper, TableauExportService tableauExportService,
             GardeLienTransactionService gardeLienTransaction) {
         this.gardeLienTransaction = gardeLienTransaction;
         this.restitutionRepository = restitutionRepository;
         this.banqueService = banqueService;
         this.restitutionMapper = restitutionMapper;
-        this.staportPdfReportService = staportPdfReportService;
+        this.tableauExportService = tableauExportService;
     }
 
     @Override
@@ -158,150 +155,33 @@ public class RestitutionServiceImpl implements IRestitutionService {
         log.info("Restitution supprimée avec succès: id={}", id);
     }
 
-    // ── Export PDF ────────────────────────────────────────────────────────────
+    // ── Export PDF / Excel ────────────────────────────────────────────────────
+
+    /** Colonnes exportables, dans l'ordre de la liste ; clés alignées sur le catalogue du frontend. */
+    static final List<ColonneExport<Restitution>> COLONNES_EXPORT = List.of(
+            ColonneExport.texte("libelle", "Libellé", 14f, Restitution::getLibelle),
+            ColonneExport.texte("banque", "Banque", 10f, x -> x.getBanque() != null ? x.getBanque().getNom() : null),
+            ColonneExport.montant("montant", "Montant (MAD)", 10f, Restitution::getMontant),
+            ColonneExport.date("dateEmission", "Date d'émission", 8f, Restitution::getDateEmission),
+            ColonneExport.date("dateOperation", "Date d'opération", 8f, Restitution::getDateOperation),
+            ColonneExport.date("dateValeur", "Date de valeur", 8f, Restitution::getDateValeur),
+            ColonneExport.texte("observation", "Observation", 12f, Restitution::getObservation),
+            ColonneExport.statut("statut", "Statut", 7f, x -> x.getStatus() == null ? null : x.getStatus() == Status.PAYE ? "Payée" : "Prévue",
+                    x -> x.getStatus() == Status.PAYE ? Ton.VERT : Ton.ROUGE));
 
     /**
-     * Génère un export PDF de l'intégralité des restitutions correspondant aux critères fournis
-     * (mêmes filtres que {@link #searchRestitutions}) — sans pagination : le fichier imprime la
-     * totalité des résultats filtrés, pas seulement la page affichée à l'écran.
+     * Exporte, en PDF ou en Excel, toutes les lignes correspondant aux critères de la liste (sans
+     * pagination), avec les colonnes demandées ({@code null} : toutes).
      */
     @Override
     @Transactional(readOnly = true)
-    public byte[] exporterPdf(RestitutionSearchDto searchDto) {
-        log.info("Export PDF restitutions — critères: {}", searchDto);
-
-        Specification<Restitution> spec = RestitutionSpec.buildSpecification(searchDto);
-        List<Restitution> restitutions = restitutionRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateEmission"));
-
-        BigDecimal totalMontant = restitutions.stream()
-                .map(Restitution::getMontant)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        List<String> filterLines = buildFilterSummary(searchDto);
-
-        return genererPdf("État des Restitutions", restitutions, totalMontant, filterLines);
-    }
-
-    private byte[] genererPdf(String title, List<Restitution> restitutions, BigDecimal totalMontant, List<String> filterLines) {
-        try {
-            return staportPdfReportService.generateReport(
-                title,
-                PageSize.A4.rotate(),
-                (doc, writer) -> {
-                    try {
-                        doc.add(Chunk.NEWLINE);
-                        doc.add(Chunk.NEWLINE);
-
-                        Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-                        Font subFont   = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.decode("#374151"));
-                        Font hdrFont   = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
-                        Font cellFont  = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-                        Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.decode("#1e3a8a"));
-
-                        Paragraph titlePara = new Paragraph(title, titleFont);
-                        titlePara.setAlignment(Element.ALIGN_CENTER);
-                        doc.add(titlePara);
-
-                        String exportInfo = "Exporté le " + LocalDate.now().format(DATE_FMT)
-                                + "  •  " + restitutions.size() + " restitution(s)";
-                        if (!filterLines.isEmpty()) {
-                            exportInfo += "  •  Filtres : " + String.join("  |  ", filterLines);
-                        }
-                        Paragraph sub = new Paragraph(exportInfo, subFont);
-                        sub.setAlignment(Element.ALIGN_CENTER);
-                        sub.setSpacingAfter(8f);
-                        doc.add(sub);
-
-                        Color medBlue    = Color.decode("#2563eb");
-                        Color lightBlue  = Color.decode("#dbeafe");
-                        Color rowAlt     = Color.decode("#f8fafc");
-                        Color green      = Color.decode("#16a34a");
-                        Color orange     = Color.decode("#ea580c");
-                        Color borderGray = Color.decode("#e5e7eb");
-
-                        float[] colWidths = {24f, 19f, 19f, 19f, 19f};
-                        PdfPTable table = new PdfPTable(colWidths);
-                        table.setWidthPercentage(100f);
-                        table.setSpacingBefore(8f);
-                        table.setHeaderRows(1);
-
-                        for (String h : new String[]{
-                                "Libellé", "Banque", "Montant (MAD)", "Date émission", "Statut"}) {
-                            PdfPCell c = new PdfPCell(new Phrase(h, hdrFont));
-                            c.setBackgroundColor(medBlue);
-                            c.setPadding(5f);
-                            c.setHorizontalAlignment(Element.ALIGN_CENTER);
-                            c.setBorderColor(Color.WHITE);
-                            c.setBorderWidth(0.5f);
-                            table.addCell(c);
-                        }
-
-                        for (int i = 0; i < restitutions.size(); i++) {
-                            Restitution r = restitutions.get(i);
-                            Color rowBg = i % 2 == 0 ? Color.WHITE : rowAlt;
-
-                            addPdfCell(table, r.getLibelle(), cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                            addPdfCell(table, r.getBanque() != null ? r.getBanque().getNom() : "—", cellFont, rowBg, borderGray, Element.ALIGN_LEFT);
-                            addPdfCell(table, MontantFormatter.format(r.getMontant()), cellFont, rowBg, borderGray, Element.ALIGN_RIGHT);
-                            addPdfCell(table, r.getDateEmission() != null ? r.getDateEmission().format(DATE_FMT) : "—", cellFont, rowBg, borderGray, Element.ALIGN_CENTER);
-
-                            boolean paye = r.getStatus() == Status.PAYE;
-                            PdfPCell statusCell = new PdfPCell(new Phrase(
-                                    paye ? "PAYÉE" : "PRÉVUE",
-                                    FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));
-                            statusCell.setBackgroundColor(paye ? green : orange);
-                            statusCell.setPadding(4f);
-                            statusCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-                            statusCell.setBorderColor(borderGray);
-                            statusCell.setBorderWidth(0.5f);
-                            table.addCell(statusCell);
-                        }
-
-                        // Ligne total
-                        PdfPCell totalLabel = new PdfPCell(
-                                new Phrase("TOTAL — " + restitutions.size() + " restitution(s)", totalFont));
-                        totalLabel.setColspan(2);
-                        totalLabel.setBackgroundColor(lightBlue);
-                        totalLabel.setPadding(5f);
-                        totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                        totalLabel.setBorderColor(medBlue);
-                        table.addCell(totalLabel);
-
-                        PdfPCell totalVal = new PdfPCell(
-                                new Phrase(MontantFormatter.format(totalMontant) + " MAD", totalFont));
-                        totalVal.setBackgroundColor(lightBlue);
-                        totalVal.setPadding(5f);
-                        totalVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-                        totalVal.setBorderColor(medBlue);
-                        table.addCell(totalVal);
-
-                        for (int j = 0; j < 2; j++) {
-                            PdfPCell empty = new PdfPCell(new Phrase(""));
-                            empty.setBackgroundColor(lightBlue);
-                            empty.setBorderColor(medBlue);
-                            table.addCell(empty);
-                        }
-
-                        doc.add(table);
-
-                    } catch (DocumentException e) {
-                        throw new RuntimeException("Erreur génération contenu PDF restitutions", e);
-                    }
-                }
-            );
-        } catch (DocumentException e) {
-            throw new RuntimeException("Erreur lors de la génération du PDF des restitutions", e);
-        }
-    }
-
-    private void addPdfCell(PdfPTable table, String text, Font font,
-                             Color bg, Color border, int align) {
-        PdfPCell cell = new PdfPCell(new Phrase(text != null ? text : "—", font));
-        cell.setBackgroundColor(bg);
-        cell.setPadding(4f);
-        cell.setHorizontalAlignment(align);
-        cell.setBorderColor(border);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
+    public byte[] exporter(RestitutionSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        log.info("Export {} des restitutions — critères: {}, colonnes: {}", format, searchDto, colonnes);
+        List<Restitution> lignes = restitutionRepository.findAll(RestitutionSpec.buildSpecification(searchDto),
+                Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
+        TableauExport<Restitution> export = new TableauExport<>("État des Restitutions", "Restitutions", "restitution(s)",
+                buildFilterSummary(searchDto), lignes);
+        return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
     private List<String> buildFilterSummary(RestitutionSearchDto dto) {

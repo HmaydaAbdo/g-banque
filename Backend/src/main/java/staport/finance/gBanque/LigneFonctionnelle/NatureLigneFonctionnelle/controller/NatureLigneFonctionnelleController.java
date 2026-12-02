@@ -1,5 +1,8 @@
 package staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.controller;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.FormatExport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -9,9 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +23,6 @@ import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.enums
 import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.exceptions.NatureLFExceptionHandler;
 import staport.finance.gBanque.LigneFonctionnelle.NatureLigneFonctionnelle.services.INatureLigneFonctionnelleService;
 
-import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -109,17 +109,27 @@ public class NatureLigneFonctionnelleController {
         return ResponseEntity.ok(service.getAllNatureLigneFonctionnellesList(portee));
     }
 
-    @Operation(summary = "Exporter en PDF les natures filtrées",
-            description = "Mêmes critères que GET /natures-lignes-fonctionnelles — sans pagination, le fichier contient tous les résultats filtrés")
+    @Operation(summary = "Exporter les natures de lignes fonctionnelles en PDF",
+            description = "Mêmes critères que la liste, sans pagination. Paramètre `colonnes` répétable : colonnes à "
+                    + "inclure, dans l'ordre de la liste ; absent ou sans clé reconnue : toutes.")
     @GetMapping("/export/pdf")
     @PreAuthorize(AUTHENTICATED)
-    public ResponseEntity<byte[]> exportNaturesPdf(@ModelAttribute NatureLigneFonctionnelleSearchCriteria searchCriteria) {
-        byte[] pdf = service.exportNaturesPdf(searchCriteria);
-        String filename = "natures_lignes_fonctionnelles_" + LocalDate.now() + ".pdf";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", filename);
-        return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
+    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute NatureLigneFonctionnelleSearchCriteria searchCriteria,
+                                              @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchCriteria, FormatExport.PDF, colonnes);
+    }
+
+    @Operation(summary = "Exporter les natures de lignes fonctionnelles en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(AUTHENTICATED)
+    public ResponseEntity<byte[]> exporterExcel(@ModelAttribute NatureLigneFonctionnelleSearchCriteria searchCriteria,
+                                                @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchCriteria, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exporter(NatureLigneFonctionnelleSearchCriteria criteria, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, service.exporter(criteria, format, colonnes), "natures_lignes_fonctionnelles");
     }
 
     // ── Update ───────────────────────────────────────────────────────────────

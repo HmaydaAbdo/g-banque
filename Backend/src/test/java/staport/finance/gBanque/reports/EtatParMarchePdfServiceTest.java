@@ -83,10 +83,10 @@ class EtatParMarchePdfServiceTest {
         String texte = texte(pdf);
         assertThat(occurrences(texte, "7 387 315,67")).isEqualTo(2); // ligne + somme crédit
         assertThat(occurrences(texte, "430 847,78")).isEqualTo(2);   // ligne + somme débit
-        assertThat(occurrences(texte, "Marché 04/2023/DRETLO — GUERCIF-NADOR")).isEqualTo(1);
         assertThat(texte).contains("Reste à payer : 1 023 316,11 MAD");
         assertThat(texte).contains("Reste à payer : 4 039 152,22 MAD");
-        assertThat(texte.indexOf("GUERCIF-NADOR")).isLessThan(texte.indexOf("ASSAZAG"));
+        assertThat(texte.indexOf("Reste à payer : 1 023 316,11 MAD")).as("marchés par numéro")
+                .isLessThan(texte.indexOf("Reste à payer : 4 039 152,22 MAD"));
     }
 
     @Test
@@ -103,7 +103,7 @@ class EtatParMarchePdfServiceTest {
     }
 
     @Test
-    void unGrandMarcheRepeteSonTitreEtGardeSesTotauxAvecLesDernieresOperations() throws Exception {
+    void unGrandMarcheRepeteSesEntetesEtGardeSesTotauxAvecLesDernieresOperations() throws Exception {
         Marche grand = marche(1, "04/2023/DRETLO", "GUERCIF-NADOR");
         List<Ligne> lignes = new ArrayList<>();
         for (int i = 0; i < 90; i++) {
@@ -114,7 +114,6 @@ class EtatParMarchePdfServiceTest {
         List<String> pages = pages(pdf);
         assertThat(pages.size()).isGreaterThan(2);
         for (String page : pages) {
-            assertThat(page).contains("Marché 04/2023/DRETLO — GUERCIF-NADOR");
             assertThat(page).contains("Date valeur");
         }
         String derniere = pages.get(pages.size() - 1);

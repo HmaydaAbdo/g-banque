@@ -83,7 +83,7 @@ public class MiseADispositionService {
             ColonneExport.date("dateValeur", "Date de valeur", 8f, MiseADisposition::getDateValeur),
             ColonneExport.texte("beneficiaire", "Bénéficiaire", 11f, MiseADisposition::getBeneficiaire),
             ColonneExport.texte("cinBeneficiaire", "CIN bénéficiaire", 8f, MiseADisposition::getCinBeneficiaire),
-            ColonneExport.montant("montant", "Montant (MAD)", 10f, MiseADisposition::getMontant),
+            ColonnesMoyenPaiement.montant(MiseADisposition::getMontant, MiseADisposition::getType),
             ColonneExport.texte("banque", "Banque", 10f, m -> m.getBanque() != null ? m.getBanque().getNom() : null),
             ColonneExport.texte("libelle", "Libellé", 11f, MiseADisposition::getBeneficiaire),
             ColonneExport.texte("observation", "Observation", 9f, MiseADispositionService::observation),

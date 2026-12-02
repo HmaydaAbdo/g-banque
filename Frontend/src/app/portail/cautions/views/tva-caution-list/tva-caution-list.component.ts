@@ -33,12 +33,15 @@ import {ImpotEtTaxeSearchDto} from '../../../impotEtTaxes/dtos/ImpotEtTaxeSearch
 import {ImpotEtTaxeFusionRequest} from '../../../impotEtTaxes/dtos/ImpotEtTaxeFusionRequest';
 import {Motif} from '../../../impotEtTaxes/dtos/Motif';
 import {Status} from '../../../prefinancements/enums/Status';
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { IMPOT_ET_TAXE_COLONNES_EXPORT } from '../../../impotEtTaxes/dtos/impot-et-taxe-colonnes-export';
 
 @Component({
   selector: 'app-tva-caution-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ExportListeComponent,
     CommonModule, ReactiveFormsModule, TableModule, ButtonModule, CheckboxModule,
     DialogModule, DropdownModule, InputTextModule, TagModule, ToastModule,
     ToolbarModule, TooltipModule, BreadcrumbModule, ConfirmDialogModule,
@@ -65,9 +68,6 @@ export class TvaCautionListComponent implements OnInit {
   totalMontant     = 0;
   loading          = false;
   selectAllLoading = false;
-
-  /** Indicateur de chargement du bouton "Exporter PDF". */
-  exporting = false;
 
   readonly isAdmin = this.authService.isSystemAdmin();
 
@@ -216,33 +216,16 @@ export class TvaCautionListComponent implements OnInit {
     this.table?.reset();
   }
 
-  // ── Export PDF ────────────────────────────────────────────────────────────
+  // ── Export PDF / Excel ──────────────────────────────────────────────────
 
-  /**
-   * Exporte en PDF l'intégralité des TVA sur cautions correspondant aux filtres actuellement
-   * appliqués — pas seulement la page affichée à l'écran.
-   */
-  exportPdf(): void {
-    this.exporting = true;
-    this.tvaService.exportPdf(this.buildSearchDto())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: blob => {
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `tva_cautions_${new Date().toISOString().slice(0, 10)}.pdf`;
-          a.click();
-          URL.revokeObjectURL(url);
-          this.exporting = false;
-          this.cdr.markForCheck();
-        },
-        error: () => {
-          this.exporting = false;
-          this.cdr.markForCheck();
-        },
-      });
-  }
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = IMPOT_ET_TAXE_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'tva_cautions';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.tvaService.exporter(this.buildSearchDto(), format, colonnes);
 
   // ── Gestion de la sélection ───────────────────────────────────────────────
 

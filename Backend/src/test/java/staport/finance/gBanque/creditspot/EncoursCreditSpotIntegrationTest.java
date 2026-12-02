@@ -183,8 +183,8 @@ class EncoursCreditSpotIntegrationTest extends AbstractIntegrationTest {
         Jeu j = jeu();
         var criteres = new CreditSpotSearchDto(j.banqueId(), null);
 
-        byte[] pdf = creditController.exporterPdf(criteres, LocalDate.of(2026, 4, 15), true).getBody();
-        byte[] excel = creditController.exporterExcel(criteres, LocalDate.of(2026, 4, 15), true).getBody();
+        byte[] pdf = creditController.exporterPdf(criteres, LocalDate.of(2026, 4, 15), true, null).getBody();
+        byte[] excel = creditController.exporterExcel(criteres, LocalDate.of(2026, 4, 15), true, null).getBody();
 
         assertThat(new String(pdf, 0, 4)).isEqualTo("%PDF");
         assertThat(new String(excel, 0, 2)).isEqualTo("PK");

@@ -1,15 +1,18 @@
 package staport.finance.gBanque.creditspot.controller;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import io.swagger.v3.oas.annotations.Parameter;
+import java.util.List;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.FormatExport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.time.LocalDate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -34,6 +37,7 @@ public class DeblocageCreditSpotController {
     private static final String SYSTEM_ADMIN = "hasAuthority('SYSTEM_ADMIN')";
     private static final String INTROUVABLE = "Déblocage introuvable";
     private static final String EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    private static final String COLONNES = "Colonnes à inclure, dans l'ordre de la liste (paramètre répétable) ; absent ou sans clé reconnue : toutes.";
 
     private final IDeblocageCreditSpotService service;
 
@@ -92,21 +96,17 @@ public class DeblocageCreditSpotController {
     @ApiResponse(responseCode = "200", content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE))
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exporterPdf(DeblocageCreditSpotSearchDto criteres) {
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"deblocages_credit_spot_" + LocalDate.now() + ".pdf\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(service.exporterPdf(criteres));
+    public ResponseEntity<byte[]> exporterPdf(DeblocageCreditSpotSearchDto criteres,
+            @Parameter(description = COLONNES) @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.PDF, service.exporter(criteres, FormatExport.PDF, colonnes), "deblocages_credit_spot");
     }
 
-    @Operation(summary = "Exporter les déblocages en Excel", description = "Mêmes critères et mêmes colonnes que le PDF.")
+    @Operation(summary = "Exporter les déblocages en Excel", description = "Mêmes critères et même paramètre `colonnes` que le PDF.")
     @ApiResponse(responseCode = "200", content = @Content(mediaType = EXCEL))
     @GetMapping("/export/excel")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exporterExcel(DeblocageCreditSpotSearchDto criteres) {
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"deblocages_credit_spot_" + LocalDate.now() + ".xlsx\"")
-                .contentType(MediaType.parseMediaType(EXCEL))
-                .body(service.exporterExcel(criteres));
+    public ResponseEntity<byte[]> exporterExcel(DeblocageCreditSpotSearchDto criteres,
+            @Parameter(description = COLONNES) @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.EXCEL, service.exporter(criteres, FormatExport.EXCEL, colonnes), "deblocages_credit_spot");
     }
 }

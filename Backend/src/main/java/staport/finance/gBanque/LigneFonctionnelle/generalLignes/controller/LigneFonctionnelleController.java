@@ -1,5 +1,7 @@
 package staport.finance.gBanque.LigneFonctionnelle.generalLignes.controller;
 
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.FormatExport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -17,9 +19,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -151,23 +151,39 @@ public class LigneFonctionnelleController {
         return ResponseEntity.ok(ligneFonctionnelleService.getPaginatedLigneFonctionnelles(searchCriteria, pageable, dateReference, payeSeulement));
     }
 
-    @Operation(summary = "Exporter en PDF les lignes fonctionnelles générales filtrées",
-            description = "Mêmes critères que GET /lignes-fonctionnelles — sans pagination, réutilisé par les écrans encours (actif=true) et archivées (actif=false)")
+    @Operation(summary = "Exporter les lignes fonctionnelles générales en PDF",
+            description = "Mêmes critères que la liste, sans pagination ; réutilisé par les écrans encours (actif=true) et "
+                    + "archivées (actif=false). Paramètre `colonnes` répétable : colonnes à inclure, dans l'ordre de la "
+                    + "liste ; absent ou sans clé reconnue : toutes.")
     @PreAuthorize(FINANCE_OR_ADMIN)
     @GetMapping("/export/pdf")
-    public ResponseEntity<byte[]> exportPdf(
+    public ResponseEntity<byte[]> exporterPdf(
             @ModelAttribute LigneFonctionnelleSearchCriteria searchCriteria,
-            @Parameter(description = "Date D de consultation de l'encours et du disponible (lignes de caution, Préfinancement, Droit Constaté, Factoring) — aujourd'hui par défaut, pas de date future")
+            @Parameter(description = "Date D de consultation de l'encours et du disponible — aujourd'hui par défaut, pas de date future")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference,
-            @Parameter(description = "Vrai : seuls les mouvements payés comptent ; faux (défaut) : vue prévisionnelle, payés + prévus")
-            @RequestParam(defaultValue = "false") boolean payeSeulement) {
-        byte[] pdf = ligneFonctionnelleService.exportPdf(searchCriteria, dateReference, payeSeulement);
-        String suffix = Boolean.FALSE.equals(searchCriteria.actif()) ? "_archivees" : "_encours";
-        String filename = "lignes_fonctionnelles" + suffix + "_" + LocalDate.now() + ".pdf";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", filename);
-        return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
+            @Parameter(description = "Vrai : seuls les mouvements payés comptent ; faux (défaut) : payés + prévus")
+            @RequestParam(defaultValue = "false") boolean payeSeulement,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchCriteria, dateReference, payeSeulement, FormatExport.PDF, colonnes);
+    }
+
+    @Operation(summary = "Exporter les lignes fonctionnelles générales en Excel",
+            description = "Mêmes critères et mêmes paramètres que /export/pdf.")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    @GetMapping("/export/excel")
+    public ResponseEntity<byte[]> exporterExcel(
+            @ModelAttribute LigneFonctionnelleSearchCriteria searchCriteria,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference,
+            @RequestParam(defaultValue = "false") boolean payeSeulement,
+            @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchCriteria, dateReference, payeSeulement, FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exporter(LigneFonctionnelleSearchCriteria searchCriteria, LocalDate dateReference, boolean payeSeulement,
+                                            FormatExport format, List<String> colonnes) {
+        String suffixe = Boolean.FALSE.equals(searchCriteria.actif()) ? "_archivees" : "_encours";
+        return TableauExportService.reponse(format,
+                ligneFonctionnelleService.exporter(searchCriteria, dateReference, payeSeulement, format, colonnes), "lignes_fonctionnelles" + suffixe);
     }
 
     @Operation(summary = "Lignes fonctionnelles d'un marché")

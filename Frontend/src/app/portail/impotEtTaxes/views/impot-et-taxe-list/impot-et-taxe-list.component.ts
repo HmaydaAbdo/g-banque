@@ -24,11 +24,14 @@ import { ImpotEtTaxeService } from "../../service/ImpotEtTaxeService";
 import { ToolbarModule } from "primeng/toolbar";
 import { TagModule } from "primeng/tag";
 import { CalendarModule } from "primeng/calendar";
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { IMPOT_ET_TAXE_COLONNES_EXPORT } from '../../dtos/impot-et-taxe-colonnes-export';
 
 @Component({
   selector: 'app-impot-et-taxe-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     ReactiveFormsModule,
     TableModule,
@@ -65,7 +68,6 @@ export class ImpotEtTaxeListComponent implements OnInit {
   impotEtTaxes: ImpotEtTaxeResponseDto[] = [];
   totalRecords = 0;
   loading = true;
-  exporting = false;
 
   // Filtres (Reactive Forms)
   filterForm: FormGroup = this.fb.group({
@@ -194,27 +196,14 @@ export class ImpotEtTaxeListComponent implements OnInit {
     };
   }
 
-  /**
-   * Exporte en PDF l'intégralité des impôts/taxes correspondant aux filtres actuellement
-   * appliqués — pas seulement la page affichée à l'écran.
-   */
-  exportPdf(): void {
-    this.exporting = true;
-    this.impotEtTaxeService.exportPdf(this.buildSearchDto()).subscribe({
-      next: blob => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `impots_taxes_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.exporting = false;
-      }
-    });
-  }
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = IMPOT_ET_TAXE_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'impots_taxes';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.impotEtTaxeService.exporter(this.buildSearchDto(), format, colonnes);
 
   /**
    * Échappe les caractères HTML spéciaux avant interpolation dans un message de confirmation

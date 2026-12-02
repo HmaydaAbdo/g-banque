@@ -1,14 +1,15 @@
 package staport.finance.gBanque.commision.controller;
 
-
+import org.springframework.web.bind.annotation.RequestParam;
+import java.util.List;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.FormatExport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -95,25 +96,27 @@ public class CommissionController {
         return ResponseEntity.noContent().build();
     }
 
-    /**
-     * Exporte en PDF l'intégralité des commissions correspondant aux critères fournis
-     * (mêmes filtres que {@code POST /commissions/search}, {@code natureId} inclus) — sans
-     * pagination : le fichier contient tous les résultats filtrés, pas seulement la page
-     * actuellement affichée à l'écran.
-     */
-    @Operation(summary = "Exporter les commissions filtrées en PDF")
+    @Operation(summary = "Exporter les commissions en PDF",
+            description = "Mêmes critères que la liste, sans pagination. Paramètre `colonnes` répétable : colonnes à "
+                    + "inclure, dans l'ordre de la liste ; absent ou sans clé reconnue : toutes.")
     @GetMapping("/export/pdf")
     @PreAuthorize(FINANCE_OR_ADMIN)
-    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute CommissionSearchDto searchDto) {
-        log.info("GET /commissions/export/pdf — critères: {}", searchDto);
+    public ResponseEntity<byte[]> exporterPdf(@ModelAttribute CommissionSearchDto searchDto,
+                                              @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.PDF, colonnes);
+    }
 
-        byte[] pdf = commissionService.exporterPdf(searchDto);
-        String filename = "commissions_" + LocalDate.now() + ".pdf";
+    @Operation(summary = "Exporter les commissions en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterExcel(@ModelAttribute CommissionSearchDto searchDto,
+                                                @RequestParam(required = false) List<String> colonnes) {
+        return exporter(searchDto, FormatExport.EXCEL, colonnes);
+    }
 
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
+    private ResponseEntity<byte[]> exporter(CommissionSearchDto searchDto, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, commissionService.exporter(searchDto, format, colonnes), "commissions");
     }
 
     // --- Fusion ---

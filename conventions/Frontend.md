@@ -279,7 +279,7 @@ Le projet ERP RH (`rh-erp-frontend`) est la **référence de style et d'ergonomi
 
 ## Pages de liste
 
-* En-tête : titre (fil d'Ariane) suivi du **nombre d'éléments**, boutons d'action à droite. Un seul bouton primaire ; les exports (PDF, Excel) sont regroupés dans **un seul menu « Exporter »** (`p-menu` en popup).
+* En-tête : titre (fil d'Ariane) suivi du **nombre d'éléments**, boutons d'action à droite. Un seul bouton primaire ; les exports passent par **un seul bouton « Exporter »**, le composant commun `app-export-liste` (format PDF ou Excel, choix des colonnes, info-bulle optionnelle) : jamais de bouton « Exporter PDF » ni de panneau d'export propre à un écran. Le catalogue des colonnes (`*-colonnes-export.ts`) reprend les clés du catalogue backend.
 * Filtres : une seule barre. Le bouton « Réinitialiser » n'apparaît **que si un filtre est posé**. Aucune icône décorative sur une liste déroulante.
 * Tableau : lignes horizontales seulement (pas de grille), en-têtes en petites capitales teintées, survol de ligne teinté.
 * Montants : alignés à droite, chiffres de largeur fixe (`tabular-nums`), **unité dans l'en-tête** (jamais répétée dans chaque cellule) ; valeur absente = « — ».

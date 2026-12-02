@@ -1,5 +1,7 @@
 package staport.finance.gBanque.creditspot.services;
 
+import java.util.List;
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.creditspot.dtos.request.RemboursementCreditSpotRequestDto;
@@ -22,7 +24,5 @@ public interface IRemboursementCreditSpotService {
     /** Réservée à l'administrateur système, uniquement si le remboursement est PREVU et sans transaction liée. */
     void supprimer(Long id);
 
-    byte[] exporterPdf(RemboursementCreditSpotSearchDto criteres);
-
-    byte[] exporterExcel(RemboursementCreditSpotSearchDto criteres);
+    byte[] exporter(RemboursementCreditSpotSearchDto criteres, FormatExport format, List<String> colonnes);
 }

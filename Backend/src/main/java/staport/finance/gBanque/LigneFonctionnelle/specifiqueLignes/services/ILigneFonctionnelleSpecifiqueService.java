@@ -84,5 +84,7 @@ public interface ILigneFonctionnelleSpecifiqueService {
      * Réutilisé par les écrans encours ({@code criteria.actif() == true}) et archivées
      * ({@code criteria.actif() == false}).
      */
-    byte[] exportPdf(LigneFonctionnelleSpecifiqueSearchCriteria criteria, java.time.LocalDate dateReference, boolean payeSeulement);
+    /** Export PDF ou Excel de la liste filtrée à la date de consultation, avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(LigneFonctionnelleSpecifiqueSearchCriteria criteria, java.time.LocalDate dateReference, boolean payeSeulement,
+                    staport.finance.gBanque.reports.export.FormatExport format, java.util.List<String> colonnes);
 }

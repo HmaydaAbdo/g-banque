@@ -20,6 +20,8 @@ import {AuthService} from "../../../../auth/services/auth.service";
 import {BreadcrumbModule} from "primeng/breadcrumb";
 import { PorteeNature, PORTEE_NATURE_LABELS } from '../../dtos/nature-ligne-fonctionnelle/PorteeNature';
 import {TagModule} from "primeng/tag";
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { NATURE_LIGNE_FONCTIONNELLE_COLONNES_EXPORT } from '../../dtos/nature-ligne-fonctionnelle-colonnes-export';
 
 @Component({
   selector: 'app-nature-ligne-fonctionnelle-list',
@@ -27,6 +29,7 @@ import {TagModule} from "primeng/tag";
   styleUrls: ['./nature-ligne-fonctionnelle-list.component.scss'],
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     TableModule,
     ButtonModule,
@@ -51,7 +54,6 @@ export class NatureLigneFonctionnelleListComponent implements OnInit {
   natures: NatureLigneFonctionnelleResponse[] = [];
   totalRecords: number = 0;
   loading: boolean = false;
-  exporting: boolean = false;
   first: number = 0;
   searchForm!: FormGroup;
   items: MenuItem[] | undefined;
@@ -195,26 +197,16 @@ export class NatureLigneFonctionnelleListComponent implements OnInit {
     this.router.navigate(['/portail/natures-fonctionnelles/new']);
   }
 
-  exportPdf(): void {
-    this.exporting = true;
-    const criteria: NatureLigneFonctionnelleSearchCriteria = this.searchForm.value;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = NATURE_LIGNE_FONCTIONNELLE_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'natures_lignes_fonctionnelles';
 
-    this.natureService.exportNaturesPdf(criteria).subscribe({
-      next: (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `natures_lignes_fonctionnelles_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
-        this.exporting = false;
-      }
-    });
-  }
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) => {
+    const criteria: NatureLigneFonctionnelleSearchCriteria = this.searchForm.value;
+    return this.natureService.exporter(criteria, format, colonnes);
+  };
 
   isAdmin(): boolean {
     return this.authService.isSystemAdmin();

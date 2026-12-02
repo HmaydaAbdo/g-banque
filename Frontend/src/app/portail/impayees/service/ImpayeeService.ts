@@ -7,6 +7,7 @@ import { ImpayeeResponseDto } from '../dtos/ImpayeeResponseDto';
 import { ImpayeeSearchDto } from '../dtos/ImpayeeSearchDto';
 import { PageResponse } from '../../global/types/PageResponse';
 import { toLocalDateString } from '../../global/types/date.utils';
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 @Injectable({
   providedIn: 'root'
@@ -69,12 +70,8 @@ export class ImpayeeService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  /**
-   * Exporte en PDF l'intégralité des impayées correspondant aux filtres fournis (mêmes critères
-   * que {@link searchImpayees}, sans pagination — le PDF contient tous les résultats filtrés, pas
-   * seulement la page actuellement affichée).
-   */
-  exportPdf(searchDto: ImpayeeSearchDto): Observable<Blob> {
+  /** Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres (sans pagination), avec les colonnes choisies. */
+  exporter(searchDto: ImpayeeSearchDto, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
 
     if (searchDto.banqueId != null) params = params.set('banqueId', searchDto.banqueId.toString());
@@ -85,7 +82,7 @@ export class ImpayeeService {
     if (searchDto.status)           params = params.set('status', searchDto.status);
     params = this.appendDateRangeParams(params, searchDto);
 
-    return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   /** Ajoute les 3 plages de dates (émission, opération, valeur) si renseignées. */

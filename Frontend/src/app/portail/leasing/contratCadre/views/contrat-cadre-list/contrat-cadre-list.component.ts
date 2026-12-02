@@ -27,12 +27,15 @@ import { OrganismeLeasingService } from '../../../organismesLeasing/services/org
 import { OrganismeLeasingResponse } from '../../../organismesLeasing/dtos/OrganismeLeasingResponse';
 import { PageResponse } from '../../../../global/types/PageResponse';
 import { toLocalDateString, parseLocalDate } from '../../../../global/types/date.utils';
+import { ExportListeComponent, ExporterListe } from '../../../../global/shared-components/export-liste/export-liste.component';
+import { CONTRAT_CADRE_COLONNES_EXPORT } from '../../dtos/contrat-cadre-colonnes-export';
 
 @Component({
   selector: 'app-contrat-cadre-list',
   templateUrl: './contrat-cadre-list.component.html',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     ReactiveFormsModule,
     TableModule,
@@ -66,7 +69,6 @@ export class ContratCadreListComponent implements OnInit, OnDestroy {
   contratsCadres: ContratCadreResponse[] = [];
   totalRecords = 0;
   loading      = false;
-  exporting    = false;
 
   private lastLazyEvent: TableLazyLoadEvent = {
     first: 0, rows: 10, sortField: 'id', sortOrder: -1, filters: {}
@@ -174,29 +176,19 @@ export class ContratCadreListComponent implements OnInit, OnDestroy {
     if (this.dt) { this.dt.clear(); this.dt.first = 0; }
   }
 
-  exportPdf(): void {
-    this.exporting = true;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = CONTRAT_CADRE_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'contrats_cadres_leasing';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) => {
     const criteria: ContratCadreSearch = {
       organismeId: this.searchForm.get('organismeId')?.value ?? undefined,
       statut:      this.searchForm.get('statut')?.value ?? undefined
     };
-
-    this.contratCadreService.exportPdf(criteria).subscribe({
-      next: (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `contrats_cadres_leasing_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
-        this.exporting = false;
-      }
-    });
-  }
+    return this.contratCadreService.exporter(criteria, format, colonnes);
+  };
 
   // ---------------------------------------------------------------
   // Dropdowns

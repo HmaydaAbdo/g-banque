@@ -1,5 +1,6 @@
 package staport.finance.gBanque.creditspot.services;
 
+import staport.finance.gBanque.reports.export.FormatExport;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
@@ -136,14 +137,8 @@ public class DeblocageCreditSpotServiceImpl implements IDeblocageCreditSpotServi
 
     @Override
     @Transactional(readOnly = true)
-    public byte[] exporterPdf(DeblocageCreditSpotSearchDto criteres) {
-        return exportService.pdf(chargerPourExport(criteres));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public byte[] exporterExcel(DeblocageCreditSpotSearchDto criteres) {
-        return exportService.excel(chargerPourExport(criteres));
+    public byte[] exporter(DeblocageCreditSpotSearchDto criteres, FormatExport format, List<String> colonnes) {
+        return exportService.exporter(chargerPourExport(criteres), format, colonnes);
     }
 
     private List<DeblocageCreditSpotResponseDto> chargerPourExport(DeblocageCreditSpotSearchDto criteres) {

@@ -10,6 +10,7 @@ import { PageResponse } from "../../global/types/PageResponse";
 import { AgregatedSuiviePrefiLigneResponseDto } from "../../prefinancements/lignesPrefi/suivieDesLignes/dtos/AgregatedSuiviePrefiLigneResponseDto";
 import { AgregatedSuivieDcLigneResponseDto } from "../../droitsConstate/LignesDroitsConstate/SuivieDesLignes/Dtos/AgregatedSuivieDcLigneResponseDto";
 import { AgregatedSuivieFactoringLigneResponseDto } from "../../factoring/LignesFactoring/SuivieDesLignes/dtos/AgregatedSuivieFactoringLigneResponseDto";
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 @Injectable({
   providedIn: 'root',
@@ -135,13 +136,8 @@ export class SpecificFunctionalLigneService {
 
   // --- Export PDF ---
 
-  /**
-   * Exporte en PDF les lignes fonctionnelles spécifiques correspondant aux filtres fournis (mêmes
-   * critères que {@link getLignesFonctionnellesSpecifiques}) — sans pagination. Réutilisé par les
-   * écrans encours (criteria.actif = true) et archivées (criteria.actif = false).
-   * GET /lignes-fonctionnelles-specifiques/export/pdf
-   */
-  exportPdf(criteria: LigneFonctionnelleSpecifiqueSearchCriteria, dateReference?: string | null): Observable<Blob> {
+  /** Exporte en PDF ou en Excel toutes les lignes correspondant aux filtres (sans pagination), avec les colonnes choisies. */
+  exporter(criteria: LigneFonctionnelleSpecifiqueSearchCriteria, format: FormatExport, colonnes: string[], dateReference?: string | null): Observable<Blob> {
     let params = new HttpParams();
     if (dateReference) {
       params = params.set('dateReference', dateReference);
@@ -154,6 +150,6 @@ export class SpecificFunctionalLigneService {
         }
       });
     }
-    return this.http.get(`${this.apiUrl}/export/pdf`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 }

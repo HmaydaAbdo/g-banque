@@ -1,5 +1,7 @@
 package staport.finance.gBanque.creditspot.services;
 
+import java.util.List;
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.creditspot.dtos.request.DeblocageCreditSpotRequestDto;
@@ -22,7 +24,5 @@ public interface IDeblocageCreditSpotService {
     /** Réservée à l'administrateur système, uniquement si le déblocage est PREVU et sans transaction liée. */
     void supprimer(Long id);
 
-    byte[] exporterPdf(DeblocageCreditSpotSearchDto criteres);
-
-    byte[] exporterExcel(DeblocageCreditSpotSearchDto criteres);
+    byte[] exporter(DeblocageCreditSpotSearchDto criteres, FormatExport format, List<String> colonnes);
 }

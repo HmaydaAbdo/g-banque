@@ -25,11 +25,14 @@ import { BanqueService } from '../../../comptes-bancaire/services/BanqueService'
 import { AuthService } from "../../../../auth/services/auth.service";
 import { PageResponse } from "../../../global/types/PageResponse";
 import {Type} from "../../../Virements/Type";
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { IMPAYEE_COLONNES_EXPORT } from '../../dtos/impayee-colonnes-export';
 
 @Component({
   selector: 'app-impayee-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     ReactiveFormsModule,
     TableModule,
@@ -60,7 +63,6 @@ export class ImpayeeListComponent implements OnInit {
   impayees: ImpayeeResponseDto[] = [];
   totalRecords = 0;
   loading = true;
-  exporting = false;
 
   // Filters
   searchCriteria: ImpayeeSearchDto = {};
@@ -206,12 +208,13 @@ export class ImpayeeListComponent implements OnInit {
     this.applyFilters();
   }
 
-  /**
-   * Exporte en PDF l'intégralité des impayées correspondant aux filtres actuellement appliqués —
-   * pas seulement la page affichée à l'écran.
-   */
-  exportPdf(): void {
-    this.exporting = true;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = IMPAYEE_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'impayees';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) => {
     const { banque, motif, type, status, libelle, dateEmissionDebut, dateEmissionFin, dateOperationDebut, dateOperationFin, dateValeurDebut, dateValeurFin } = this.filterForm.getRawValue();
     this.searchCriteria.banqueId = banque?.id;
     this.searchCriteria.motif = motif ?? undefined;
@@ -224,22 +227,8 @@ export class ImpayeeListComponent implements OnInit {
     this.searchCriteria.dateOperationFin = dateOperationFin ?? undefined;
     this.searchCriteria.dateValeurDebut = dateValeurDebut ?? undefined;
     this.searchCriteria.dateValeurFin = dateValeurFin ?? undefined;
-
-    this.impayeeService.exportPdf(this.searchCriteria).subscribe({
-      next: blob => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `impayees_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.exporting = false;
-      }
-    });
-  }
+    return this.impayeeService.exporter(this.searchCriteria, format, colonnes);
+  };
 
   deleteImpayee(impayee: ImpayeeResponseDto) {
     this.confirmationService.confirm({

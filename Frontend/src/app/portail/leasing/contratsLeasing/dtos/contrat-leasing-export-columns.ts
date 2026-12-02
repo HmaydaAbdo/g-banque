@@ -1,24 +1,23 @@
-/**
- * Colonnes exportables (PDF et Excel) des listes de contrats leasing — clés et ordre alignés sur
- * `LEASING_EXPORT_COLUMNS` côté backend (`ContratLeasingServiceImpl`).
- */
-export const CONTRAT_LEASING_EXPORT_COLUMNS: ReadonlyArray<{ key: string; label: string }> = [
-  { key: 'numeroContrat',   label: 'N° Contrat' },
-  { key: 'banque',          label: 'Banque' },
-  { key: 'organisme',       label: 'Organisme Leasing' },
-  { key: 'immobilisation',  label: 'Immobilisation' },
-  { key: 'type',            label: 'Type' },
-  { key: 'montantAchatTTC', label: "Montant d'achat TTC" },
-  { key: 'plafond',         label: 'Plafond organisme' },
-  { key: 'echeances',       label: 'Échéances' },
-  { key: 'dateDebut',       label: 'Date début' },
-  { key: 'dateFin',         label: 'Date fin' },
-  { key: 'duree',           label: 'Durée' },
-  { key: 'statut',          label: 'Statut' },
-  { key: 'endettement',     label: 'Endettement' },
-  { key: 'resteAPayer',     label: 'Reste à payer' },
-  { key: 'dejaPaye',        label: 'Déjà payé' },
-];
+import { ColonneExportable } from '../../../global/shared-components/export-liste/export-liste.component';
 
-/** Format d'export choisi dans le panneau d'export. */
-export type ContratLeasingExportFormat = 'pdf' | 'excel';
+/**
+ * Colonnes exportables (PDF et Excel) des listes de contrats leasing — clés et ordre alignés sur le catalogue
+ * `colonnesExport` de `ContratLeasingServiceImpl` côté backend.
+ */
+export const CONTRAT_LEASING_EXPORT_COLUMNS: ReadonlyArray<ColonneExportable> = [
+  { cle: 'numeroContrat', libelle: 'N° Contrat' },
+  { cle: 'banque', libelle: 'Banque' },
+  { cle: 'organisme', libelle: 'Organisme Leasing' },
+  { cle: 'immobilisation', libelle: 'Immobilisation' },
+  { cle: 'type', libelle: 'Type' },
+  { cle: 'montantAchatTTC', libelle: "Montant d'achat TTC" },
+  { cle: 'plafond', libelle: 'Plafond organisme' },
+  { cle: 'echeances', libelle: 'Échéances' },
+  { cle: 'dateDebut', libelle: 'Date début' },
+  { cle: 'dateFin', libelle: 'Date fin' },
+  { cle: 'duree', libelle: 'Durée' },
+  { cle: 'statut', libelle: 'Statut' },
+  { cle: 'endettement', libelle: 'Endettement' },
+  { cle: 'resteAPayer', libelle: 'Reste à payer' },
+  { cle: 'dejaPaye', libelle: 'Déjà payé' },
+];

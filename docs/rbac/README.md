@@ -3326,3 +3326,36 @@ appelant directement `POST /funPayment/synchronisation`. Les deux couches sont d
 | Action | Qui peut faire |
 |---|---|
 | Déclencher manuellement la synchronisation FunPaiement | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
+
+---
+
+## Exports PDF et Excel (02/12/2026)
+
+Migration de toutes les listes vers le moteur d'export commun (charte noir et blanc, choix des colonnes). Pour chaque
+liste, l'endpoint PDF existant accepte le paramètre répétable `colonnes`, et un endpoint Excel jumeau est ajouté avec
+**exactement la même expression `@PreAuthorize`** que le PDF (aucun droit nouveau) :
+
+| Liste | Endpoints | `@PreAuthorize` |
+| --- | --- | --- |
+| Impayées | `GET /impayees/export/pdf`, `GET /impayees/export/excel` (nouveau) | `FINANCE_OR_ADMIN` |
+| Impôts et taxes (et TVA sur cautions) | `GET /impots-taxes/export/pdf`, `/export/excel` (nouveau) | `FINANCE_OR_ADMIN` |
+| Opérations erronées | `GET /operation-errone/export/pdf`, `/export/excel` (nouveau) | `FINANCE_OR_ADMIN` |
+| Provisions | `GET /provision/export/pdf`, `/export/excel` (nouveau) | `FINANCE_OR_ADMIN` |
+| Restitutions | `GET /restitutions/export/pdf`, `/export/excel` (nouveau) | `FINANCE_OR_ADMIN` |
+| Frais bancaires | `GET /frais-bancaire/export/pdf`, `/export/excel` (nouveau) | `FINANCE_OR_ADMIN` |
+| Commissions (et commissions sur cautions) | `GET /commissions/export/pdf`, `/export/excel` (nouveau) | `FINANCE_OR_ADMIN` |
+| Organismes de leasing | `GET /OrganismesLeasing/export/pdf`, `/export/excel` (nouveau) | `FINANCE_OR_ADMIN` |
+| Contrats cadres | `GET /contrats-cadres/export/pdf`, `/export/excel` (nouveau) | `FINANCE_OR_ADMIN` |
+| Natures de lignes fonctionnelles | `GET /natures-lignes-fonctionnelles/export/pdf`, `/export/excel` (nouveau) | `AUTHENTICATED` |
+| Agios | `GET /agios/export/pdf`, `/export/excel` | `FINANCE_OR_ADMIN` |
+| Crédits moyen terme | `GET /credits-cmt/{actifs,en-attente-de-main-levees,archives}/export/pdf` et `/export/excel` (nouveaux) | `FINANCE_OR_ADMIN` |
+| Lignes fonctionnelles générales / spécifiques | `GET /lignes-fonctionnelles/export/{pdf,excel}`, `GET /lignes-fonctionnelles-specifiques/export/{pdf,excel}` (Excel nouveaux) | `FINANCE_OR_ADMIN` |
+| Crédits spot, déblocages, remboursements | `GET /credits-spot/export/{pdf,excel}`, `/deblocages-credit-spot/export/{pdf,excel}`, `/remboursements-credit-spot/export/{pdf,excel}` | `FINANCE_OR_ADMIN` |
+| Contrats de leasing | `GET /contratsLeasing/{actifs,en-attente-main-levee,inactifs}/export/{pdf,excel}` | `FINANCE_OR_ADMIN` |
+| Transactions d'une banque (rapprochement en cours) | `GET /transactions/{banqueId}/transactions/export/pdf`, `/export/excel` (nouveau) | `FINANCE_OR_ADMIN` (classe) |
+| Cautions | `GET /cautions/export/pdf`, `/export/excel` | inchangé |
+
+Frontend : chaque écran concerné remplace son bouton « Exporter PDF » (ou son panneau maison) par le composant commun
+`app-export-liste`, sans condition d'affichage propre : l'écran lui-même porte déjà le guard du module. Exception :
+sur « Rapprochement en cours », le bouton n'est affiché qu'une fois la banque et le rapprochement connus (condition
+fonctionnelle, pas de droit). Aucune divergence backend / frontend introduite.

@@ -43,7 +43,8 @@ public interface ITransactionService {
      * Exporte en PDF les transactions d'une banque (mêmes critères que
      * {@link #getTransactionsByBanque}, sans pagination) — écran "Rapprochement en cours".
      */
-    byte[] exportBankTransactionsPdf(Long banqueId, TransactionSearchDto searchDto);
+    /** Export PDF ou Excel des transactions d'une banque (mêmes critères que la liste), avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporterTransactionsBanque(Long banqueId, TransactionSearchDto searchDto, FormatExport format, List<String> colonnes);
 
     TransactionResponseDto updateTransactionById(Long id, TransactionUpdateRequestDto updateRequestDto);
 

@@ -37,6 +37,8 @@
   const DEBOUNCE_TIME = 300;
 
 import { ENCOURS_DATE_MINIMALE } from '../../../global/utils/encours-date-minimale';
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { LIGNE_FONCTIONNELLE_SPECIFIQUE_COLONNES_EXPORT } from '../../dtos/ligne-fonctionnelle-specifique-colonnes-export';
 
   @Component({
     selector: 'app-spefic-ligne-encours',
@@ -44,6 +46,7 @@ import { ENCOURS_DATE_MINIMALE } from '../../../global/utils/encours-date-minima
     styleUrls: ['./spefic-ligne-encours.component.scss'],
     standalone: true,
     imports: [
+    ExportListeComponent,
       CommonModule, ReactiveFormsModule, FormsModule, DecimalPipe, DatePipe,
       RouterLink, RouterLinkActive, TableModule, InputTextModule, ButtonModule,
       RippleModule, ToastModule, ConfirmDialogModule, ToolbarModule, TagModule,
@@ -69,7 +72,6 @@ import { ENCOURS_DATE_MINIMALE } from '../../../global/utils/encours-date-minima
     // true dès le départ : la table lazy déclenche son premier chargement à l'initialisation ;
     // démarrer à false provoquerait NG0100 (valeur modifiée pendant le premier cycle de détection).
     loading = true;
-    exporting = false;
     first = 0;
     rows = 10;
     sortField = 'id';
@@ -321,26 +323,16 @@ import { ENCOURS_DATE_MINIMALE } from '../../../global/utils/encours-date-minima
         { natureCaution, dateReference: this.splitCriteria().dateReference });
     }
 
-    // ========== EXPORT PDF ==========
+    // ========== EXPORT PDF / EXCEL ==========
 
-    exportPdf(): void {
-      this.exporting = true;
+    /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+    readonly colonnesExport = LIGNE_FONCTIONNELLE_SPECIFIQUE_COLONNES_EXPORT;
+    /** Nom du fichier exporté, complété par la date du jour. */
+    readonly nomFichierExport = 'lignes_fonctionnelles_specifiques_encours';
+
+    /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+    readonly exporter: ExporterListe = (format, colonnes) => {
       const { criteria, dateReference } = this.splitCriteria();
-
-      this.specificLigneService.exportPdf(criteria, dateReference).subscribe({
-        next: (blob: Blob) => {
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `lignes_fonctionnelles_specifiques_encours_${new Date().toISOString().slice(0, 10)}.pdf`;
-          a.click();
-          URL.revokeObjectURL(url);
-          this.exporting = false;
-        },
-        error: () => {
-          this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
-          this.exporting = false;
-        }
-      });
-    }
+      return this.specificLigneService.exporter(criteria, format, colonnes, dateReference);
+    };
   }

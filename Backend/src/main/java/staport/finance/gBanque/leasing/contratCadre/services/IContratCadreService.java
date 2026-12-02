@@ -1,5 +1,6 @@
 package staport.finance.gBanque.leasing.contratCadre.services;
 
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.leasing.contratCadre.dtos.ContratCadreRequestDTO;
@@ -54,5 +55,6 @@ public interface IContratCadreService {
      * Exporte en PDF l'intégralité des contrats cadres correspondant aux filtres fournis
      * (mêmes critères que {@link #search}) — sans pagination.
      */
-    byte[] exportPdf(ContratCadreSearchDTO criteria);
+    /** Export PDF ou Excel de la liste filtrée, avec les colonnes demandées ({@code null} : toutes). */
+    byte[] exporter(ContratCadreSearchDTO criteria, FormatExport format, List<String> colonnes);
 }

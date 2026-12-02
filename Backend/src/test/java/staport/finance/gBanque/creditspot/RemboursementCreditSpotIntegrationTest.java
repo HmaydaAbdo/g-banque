@@ -313,7 +313,7 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
         assertThatThrownBy(() -> controller.creer(demande(1L, "10"))).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.getById(1L)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.rechercher(criteres(null), PageRequest.of(0, 10))).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> controller.exporterExcel(null)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> controller.exporterExcel(null, null)).isInstanceOf(AccessDeniedException.class);
     }
 
     private static RemboursementCreditSpotSearchDto criteres(Long banqueId) {
@@ -342,8 +342,8 @@ class RemboursementCreditSpotIntegrationTest extends AbstractIntegrationTest {
         assertThat(controller.rechercher(payes, PageRequest.of(0, 10)).getBody().getTotalElements()).isZero();
         assertThat(controller.rechercher(criteres(banqueId), PageRequest.of(0, 10)).getBody().getTotalElements()).isEqualTo(2);
 
-        assertThat(controller.exporterPdf(criteres(banqueId)).getBody()).startsWith("%PDF".getBytes());
-        assertThat(controller.exporterExcel(criteres(banqueId)).getBody()).isNotEmpty();
+        assertThat(controller.exporterPdf(criteres(banqueId), null).getBody()).startsWith("%PDF".getBytes());
+        assertThat(controller.exporterExcel(criteres(banqueId), null).getBody()).isNotEmpty();
     }
 
     @Test

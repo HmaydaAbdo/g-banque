@@ -21,11 +21,14 @@ import {TagModule} from "primeng/tag";
 import {ToastModule} from "primeng/toast";
 import {TooltipModule} from "primeng/tooltip";
 import {CalendarModule} from "primeng/calendar";
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { CMT_COLONNES_EXPORT } from '../../dtos/cmt-colonnes-export';
 
 @Component({
   selector: 'app-cmt-list-en-attente-de-ml',
   standalone: true,
   imports: [
+    ExportListeComponent,
     BreadcrumbModule,
     Button,
     ButtonDirective,
@@ -53,7 +56,6 @@ export class CmtListEnAttenteDeMLComponent  implements OnInit, OnDestroy {
   credits: CreditMoyenTermeResponseDto[] = [];
   totalRecords: number = 0;
   loading: boolean = false;
-  exporting: boolean = false;
 
   searchForm!: FormGroup;
 
@@ -207,31 +209,21 @@ export class CmtListEnAttenteDeMLComponent  implements OnInit, OnDestroy {
     }
   }
 
-  exportPdf(): void {
-    this.exporting = true;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = CMT_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'credits_cmt_en_attente_de_main_levee';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) => {
     const searchCriteria: CreditMoyenTermeSearchDto = {
       designation: this.searchForm.get('designation')?.value,
       banqueId: this.searchForm.get('banqueId')?.value,
       dateDebutMin: this.searchForm.get('dateDebutMin')?.value ?? undefined,
       dateDebutMax: this.searchForm.get('dateDebutMax')?.value ?? undefined,
     };
-
-    this.cmtService.exportPendingClosureCreditsPdf(searchCriteria).subscribe({
-      next: (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `credits_cmt_en_attente_de_main_levee_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
-        this.exporting = false;
-      }
-    });
-  }
+    return this.cmtService.exporterEnAttenteDeMainLevee(searchCriteria, format, colonnes);
+  };
 
   viewAmortizationTable(creditId: number): void {
     this.router.navigate(['portail/cmt', creditId, 'tableau-amortissement']);

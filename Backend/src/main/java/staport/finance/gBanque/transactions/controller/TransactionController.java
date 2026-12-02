@@ -1,6 +1,6 @@
 package staport.finance.gBanque.transactions.controller;
 
-
+import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 import staport.finance.gBanque.reports.export.FormatExport;
 import staport.finance.gBanque.reports.export.TableauExportService;
@@ -10,9 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -99,17 +97,26 @@ public class TransactionController {
     }
 
     @Operation(summary = "Exporter en PDF les transactions d'une banque",
-            description = "Mêmes critères que GET /transactions/{banqueId}/transactions — sans pagination")
+            description = "Mêmes critères que GET /transactions/{banqueId}/transactions, sans pagination. Paramètre `colonnes` "
+                    + "répétable : colonnes à inclure, dans l'ordre de la liste ; absent ou sans clé reconnue : toutes.")
     @GetMapping("/{banqueId}/transactions/export/pdf")
-    public ResponseEntity<byte[]> exportBankTransactionsPdf(
+    public ResponseEntity<byte[]> exporterTransactionsBanquePdf(
             @PathVariable Long banqueId,
-            @ModelAttribute TransactionSearchDto searchDto) {
-        byte[] pdf = transactionService.exportBankTransactionsPdf(banqueId, searchDto);
-        String filename = "rapprochement_transactions_" + banqueId + "_" + LocalDate.now() + ".pdf";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", filename);
-        return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
+            @ModelAttribute TransactionSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.PDF,
+                transactionService.exporterTransactionsBanque(banqueId, searchDto, FormatExport.PDF, colonnes), "rapprochement_transactions_" + banqueId);
+    }
+
+    @Operation(summary = "Exporter en Excel les transactions d'une banque",
+            description = "Mêmes critères et même paramètre `colonnes` que /{banqueId}/transactions/export/pdf.")
+    @GetMapping("/{banqueId}/transactions/export/excel")
+    public ResponseEntity<byte[]> exporterTransactionsBanqueExcel(
+            @PathVariable Long banqueId,
+            @ModelAttribute TransactionSearchDto searchDto,
+            @RequestParam(required = false) List<String> colonnes) {
+        return TableauExportService.reponse(FormatExport.EXCEL,
+                transactionService.exporterTransactionsBanque(banqueId, searchDto, FormatExport.EXCEL, colonnes), "rapprochement_transactions_" + banqueId);
     }
 
     @Operation(summary = "Modifier dates et TVA d'une transaction")
@@ -117,6 +124,5 @@ public class TransactionController {
     public ResponseEntity<TransactionResponseDto> updateTransaction(@PathVariable Long transactionId, @Valid @RequestBody TransactionUpdateRequestDto updateRequestDto){
         return ResponseEntity.ok(transactionService.updateTransactionById(transactionId, updateRequestDto));
     }
-
 
 }

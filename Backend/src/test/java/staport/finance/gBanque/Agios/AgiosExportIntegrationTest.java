@@ -1,5 +1,6 @@
 package staport.finance.gBanque.Agios;
 
+import staport.finance.gBanque.reports.export.FormatExport;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -35,7 +36,7 @@ class AgiosExportIntegrationTest extends AbstractIntegrationTest {
     void excelContientLesColonnesEtLesTotaux() throws IOException {
         preparerDonnees();
 
-        byte[] xlsx = agiosService.exportAgiosExcel(new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null));
+        byte[] xlsx = agiosService.exporter(new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null), FormatExport.EXCEL, null);
 
         try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
             Sheet sheet = wb.getSheetAt(0);
@@ -53,9 +54,9 @@ class AgiosExportIntegrationTest extends AbstractIntegrationTest {
             assertThat(accepte.getCell(7).getStringCellValue()).isEqualTo("Aucun écart");
 
             Row sansFacture = sheet.getRow(5);
-            assertThat(sansFacture.getCell(4).getCellType().name()).as("pas de facturé : cellule vide, pas zéro").isEqualTo("BLANK");
+            assertThat(sansFacture.getCell(4).getStringCellValue()).as("pas de facturé : « — », pas zéro").isEqualTo("—");
             assertThat(sansFacture.getCell(5).getNumericCellValue()).isEqualTo(100d);
-            assertThat(sansFacture.getCell(6).getCellType().name()).isEqualTo("BLANK");
+            assertThat(sansFacture.getCell(6).getStringCellValue()).isEqualTo("—");
             assertThat(sansFacture.getCell(7).getStringCellValue()).isEqualTo("—");
 
             Row reclamation = sheet.getRow(6);
@@ -77,9 +78,9 @@ class AgiosExportIntegrationTest extends AbstractIntegrationTest {
     void lesFiltresSAppliquent() throws IOException {
         preparerDonnees();
 
-        byte[] xlsx = agiosService.exportAgiosExcel(new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null));
-        byte[] pdf = agiosService.exportAgiosPdf(new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null));
-        byte[] xlsxAutre = agiosService.exportAgiosExcel(new AgiosSearchDto(BANQUE, null, null, Status.PAYE, null, null, null, null, null, null));
+        byte[] xlsx = agiosService.exporter(new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null), FormatExport.EXCEL, null);
+        byte[] pdf = agiosService.exporter(new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null), FormatExport.PDF, null);
+        byte[] xlsxAutre = agiosService.exporter(new AgiosSearchDto(BANQUE, null, null, Status.PAYE, null, null, null, null, null, null), FormatExport.EXCEL, null);
 
         assertThat(new String(pdf, 0, 4)).isEqualTo("%PDF");
         try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {

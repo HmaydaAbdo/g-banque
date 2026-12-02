@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { avecColonnes, FormatExport } from '../../global/shared-components/export-liste/export-liste.component';
 
 import { AgiosRequestDto } from '../dtos/AgiosRequestDto';
 import { AgiosComplementRequestDto } from '../dtos/AgiosComplementRequestDto';
@@ -87,15 +88,8 @@ export class AgiosService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  exportAgiosPdf(dto?: AgiosSearchDto): Observable<Blob> {
-    return this.exportAgios('pdf', dto);
-  }
-
-  exportAgiosExcel(dto?: AgiosSearchDto): Observable<Blob> {
-    return this.exportAgios('excel', dto);
-  }
-
-  private exportAgios(format: 'pdf' | 'excel', dto?: AgiosSearchDto): Observable<Blob> {
+  /** Exporte en PDF ou en Excel les agios correspondant aux filtres (sans pagination), avec les colonnes choisies. */
+  exporter(dto: AgiosSearchDto | undefined, format: FormatExport, colonnes: string[]): Observable<Blob> {
     let params = new HttpParams();
     if (dto) {
       if (dto.banqueId != null) params = params.set('banqueId', dto.banqueId.toString());
@@ -103,7 +97,7 @@ export class AgiosService {
       if (dto.status) params = params.set('status', dto.status);
       params = this.appendDateRangeParams(params, dto);
     }
-    return this.http.get(`${this.apiUrl}/export/${format}`, { params, responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });
   }
 
   /** Ajoute les 3 plages de dates (émission, opération, valeur) si renseignées. */

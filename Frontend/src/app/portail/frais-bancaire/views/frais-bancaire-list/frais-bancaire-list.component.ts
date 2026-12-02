@@ -24,11 +24,14 @@ import { FraisBancaireService } from "../../service/FraisBancaireService";
 import { BanqueService } from "../../../comptes-bancaire/services/BanqueService";
 import { PageResponse } from "../../../global/types/PageResponse";
 import { AuthService } from "../../../../auth/services/auth.service";
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { FRAIS_BANCAIRE_COLONNES_EXPORT } from '../../dtos/frais-bancaire-colonnes-export';
 
 @Component({
   selector: 'app-frais-bancaire-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     CommonModule,
     ReactiveFormsModule,
     TableModule,
@@ -60,7 +63,6 @@ export class FraisBancaireListComponent implements OnInit {
   fraisBancaires: FraisBancaireResponseDto[] = [];
   totalRecords = 0;
   loading = true;
-  exporting = false;
 
   // Filters
   searchCriteria: FraisBancaireSearchDto = {};
@@ -184,8 +186,13 @@ export class FraisBancaireListComponent implements OnInit {
     this.applyFilters();
   }
 
-  exportPdf(): void {
-    this.exporting = true;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = FRAIS_BANCAIRE_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'frais_bancaires';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) => {
     const { banque, status, libelle, dateEmissionDebut, dateEmissionFin, dateOperationDebut, dateOperationFin, dateValeurDebut, dateValeurFin } = this.filterForm.getRawValue();
     this.searchCriteria.banqueId = banque?.id;
     this.searchCriteria.status = status ?? undefined;
@@ -196,23 +203,8 @@ export class FraisBancaireListComponent implements OnInit {
     this.searchCriteria.dateOperationFin = dateOperationFin ?? undefined;
     this.searchCriteria.dateValeurDebut = dateValeurDebut ?? undefined;
     this.searchCriteria.dateValeurFin = dateValeurFin ?? undefined;
-
-    this.fraisBancaireService.exportFraisBancairePdf(this.searchCriteria).subscribe({
-      next: (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `frais_bancaires_${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Échec de l'export PDF." });
-        this.exporting = false;
-      }
-    });
-  }
+    return this.fraisBancaireService.exporter(this.searchCriteria, format, colonnes);
+  };
 
   deleteFraisBancaire(frais: FraisBancaireResponseDto) {
     this.confirmationService.confirm({

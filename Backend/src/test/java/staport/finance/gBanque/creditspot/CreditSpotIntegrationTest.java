@@ -199,7 +199,7 @@ class CreditSpotIntegrationTest extends AbstractIntegrationTest {
         assertThatThrownBy(() -> controller.getById(credit.id())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.creer(demande(1L))).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.archiver(credit.id())).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> controller.exporterPdf(new CreditSpotSearchDto(null, null), null, false)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> controller.exporterPdf(new CreditSpotSearchDto(null, null), null, false, null)).isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
@@ -210,8 +210,8 @@ class CreditSpotIntegrationTest extends AbstractIntegrationTest {
         creerCredit(banqueId);
         var criteres = new CreditSpotSearchDto(banqueId, null);
 
-        byte[] pdf = controller.exporterPdf(criteres, null, false).getBody();
-        byte[] excel = controller.exporterExcel(criteres, null, false).getBody();
+        byte[] pdf = controller.exporterPdf(criteres, null, false, null).getBody();
+        byte[] excel = controller.exporterExcel(criteres, null, false, null).getBody();
 
         assertThat(new String(pdf, 0, 4)).isEqualTo("%PDF");
         assertThat(new String(excel, 0, 2)).isEqualTo("PK");

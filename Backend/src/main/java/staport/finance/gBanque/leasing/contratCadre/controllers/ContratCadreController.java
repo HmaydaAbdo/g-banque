@@ -1,5 +1,8 @@
 package staport.finance.gBanque.leasing.contratCadre.controllers;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import staport.finance.gBanque.reports.export.TableauExportService;
+import staport.finance.gBanque.reports.export.FormatExport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -9,9 +12,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +23,6 @@ import staport.finance.gBanque.leasing.contratCadre.dtos.ContratCadreUpdateDTO;
 import staport.finance.gBanque.leasing.contratCadre.enums.StatutContratCadre;
 import staport.finance.gBanque.leasing.contratCadre.services.IContratCadreService;
 
-import java.time.LocalDate;
 import java.util.List;
 
 @Tag(name = "Contrats cadres", description = "Gestion des contrats cadres des organismes de leasing")
@@ -102,18 +102,29 @@ public class ContratCadreController {
         return ResponseEntity.ok(service.archiver(id));
     }
 
-    @Operation(summary = "Exporter en PDF les contrats cadres",
-               description = "Mêmes critères que GET /contrats-cadres — sans pagination")
-    @PreAuthorize(FINANCE_OR_ADMIN)
+    @Operation(summary = "Exporter les contrats cadres en PDF",
+            description = "Mêmes critères que la liste, sans pagination. Paramètre `colonnes` répétable : colonnes à "
+                    + "inclure, dans l'ordre de la liste ; absent ou sans clé reconnue : toutes.")
     @GetMapping("/export/pdf")
-    public ResponseEntity<byte[]> exportPdf(
-            @RequestParam(required = false) Long organismeId,
-            @RequestParam(required = false) StatutContratCadre statut) {
-        byte[] pdf = service.exportPdf(new ContratCadreSearchDTO(organismeId, statut));
-        String filename = "contrats_cadres_leasing_" + LocalDate.now() + ".pdf";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", filename);
-        return new ResponseEntity<>(pdf, headers, HttpStatus.OK);
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterPdf(@RequestParam(required = false) Long organismeId,
+                                              @RequestParam(required = false) StatutContratCadre statut,
+                                              @RequestParam(required = false) List<String> colonnes) {
+        return exporter(new ContratCadreSearchDTO(organismeId, statut), FormatExport.PDF, colonnes);
     }
+
+    @Operation(summary = "Exporter les contrats cadres en Excel",
+            description = "Mêmes critères et même paramètre `colonnes` que /export/pdf.")
+    @GetMapping("/export/excel")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<byte[]> exporterExcel(@RequestParam(required = false) Long organismeId,
+                                              @RequestParam(required = false) StatutContratCadre statut,
+                                                @RequestParam(required = false) List<String> colonnes) {
+        return exporter(new ContratCadreSearchDTO(organismeId, statut), FormatExport.EXCEL, colonnes);
+    }
+
+    private ResponseEntity<byte[]> exporter(ContratCadreSearchDTO criteria, FormatExport format, List<String> colonnes) {
+        return TableauExportService.reponse(format, service.exporter(criteria, format, colonnes), "contrats_cadres_leasing");
+    }
+
 }

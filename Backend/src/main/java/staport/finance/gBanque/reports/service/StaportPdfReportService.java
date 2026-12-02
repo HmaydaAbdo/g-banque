@@ -1,5 +1,6 @@
 package staport.finance.gBanque.reports.service;
 
+import staport.finance.gBanque.reports.charte.Charte;
 import com.lowagie.text.*;
 import com.lowagie.text.pdf.*;
 import com.lowagie.text.pdf.draw.LineSeparator;
@@ -32,21 +33,19 @@ import staport.finance.gBanque.recapitulatif.dtos.response.PlanBanqueDto;
 import staport.finance.gBanque.recapitulatif.dtos.response.PlanTresorerieDto;
 import staport.finance.gBanque.recapitulatif.dtos.response.RecapGeneralDetailleAllBanquesDto;
 import staport.finance.gBanque.recapitulatif.dtos.response.RecapGeneralDetailleDto;
-import staport.finance.gBanque.recapitulatif.dtos.response.ResumeSectionDto;
 import staport.finance.gBanque.reports.utils.MontantFormatter;
 
 @Service
 public class StaportPdfReportService {
 
-    // Constantes de style pour les rapports
-    private static final Color STAPORT_BLUE = Color.decode("#1a5490");
+    // Constantes de style pour les rapports (charte commune : noir sur blanc)
     private static final Font TITLE_FONT_BLACK = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
-    private static final Font TITLE_FONT = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, STAPORT_BLUE);
+    private static final Font TITLE_FONT = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Charte.NOIR);
     private static final Font SUBTITLE_FONT = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10);
     private static final Font BOLD_FONT = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12);
     private static final Font DATA_FONT = FontFactory.getFont(FontFactory.HELVETICA, 12);
     private static final Font AGGREGATED_DATA_FONT = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
-    private static final Font TRANSACTION_HEADER_FONT = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 6, Color.WHITE);
+    private static final Font TRANSACTION_HEADER_FONT = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 6, Charte.NOIR);
     private static final Font TRANSACTION_DATA_FONT = FontFactory.getFont(FontFactory.HELVETICA, 6);
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("MM/yyyy");
     private static final DateTimeFormatter DATETIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -225,7 +224,7 @@ public class StaportPdfReportService {
 
         for (String header : isFinance ? headersFinance : headersCompta) {
             PdfPCell cell = new PdfPCell(new Phrase(header, TRANSACTION_HEADER_FONT));
-            cell.setBackgroundColor(STAPORT_BLUE);
+            Charte.styleEntete(cell);
             cell.setNoWrap(false);
             cell.setPadding(2);
             cell.setHorizontalAlignment(Element.ALIGN_CENTER);
@@ -293,7 +292,7 @@ public class StaportPdfReportService {
     }
 
     private PdfPCell createCell(String text, Font font, int alignment) {
-        PdfPCell cell = new PdfPCell(new Phrase(text, font));
+        PdfPCell cell = Charte.styleDonnee(new PdfPCell(new Phrase(Charte.lisible(text), font)));
         cell.setPadding(4);
         cell.setHorizontalAlignment(alignment);
         cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
@@ -306,9 +305,8 @@ public class StaportPdfReportService {
                 .collect(Collectors.groupingBy(RecaputilatifItem::source));
     }
 
-    private PdfPCell createHeaderCell(String text, Font font, Color bgColor, int alignment, int colspan, int rowspan) {
-        PdfPCell cell = new PdfPCell(new Phrase(text, font));
-        cell.setBackgroundColor(bgColor);
+    private PdfPCell createHeaderCell(String text, Font font, int alignment, int colspan, int rowspan) {
+        PdfPCell cell = Charte.styleEntete(new PdfPCell(new Phrase(text, font)));
         cell.setPadding(3);
         cell.setHorizontalAlignment(alignment);
         cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
@@ -327,14 +325,14 @@ public class StaportPdfReportService {
         String suffixSolde = "Solde\n" + periode.libelleCourt();
         String suffixDispo = "Disponibilité FC\n" + periode.libelleCourt();
 
-        table.addCell(createHeaderCell("Banque", TRANSACTION_HEADER_FONT, STAPORT_BLUE, Element.ALIGN_CENTER, 1, 2));
-        table.addCell(createHeaderCell("Solde Actuel", TRANSACTION_HEADER_FONT, STAPORT_BLUE, Element.ALIGN_CENTER, 1, 2));
-        table.addCell(createHeaderCell("Encours", TRANSACTION_HEADER_FONT, STAPORT_BLUE, Element.ALIGN_CENTER, 2, 1));
-        table.addCell(createHeaderCell(suffixSolde, TRANSACTION_HEADER_FONT, STAPORT_BLUE, Element.ALIGN_CENTER, 1, 2));
-        table.addCell(createHeaderCell("Plafond FC", TRANSACTION_HEADER_FONT, STAPORT_BLUE, Element.ALIGN_CENTER, 1, 2));
-        table.addCell(createHeaderCell(suffixDispo, TRANSACTION_HEADER_FONT, STAPORT_BLUE, Element.ALIGN_CENTER, 1, 2));
-        table.addCell(createHeaderCell("Total\nEncaissements", TRANSACTION_HEADER_FONT, STAPORT_BLUE, Element.ALIGN_CENTER, 1, 1));
-        table.addCell(createHeaderCell("Total\nDécaissements", TRANSACTION_HEADER_FONT, STAPORT_BLUE, Element.ALIGN_CENTER, 1, 1));
+        table.addCell(createHeaderCell("Banque", TRANSACTION_HEADER_FONT, Element.ALIGN_CENTER, 1, 2));
+        table.addCell(createHeaderCell("Solde Actuel", TRANSACTION_HEADER_FONT, Element.ALIGN_CENTER, 1, 2));
+        table.addCell(createHeaderCell("Encours", TRANSACTION_HEADER_FONT, Element.ALIGN_CENTER, 2, 1));
+        table.addCell(createHeaderCell(suffixSolde, TRANSACTION_HEADER_FONT, Element.ALIGN_CENTER, 1, 2));
+        table.addCell(createHeaderCell("Plafond FC", TRANSACTION_HEADER_FONT, Element.ALIGN_CENTER, 1, 2));
+        table.addCell(createHeaderCell(suffixDispo, TRANSACTION_HEADER_FONT, Element.ALIGN_CENTER, 1, 2));
+        table.addCell(createHeaderCell("Total\nEncaissements", TRANSACTION_HEADER_FONT, Element.ALIGN_CENTER, 1, 1));
+        table.addCell(createHeaderCell("Total\nDécaissements", TRANSACTION_HEADER_FONT, Element.ALIGN_CENTER, 1, 1));
 
         for (RecaputilatifGlobal dto : dtos) {
             table.addCell(createAggregatedCell(dto.banqueName() != null ? dto.banqueName() : "", Element.ALIGN_LEFT));
@@ -379,7 +377,7 @@ public class StaportPdfReportService {
         String[] headers = { "Banque", "Date d'émission", "Libellé", "Crédit", "Observations", "Source" };
         for (String header : headers) {
             PdfPCell cell = new PdfPCell(new Phrase(header, TRANSACTION_HEADER_FONT));
-            cell.setBackgroundColor(STAPORT_BLUE);
+            Charte.styleEntete(cell);
             cell.setPadding(2);
             cell.setHorizontalAlignment(Element.ALIGN_CENTER);
             table.addCell(cell);
@@ -452,7 +450,7 @@ public class StaportPdfReportService {
                 document.add(Chunk.NEWLINE);
 
                 document.add(new Paragraph("DÉTAIL DES ENCAISSEMENTS PRÉVUS — " + libelleHorizon(periode), TITLE_FONT));
-                document.add(new LineSeparator(1f, 100f, STAPORT_BLUE, Element.ALIGN_CENTER, -2));
+                document.add(new LineSeparator(0.8f, 100f, Charte.NOIR, Element.ALIGN_CENTER, -2));
                 document.add(Chunk.NEWLINE);
 
                 Map<TransactionSource, List<RecaputilatifItem>> groupedEncaissements = groupItemsBySource(dto.encaissement());
@@ -463,7 +461,7 @@ public class StaportPdfReportService {
                 }
 
                 document.add(new Paragraph("DÉTAIL DES DÉCAISSEMENTS PRÉVUS — " + libelleHorizon(periode), TITLE_FONT));
-                document.add(new LineSeparator(1f, 100f, STAPORT_BLUE, Element.ALIGN_CENTER, -2));
+                document.add(new LineSeparator(0.8f, 100f, Charte.NOIR, Element.ALIGN_CENTER, -2));
                 document.add(Chunk.NEWLINE);
 
                 Map<TransactionSource, List<RecaputilatifItem>> groupedDecaissements = groupItemsBySource(dto.decaissement());
@@ -528,7 +526,7 @@ public class StaportPdfReportService {
 
         for (String header : headers) {
             PdfPCell cell = new PdfPCell(new Phrase(header, TRANSACTION_HEADER_FONT));
-            cell.setBackgroundColor(STAPORT_BLUE);
+            Charte.styleEntete(cell);
             cell.setPadding(2);
             cell.setHorizontalAlignment(Element.ALIGN_CENTER);
             table.addCell(cell);
@@ -556,18 +554,15 @@ public class StaportPdfReportService {
 
     private void addTotalCell(PdfPTable table, String label, String value) {
         PdfPCell labelCell = new PdfPCell(new Phrase(label, BOLD_FONT));
-        labelCell.setBorder(Rectangle.NO_BORDER);
+        Charte.styleSousTotal(labelCell);
         labelCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        labelCell.setBackgroundColor(Color.decode("#f0f0f0"));
         table.addCell(labelCell);
 
         PdfPCell valueCell = new PdfPCell(new Phrase(value, BOLD_FONT));
-        valueCell.setBorder(Rectangle.NO_BORDER);
+        Charte.styleSousTotal(valueCell);
         valueCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        valueCell.setBackgroundColor(Color.decode("#f0f0f0"));
         table.addCell(valueCell);
     }
-
 
     // ========================== RÉCAPITULATIF GÉNÉRAL DÉTAILLÉ ==========================
 
@@ -643,7 +638,7 @@ public class StaportPdfReportService {
         table.setSpacingAfter(10);
 
         // ── Résumé du Jour J ─────────────────────────────────────────────────
-        addRgdSectionHeader(table, "Résumé du Jour J", totalCols, STAPORT_BLUE);
+        addRgdSectionHeader(table, "Résumé du Jour J", totalCols);
         addRgdLabelCell(table, "");
         for (RecapGeneralDetailleDto b : banques) addRgdBankNameCell(table, b.banqueNom());
 
@@ -657,10 +652,10 @@ public class StaportPdfReportService {
         // ── Récapitulatif à venir (J+1 → horizon) ────────────────────────────
         String horizon = periode == PeriodeRecap.FIN_DE_TRIMESTRE ? "Fin de trimestre" : "Fin de mois";
         addRgdSectionHeader(table, "Récapitulatif (J+1 → " + horizon + " : "
-                + DATETIME_FORMATTER.format(dateHorizon) + ")", totalCols, STAPORT_BLUE);
+                + DATETIME_FORMATTER.format(dateHorizon) + ")", totalCols);
 
         // Décaissements
-        addRgdSectionHeader(table, "Décaissements", totalCols, Color.decode("#2e6da4"));
+        addRgdSectionHeader(table, "Décaissements", totalCols);
         addRgdDataRow(table, "Total", banques, b -> b.decaissements().total(), true);
         if (!banques.isEmpty() && banques.get(0).decaissements().categories() != null) {
             List<String> decLabels = banques.get(0).decaissements().categories()
@@ -683,7 +678,7 @@ public class StaportPdfReportService {
         }
 
         // Encaissements
-        addRgdSectionHeader(table, "Encaissements", totalCols, Color.decode("#2e6da4"));
+        addRgdSectionHeader(table, "Encaissements", totalCols);
         addRgdDataRow(table, "Total", banques, b -> b.encaissements().total(), true);
         if (!banques.isEmpty() && banques.get(0).encaissements().categories() != null) {
             List<String> encLabels = banques.get(0).encaissements().categories()
@@ -716,9 +711,7 @@ public class StaportPdfReportService {
 
     private static final Font PLAN_FONT = FontFactory.getFont(FontFactory.HELVETICA, 7, Color.BLACK);
     private static final Font PLAN_BOLD_FONT = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 7, Color.BLACK);
-    private static final Font PLAN_NEG_FONT = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 7, Color.decode("#b91c1c"));
-    private static final Color PLAN_TOTAL_BG = Color.decode("#e8f0fe");
-    private static final Color PLAN_SECTION_BG = Color.decode("#2e6da4");
+    private static final Font PLAN_NEG_FONT = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 7, Charte.ROUGE);
 
     /**
      * PDF A4 paysage du plan de trésorerie d'un périmètre (une banque ou toutes les banques
@@ -752,24 +745,24 @@ public class StaportPdfReportService {
                 table.setWidths(widths);
                 table.setHeaderRows(1);
 
-                table.addCell(createHeaderCell("", TRANSACTION_HEADER_FONT, STAPORT_BLUE, Element.ALIGN_LEFT, 1, 1));
+                table.addCell(createHeaderCell("", TRANSACTION_HEADER_FONT, Element.ALIGN_LEFT, 1, 1));
                 for (ColonnePlanDto c : colonnes) {
                     String libelle = c.du() == null ? c.libelle() + "\n(jusqu'au " + DATETIME_FORMATTER.format(c.au()) + ")"
                             : c.libelle() + "\n" + DATETIME_FORMATTER.format(c.du()) + " → " + DATETIME_FORMATTER.format(c.au());
-                    table.addCell(createHeaderCell(libelle, TRANSACTION_HEADER_FONT, STAPORT_BLUE, Element.ALIGN_CENTER, 1, 1));
+                    table.addCell(createHeaderCell(libelle, TRANSACTION_HEADER_FONT, Element.ALIGN_CENTER, 1, 1));
                 }
-                table.addCell(createHeaderCell("Total", TRANSACTION_HEADER_FONT, STAPORT_BLUE, Element.ALIGN_CENTER, 1, 1));
+                table.addCell(createHeaderCell("Total", TRANSACTION_HEADER_FONT, Element.ALIGN_CENTER, 1, 1));
 
                 List<BigDecimal> soldesDebut = new ArrayList<>();
                 soldesDebut.add(perimetre.soldeActuel());
                 soldesDebut.addAll(perimetre.soldesFin().subList(0, n - 1));
                 addPlanRow(table, "Solde de début", soldesDebut, perimetre.soldeActuel(), true);
 
-                addRgdSectionHeader(table, "Encaissements", n + 2, PLAN_SECTION_BG);
+                addRgdSectionHeader(table, "Encaissements", n + 2);
                 for (LignePlanDto l : perimetre.encaissements()) addPlanRow(table, l.categorie(), l.montants(), l.total(), false);
                 addPlanRow(table, "Total encaissements", perimetre.totalEncaissements(), somme(perimetre.totalEncaissements()), true);
 
-                addRgdSectionHeader(table, "Décaissements", n + 2, PLAN_SECTION_BG);
+                addRgdSectionHeader(table, "Décaissements", n + 2);
                 for (LignePlanDto l : perimetre.decaissements()) addPlanRow(table, l.categorie(), l.montants(), l.total(), false);
                 addPlanRow(table, "Total décaissements", perimetre.totalDecaissements(), somme(perimetre.totalDecaissements()), true);
 
@@ -793,22 +786,19 @@ public class StaportPdfReportService {
     }
 
     private void addPlanRow(PdfPTable table, String label, List<BigDecimal> montants, BigDecimal total, boolean highlighted) {
-        Color bg = highlighted ? PLAN_TOTAL_BG : Color.WHITE;
-        PdfPCell labelCell = new PdfPCell(new Phrase(label, highlighted ? PLAN_BOLD_FONT : PLAN_FONT));
-        labelCell.setBackgroundColor(bg);
+        PdfPCell labelCell = ligneRgd(new PdfPCell(new Phrase(label, highlighted ? PLAN_BOLD_FONT : PLAN_FONT)), highlighted);
         labelCell.setPadding(3);
         table.addCell(labelCell);
         for (BigDecimal montant : montants) {
-            table.addCell(planValueCell(montant, highlighted, bg));
+            table.addCell(planValueCell(montant, highlighted));
         }
-        table.addCell(planValueCell(total, true, PLAN_TOTAL_BG));
+        table.addCell(planValueCell(total, true));
     }
 
-    private PdfPCell planValueCell(BigDecimal montant, boolean bold, Color bg) {
+    private PdfPCell planValueCell(BigDecimal montant, boolean bold) {
         BigDecimal valeur = montant != null ? montant : BigDecimal.ZERO;
         Font font = valeur.signum() < 0 ? PLAN_NEG_FONT : (bold ? PLAN_BOLD_FONT : PLAN_FONT);
-        PdfPCell cell = new PdfPCell(new Phrase(valeur.signum() == 0 ? "—" : formatCurrency(valeur), font));
-        cell.setBackgroundColor(bg);
+        PdfPCell cell = ligneRgd(new PdfPCell(new Phrase(valeur.signum() == 0 ? "—" : formatCurrency(valeur), font)), bold);
         cell.setPadding(3);
         cell.setHorizontalAlignment(Element.ALIGN_RIGHT);
         cell.setNoWrap(true);
@@ -821,27 +811,20 @@ public class StaportPdfReportService {
 
     // ─── PRIVATE HELPERS : tableau consolidé multi-banques ───────────────────
 
-    private void addRgdSectionHeader(PdfPTable table, String label, int colspan, Color bgColor) {
-        PdfPCell cell = new PdfPCell(new Phrase(label, TRANSACTION_HEADER_FONT));
-        cell.setColspan(colspan);
-        cell.setBackgroundColor(bgColor);
-        cell.setPadding(5);
-        cell.setHorizontalAlignment(Element.ALIGN_CENTER);
-        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        table.addCell(cell);
+    /** Bandeau de section sur toute la largeur du tableau (charte commune : gras noir, filet dessous). */
+    private void addRgdSectionHeader(PdfPTable table, String label, int colspan) {
+        table.addCell(Charte.bandeau(label, 7, colspan));
     }
 
     private void addRgdLabelCell(PdfPTable table, String label) {
-        PdfPCell cell = new PdfPCell(new Phrase(label, BOLD_FONT));
-        cell.setBackgroundColor(Color.decode("#d0dff0"));
+        PdfPCell cell = Charte.styleEntete(new PdfPCell(new Phrase(label, BOLD_FONT)));
         cell.setPadding(4);
         cell.setHorizontalAlignment(Element.ALIGN_LEFT);
         table.addCell(cell);
     }
 
     private void addRgdBankNameCell(PdfPTable table, String bankName) {
-        PdfPCell cell = new PdfPCell(new Phrase(bankName, BOLD_FONT));
-        cell.setBackgroundColor(Color.decode("#d0dff0"));
+        PdfPCell cell = Charte.styleEntete(new PdfPCell(new Phrase(bankName, BOLD_FONT)));
         cell.setPadding(4);
         cell.setHorizontalAlignment(Element.ALIGN_CENTER);
         table.addCell(cell);
@@ -851,12 +834,10 @@ public class StaportPdfReportService {
                                List<RecapGeneralDetailleDto> banques,
                                Function<RecapGeneralDetailleDto, BigDecimal> extractor,
                                boolean highlighted) {
-        Color bg = highlighted ? Color.decode("#e8f0fe") : Color.WHITE;
         Font labelFont = highlighted ? BOLD_FONT : TRANSACTION_DATA_FONT;
         Font valueFont = highlighted ? BOLD_FONT : TRANSACTION_DATA_FONT;
 
-        PdfPCell labelCell = new PdfPCell(new Phrase(label, labelFont));
-        labelCell.setBackgroundColor(bg);
+        PdfPCell labelCell = ligneRgd(new PdfPCell(new Phrase(label, labelFont)), highlighted);
         labelCell.setPadding(4);
         labelCell.setHorizontalAlignment(Element.ALIGN_LEFT);
         table.addCell(labelCell);
@@ -864,12 +845,16 @@ public class StaportPdfReportService {
         for (RecapGeneralDetailleDto b : banques) {
             BigDecimal val = extractor.apply(b);
             if (val == null) val = BigDecimal.ZERO;
-            PdfPCell valueCell = new PdfPCell(new Phrase(formatCurrency(val), valueFont));
-            valueCell.setBackgroundColor(bg);
+            PdfPCell valueCell = ligneRgd(new PdfPCell(new Phrase(formatCurrency(val), valueFont)), highlighted);
             valueCell.setPadding(4);
             valueCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
             valueCell.setNoWrap(true);
             table.addCell(valueCell);
         }
+    }
+
+    /** Ligne mise en valeur (total) : filet noir au-dessus ; ligne ordinaire : filet gris dessous. */
+    private static PdfPCell ligneRgd(PdfPCell cell, boolean highlighted) {
+        return highlighted ? Charte.styleSousTotal(cell) : Charte.styleDonnee(cell);
     }
 }

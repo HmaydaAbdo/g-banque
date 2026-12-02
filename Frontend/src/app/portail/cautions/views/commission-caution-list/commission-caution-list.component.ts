@@ -36,12 +36,15 @@ import { TransactionSource } from '../../../transactions/dtos/TransactionSource'
 import { Status } from '../../../prefinancements/enums/Status';
 import { NatureLigneFonctionnelleService } from '../../../lignes-fonctionnelles/services/nature-ligne-fonctionnelle.service';
 import {extractErrorMessage} from "../../../global/types/error.utils";
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { COMMISSION_COLONNES_EXPORT } from '../../../commission/dtos/commission-colonnes-export';
 
 @Component({
   selector: 'app-commission-caution-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ExportListeComponent,
     CommonModule, ReactiveFormsModule, TableModule, ButtonModule, CheckboxModule,
     DialogModule, DropdownModule, InputTextModule, TagModule, ToastModule,
     ToolbarModule, TooltipModule, BreadcrumbModule, ConfirmDialogModule,
@@ -70,8 +73,6 @@ export class CommissionCautionListComponent implements OnInit {
   totalMontant  = 0;
   loading          = false;
   selectAllLoading = false;
-  /** Indicateur de chargement du bouton "Exporter PDF". */
-  exporting        = false;
 
   readonly isAdmin = this.authService.isSystemAdmin();
 
@@ -260,33 +261,16 @@ export class CommissionCautionListComponent implements OnInit {
     };
   }
 
-  // ── Export PDF ────────────────────────────────────────────────────────────
+  // ── Export PDF / Excel ──────────────────────────────────────────────────
 
-  /**
-   * Exporte en PDF l'intégralité des commissions correspondant aux filtres actuellement
-   * appliqués — pas seulement la page affichée à l'écran.
-   */
-  exportPdf(): void {
-    this.exporting = true;
-    this.commissionService.exportPdf(this.buildSearchDto())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: blob => {
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `commissions_cautions_${new Date().toISOString().slice(0, 10)}.pdf`;
-          a.click();
-          URL.revokeObjectURL(url);
-          this.exporting = false;
-          this.cdr.markForCheck();
-        },
-        error: () => {
-          this.exporting = false;
-          this.cdr.markForCheck();
-        },
-      });
-  }
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = COMMISSION_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'commissions_cautions';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.commissionService.exporter(this.buildSearchDto(), format, colonnes);
 
   // ── Filtres ───────────────────────────────────────────────────────────────
   applyFilters(): void {

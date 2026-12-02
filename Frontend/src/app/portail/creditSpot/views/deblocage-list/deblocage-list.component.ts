@@ -12,7 +12,6 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
-import { MenuModule } from 'primeng/menu';
 import { RippleModule } from 'primeng/ripple';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -29,6 +28,8 @@ import {
   StatutDeblocageCreditSpot,
 } from '../../dtos/deblocage-credit-spot.dtos';
 import { DeblocageCreditSpotService } from '../../service/deblocage-credit-spot.service';
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { DEBLOCAGE_CREDIT_SPOT_COLONNES_EXPORT } from '../../dtos/deblocage-credit-spot-colonnes-export';
 
 /** Valeur d'un calendrier à plage : [début, fin] ; la fin reste nulle tant que la seconde date n'est pas choisie. */
 type Plage = (Date | null)[] | null;
@@ -37,9 +38,10 @@ type Plage = (Date | null)[] | null;
   selector: 'app-deblocage-list',
   standalone: true,
   imports: [
+    ExportListeComponent,
     ReactiveFormsModule, TableModule, DropdownModule, ButtonModule, RippleModule, BreadcrumbModule,
     ConfirmDialogModule, ToastModule, TooltipModule, RouterLink, PrimeTemplate, DatePipe, DecimalPipe,
-    NgClass, TagModule, MenuModule, CalendarModule, InputNumberModule, InputTextModule,
+    NgClass, TagModule, CalendarModule, InputNumberModule, InputTextModule,
   ],
   templateUrl: './deblocage-list.component.html',
   styles: [`
@@ -75,7 +77,6 @@ export class DeblocageListComponent implements OnInit {
   deblocages: DeblocageCreditSpotResponseDto[] = [];
   totalRecords = 0;
   loading = true;
-  exporting = false;
 
   readonly statutOptions: { label: string; value: StatutDeblocageCreditSpot }[] = [
     { label: 'Prévu', value: 'PREVU' },
@@ -104,11 +105,6 @@ export class DeblocageListComponent implements OnInit {
     { icon: 'pi pi-list', route: '/portail/credits-spot/deblocages', label: 'Déblocages' },
   ];
 
-  /** Menu du bouton « Exporter ». */
-  readonly exportItems: MenuItem[] = [
-    { label: 'PDF', icon: 'pi pi-file-pdf', command: () => this.exporter('pdf') },
-    { label: 'Excel', icon: 'pi pi-file-excel', command: () => this.exporter('excel') },
-  ];
 
   ngOnInit(): void {
     // La saisie dans un filtre relance la recherche une fois la frappe terminée.
@@ -184,24 +180,14 @@ export class DeblocageListComponent implements OnInit {
     this.filterForm.reset({ libelle: '', observation: '' });
   }
 
-  exporter(format: 'pdf' | 'excel'): void {
-    this.exporting = true;
-    this.service.exporter(format, this.criteres()).subscribe({
-      next: (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `deblocages_credit_spot_${new Date().toISOString().slice(0, 10)}.${format === 'pdf' ? 'pdf' : 'xlsx'}`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.exporting = false;
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: `Échec de l’export ${format === 'pdf' ? 'PDF' : 'Excel'}.` });
-        this.exporting = false;
-      },
-    });
-  }
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = DEBLOCAGE_CREDIT_SPOT_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'deblocages_credit_spot';
+
+  /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.service.exporter(format, this.criteres(), colonnes);
 
   /** Une action inutilisable n'est pas affichée : un déblocage payé se corrige depuis sa transaction. */
   peutModifier(d: DeblocageCreditSpotResponseDto): boolean {

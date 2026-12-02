@@ -9,13 +9,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
-import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
-import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
-import { OverlayPanel, OverlayPanelModule } from 'primeng/overlaypanel';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
@@ -41,6 +39,8 @@ import { AuthService } from '../../../../auth/services/auth.service';
 import { BanqueService } from '../../../comptes-bancaire/services/BanqueService';
 import { MarcheService } from '../../../Marches/service/marche-service.service';
 import { NatureLigneFonctionnelleService } from '../../../lignes-fonctionnelles/services/nature-ligne-fonctionnelle.service';
+import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
+import { CAUTION_COLONNES_EXPORT } from '../../dtos/caution-colonnes-export';
 
 const MARCHE_PAGE_SIZE = 15;
 
@@ -49,8 +49,9 @@ const MARCHE_PAGE_SIZE = 15;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule, FormsModule, ReactiveFormsModule, RouterLink, TableModule, ButtonModule, CheckboxModule,
-    DialogModule, OverlayPanelModule, DropdownModule, InputTextModule, TagModule, ToastModule, ToolbarModule,
+    ExportListeComponent,
+    CommonModule, ReactiveFormsModule, RouterLink, TableModule, ButtonModule,
+    DialogModule, DropdownModule, InputTextModule, TagModule, ToastModule, ToolbarModule,
     TooltipModule, BreadcrumbModule, ConfirmDialogModule, CalendarModule, InputNumberModule,
     DecimalPipe, DatePipe, Ripple,
   ],
@@ -59,7 +60,6 @@ const MARCHE_PAGE_SIZE = 15;
 })
 export class CautionListComponent implements OnInit {
   @ViewChild('dt') table!: Table;
-  @ViewChild('exportColumnsPanel') exportColumnsPanel!: OverlayPanel;
 
   private readonly fb                  = inject(FormBuilder);
   private readonly destroyRef          = inject(DestroyRef);
@@ -79,34 +79,17 @@ export class CautionListComponent implements OnInit {
   readonly isSystemAdmin = this.authService.isSystemAdmin();
   readonly today   = new Date();
 
-  /** Indicateur de chargement du bouton "Exporter". */
-  exporting = false;
+  /** Colonnes proposées dans le panneau « Exporter » (toutes cochées à chaque ouverture). */
+  readonly colonnesExport = CAUTION_COLONNES_EXPORT;
+  /** Nom du fichier exporté, complété par la date du jour. */
+  readonly nomFichierExport = 'cautions';
+  /** Info-bulle du bouton « Exporter » : le PDF et l'Excel ne présentent pas les mêmes cautions. */
+  readonly infoBulleExport = "PDF : état des cautions actives, regroupées par banque et par nature, avec la ligne fonctionnelle. "
+    + "Excel : toutes les cautions correspondant aux filtres, actives et clôturées, avec les colonnes choisies.";
 
-  /** Format sélectionné dans le panneau d'export — PDF par défaut. */
-  exportFormat: 'pdf' | 'excel' = 'pdf';
-
-  /**
-   * Colonnes exportables (PDF et Excel) de la liste des cautions — clés et ordre alignés sur
-   * `CAUTION_EXPORT_COLUMNS` côté backend (`CautionServiceImpl`). Toutes cochées par défaut.
-   */
-  exportColumns: { key: string; label: string; checked: boolean }[] = [
-    { key: 'numeroCaution',    label: 'N° Caution',     checked: true },
-    { key: 'banque',           label: 'Banque',          checked: true },
-    { key: 'nature',           label: 'Nature',          checked: true },
-    { key: 'marche',           label: 'N° Marché',       checked: true },
-    { key: 'numeroAppelOffres', label: 'N° AO',           checked: true },
-    { key: 'organisme',        label: 'Organisme',       checked: true },
-    { key: 'designation',      label: 'Désignation',     checked: true },
-    { key: 'dateDePrise',      label: 'Date de prise',   checked: true },
-    { key: 'dateDeMainLevee',  label: 'Main levée',      checked: true },
-    { key: 'montant',          label: 'Montant (MAD)',   checked: true },
-    { key: 'taux',             label: 'Taux (%)',        checked: true },
-    { key: 'statut',           label: 'Statut',          checked: true },
-  ];
-
-  get hasSelectedColumns(): boolean {
-    return this.exportColumns.some(c => c.checked);
-  }
+  /** Export PDF ou Excel des cautions correspondant aux filtres actifs, avec les colonnes choisies. */
+  readonly exporter: ExporterListe = (format, colonnes) =>
+    this.cautionService.exporter(this.buildFilterCriteres(), format, colonnes);
 
   // ── Reactive filter form ──────────────────────────────────────────────────
   filterForm: FormGroup = this.fb.group({
@@ -311,7 +294,7 @@ export class CautionListComponent implements OnInit {
       });
   }
 
-  /** Critères de filtrage courants (sans pagination) — partagés entre la recherche et l'export PDF. */
+  /** Critères de filtrage courants (sans pagination) — partagés entre la recherche et l'export. */
   private buildFilterCriteres(): CautionSearchDto {
     const formVal = this.filterForm.value;
     return {
@@ -329,53 +312,6 @@ export class CautionListComponent implements OnInit {
     };
   }
 
-  /** Ouvre/ferme le panneau de sélection du format et des colonnes, ancré au bouton "Exporter". */
-  toggleExportPanel(event: Event): void {
-    this.exportColumnsPanel.toggle(event);
-  }
-
-  toggleAllColumns(checked: boolean): void {
-    this.exportColumns.forEach(c => c.checked = checked);
-  }
-
-  /**
-   * Exporte (PDF ou Excel selon {@link exportFormat}) l'intégralité des cautions correspondant
-   * aux filtres actuellement appliqués — pas seulement la page affichée à l'écran — en ne
-   * retenant que les colonnes cochées dans la boîte de dialogue.
-   */
-  confirmExport(): void {
-    if (!this.hasSelectedColumns) return;
-
-    this.exportColumnsPanel.hide();
-    this.exporting = true;
-
-    const colonnes = this.exportColumns.filter(c => c.checked).map(c => c.key);
-    const criteres = this.buildFilterCriteres();
-    const isPdf = this.exportFormat === 'pdf';
-    const export$ = isPdf
-      ? this.cautionService.exportPdf(criteres, colonnes)
-      : this.cautionService.exportExcel(criteres, colonnes);
-    const extension = isPdf ? 'pdf' : 'xlsx';
-
-    export$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: blob => {
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `cautions_${new Date().toISOString().slice(0, 10)}.${extension}`;
-          a.click();
-          URL.revokeObjectURL(url);
-          this.exporting = false;
-          this.cdr.markForCheck();
-        },
-        error: () => {
-          this.exporting = false;
-          this.cdr.markForCheck();
-        },
-      });
-  }
 
   // ── Filters ───────────────────────────────────────────────────────────────
 
