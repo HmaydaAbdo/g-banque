@@ -86,28 +86,29 @@ class ExportOperationsMarcheIntegrationTest extends AbstractIntegrationTest {
         assertThat(res.getResponse().getHeader("Content-Disposition")).contains("prefinancements_").contains(".xlsx");
 
         try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(res.getResponse().getContentAsByteArray()))) {
+            // Une feuille par marché, nommée d'après son numéro.
+            assertThat(wb.getNumberOfSheets()).isEqualTo(1);
             Sheet sheet = wb.getSheetAt(0);
+            assertThat(sheet.getSheetName()).isEqualTo(org.apache.poi.ss.util.WorkbookUtil.createSafeSheetName(numeroMarche, '-'));
             assertThat(sheet.getRow(1).getCell(0).getStringCellValue())
                     .contains("2 préfinancement(s)").contains("Marché : " + numeroMarche).contains("Statut : Payé");
-            Row entete = sheet.getRow(3);
+            assertThat(sheet.getRow(2).getCell(0).getStringCellValue()).isEqualTo("Marché " + numeroMarche + " — " + nomMarche);
+            Row entete = sheet.getRow(4);
             assertThat(entete.getLastCellNum()).isEqualTo((short) 4);
             assertThat(entete.getCell(0).getStringCellValue()).isEqualTo("Marché");
             assertThat(entete.getCell(1).getStringCellValue()).isEqualTo("Montant (MAD)");
             assertThat(entete.getCell(2).getStringCellValue()).isEqualTo("Type");
             assertThat(entete.getCell(3).getStringCellValue()).isEqualTo("Statut");
 
-            // Bandeau du marché, puis date d'émission croissante (03/11 puis 05/11) ; le remboursement prévu est filtré.
-            assertThat(sheet.getRow(4).getCell(0).getStringCellValue()).isEqualTo("Marché " + numeroMarche + " — " + nomMarche);
+            // Date d'émission croissante (03/11 puis 05/11) ; le remboursement prévu est filtré.
             assertThat(sheet.getRow(5).getCell(1).getNumericCellValue()).isEqualTo(1000.5d);
             assertThat(sheet.getRow(5).getCell(2).getStringCellValue()).isEqualTo("Déblocage");
             assertThat(sheet.getRow(5).getCell(3).getStringCellValue()).isEqualTo("Payé");
             assertThat(sheet.getRow(6).getCell(1).getNumericCellValue()).isEqualTo(99.5d);
-            Row sousTotal = sheet.getRow(7);
-            assertThat(sousTotal.getCell(0).getStringCellValue()).isEqualTo("Sous-total — 2 préfinancement(s)");
-            assertThat(sousTotal.getCell(1).getNumericCellValue()).isEqualTo(1100d);
-            Row total = sheet.getRow(8);
-            assertThat(total.getCell(0).getStringCellValue()).isEqualTo("TOTAL — 2 préfinancement(s)");
+            Row total = sheet.getRow(7);
+            assertThat(total.getCell(0).getStringCellValue()).isEqualTo("Total — 2 préfinancement(s)");
             assertThat(total.getCell(1).getNumericCellValue()).isEqualTo(1100d);
+            assertThat(sheet.getRow(8)).as("pas de total général").isNull();
         }
     }
 
@@ -121,7 +122,8 @@ class ExportOperationsMarcheIntegrationTest extends AbstractIntegrationTest {
 
         String texte = texte(res.getResponse().getContentAsByteArray());
         assertThat(texte).contains("État des Décomptes", "Banque d'encaissement", "Observation", "Statut",
-                numeroMarche, "Décompte n°1", "Prévu", "Sous-total — 1 décompte(s)", "TOTAL — 1 décompte(s)");
+                numeroMarche, "Décompte n°1", "Prévu", "Total — 1 décompte(s)");
+        assertThat(texte).doesNotContain("TOTAL —").doesNotContain("Sous-total");
     }
 
     @Test
@@ -141,7 +143,9 @@ class ExportOperationsMarcheIntegrationTest extends AbstractIntegrationTest {
         assertThat(texte).doesNotContain("INA-" + suffixe).doesNotContain("888,00");
         assertThat(texte.indexOf("Marché ANC-" + suffixe)).isGreaterThanOrEqualTo(0)
                 .isLessThan(texte.indexOf("Marché " + numeroMarche));
-        assertThat(texte).contains("Sous-total — 1 factoring(s)", "TOTAL — 2 factoring(s)");
+        assertThat(texte).contains("Total — 1 factoring(s)").doesNotContain("TOTAL —").doesNotContain("Sous-total");
+        assertThat(texte.indexOf("Total — 1 factoring(s)")).as("un total par marché")
+                .isLessThan(texte.lastIndexOf("Total — 1 factoring(s)"));
     }
 
     @Test

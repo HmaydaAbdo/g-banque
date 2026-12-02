@@ -479,7 +479,7 @@ directement par le système, avec une traçabilité complète de chaque opérati
 - **Recherche par période** : les décomptes se retrouvent instantanément sur une plage de dates
   d'émission, d'opération ou de valeur, au choix — utile pour tout rapprochement ou reporting
   périodique.
-- **Export PDF ou Excel** : état complet des décomptes (avec filtres) exportable en un clic, avec le choix des colonnes à inclure ; en Excel, les montants restent exploitables, regroupé par marché actif avec un sous-total par marché.
+- **Export PDF ou Excel** : état complet des décomptes (avec filtres) exportable en un clic, avec le choix des colonnes à inclure ; en Excel, les montants restent exploitables, regroupé par marché actif : un tableau (une feuille Excel) et un total par marché.
 
 
 ## Chapitre 11 — Préfinancements
@@ -505,7 +505,7 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 - **Recherche par période** : les préfinancements se retrouvent instantanément sur une plage de
   dates d'émission, d'opération ou de valeur, au choix (nouveau, 2026-07-24) — utile pour tout
   rapprochement ou reporting périodique.
-- **Exports** : la liste filtrée s'exporte en PDF ou en Excel avec le choix des colonnes (montants exploitables en Excel), **regroupée par marché actif** : chaque marché sous son bandeau, ses opérations dans l'ordre chronologique et un sous-total, puis le total général. La direction lit ainsi d'un coup d'œil ce que pèse chaque marché, présenté de la même façon pour les trois produits.
+- **Exports** : la liste filtrée s'exporte en PDF ou en Excel avec le choix des colonnes (montants exploitables en Excel), **regroupée par marché actif** : un tableau par marché (une feuille par marché dans l'Excel), avec ses opérations dans l'ordre chronologique et son total. La direction lit ainsi d'un coup d'œil ce que pèse chaque marché, présenté de la même façon pour les trois produits.
 .
 
 ## Chapitre 12 — Factoring
@@ -531,7 +531,7 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 - **Recherche par période** : les opérations de factoring se retrouvent instantanément sur une
   plage de dates d'émission, d'opération ou de valeur, au choix (nouveau, 2026-07-24) — utile pour
   tout rapprochement ou reporting périodique.
-- **Exports** : la liste filtrée s'exporte en PDF ou en Excel avec le choix des colonnes (montants exploitables en Excel), **regroupée par marché actif** : chaque marché sous son bandeau, ses opérations dans l'ordre chronologique et un sous-total, puis le total général. La direction lit ainsi d'un coup d'œil ce que pèse chaque marché, présenté de la même façon pour les trois produits.
+- **Exports** : la liste filtrée s'exporte en PDF ou en Excel avec le choix des colonnes (montants exploitables en Excel), **regroupée par marché actif** : un tableau par marché (une feuille par marché dans l'Excel), avec ses opérations dans l'ordre chronologique et son total. La direction lit ainsi d'un coup d'œil ce que pèse chaque marché, présenté de la même façon pour les trois produits.
 
 
 ## Chapitre 13 — Droits Constatés
@@ -560,7 +560,7 @@ marché, et consultables en encours par banque, avec une traçabilité complète
 - **Recherche par période** : les droits constatés se retrouvent instantanément sur une plage de
   dates d'émission, d'opération ou de valeur, au choix (nouveau, 2026-07-24) — utile pour tout
   rapprochement ou reporting périodique.
-- **Exports** : la liste filtrée s'exporte en PDF ou en Excel avec le choix des colonnes (montants exploitables en Excel), **regroupée par marché actif** : chaque marché sous son bandeau, ses opérations dans l'ordre chronologique et un sous-total, puis le total général. La direction lit ainsi d'un coup d'œil ce que pèse chaque marché, présenté de la même façon pour les trois produits.
+- **Exports** : la liste filtrée s'exporte en PDF ou en Excel avec le choix des colonnes (montants exploitables en Excel), **regroupée par marché actif** : un tableau par marché (une feuille par marché dans l'Excel), avec ses opérations dans l'ordre chronologique et son total. La direction lit ainsi d'un coup d'œil ce que pèse chaque marché, présenté de la même façon pour les trois produits.
 
 
 ---

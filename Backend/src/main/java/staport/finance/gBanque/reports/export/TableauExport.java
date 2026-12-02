@@ -7,9 +7,9 @@ import java.util.function.Function;
  * Contenu d'un export de liste : titre du document, nom de la feuille Excel, libellé d'une ligne pour
  * le décompte (« chèque(s) »…), rappel des filtres actifs et lignes, dans l'ordre d'affichage.
  *
- * <p>{@code groupe}, facultatif, regroupe les lignes : il donne le libellé du groupe d'une ligne, imprimé
- * dans un bandeau avant le groupe, et le groupe se termine par un sous-total de ses montants. Les lignes
- * d'un même groupe doivent se suivre ; {@code null} ⇒ tableau à plat.
+ * <p>{@code groupe}, facultatif, regroupe les lignes : il donne l'intitulé du groupe d'une ligne. Chaque groupe devient
+ * un tableau à part (intitulé, en-têtes, lignes, ligne « Total ») dans le PDF et une feuille à part dans l'Excel ; les
+ * lignes d'un même groupe doivent se suivre ; {@code null} ⇒ tableau à plat.
  *
  * @param <T> type d'une ligne exportée
  */

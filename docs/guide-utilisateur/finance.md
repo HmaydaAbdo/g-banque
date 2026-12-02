@@ -16,7 +16,7 @@ bouton « Exporter PDF ») :
 4. Décocher les colonnes à exclure, ou utiliser **Toutes** / **Aucune** (au moins une colonne reste cochée).
 5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** : le fichier se télécharge.
 
-Présentation des fichiers : noir sur blanc, sans couleur de fond. Seuls certains montants et statuts sont en couleur :
+Présentation des fichiers : noir sur blanc, sans couleur de fond, chaque cellule entourée d'une bordure gris foncé. Seuls certains montants et statuts sont en couleur :
 vert pour un crédit, un encaissement, un disponible positif ou un statut payé / réglé / actif ; rouge pour un débit,
 un décaissement, un dépassement ou un statut prévu / en cours / archivé. Chaque colonne de montants est totalisée en
 bas du tableau, et un total ne se retrouve jamais seul en haut d'une page. Dans l'Excel, les montants et les dates sont
@@ -1051,7 +1051,7 @@ Bouton **Exporter**, disponible sur la liste des décomptes :
 
 > L'export contient l'intégralité des lignes correspondant aux filtres — pas seulement la page affichée à l'écran — avec uniquement les colonnes sélectionnées, dans l'ordre de la liste, un rappel des filtres appliqués et le total de la colonne Montant. Dans le fichier Excel, les montants restent des nombres.
 >
-> Les lignes sont **regroupées par marché** : seuls les marchés actifs figurent dans le fichier, du plus ancien créé au plus récent. Chaque marché commence par un bandeau « Marché N° — nom », ses opérations suivent de la plus ancienne à la plus récente (date d'émission), puis une ligne **Sous-total** donne le montant du marché. Le **TOTAL** général reste en bas du document.
+> Les lignes sont **regroupées par marché** : seuls les marchés actifs figurent dans le fichier, du plus ancien créé au plus récent. Chaque marché a **son propre tableau** — dans le PDF : l'intitulé « Marché N° — nom », les en-têtes de colonnes, ses opérations de la plus ancienne à la plus récente (date d'émission), puis une ligne **Total** ; dans l'Excel : **une feuille par marché** (onglet au numéro du marché), présentée de la même façon. Il n'y a pas de total général.
 
  L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
 
@@ -1113,7 +1113,7 @@ Un seul bouton d'export, **Exporter** (liste filtrée, PDF ou Excel, regroupée 
 
 > L'export contient l'intégralité des lignes correspondant aux filtres — pas seulement la page affichée à l'écran — avec uniquement les colonnes sélectionnées, dans l'ordre de la liste, un rappel des filtres appliqués et le total de la colonne Montant. Dans le fichier Excel, les montants restent des nombres.
 >
-> Les lignes sont **regroupées par marché** : seuls les marchés actifs figurent dans le fichier, du plus ancien créé au plus récent. Chaque marché commence par un bandeau « Marché N° — nom », ses opérations suivent de la plus ancienne à la plus récente (date d'émission), puis une ligne **Sous-total** donne le montant du marché. Le **TOTAL** général reste en bas du document.
+> Les lignes sont **regroupées par marché** : seuls les marchés actifs figurent dans le fichier, du plus ancien créé au plus récent. Chaque marché a **son propre tableau** — dans le PDF : l'intitulé « Marché N° — nom », les en-têtes de colonnes, ses opérations de la plus ancienne à la plus récente (date d'émission), puis une ligne **Total** ; dans l'Excel : **une feuille par marché** (onglet au numéro du marché), présentée de la même façon. Il n'y a pas de total général.
 
 
 ---
@@ -1178,7 +1178,7 @@ Un seul bouton d'export, **Exporter** (liste filtrée, PDF ou Excel, regroupée 
 
 > L'export contient l'intégralité des lignes correspondant aux filtres — pas seulement la page affichée à l'écran — avec uniquement les colonnes sélectionnées, dans l'ordre de la liste, un rappel des filtres appliqués et le total de la colonne Montant. Dans le fichier Excel, les montants restent des nombres.
 >
-> Les lignes sont **regroupées par marché** : seuls les marchés actifs figurent dans le fichier, du plus ancien créé au plus récent. Chaque marché commence par un bandeau « Marché N° — nom », ses opérations suivent de la plus ancienne à la plus récente (date d'émission), puis une ligne **Sous-total** donne le montant du marché. Le **TOTAL** général reste en bas du document.
+> Les lignes sont **regroupées par marché** : seuls les marchés actifs figurent dans le fichier, du plus ancien créé au plus récent. Chaque marché a **son propre tableau** — dans le PDF : l'intitulé « Marché N° — nom », les en-têtes de colonnes, ses opérations de la plus ancienne à la plus récente (date d'émission), puis une ligne **Total** ; dans l'Excel : **une feuille par marché** (onglet au numéro du marché), présentée de la même façon. Il n'y a pas de total général.
 
 
 ---
@@ -1246,7 +1246,7 @@ Un seul bouton d'export, **Exporter** (liste filtrée, PDF ou Excel, regroupée 
 
 > L'export contient l'intégralité des lignes correspondant aux filtres — pas seulement la page affichée à l'écran — avec uniquement les colonnes sélectionnées, dans l'ordre de la liste, un rappel des filtres appliqués et le total de la colonne Montant. Dans le fichier Excel, les montants restent des nombres.
 >
-> Les lignes sont **regroupées par marché** : seuls les marchés actifs figurent dans le fichier, du plus ancien créé au plus récent. Chaque marché commence par un bandeau « Marché N° — nom », ses opérations suivent de la plus ancienne à la plus récente (date d'émission), puis une ligne **Sous-total** donne le montant du marché. Le **TOTAL** général reste en bas du document.
+> Les lignes sont **regroupées par marché** : seuls les marchés actifs figurent dans le fichier, du plus ancien créé au plus récent. Chaque marché a **son propre tableau** — dans le PDF : l'intitulé « Marché N° — nom », les en-têtes de colonnes, ses opérations de la plus ancienne à la plus récente (date d'émission), puis une ligne **Total** ; dans l'Excel : **une feuille par marché** (onglet au numéro du marché), présentée de la même façon. Il n'y a pas de total général.
 
 
 ---

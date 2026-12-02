@@ -18,8 +18,8 @@ import java.awt.Color;
 import java.math.BigDecimal;
 
 /**
- * Charte graphique commune à tous les documents PDF de G-Banque : fond blanc, texte noir, filets noirs et
- * gris, aucun aplat de couleur. Le vert et le rouge ne servent qu'au texte d'un montant porteur d'un sens
+ * Charte graphique commune à tous les documents PDF de G-Banque : fond blanc, texte noir, toutes les cellules
+ * bordées du même filet gris fin, aucun aplat de couleur. Le vert et le rouge ne servent qu'au texte d'un montant porteur d'un sens
  * (crédit / débit, reste positif / négatif) ou d'un statut (réglé / en attente) — voir {@link Ton}.
  *
  * <p>Les styles Excel équivalents sont dans {@link CharteExcel}.
@@ -40,6 +40,8 @@ public final class Charte {
     public static final Color NOIR = Color.BLACK;
     public static final Color GRIS_TEXTE = Color.decode("#4b5563");
     public static final Color GRIS_FILET = Color.decode("#d1d5db");
+    /** Bordure des cellules de tableau : trait normal, nettement visible à l'écran et à l'impression. */
+    public static final Color BORDURE = Color.decode("#595959");
     public static final Color VERT = Color.decode("#15803d");
     public static final Color ROUGE = Color.decode("#b91c1c");
 
@@ -47,6 +49,7 @@ public final class Charte {
     public static final String ABSENT = "—";
 
     private static final float FILET_FIN = 0.4f;
+    private static final float TRAIT_BORDURE = 0.75f;
     private static final float FILET = 0.8f;
 
     private Charte() {
@@ -122,49 +125,32 @@ public final class Charte {
         return table;
     }
 
-    /** En-tête de colonne : gras noir, souligné d'un filet noir. */
+    /** En-tête de colonne : gras noir, mêmes bordures grises fines que les autres cellules. */
     public static PdfPCell entete(String texte, float taille, int alignement) {
         PdfPCell c = cellule(new Phrase(lisible(texte), gras(taille)), alignement);
-        c.setBorder(Rectangle.BOTTOM);
-        c.setBorderColorBottom(NOIR);
-        c.setBorderWidthBottom(FILET);
         c.setPaddingBottom(5f);
         return c;
     }
 
-    /** Cellule de données, séparée de la suivante par un filet gris fin. */
+    /** Cellule de données, entourée de bordures grises fines. */
     public static PdfPCell donnee(String texte, Font police, int alignement) {
         return cellule(new Phrase(texte == null || texte.isBlank() ? ABSENT : lisible(texte), police), alignement);
     }
 
-    /** Bandeau d'un groupe de lignes, sur toute la largeur : gras noir, filet noir dessous. */
+    /** Bandeau d'un groupe de lignes, sur toute la largeur : gras noir, bordures grises fines. */
     public static PdfPCell bandeau(String texte, float taille, int colspan) {
         PdfPCell c = cellule(new Phrase(lisible(texte), gras(taille + 1)), Element.ALIGN_LEFT);
         c.setColspan(colspan);
-        c.setPaddingTop(9f);
-        c.setBorder(Rectangle.BOTTOM);
-        c.setBorderColorBottom(NOIR);
-        c.setBorderWidthBottom(FILET_FIN);
+        c.setPaddingTop(6f);
         return c;
     }
 
-    /** Cellule d'une ligne de sous-total : gras, filet noir fin au-dessus. */
-    public static PdfPCell sousTotal(String texte, Font police, int alignement, int colspan) {
-        PdfPCell c = cellule(new Phrase(lisible(texte), police), alignement);
-        c.setColspan(colspan);
-        c.setBorder(Rectangle.TOP);
-        c.setBorderWidthBottom(0f);
-        c.setBorderColorTop(NOIR);
-        c.setBorderWidthTop(FILET_FIN);
-        return c;
-    }
 
-    /** Cellule d'une ligne de total général : gras, sous un double filet noir. */
+    /** Cellule d'une ligne de total : gras, bordures grises, sous un double filet noir. */
     public static PdfPCell total(String texte, Font police, int alignement, int colspan) {
         PdfPCell c = cellule(new Phrase(lisible(texte), police), alignement);
         c.setColspan(colspan);
-        c.setBorder(Rectangle.NO_BORDER);
-        c.setBorderWidthBottom(0f);
+        c.setBorderWidthTop(0f);
         c.setPaddingTop(7f);
         c.setCellEvent(DOUBLE_FILET);
         return c;
@@ -237,31 +223,26 @@ public final class Charte {
         }
     }
 
-    /** Met une cellule existante au style d'en-tête : sans fond, filet noir dessous. */
+    /** Met une cellule existante au style d'en-tête : sans fond, bordures grises fines. */
     public static PdfPCell styleEntete(PdfPCell c) {
         c.setBackgroundColor(null);
-        c.setBorder(Rectangle.BOTTOM);
-        c.setBorderColorBottom(NOIR);
-        c.setBorderWidthBottom(FILET);
+        encadrer(c);
         return c;
     }
 
     /** Met une cellule existante au style de donnée : sans fond, filet gris fin dessous. */
     public static PdfPCell styleDonnee(PdfPCell c) {
         c.setBackgroundColor(null);
-        c.setBorder(Rectangle.BOTTOM);
-        c.setBorderColorBottom(GRIS_FILET);
-        c.setBorderWidthBottom(FILET_FIN);
+        encadrer(c);
         return c;
     }
 
     /** Met une cellule existante au style de sous-total : sans fond, filet noir fin au-dessus. */
     public static PdfPCell styleSousTotal(PdfPCell c) {
         c.setBackgroundColor(null);
-        c.setBorder(Rectangle.TOP);
-        c.setBorderWidthBottom(0f);
+        encadrer(c);
         c.setBorderColorTop(NOIR);
-        c.setBorderWidthTop(FILET_FIN);
+        c.setBorderWidthTop(FILET);
         return c;
     }
 
@@ -276,11 +257,17 @@ public final class Charte {
         c.setHorizontalAlignment(alignement);
         c.setVerticalAlignment(Element.ALIGN_MIDDLE);
         c.setPadding(4f);
-        c.setBorder(Rectangle.BOTTOM);
-        c.setBorderColorBottom(GRIS_FILET);
-        c.setBorderWidthBottom(FILET_FIN);
+        encadrer(c);
         return c;
     }
+
+    /** Bordure normale (trait gris foncé de 0,75 pt) sur les quatre côtés de la cellule. */
+    private static void encadrer(PdfPCell c) {
+        c.setBorder(Rectangle.BOX);
+        c.setBorderColor(BORDURE);
+        c.setBorderWidth(TRAIT_BORDURE);
+    }
+
 
     /** Double filet noir tracé en haut de la cellule. */
     private static final PdfPCellEvent DOUBLE_FILET = (cell, position, canvases) -> {

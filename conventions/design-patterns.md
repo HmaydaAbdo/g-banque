@@ -79,7 +79,7 @@ Toutes les recherches filtrables utilisent le pattern Specification.
   contrôleur expose `/export/pdf` et `/export/excel` (paramètre `colonnes` répétable) avec la même autorisation.
   Aucun module ne met en forme lui-même un tableau PDF ou Excel de liste.
 * **Un document à mise en page propre** (dossier, récapitulatif, tableau d'amortissement…) utilise la **charte commune**
-  (`reports/charte/Charte` pour le PDF, `CharteExcel` pour l'Excel) : jamais de couleur de fond ; vert / rouge
+  (`reports/charte/Charte` pour le PDF, `CharteExcel` pour l'Excel) : cellules entourées d'une bordure normale gris foncé (`Charte.BORDURE`), jamais de couleur de fond ; vert / rouge
   (`Charte.Ton`) réservés au texte d'un montant porteur d'un sens ou d'un statut ; total sous double filet, ajouté par
   `Charte.ajouterAvecTotal` pour qu'il ne soit jamais seul en haut d'une page.
 * Les textes passent par `Charte.lisible` : les polices standard du PDF n'ont pas certains caractères (« → », « − »).

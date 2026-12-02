@@ -4,7 +4,6 @@ import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
 import com.lowagie.text.PageSize;
-import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
@@ -39,7 +38,8 @@ import java.util.Objects;
  *
  * <p>Le module fournit les lignes déjà filtrées et triées et le catalogue de ses colonnes ;
  * {@link #selectionner} ne retient que les colonnes demandées par l'utilisateur. Un export regroupé
- * ({@link TableauExport#groupe()}) imprime chaque groupe sous un bandeau et le clôt par un sous-total.
+ * ({@link TableauExport#groupe()}) donne un tableau par groupe (intitulé, en-têtes, lignes, ligne « Total ») dans le
+ * PDF et une feuille par groupe dans l'Excel, sans total général.
  */
 @Service
 public class TableauExportService {
@@ -79,49 +79,24 @@ public class TableauExportService {
     // ── PDF ──────────────────────────────────────────────────────────────────
 
     public <T> byte[] pdf(TableauExport<T> export, List<ColonneExport<T>> colonnes) {
-        Map<ColonneExport<T>, BigDecimal> totaux = totaux(export.lignes(), colonnes);
         float taille = colonnes.size() > 8 ? 7f : 8f;
-        Font gras = Charte.gras(taille);
         try {
             return pdfReportService.generateReport(export.titre(), PageSize.A4.rotate(), (doc, writer) -> {
                 try {
                     doc.add(Charte.titre(export.titre()));
                     doc.add(Charte.sousTitre(ligneInfo(export)));
-
-                    float[] largeurs = new float[colonnes.size()];
-                    for (int i = 0; i < colonnes.size(); i++) {
-                        largeurs[i] = colonnes.get(i).largeur();
+                    List<Groupe<T>> groupes = groupes(export);
+                    if (export.groupe() == null || groupes.isEmpty()) {
+                        tableauPdf(doc, writer, colonnes, export.lignes(), libelleTotal(export), taille);
+                        return;
                     }
-                    PdfPTable table = Charte.tableau(largeurs);
-                    table.setHeaderRows(1);
-                    for (ColonneExport<T> colonne : colonnes) {
-                        table.addCell(Charte.entete(colonne.libelle(), taille, alignementPdf(colonne.nature())));
-                    }
-
-                    for (Groupe<T> groupe : groupes(export)) {
-                        if (groupe.libelle() != null) {
-                            table.addCell(Charte.bandeau(groupe.libelle(), taille, colonnes.size()));
+                    // Un tableau par groupe : intitulé, en-têtes propres, lignes et ligne « Total » du groupe.
+                    for (Groupe<T> groupe : groupes) {
+                        if (writer.getVerticalPosition(true) - doc.bottom() < HAUTEUR_MIN_GROUPE) {
+                            doc.newPage();
                         }
-                        for (T ligne : groupe.lignes()) {
-                            for (ColonneExport<T> colonne : colonnes) {
-                                Ton ton = colonne.tonDe(ligne);
-                                boolean statut = colonne.nature() == ColonneExport.Nature.STATUT;
-                                String texte = texte(colonne, ligne);
-                                table.addCell(Charte.donnee(texte, Charte.ABSENT.equals(texte) ? Charte.discrete(taille)
-                                                : Charte.police(taille, statut && ton != Ton.NOIR, ton),
-                                        alignementPdf(colonne.nature())));
-                            }
-                        }
-                        if (groupe.libelle() != null && !totaux.isEmpty()) {
-                            lignePdf(table, colonnes, totaux(groupe.lignes(), colonnes),
-                                    libelleSousTotal(export, groupe), gras, false);
-                        }
-                    }
-                    if (!totaux.isEmpty()) {
-                        lignePdf(table, colonnes, totaux, libelleTotal(export), gras, true);
-                        Charte.ajouterAvecTotal(doc, writer, table, 2);
-                    } else {
-                        doc.add(table);
+                        doc.add(Charte.section(groupe.libelle()));
+                        tableauPdf(doc, writer, colonnes, groupe.lignes(), libelleTotalGroupe(export, groupe), taille);
                     }
                 } catch (DocumentException e) {
                     throw new IllegalStateException("Erreur lors de la génération du contenu du PDF « " + export.titre() + " ».", e);
@@ -132,16 +107,47 @@ public class TableauExportService {
         }
     }
 
-    /**
-     * Ligne de totaux (total général ou sous-total d'un groupe) : libellé sur les colonnes précédant le
-     * premier montant, puis un total sous chaque montant.
-     */
+    /** Hauteur minimale (intitulé, en-têtes et premières lignes) sous laquelle un groupe commence sur la page suivante. */
+    private static final float HAUTEUR_MIN_GROUPE = 90f;
+
+    /** Un tableau complet : en-têtes (répétés à chaque page), lignes, puis la ligne de total, jamais seule en haut d'une page. */
+    private static <T> void tableauPdf(com.lowagie.text.Document doc, com.lowagie.text.pdf.PdfWriter writer,
+                                       List<ColonneExport<T>> colonnes, List<T> lignes, String libelleTotal, float taille)
+            throws DocumentException {
+        float[] largeurs = new float[colonnes.size()];
+        for (int i = 0; i < colonnes.size(); i++) {
+            largeurs[i] = colonnes.get(i).largeur();
+        }
+        PdfPTable table = Charte.tableau(largeurs);
+        table.setHeaderRows(1);
+        for (ColonneExport<T> colonne : colonnes) {
+            table.addCell(Charte.entete(colonne.libelle(), taille, alignementPdf(colonne.nature())));
+        }
+        for (T ligne : lignes) {
+            for (ColonneExport<T> colonne : colonnes) {
+                Ton ton = colonne.tonDe(ligne);
+                boolean statut = colonne.nature() == ColonneExport.Nature.STATUT;
+                String texte = texte(colonne, ligne);
+                table.addCell(Charte.donnee(texte, Charte.ABSENT.equals(texte) ? Charte.discrete(taille)
+                                : Charte.police(taille, statut && ton != Ton.NOIR, ton),
+                        alignementPdf(colonne.nature())));
+            }
+        }
+        Map<ColonneExport<T>, BigDecimal> totaux = totaux(lignes, colonnes);
+        if (totaux.isEmpty()) {
+            doc.add(table);
+            return;
+        }
+        lignePdf(table, colonnes, totaux, libelleTotal, Charte.gras(taille));
+        Charte.ajouterAvecTotal(doc, writer, table, 2);
+    }
+
+    /** Ligne de total : libellé sur les colonnes précédant le premier montant, puis un total sous chaque montant. */
     private static <T> void lignePdf(PdfPTable table, List<ColonneExport<T>> colonnes,
-                                     Map<ColonneExport<T>, BigDecimal> totaux, String libelle, Font font,
-                                     boolean general) {
+                                     Map<ColonneExport<T>, BigDecimal> totaux, String libelle, Font font) {
         int premier = colonnes.indexOf(totaux.keySet().iterator().next());
         if (premier > 0) {
-            table.addCell(celluleTotal(libelle, font, Element.ALIGN_LEFT, premier, general));
+            table.addCell(Charte.total(libelle, font, Element.ALIGN_LEFT, premier));
         }
         for (int i = premier; i < colonnes.size(); i++) {
             BigDecimal total = totaux.get(colonnes.get(i));
@@ -149,12 +155,8 @@ public class TableauExportService {
             if (premier == 0 && i == 0) {
                 texte = libelle + " : " + texte;
             }
-            table.addCell(celluleTotal(texte, font, Element.ALIGN_RIGHT, 1, general));
+            table.addCell(Charte.total(texte, font, Element.ALIGN_RIGHT, 1));
         }
-    }
-
-    private static PdfPCell celluleTotal(String texte, Font font, int alignement, int colspan, boolean general) {
-        return general ? Charte.total(texte, font, alignement, colspan) : Charte.sousTotal(texte, font, alignement, colspan);
     }
 
     private static int alignementPdf(ColonneExport.Nature nature) {
@@ -168,46 +170,70 @@ public class TableauExportService {
     // ── Excel ────────────────────────────────────────────────────────────────
 
     public <T> byte[] excel(TableauExport<T> export, List<ColonneExport<T>> colonnes) {
-        Map<ColonneExport<T>, BigDecimal> totaux = totaux(export.lignes(), colonnes);
         return excelReportService.generateReport(WorkbookUtil.createSafeSheetName(export.feuille()), (workbook, sheet) -> {
             CharteExcel styles = new CharteExcel(workbook);
-            int derniere = colonnes.size() - 1;
-            int r = 0;
-
-            r = ligneFusionnee(sheet, r, derniere, export.titre(), styles.titre);
-            r = ligneFusionnee(sheet, r, derniere, ligneInfo(export), styles.sousTitre);
-            r++; // ligne vide de séparation
-
-            int ligneEntete = r;
-            Row entete = sheet.createRow(r++);
-            for (int i = 0; i < colonnes.size(); i++) {
-                Cell c = entete.createCell(i);
-                c.setCellValue(colonnes.get(i).libelle());
-                c.setCellStyle(colonnes.get(i).nature() == ColonneExport.Nature.MONTANT ? styles.enteteDroite : styles.entete);
+            List<Groupe<T>> groupes = groupes(export);
+            if (export.groupe() == null || groupes.isEmpty()) {
+                feuille(sheet, styles, export, null, colonnes, export.lignes(), libelleTotal(export));
+                return;
             }
-
-            for (Groupe<T> groupe : groupes(export)) {
-                if (groupe.libelle() != null) {
-                    r = ligneFusionnee(sheet, r, derniere, groupe.libelle(), styles.bandeau);
+            // Une feuille par groupe, nommée d'après son intitulé (partie avant « — »), avec en-tête figée et total.
+            java.util.Set<String> noms = new java.util.HashSet<>();
+            for (int i = 0; i < groupes.size(); i++) {
+                Groupe<T> groupe = groupes.get(i);
+                String nom = nomFeuille(groupe.libelle(), noms);
+                Sheet feuille = i == 0 ? sheet : workbook.createSheet(nom);
+                if (i == 0) {
+                    workbook.setSheetName(0, nom);
                 }
-                for (T ligne : groupe.lignes()) {
-                    Row row = sheet.createRow(r++);
-                    for (int i = 0; i < colonnes.size(); i++) {
-                        celluleExcel(row.createCell(i), colonnes.get(i), ligne, styles);
-                    }
-                }
-                if (groupe.libelle() != null && !totaux.isEmpty()) {
-                    r = ligneTotauxExcel(sheet, r, colonnes, totaux(groupe.lignes(), colonnes),
-                            libelleSousTotal(export, groupe), styles, false);
-                }
+                feuille(feuille, styles, export, groupe.libelle(), colonnes, groupe.lignes(), libelleTotalGroupe(export, groupe));
             }
-            int derniereDonnee = r - 1;
-
-            if (!totaux.isEmpty()) {
-                ligneTotauxExcel(sheet, r, colonnes, totaux, libelleTotal(export), styles, true);
-            }
-            CharteExcel.finaliser(sheet, ligneEntete, derniereDonnee, colonnes.size());
         });
+    }
+
+    /** Écrit un tableau complet sur une feuille : titre, rappel des filtres, intitulé du groupe, en-têtes, lignes, total. */
+    private static <T> void feuille(Sheet sheet, CharteExcel styles, TableauExport<T> export, String intitule,
+                                    List<ColonneExport<T>> colonnes, List<T> lignes, String libelleTotal) {
+        int derniere = colonnes.size() - 1;
+        int r = 0;
+        r = ligneFusionnee(sheet, r, derniere, export.titre(), styles.titre);
+        r = ligneFusionnee(sheet, r, derniere, ligneInfo(export), styles.sousTitre);
+        if (intitule != null) {
+            r = ligneFusionnee(sheet, r, derniere, intitule, styles.bandeau);
+        }
+        r++; // ligne vide de séparation
+
+        int ligneEntete = r;
+        Row entete = sheet.createRow(r++);
+        for (int i = 0; i < colonnes.size(); i++) {
+            Cell c = entete.createCell(i);
+            c.setCellValue(colonnes.get(i).libelle());
+            c.setCellStyle(colonnes.get(i).nature() == ColonneExport.Nature.MONTANT ? styles.enteteDroite : styles.entete);
+        }
+        for (T ligne : lignes) {
+            Row row = sheet.createRow(r++);
+            for (int i = 0; i < colonnes.size(); i++) {
+                celluleExcel(row.createCell(i), colonnes.get(i), ligne, styles);
+            }
+        }
+        int derniereDonnee = r - 1;
+        Map<ColonneExport<T>, BigDecimal> totaux = totaux(lignes, colonnes);
+        if (!totaux.isEmpty()) {
+            ligneTotauxExcel(sheet, r, colonnes, totaux, libelleTotal, styles);
+        }
+        CharteExcel.finaliser(sheet, ligneEntete, derniereDonnee, colonnes.size());
+    }
+
+    /** Nom de feuille Excel d'un groupe : son intitulé avant « — », sans le mot « Marché », rendu valide et unique. */
+    private static String nomFeuille(String libelle, java.util.Set<String> pris) {
+        String base = libelle == null ? "Groupe" : libelle.split(" — ")[0].replaceFirst("^Marché ", "").trim();
+        base = WorkbookUtil.createSafeSheetName(base.isEmpty() ? "Groupe" : base, '-');
+        String nom = base;
+        for (int n = 2; !pris.add(nom.toLowerCase(java.util.Locale.ROOT)); n++) {
+            String suffixe = " (" + n + ")";
+            nom = base.substring(0, Math.min(base.length(), 31 - suffixe.length())) + suffixe;
+        }
+        return nom;
     }
 
     private static <T> void celluleExcel(Cell c, ColonneExport<T> colonne, T ligne, CharteExcel styles) {
@@ -257,16 +283,16 @@ public class TableauExportService {
         return r + 1;
     }
 
-    /** Ligne de totaux (total général ou sous-total d'un groupe) ; renvoie la ligne suivante. */
+    /** Ligne de total ; renvoie la ligne suivante. */
     private static <T> int ligneTotauxExcel(Sheet sheet, int r, List<ColonneExport<T>> colonnes,
                                             Map<ColonneExport<T>, BigDecimal> totaux, String libelle,
-                                            CharteExcel styles, boolean general) {
+                                            CharteExcel styles) {
         int premier = colonnes.indexOf(totaux.keySet().iterator().next());
         if (premier == 0) {
             // Le premier total occupe la colonne 0 : le libellé est porté par une ligne dédiée au-dessus.
             Cell c = sheet.createRow(r++).createCell(0);
             c.setCellValue(libelle);
-            c.setCellStyle(general ? styles.total(false) : styles.sousTotal(false));
+            c.setCellStyle(styles.total(false));
         }
         Row row = sheet.createRow(r);
         for (int i = 0; i < colonnes.size(); i++) {
@@ -275,7 +301,7 @@ public class TableauExportService {
             if (total != null) {
                 c.setCellValue(total.doubleValue());
             }
-            c.setCellStyle(general ? styles.total(total != null) : styles.sousTotal(total != null));
+            c.setCellStyle(styles.total(total != null));
         }
         if (premier > 0) {
             row.getCell(0).setCellValue(libelle);
@@ -342,8 +368,8 @@ public class TableauExportService {
         return "TOTAL — " + export.lignes().size() + " " + export.libelleLignes();
     }
 
-    private static String libelleSousTotal(TableauExport<?> export, Groupe<?> groupe) {
-        return "Sous-total — " + groupe.lignes().size() + " " + export.libelleLignes();
+    private static String libelleTotalGroupe(TableauExport<?> export, Groupe<?> groupe) {
+        return "Total — " + groupe.lignes().size() + " " + export.libelleLignes();
     }
 
     /** Lignes consécutives d'un même groupe ; {@code libelle} vaut {@code null} pour un export à plat. */

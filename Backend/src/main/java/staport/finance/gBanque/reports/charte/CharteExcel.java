@@ -37,12 +37,10 @@ public final class CharteExcel {
     public final CellStyle date;
     public final CellStyle droite;
     public final CellStyle bandeau;
-    public final CellStyle sousTotalLibelle;
     public final CellStyle totalLibelle;
 
     private final Map<Ton, CellStyle> montants = new EnumMap<>(Ton.class);
     private final Map<Ton, CellStyle> statuts = new EnumMap<>(Ton.class);
-    private final CellStyle sousTotalMontant;
     private final CellStyle totalMontant;
 
     public CharteExcel(Workbook wb) {
@@ -55,40 +53,34 @@ public final class CharteExcel {
         titre = style(wb, police(wb, true, IndexedColors.BLACK, (short) 14), HorizontalAlignment.LEFT);
         sousTitre = style(wb, police(wb, false, IndexedColors.GREY_50_PERCENT, (short) 9), HorizontalAlignment.LEFT);
 
-        entete = style(wb, grasse, HorizontalAlignment.LEFT);
-        souligner(entete, BorderStyle.MEDIUM);
+        entete = cellule(wb, grasse, HorizontalAlignment.LEFT);
         entete.setWrapText(true);
-        enteteDroite = style(wb, grasse, HorizontalAlignment.RIGHT);
-        souligner(enteteDroite, BorderStyle.MEDIUM);
+        enteteDroite = cellule(wb, grasse, HorizontalAlignment.RIGHT);
         enteteDroite.setWrapText(true);
 
-        texte = style(wb, normale, HorizontalAlignment.LEFT);
+        texte = cellule(wb, normale, HorizontalAlignment.LEFT);
         texte.setWrapText(true);
-        centre = style(wb, normale, HorizontalAlignment.CENTER);
-        date = style(wb, normale, HorizontalAlignment.CENTER);
+        centre = cellule(wb, normale, HorizontalAlignment.CENTER);
+        date = cellule(wb, normale, HorizontalAlignment.CENTER);
         date.setDataFormat(formatDate);
-        droite = style(wb, normale, HorizontalAlignment.RIGHT);
+        droite = cellule(wb, normale, HorizontalAlignment.RIGHT);
 
         for (Ton ton : Ton.values()) {
-            CellStyle m = style(wb, police(wb, false, indexe(ton), (short) 10), HorizontalAlignment.RIGHT);
+            CellStyle m = cellule(wb, police(wb, false, indexe(ton), (short) 10), HorizontalAlignment.RIGHT);
             m.setDataFormat(formatMontant);
             montants.put(ton, m);
-            statuts.put(ton, style(wb, police(wb, ton != Ton.NOIR, indexe(ton), (short) 10), HorizontalAlignment.CENTER));
+            statuts.put(ton, cellule(wb, police(wb, ton != Ton.NOIR, indexe(ton), (short) 10), HorizontalAlignment.CENTER));
         }
 
         bandeau = style(wb, police(wb, true, IndexedColors.BLACK, (short) 11), HorizontalAlignment.LEFT);
         souligner(bandeau, BorderStyle.THIN);
 
-        sousTotalLibelle = style(wb, grasse, HorizontalAlignment.RIGHT);
-        sousTotalLibelle.setBorderTop(BorderStyle.THIN);
-        sousTotalMontant = style(wb, grasse, HorizontalAlignment.RIGHT);
-        sousTotalMontant.setBorderTop(BorderStyle.THIN);
-        sousTotalMontant.setDataFormat(formatMontant);
-
-        totalLibelle = style(wb, grasse, HorizontalAlignment.RIGHT);
+        totalLibelle = cellule(wb, grasse, HorizontalAlignment.RIGHT);
         totalLibelle.setBorderTop(BorderStyle.DOUBLE);
-        totalMontant = style(wb, grasse, HorizontalAlignment.RIGHT);
+        totalLibelle.setTopBorderColor(IndexedColors.BLACK.getIndex());
+        totalMontant = cellule(wb, grasse, HorizontalAlignment.RIGHT);
         totalMontant.setBorderTop(BorderStyle.DOUBLE);
+        totalMontant.setTopBorderColor(IndexedColors.BLACK.getIndex());
         totalMontant.setDataFormat(formatMontant);
     }
 
@@ -100,10 +92,6 @@ public final class CharteExcel {
     /** Statut centré : vert ou rouge en gras, noir sinon. */
     public CellStyle statut(Ton ton) {
         return statuts.get(ton == null ? Ton.NOIR : ton);
-    }
-
-    public CellStyle sousTotal(boolean montant) {
-        return montant ? sousTotalMontant : sousTotalLibelle;
     }
 
     public CellStyle total(boolean montant) {
@@ -158,6 +146,26 @@ public final class CharteExcel {
         s.setAlignment(alignement);
         s.setVerticalAlignment(VerticalAlignment.TOP);
         return s;
+    }
+
+    /** Style d'une cellule de tableau : bordures fines grises sur les quatre côtés. */
+    private static CellStyle cellule(Workbook wb, Font font, HorizontalAlignment alignement) {
+        CellStyle s = style(wb, font, alignement);
+        encadrer(s);
+        return s;
+    }
+
+    /** Bordure normale (trait fin standard d'Excel, gris foncé) sur les quatre côtés (cellules de tableau). */
+    private static void encadrer(CellStyle s) {
+        short gris = IndexedColors.GREY_80_PERCENT.getIndex();
+        s.setBorderTop(BorderStyle.THIN);
+        s.setBorderBottom(BorderStyle.THIN);
+        s.setBorderLeft(BorderStyle.THIN);
+        s.setBorderRight(BorderStyle.THIN);
+        s.setTopBorderColor(gris);
+        s.setBottomBorderColor(gris);
+        s.setLeftBorderColor(gris);
+        s.setRightBorderColor(gris);
     }
 
     private static void souligner(CellStyle s, BorderStyle bordure) {
