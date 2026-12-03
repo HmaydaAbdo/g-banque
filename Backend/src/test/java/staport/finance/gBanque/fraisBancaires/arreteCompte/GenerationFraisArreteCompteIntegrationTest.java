@@ -105,6 +105,43 @@ class GenerationFraisArreteCompteIntegrationTest extends AbstractIntegrationTest
         jdbc.update("DELETE FROM frais_arrete_compte_config WHERE banque_id=?", BANQUE_SANS_CONFIG);
     }
 
+    @Test
+    @DisplayName("GBAN-94 : plusieurs agios de marché d'un même type (et leur fusion) ne donnent qu'un frais pour ce type")
+    void unFraisParTypeQuelQueSoitLeNombreDeMarches() {
+        long banque = 974301L;
+        jdbc.update("DELETE FROM frais_bancaire WHERE banque_id = ?", banque);
+        jdbc.update("UPDATE agios SET agios_groupe_id = NULL WHERE banque_id = ?", banque);
+        jdbc.update("DELETE FROM agios WHERE banque_id = ?", banque);
+        jdbc.update("DELETE FROM frais_arrete_compte_config WHERE banque_id = ?", banque);
+        jdbc.update("DELETE FROM banque WHERE id = ?", banque);
+        jdbc.execute((java.sql.Connection c) -> {
+            try (Statement st = c.createStatement()) {
+                st.execute("SET session_replication_role = replica");
+                insererBanque(st, banque, "BANQUE MARCHES");
+                st.execute("INSERT INTO frais_arrete_compte_config (banque_id, montant) VALUES (" + banque + ", 110.00)");
+                // Trois agios de droits constatés T4 2026, un par marché, dont deux fusionnés dans l'agios 974304.
+                st.execute("INSERT INTO agios (id, banque_id, status, libelle, observation, date_emission, type_agios, periodicite, "
+                        + "periode_numero, annee, montant_calcule, groupe) VALUES (974304, " + banque + ", 'PREVU', 'Fusion', 'Fusion', "
+                        + "'2026-12-31', 'DROIT_CONSTATE', 'TRIMESTRIEL', 4, " + ANNEE + ", 150, true)");
+                for (int i = 1; i <= 3; i++) {
+                    st.execute("INSERT INTO agios (id, banque_id, status, libelle, observation, date_emission, type_agios, periodicite, "
+                            + "periode_numero, annee, montant_calcule, marche_id, agios_groupe_id) VALUES (" + (974300 + i) + ", " + banque
+                            + ", 'PREVU', 'DC M" + i + "', 'DC M" + i + "', '2026-12-31', 'DROIT_CONSTATE', 'TRIMESTRIEL', 4, " + ANNEE
+                            + ", " + (i * 50) + ", " + (974300 + i) + ", " + (i < 3 ? "974304" : "NULL") + ")");
+                }
+                st.execute("SET session_replication_role = origin");
+            } catch (java.sql.SQLException e) {
+                throw new IllegalStateException(e);
+            }
+            return null;
+        });
+
+        generation.generer(ANNEE, 4);
+
+        assertThat(jdbc.queryForList("SELECT libelle FROM frais_bancaire WHERE banque_id = ?", String.class, banque))
+                .containsExactly("Frais arrêté de compte BANQUE MARCHES – Droit constaté – T4 2026");
+    }
+
     private void preparerDonnees() {
         jdbc.update("DELETE FROM frais_bancaire WHERE banque_id IN (?, ?)", BANQUE, BANQUE_SANS_CONFIG);
         jdbc.update("DELETE FROM agios WHERE banque_id IN (?, ?)", BANQUE, BANQUE_SANS_CONFIG);

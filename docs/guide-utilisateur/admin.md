@@ -405,7 +405,7 @@ immédiatement à la prochaine exécution du batch (chaque dimanche à 12h).
 
 **Rattrapage** : si la génération automatique n'a pas pu s'exécuter (application arrêtée le dernier jour du trimestre), choisissez le trimestre dans la zone « Rattrapage » (seuls les trimestres terminés sont proposés) et cliquez sur « Générer les frais du trimestre », puis confirmez. Un message indique le nombre de frais créés et déjà présents ; relancer ne crée jamais de doublon. Si des frais d'arrêté de compte ont déjà été saisis à la main pour la banque et ce trimestre (anciens trimestres), rien n'est généré pour cette banque.
 
-Un type sans agios sur le trimestre, ou dont l'agios est à zéro, ne produit pas de frais ; le factoring et l'escompte LCN ne sont jamais concernés. Les frais créés apparaissent dans la liste des frais bancaires (« Frais arrêté de compte AWB – Facilité de caisse – T4 2026 », À payer) et se gèrent comme n'importe quel frais bancaire.
+Un seul frais par type d'agios, même quand la banque a plusieurs agios de ce type (un par marché, ou une fusion). Un type sans agios sur le trimestre, ou dont l'agios est à zéro, ne produit pas de frais ; le factoring et l'escompte LCN ne sont jamais concernés. Les frais créés apparaissent dans la liste des frais bancaires (« Frais arrêté de compte AWB – Facilité de caisse – T4 2026 », À payer) et se gèrent comme n'importe quel frais bancaire.
 
 ---
 
