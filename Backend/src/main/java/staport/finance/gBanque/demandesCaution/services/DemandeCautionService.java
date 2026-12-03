@@ -11,9 +11,8 @@ import staport.finance.gBanque.demandesCaution.dtos.request.DemandeCautionCreate
 import staport.finance.gBanque.demandesCaution.dtos.response.DateSouhaiteeProposeeDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.DemandeCautionResponseDto;
 import staport.finance.gBanque.demandesCaution.entities.DemandeCaution;
-import staport.finance.gBanque.demandesCaution.entities.DossierSignature;
-import staport.finance.gBanque.demandesCaution.repositories.DossierSignatureRepository;
-import staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution;
+import staport.finance.gBanque.demandesCaution.dtos.response.FichierModeleStandardCautionDto;
+import staport.finance.gBanque.demandesCaution.enums.ContexteDemandeCaution;
 import staport.finance.gBanque.demandesCaution.mappers.DemandeCautionMapper;
 import staport.finance.gBanque.demandesCaution.repositories.DemandeCautionRepository;
 import staport.finance.gBanque.marches.service.IMarcheService;
@@ -24,6 +23,7 @@ import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.time.LocalDate;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import staport.finance.gBanque.demandesCaution.enums.StatutDemandeCaution;
@@ -37,17 +37,17 @@ public class DemandeCautionService implements IDemandeCautionService {
     private final DemandeCautionRepository repository;
     private final DemandeCautionMapper mapper;
     private final IMarcheService marcheService;
-    private final DossierSignatureRepository dossierRepository;
     private final DateSouhaiteeRegle dateSouhaiteeRegle;
+    private final DemandeCautionPdfService documentPdf;
 
     public DemandeCautionService(DemandeCautionRepository repository, DemandeCautionMapper mapper,
-                                 IMarcheService marcheService, DossierSignatureRepository dossierRepository,
-                                 DateSouhaiteeRegle dateSouhaiteeRegle) {
+                                 IMarcheService marcheService, DateSouhaiteeRegle dateSouhaiteeRegle,
+                                 DemandeCautionPdfService documentPdf) {
         this.repository = repository;
         this.mapper = mapper;
         this.marcheService = marcheService;
-        this.dossierRepository = dossierRepository;
         this.dateSouhaiteeRegle = dateSouhaiteeRegle;
+        this.documentPdf = documentPdf;
     }
 
     @Override
@@ -57,7 +57,7 @@ public class DemandeCautionService implements IDemandeCautionService {
         DemandeCaution demande = mapper.toEntity(dto);
         appliquerExemple(demande, dto, exempleModele);
         appliquerMarche(demande, dto);
-        demande.setStatut(StatutDemandeCaution.A_SIGNER_DT);
+        demande.setStatut(StatutDemandeCaution.A_VALIDER_DT);
         demande.setCreePar(username);
         DemandeCaution saved = repository.save(demande);
         log.info("Demande de caution enregistrée — id: {}, référence: {}, auteur: {}",
@@ -70,7 +70,7 @@ public class DemandeCautionService implements IDemandeCautionService {
     @AuditableAction(operation = AuditOperation.UPDATE, entity = DemandeCaution.class)
     public DemandeCautionResponseDto modifier(Long id, DemandeCautionCreateDto dto, MultipartFile exempleModele) {
         DemandeCaution demande = trouver(id);
-        exigerAvantSignatureDt(demande, "modifiée");
+        exigerAvantValidationDt(demande, "modifiée");
         mapper.updateEntity(dto, demande);
         appliquerExemple(demande, dto, exempleModele);
         appliquerMarche(demande, dto);
@@ -84,12 +84,8 @@ public class DemandeCautionService implements IDemandeCautionService {
     @AuditableAction(operation = AuditOperation.DELETE, entity = DemandeCaution.class)
     public void supprimer(Long id) {
         DemandeCaution demande = trouver(id);
-        exigerAvantSignatureDt(demande, "supprimée");
-        DossierSignature dossier = demande.getDossier();
+        exigerAvantValidationDt(demande, "supprimée");
         repository.delete(demande);
-        if (dossier != null && dossier.getDemandes().stream().allMatch(d -> d.getId().equals(id))) {
-            dossierRepository.delete(dossier);
-        }
         log.info("Demande de caution supprimée — id: {}, référence: {}", id, demande.getReferenceContexte());
     }
 
@@ -131,10 +127,17 @@ public class DemandeCautionService implements IDemandeCautionService {
     /**
      * Le contexte découle du type de caution. Marché acquis : la demande est rattachée au marché actif
      * sélectionné ; les données de référence (numéro, nom, montant, maître d'ouvrage) sont celles que
-     * l'utilisateur a validées ou modifiées à l'écran, le marché lui-même n'est pas modifié.
+     * l'utilisateur a validées ou modifiées à l'écran, le marché lui-même n'est pas modifié. Caution diverse : seul
+     * le fournisseur est retenu, sans montant de marché ; toute autre caution n'a pas de fournisseur.
      */
     private void appliquerMarche(DemandeCaution demande, DemandeCautionCreateDto dto) {
         demande.setContexte(dto.typeCaution().contexte());
+        if (demande.getContexte() == ContexteDemandeCaution.FOURNISSEUR) {
+            demande.setFournisseur(dto.fournisseur().trim());
+            demande.setMontantMarche(null);
+        } else {
+            demande.setFournisseur(null);
+        }
         if (dto.marcheId() == null) {
             demande.setMarche(null);
             return;
@@ -146,11 +149,11 @@ public class DemandeCautionService implements IDemandeCautionService {
         demande.setMarche(marche);
     }
 
-    /** Une demande signée par la DT figure sur un document déjà signé : elle ne se modifie ni ne se supprime plus. */
-    private static void exigerAvantSignatureDt(DemandeCaution demande, String action) {
-        if (demande.getStatut() != StatutDemandeCaution.A_SIGNER_DT) {
+    /** Une demande validée (ou refusée) par la DT ne se modifie ni ne se supprime plus. */
+    private static void exigerAvantValidationDt(DemandeCaution demande, String action) {
+        if (demande.getStatut() != StatutDemandeCaution.A_VALIDER_DT) {
             throw new ValidationException("La demande n° " + demande.getId() + " ne peut plus être " + action
-                    + " : le document signé par la Direction technique a déjà été déposé.");
+                    + " : la Direction technique l'a déjà validée ou refusée.");
         }
     }
 
@@ -183,5 +186,11 @@ public class DemandeCautionService implements IDemandeCautionService {
     @Override
     public long compter(StatutDemandeCaution statut) {
         return repository.countByStatut(statut);
+    }
+
+    @Override
+    public FichierModeleStandardCautionDto document(List<Long> demandeIds) {
+        List<DemandeCaution> demandes = DemandeCautionCircuitService.toutesOuErreur(repository, demandeIds);
+        return new FichierModeleStandardCautionDto(DemandeCautionPdfService.nomFichier(demandes), documentPdf.generer(demandes));
     }
 }

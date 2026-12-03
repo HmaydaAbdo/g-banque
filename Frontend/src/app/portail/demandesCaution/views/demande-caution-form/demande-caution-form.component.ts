@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import {
@@ -11,7 +12,6 @@ import {
   OPTIONS_MODE_DEPOT,
 } from '../../dtos/demande-caution-create.dto';
 import { DemandeCautionService } from '../../services/demande-caution.service';
-import { DossierSignatureService } from '../../services/dossier-signature.service';
 import { SelectMarcheComponent } from '../../../Marches/components/select-marche/select-marche.component';
 import { MarcheResponseDTO } from '../../../Marches/dtos/marche-response.dto';
 
@@ -37,7 +37,7 @@ function avantOuverture(control: AbstractControl): ValidationErrors | null {
 export class DemandeCautionFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(DemandeCautionService);
-  private readonly dossiers = inject(DossierSignatureService);
+  private readonly messages = inject(MessageService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -46,12 +46,15 @@ export class DemandeCautionFormComponent implements OnInit {
     { label: 'Caution définitive', value: 'DEFINITIVE' },
     { label: 'Caution de restitution d’avance', value: 'AVANCE' },
     { label: 'Retenue de garantie', value: 'RETENUE_GARANTIE' },
+    { label: 'Caution diverse (fournisseur)', value: 'DIVERSE' },
   ];
 
   readonly form = this.fb.nonNullable.group({
     referenceContexte: ['', [Validators.required, Validators.maxLength(100)]],
     nomMarche: ['', [Validators.required, Validators.maxLength(255)]],
     montantMarche: [null as number | null, [Validators.required, Validators.min(0.01)]],
+    /** Caution diverse : fournisseur saisi en texte libre (pas de domaine fournisseur dans G-Banque). */
+    fournisseur: ['', Validators.maxLength(255)],
     typeCaution: ['PROVISOIRE' as DemandeCautionCreateDto['typeCaution'], Validators.required],
     montantCaution: [null as number | null, [Validators.required, Validators.min(0.01)]],
     maitreOuvrage: ['', [Validators.required, Validators.maxLength(255)]],
@@ -76,16 +79,25 @@ export class DemandeCautionFormComponent implements OnInit {
 
   get enEdition(): boolean { return this.demandeId !== null; }
 
-  /** Règle métier : la caution provisoire accompagne un appel d'offres, les autres natures un marché acquis. */
-  get contexte(): 'APPEL_OFFRES' | 'MARCHE_ACQUIS' {
-    return this.form.controls.typeCaution.value === 'PROVISOIRE' ? 'APPEL_OFFRES' : 'MARCHE_ACQUIS';
+  /**
+   * Règle métier : la caution provisoire accompagne un appel d'offres, la caution diverse un fournisseur, les autres
+   * natures un marché acquis.
+   */
+  get contexte(): 'APPEL_OFFRES' | 'MARCHE_ACQUIS' | 'FOURNISSEUR' {
+    const type = this.form.controls.typeCaution.value;
+    return type === 'PROVISOIRE' ? 'APPEL_OFFRES' : type === 'DIVERSE' ? 'FOURNISSEUR' : 'MARCHE_ACQUIS';
   }
 
-  /** Vocabulaire adapté : un appel d'offres n'est pas un marché (objet, budget), un marché acquis l'est. */
-  get libelles(): { reference: string; nom: string; montant: string } {
-    return this.contexte === 'APPEL_OFFRES'
-      ? { reference: 'N° de l’appel d’offres', nom: 'Objet de l’appel d’offres', montant: 'Budget (MAD)' }
-      : { reference: 'Numéro du marché', nom: 'Nom du marché', montant: 'Montant du marché (MAD)' };
+  /** Vocabulaire adapté : un appel d'offres n'est pas un marché (objet, budget), un marché acquis l'est, un fournisseur non plus. */
+  get libelles(): { titre: string; reference: string; nom: string; montant: string; beneficiaire: string } {
+    switch (this.contexte) {
+      case 'APPEL_OFFRES':
+        return { titre: 'Appel d’offres concerné', reference: 'N° de l’appel d’offres', nom: 'Objet de l’appel d’offres', montant: 'Budget (MAD)', beneficiaire: 'Maître d’ouvrage / bénéficiaire' };
+      case 'FOURNISSEUR':
+        return { titre: 'Fournisseur concerné', reference: 'Référence', nom: 'Objet', montant: '', beneficiaire: 'Bénéficiaire' };
+      default:
+        return { titre: 'Marché concerné', reference: 'Numéro du marché', nom: 'Nom du marché', montant: 'Montant du marché (MAD)', beneficiaire: 'Maître d’ouvrage / bénéficiaire' };
+    }
   }
 
   choisirExemple(event: Event): void {
@@ -96,7 +108,9 @@ export class DemandeCautionFormComponent implements OnInit {
     const c = this.form.controls;
     const controles = this.contexte === 'MARCHE_ACQUIS'
       ? [c.typeCaution, c.marcheId, c.villeExecution]
-      : [c.typeCaution, c.referenceContexte, c.dateOuverture, c.nomMarche, c.montantMarche, c.villeExecution, c.maitreOuvrage];
+      : this.contexte === 'FOURNISSEUR'
+        ? [c.typeCaution, c.fournisseur, c.referenceContexte, c.nomMarche, c.villeExecution, c.maitreOuvrage]
+        : [c.typeCaution, c.referenceContexte, c.dateOuverture, c.nomMarche, c.montantMarche, c.villeExecution, c.maitreOuvrage];
     controles.forEach(controle => controle.markAsTouched());
     if (controles.every(controle => controle.valid)) this.etape = 2;
   }
@@ -116,6 +130,7 @@ export class DemandeCautionFormComponent implements OnInit {
           referenceContexte: demande.referenceContexte,
           nomMarche: demande.nomMarche,
           montantMarche: demande.montantMarche,
+          fournisseur: demande.fournisseur ?? '',
           typeCaution: demande.typeCaution,
           montantCaution: demande.montantCaution,
           maitreOuvrage: demande.maitreOuvrage,
@@ -137,21 +152,33 @@ export class DemandeCautionFormComponent implements OnInit {
   typeCautionChange(): void {
     this.form.controls.marcheId.setValue(null);
     this.appliquerContexte();
-    if (this.contexte === 'APPEL_OFFRES') {
+    if (this.contexte !== 'MARCHE_ACQUIS') {
       this.form.patchValue({ referenceContexte: '', nomMarche: '', montantMarche: null, maitreOuvrage: '' });
     }
   }
 
-  /** La date d'ouverture n'existe que pour un appel d'offres : obligatoire dans ce cas, absente sinon. */
+  /**
+   * La date d'ouverture n'existe que pour un appel d'offres ; le fournisseur, seulement pour une caution diverse, qui n'a
+   * pas de montant de marché. Chaque champ est obligatoire dans son contexte, absent sinon.
+   */
   private appliquerContexte(): void {
-    const ouverture = this.form.controls.dateOuverture;
+    const { dateOuverture, fournisseur, montantMarche } = this.form.controls;
     if (this.contexte === 'APPEL_OFFRES') {
-      ouverture.addValidators(Validators.required);
+      dateOuverture.setValidators(Validators.required);
     } else {
-      ouverture.clearValidators();
-      ouverture.setValue(null);
+      dateOuverture.clearValidators();
+      dateOuverture.setValue(null);
     }
-    ouverture.updateValueAndValidity();
+    if (this.contexte === 'FOURNISSEUR') {
+      fournisseur.setValidators([Validators.required, Validators.maxLength(255)]);
+      montantMarche.clearValidators();
+      montantMarche.setValue(null);
+    } else {
+      fournisseur.setValidators(Validators.maxLength(255));
+      fournisseur.setValue('');
+      montantMarche.setValidators([Validators.required, Validators.min(0.01)]);
+    }
+    [dateOuverture, fournisseur, montantMarche].forEach(controle => controle.updateValueAndValidity());
   }
 
   /** Dernière date proposée par le serveur (délai en vigueur, urgence) ; null tant qu'aucune ouverture n'est saisie. */
@@ -199,7 +226,8 @@ export class DemandeCautionFormComponent implements OnInit {
     }
     const dto: DemandeCautionCreateDto = {
       ...value,
-      montantMarche: Number(value.montantMarche),
+      montantMarche: this.contexte === 'FOURNISSEUR' ? null : Number(value.montantMarche),
+      fournisseur: this.contexte === 'FOURNISSEUR' ? value.fournisseur.trim() : null,
       montantCaution: Number(value.montantCaution),
       marcheId: value.marcheId,
       modeleCaution: value.modeleCaution,
@@ -214,11 +242,9 @@ export class DemandeCautionFormComponent implements OnInit {
     enregistrement$.subscribe({
       next: demande => {
         this.loading = false;
-        if (this.enEdition) {
-          this.router.navigate(['/portail/demandes-caution']);
-          return;
-        }
-        this.dossiers.ouvrirEtTelecharger([demande.id]).subscribe(dossier => this.router.navigate(['/portail/demandes-caution/dossier', dossier.id]));
+        this.messages.add({ severity: 'success', summary: this.enEdition ? 'Demande modifiée' : 'Demande enregistrée',
+          detail: this.enEdition ? `Demande n° ${demande.id} modifiée.` : `Demande n° ${demande.id} enregistrée : la Direction technique peut la valider.` });
+        this.router.navigate(['/portail/demandes-caution']);
       },
       error: () => {
         this.loading = false;

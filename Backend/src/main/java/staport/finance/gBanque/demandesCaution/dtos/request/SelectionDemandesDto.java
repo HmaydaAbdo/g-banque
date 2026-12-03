@@ -5,10 +5,10 @@ import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
-/** Demandes à regrouper dans un document de signature (50 au maximum). */
-public record OuvertureDossierDto(
+/** Demandes cochées : à imprimer ensemble ou à valider en une fois (50 au maximum). */
+public record SelectionDemandesDto(
         @NotEmpty(message = "Sélectionnez au moins une demande.")
-        @Size(max = 50, message = "Au plus 50 demandes peuvent figurer dans un même document.")
+        @Size(max = 50, message = "Au plus 50 demandes peuvent être traitées en une fois.")
         List<Long> demandeIds
 ) {
 }

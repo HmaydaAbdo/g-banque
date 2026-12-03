@@ -42,10 +42,10 @@ import java.util.Set;
  *
  * <p>Toute modification (date confirmée, jour ajouté ou retiré, réglage des fêtes) est enregistrée, réenregistre les
  * jours non ouvrés des années déjà enregistrées, puis recalcule aussitôt la date souhaitée de toutes les demandes
- * « À signer DT » dont l'ouverture est postérieure à aujourd'hui, y compris une date saisie à la main : la nouvelle
+ * « À valider DT » dont l'ouverture est postérieure à aujourd'hui, y compris une date saisie à la main : la nouvelle
  * date est celle que propose la règle des jours ouvrés. Une demande dont l'ouverture est aujourd'hui ou passée n'est
- * pas modifiée (aucune date souhaitée valable ne peut lui être proposée). Seul « À signer DT » est recalculé : au-delà,
- * la DT a signé un document qui porte la date, qui ne doit plus changer.
+ * pas modifiée (aucune date souhaitée valable ne peut lui être proposée). Seul « À valider DT » est recalculé : au-delà,
+ * la DT a validé la demande avec cette date, qui ne doit plus changer.
  */
 @Service
 public class JoursFeriesService implements IJoursFeriesService {
@@ -181,7 +181,7 @@ public class JoursFeriesService implements IJoursFeriesService {
 
     // ---- Jours non ouvrés et dates souhaitées ----
 
-    /** Réenregistre les jours non ouvrés puis remet à la règle les demandes « À signer DT » à ouverture future. */
+    /** Réenregistre les jours non ouvrés puis remet à la règle les demandes « À valider DT » à ouverture future. */
     private ImpactJoursFeriesDto appliquer() {
         joursNonOuvres.reenregistrerAnnees();
         ReglesJoursOuvres.invalider();
@@ -190,7 +190,7 @@ public class JoursFeriesService implements IJoursFeriesService {
         List<ChangementDateSouhaiteeDto> changements = new ArrayList<>();
         List<DemandeCaution> modifiees = new ArrayList<>();
         for (DemandeCaution demande : demandes.findByStatutAndDateOuvertureAfterOrderByDateOuvertureAscIdAsc(
-                StatutDemandeCaution.A_SIGNER_DT, aujourdhui)) {
+                StatutDemandeCaution.A_VALIDER_DT, aujourdhui)) {
             LocalDate nouvelle = DateSouhaiteeRegle.proposer(demande.getDateOuverture(), r.delai(), aujourdhui,
                     r.calendrier());
             if (!nouvelle.equals(demande.getDateSouhaitee())) {

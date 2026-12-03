@@ -2,18 +2,18 @@
   <header class="demand-caution-header">
     <a routerLink="/portail/demandes-caution" class="demand-caution-breadcrumb">Demandes de caution</a>
     <h1>{{ enEdition ? 'Modifier la demande n° ' + demandeId : 'Déposer une demande de caution' }}</h1>
-    <p>Renseignez les informations du marché et la caution souhaitée.</p>
+    <p>Renseignez le marché, l’appel d’offres ou le fournisseur concerné, puis la caution souhaitée. La Direction technique la valide ensuite dans G-Banque.</p>
   </header>
 
   <nav class="wizard-steps" aria-label="Étapes du formulaire">
-    <span [class.active]="etape === 1"><b>1</b> Nature & marché</span><span [class.active]="etape === 2"><b>2</b> Caution & modèle</span>
+    <span [class.active]="etape === 1"><b>1</b> Nature & contexte</span><span [class.active]="etape === 2"><b>2</b> Caution & modèle</span>
   </nav>
 
   <form class="demand-caution-form" [formGroup]="form" (ngSubmit)="deposer()" novalidate>
     @if (etape === 1) {
     <section class="demand-caution-section">
-      <h2>Marché concerné</h2>
-      <div class="demand-caution-grid" [class.ctx-ao]="contexte === 'APPEL_OFFRES'" [class.ctx-acquis]="contexte === 'MARCHE_ACQUIS'">
+      <h2>{{ libelles.titre }}</h2>
+      <div class="demand-caution-grid" [class.ctx-ao]="contexte === 'APPEL_OFFRES'" [class.ctx-acquis]="contexte === 'MARCHE_ACQUIS'" [class.ctx-fournisseur]="contexte === 'FOURNISSEUR'">
         <label class="demand-caution-field f-nature">
           <span>Nature de la caution <b aria-hidden="true">*</b></span>
           <select formControlName="typeCaution" (change)="typeCautionChange()">
@@ -24,6 +24,8 @@
           <small class="demand-caution-hint">
             @if (contexte === 'APPEL_OFFRES') {
               Une caution provisoire accompagne un appel d’offres : saisissez-le ci-dessous.
+            } @else if (contexte === 'FOURNISSEUR') {
+              Une caution diverse se rattache à un fournisseur, sans marché ni appel d’offres : saisissez-le ci-dessous.
             } @else {
               Cette nature concerne un marché déjà acquis : sélectionnez-le ci-dessous.
             }
@@ -36,6 +38,18 @@
             <app-select-marche [marcheId]="form.controls.marcheId.value" (choisi)="marcheChange($event)"></app-select-marche>
             <small>Les informations du marché sont reprises ci-dessous ; vous pouvez les modifier, le marché lui-même n’est pas changé.</small>
           </div>
+        }
+
+        @if (contexte === 'FOURNISSEUR') {
+          <label class="demand-caution-field f-fournisseur">
+            <span>Fournisseur <b aria-hidden="true">*</b></span>
+            <input pInputText formControlName="fournisseur" maxlength="255" />
+            @if (form.controls.fournisseur.touched && form.controls.fournisseur.invalid) {
+              <small>Le fournisseur est obligatoire (255 caractères maximum).</small>
+            } @else {
+              <small class="demand-caution-hint">Nom du fournisseur, en texte libre.</small>
+            }
+          </label>
         }
 
         <label class="demand-caution-field f-ref">
@@ -66,13 +80,15 @@
           }
         </label>
 
-        <label class="demand-caution-field f-montant">
-          <span>{{ libelles.montant }} <b aria-hidden="true">*</b></span>
-          <input pInputText type="number" min="0.01" step="0.01" formControlName="montantMarche" />
-          @if (form.controls.montantMarche.touched && form.controls.montantMarche.invalid) {
-            <small>Saisissez un montant supérieur à zéro.</small>
-          }
-        </label>
+        @if (contexte !== 'FOURNISSEUR') {
+          <label class="demand-caution-field f-montant">
+            <span>{{ libelles.montant }} <b aria-hidden="true">*</b></span>
+            <input pInputText type="number" min="0.01" step="0.01" formControlName="montantMarche" />
+            @if (form.controls.montantMarche.touched && form.controls.montantMarche.invalid) {
+              <small>Saisissez un montant supérieur à zéro.</small>
+            }
+          </label>
+        }
 
         <label class="demand-caution-field f-ville">
           <span>Ville d’exécution <b aria-hidden="true">*</b></span>
@@ -83,7 +99,7 @@
         </label>
 
         <label class="demand-caution-field f-maitre">
-          <span>Maître d’ouvrage / bénéficiaire <b aria-hidden="true">*</b></span>
+          <span>{{ libelles.beneficiaire }} <b aria-hidden="true">*</b></span>
           <input pInputText formControlName="maitreOuvrage" maxlength="255" />
           @if (form.controls.maitreOuvrage.touched && form.controls.maitreOuvrage.invalid) {
             <small>Le bénéficiaire est obligatoire.</small>

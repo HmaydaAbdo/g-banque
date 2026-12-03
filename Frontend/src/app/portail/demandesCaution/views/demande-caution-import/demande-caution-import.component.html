@@ -45,7 +45,7 @@
   @if (creees) {
     <section class="imp-carte imp-succes" aria-live="polite">
       <h2><i class="pi pi-check-circle" aria-hidden="true"></i> {{ creees.length }} demande{{ creees.length > 1 ? 's créées' : ' créée' }}</h2>
-      <p>Toutes les demandes sont enregistrées « À signer DT ». Téléchargez-les dans un seul document PDF à faire signer (la DAF y indique la banque de chaque caution) ou une par une.</p>
+      <p>Toutes les demandes sont enregistrées « À valider DT » : la Direction technique les valide dans G-Banque. Vous pouvez les imprimer dans un seul document PDF interne, ou une par une.</p>
       <ul class="imp-liste-creees">
         @for (demande of creees; track demande.id) {
           <li>

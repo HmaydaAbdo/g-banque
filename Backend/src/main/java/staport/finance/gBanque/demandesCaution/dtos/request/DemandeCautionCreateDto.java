@@ -16,8 +16,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Données saisies par Marchés pour déposer une demande de caution. Le contexte (appel d'offres ou
- * marché acquis) n'est pas saisi : il découle du type de caution ({@link TypeCautionDemande#contexte()}).
+ * Données saisies par Marchés pour déposer une demande de caution. Le contexte (appel d'offres, marché acquis ou
+ * fournisseur) n'est pas saisi : il découle du type de caution ({@link TypeCautionDemande#contexte()}).
  */
 public record DemandeCautionCreateDto(
         @NotBlank(message = "La référence de l'appel d'offres ou du marché est obligatoire")
@@ -28,10 +28,14 @@ public record DemandeCautionCreateDto(
         @Size(max = 255, message = "Le nom du marché ne peut pas dépasser 255 caractères")
         String nomMarche,
 
-        @NotNull(message = "Le montant du marché est obligatoire")
+        /* Montant du marché ou budget : obligatoire sauf pour une caution diverse (fournisseur). */
         @DecimalMin(value = "0.01", message = "Le montant du marché doit être positif")
         @Digits(integer = 17, fraction = 2, message = "Format du montant du marché invalide")
         BigDecimal montantMarche,
+
+        /* Fournisseur : obligatoire pour une caution diverse, absent pour toute autre caution. */
+        @Size(max = 255, message = "Le fournisseur ne peut pas dépasser 255 caractères")
+        String fournisseur,
 
         @NotNull(message = "Le type de caution est obligatoire")
         TypeCautionDemande typeCaution,
@@ -75,8 +79,24 @@ public record DemandeCautionCreateDto(
     }
 
     @AssertTrue(message = "La date d'ouverture ne concerne que les appels d'offres (caution provisoire)")
-    public boolean isAucuneDateOuverturePourMarcheAcquis() {
-        return typeCaution == null || typeCaution.contexte() != ContexteDemandeCaution.MARCHE_ACQUIS || dateOuverture == null;
+    public boolean isAucuneDateOuvertureHorsAppelOffres() {
+        return typeCaution == null || typeCaution.contexte() == ContexteDemandeCaution.APPEL_OFFRES || dateOuverture == null;
+    }
+
+    @AssertTrue(message = "Le montant du marché est obligatoire")
+    public boolean isMontantMarchePresentHorsFournisseur() {
+        return typeCaution == null || typeCaution.contexte() == ContexteDemandeCaution.FOURNISSEUR || montantMarche != null;
+    }
+
+    @AssertTrue(message = "Le fournisseur est obligatoire pour une caution diverse")
+    public boolean isFournisseurPresentPourCautionDiverse() {
+        return typeCaution == null || typeCaution.contexte() != ContexteDemandeCaution.FOURNISSEUR
+                || (fournisseur != null && !fournisseur.isBlank());
+    }
+
+    @AssertTrue(message = "Aucun marché G-Banque ne se rattache à une caution diverse (fournisseur)")
+    public boolean isAucunMarcheGbanquePourFournisseur() {
+        return typeCaution == null || typeCaution.contexte() != ContexteDemandeCaution.FOURNISSEUR || marcheId == null;
     }
 
     @AssertTrue(message = "Aucun marché G-Banque ne doit être sélectionné pour une caution provisoire (appel d'offres)")

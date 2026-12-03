@@ -130,6 +130,17 @@ Utiliser le champ de recherche par **identifiant** (debounce 300 ms — la liste
 
 ---
 
+
+### Comptes du circuit des demandes de caution
+
+Trois comptes sont créés automatiquement à la mise en service du circuit sans papier des demandes de
+caution (décembre 2026) : **agent.marches** (membre du département Marchés), **dt.marches** (directeur du
+département Marchés : il valide ou refuse les demandes pour la **Direction technique**) et
+**daf.finance** (directeur du département Finance : il choisit les banques et valide ou refuse pour la
+**Direction financière**). Leurs mots de passe vous sont remis hors de l'application : communiquez
+chacun à son seul titulaire, puis changez-le si besoin (voir « Changer le mot de passe d'un
+collaborateur »). Si un compte du même identifiant existait déjà, il n'a pas été modifié. Tout autre
+directeur Marchés ou Finance a les mêmes droits de validation ; l'administrateur système aussi.
 ## Gérer les règles de commission
 
 *Accès : sidebar → Administration → Règles de commission*
@@ -275,15 +286,15 @@ Liste des 15 fêtes : nom, type, date de repère (« 30 juillet », « 1er Chaww
 2. Cocher ou décocher **Appliquer cette fête chaque année** et, pour une fête religieuse, régler le **Nombre de jours** (de 1 à 5 ; une fête civile dure toujours un jour).
 3. Cliquer sur **Enregistrer** (le bouton reste grisé tant que rien n'a changé ou si le nombre de jours sort de 1 à 5). Le réglage vaut immédiatement, pour toutes les années.
 
-#### Recalcul automatique des demandes « À signer DT »
+#### Recalcul automatique des demandes « À valider DT »
 
-Toute modification des jours fériés (confirmation, ajout, retrait, réglage d'une fête) est **enregistrée aussitôt et recalcule automatiquement** la date souhaitée de **toutes les demandes « À signer DT » dont l'ouverture est après aujourd'hui**, y compris les dates saisies à la main ; le compte à rebours et l'urgence suivent. Il n'y a pas d'aperçu à valider.
+Toute modification des jours fériés (confirmation, ajout, retrait, réglage d'une fête) est **enregistrée aussitôt et recalcule automatiquement** la date souhaitée de **toutes les demandes « À valider DT » dont l'ouverture est après aujourd'hui**, y compris les dates saisies à la main ; le compte à rebours et l'urgence suivent. Il n'y a pas d'aperçu à valider.
 
 Après l'enregistrement :
 - si des dates changent, la fenêtre **Dates souhaitées recalculées** liste les demandes concernées (demande, ouverture, ancienne et nouvelle date souhaitée) ; cliquer sur **Fermer** ;
 - sinon, le message « Jours non ouvrés enregistrés : aucune date souhaitée ne change. » s'affiche.
 
-Les demandes déjà signées par la DT (« À signer DAF », « À récupérer secrétariat ») ne sont pas recalculées : elles gardent la date imprimée sur le document signé.
+Les demandes déjà validées ou refusées par la DT (« À valider DAF » et les états suivants) ne sont pas recalculées : elles gardent la date avec laquelle la DT les a validées.
 
 ### Onglet « Commissions »
 

@@ -70,7 +70,7 @@ class DemandeEtModeleCautionIntegrationTest extends AbstractIntegrationTest {
 
     private static DemandeCautionCreateDto demande(String reference, ModeleCautionDemande modele) {
         return new DemandeCautionCreateDto(reference, "Marché test",
-                new BigDecimal("1000000.00"), TypeCautionDemande.PROVISOIRE, new BigDecimal("15000.00"),
+                new BigDecimal("1000000.00"), null, TypeCautionDemande.PROVISOIRE, new BigDecimal("15000.00"),
                 "Maître d'ouvrage", LocalDate.now().plusDays(5), "Meknès", LocalDate.now().plusDays(7), null, modele, ModeDepotCaution.PHYSIQUE);
     }
 
@@ -126,7 +126,7 @@ class DemandeEtModeleCautionIntegrationTest extends AbstractIntegrationTest {
         assertThat(TypeCautionDemande.PROVISOIRE.contexte()).isEqualTo(ContexteDemandeCaution.APPEL_OFFRES);
 
         DemandeCautionCreateDto provisoireAvecMarche = new DemandeCautionCreateDto(provisoire.referenceContexte(),
-                provisoire.nomMarche(), provisoire.montantMarche(), TypeCautionDemande.PROVISOIRE,
+                provisoire.nomMarche(), provisoire.montantMarche(), null, TypeCautionDemande.PROVISOIRE,
                 provisoire.montantCaution(), provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), "Meknès", provisoire.dateOuverture(), 1L, provisoire.modeleCaution(), provisoire.modeDepot());
         assertThat(validateur.validate(provisoireAvecMarche)).hasSize(1);
 
@@ -134,23 +134,42 @@ class DemandeEtModeleCautionIntegrationTest extends AbstractIntegrationTest {
                 TypeCautionDemande.RETENUE_GARANTIE}) {
             assertThat(type.contexte()).isEqualTo(ContexteDemandeCaution.MARCHE_ACQUIS);
             DemandeCautionCreateDto sansMarche = new DemandeCautionCreateDto(provisoire.referenceContexte(),
-                    provisoire.nomMarche(), provisoire.montantMarche(), type, provisoire.montantCaution(),
+                    provisoire.nomMarche(), provisoire.montantMarche(), null, type, provisoire.montantCaution(),
                     provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), "Meknès", null, null, provisoire.modeleCaution(), provisoire.modeDepot());
             assertThat(validateur.validate(sansMarche)).hasSize(1);
         }
 
         DemandeCautionCreateDto provisoireSansOuverture = new DemandeCautionCreateDto(provisoire.referenceContexte(),
-                provisoire.nomMarche(), provisoire.montantMarche(), TypeCautionDemande.PROVISOIRE, provisoire.montantCaution(),
+                provisoire.nomMarche(), provisoire.montantMarche(), null, TypeCautionDemande.PROVISOIRE, provisoire.montantCaution(),
                 provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), "Meknès", null, null, provisoire.modeleCaution(), provisoire.modeDepot());
         assertThat(validateur.validate(provisoireSansOuverture)).hasSize(1);
 
         DemandeCautionCreateDto definitiveAvecOuverture = new DemandeCautionCreateDto(provisoire.referenceContexte(),
-                provisoire.nomMarche(), provisoire.montantMarche(), TypeCautionDemande.DEFINITIVE, provisoire.montantCaution(),
+                provisoire.nomMarche(), provisoire.montantMarche(), null, TypeCautionDemande.DEFINITIVE, provisoire.montantCaution(),
                 provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), "Meknès", provisoire.dateOuverture(), 1L, provisoire.modeleCaution(), provisoire.modeDepot());
         assertThat(validateur.validate(definitiveAvecOuverture)).hasSize(1);
 
+        // Caution diverse : liée à un fournisseur, sans marché G-Banque, sans ouverture, montant du marché facultatif
+        assertThat(TypeCautionDemande.DIVERSE.contexte()).isEqualTo(ContexteDemandeCaution.FOURNISSEUR);
+        DemandeCautionCreateDto diverse = new DemandeCautionCreateDto(provisoire.referenceContexte(), provisoire.nomMarche(),
+                null, "SOTRAMA", TypeCautionDemande.DIVERSE, provisoire.montantCaution(), provisoire.maitreOuvrage(),
+                provisoire.dateSouhaitee(), "Meknès", null, null, provisoire.modeleCaution(), provisoire.modeDepot());
+        assertThat(validateur.validate(diverse)).isEmpty();
+        DemandeCautionCreateDto diverseSansFournisseur = new DemandeCautionCreateDto(provisoire.referenceContexte(), provisoire.nomMarche(),
+                null, null, TypeCautionDemande.DIVERSE, provisoire.montantCaution(), provisoire.maitreOuvrage(),
+                provisoire.dateSouhaitee(), "Meknès", null, 1L, provisoire.modeleCaution(), provisoire.modeDepot());
+        assertThat(validateur.validate(diverseSansFournisseur)).extracting(v -> v.getMessage()).containsExactlyInAnyOrder(
+                "Le fournisseur est obligatoire pour une caution diverse",
+                "Aucun marché G-Banque ne se rattache à une caution diverse (fournisseur)");
+        DemandeCautionCreateDto provisoireSansMontant = new DemandeCautionCreateDto(provisoire.referenceContexte(),
+                provisoire.nomMarche(), null, null, TypeCautionDemande.PROVISOIRE, provisoire.montantCaution(),
+                provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), "Meknès", provisoire.dateOuverture(), null,
+                provisoire.modeleCaution(), provisoire.modeDepot());
+        assertThat(validateur.validate(provisoireSansMontant)).extracting(v -> v.getMessage())
+                .containsExactly("Le montant du marché est obligatoire");
+
         DemandeCautionCreateDto sansVille = new DemandeCautionCreateDto(provisoire.referenceContexte(),
-                provisoire.nomMarche(), provisoire.montantMarche(), TypeCautionDemande.PROVISOIRE, provisoire.montantCaution(),
+                provisoire.nomMarche(), provisoire.montantMarche(), null, TypeCautionDemande.PROVISOIRE, provisoire.montantCaution(),
                 provisoire.maitreOuvrage(), provisoire.dateSouhaitee(), " ", provisoire.dateOuverture(), null, provisoire.modeleCaution(), provisoire.modeDepot());
         assertThat(validateur.validate(sansVille)).hasSize(1);
     }

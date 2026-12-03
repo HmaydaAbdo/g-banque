@@ -177,7 +177,7 @@ class ParametresCautionIntegrationTest extends AbstractIntegrationTest {
     }
 
     private static DemandeCautionCreateDto demande(LocalDate souhaitee, LocalDate ouverture) {
-        return new DemandeCautionCreateDto("AO-PARAM-1", "Marché test", new BigDecimal("1000000.00"), TypeCautionDemande.PROVISOIRE,
+        return new DemandeCautionCreateDto("AO-PARAM-1", "Marché test", new BigDecimal("1000000.00"), null, TypeCautionDemande.PROVISOIRE,
                 new BigDecimal("15000.00"), "Maître d'ouvrage", souhaitee, "Meknès", ouverture, null,
                 ModeleCautionDemande.STANDARD, ModeDepotCaution.PHYSIQUE);
     }

@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import { MarcheResponseDTO } from '../../../Marches/dtos/marche-response.dto';
 import { DemandeCautionService } from '../../services/demande-caution.service';
@@ -14,7 +15,7 @@ describe('DemandeCautionFormComponent — champs repris du marché (GBAN-59)', (
     TestBed.configureTestingModule({
       imports: [DemandeCautionFormComponent],
       providers: [
-        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService,
         { provide: DemandeCautionService, useValue: service },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
       ],
@@ -69,7 +70,7 @@ describe('DemandeCautionFormComponent — mode de dépôt (GBAN-73)', () => {
     TestBed.configureTestingModule({
       imports: [DemandeCautionFormComponent],
       providers: [
-        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService,
         { provide: DemandeCautionService, useValue: service },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
       ],
@@ -113,7 +114,7 @@ describe('DemandeCautionFormComponent — date souhaitée proposée par le serve
     TestBed.configureTestingModule({
       imports: [DemandeCautionFormComponent],
       providers: [
-        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService,
         { provide: DemandeCautionService, useValue: service },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
       ],
@@ -171,5 +172,70 @@ describe('DemandeCautionFormComponent — date souhaitée proposée par le serve
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('La date souhaitée doit être antérieure à la date d’ouverture.');
     c.dateSouhaitee.setValue(new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10));
     expect(c.dateSouhaitee.errors).toBeNull();
+  });
+});
+
+describe('DemandeCautionFormComponent — caution diverse (fournisseur)', () => {
+  const creer = (service: Partial<DemandeCautionService> = {}) => {
+    TestBed.configureTestingModule({
+      imports: [DemandeCautionFormComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService,
+        { provide: DemandeCautionService, useValue: service },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DemandeCautionFormComponent);
+    fixture.componentInstance.form.controls.typeCaution.setValue('DIVERSE');
+    fixture.componentInstance.typeCautionChange();
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  it('fournisseur obligatoire, ni marché, ni montant du marché, ni date d’ouverture', () => {
+    const fixture = creer();
+    const f = fixture.componentInstance;
+    const hote = fixture.nativeElement as HTMLElement;
+    expect(f.contexte).toBe('FOURNISSEUR');
+    expect(hote.textContent).toContain('Fournisseur concerné');
+    expect(hote.querySelector('[formControlName="fournisseur"]')).not.toBeNull();
+    expect(hote.querySelector('[formControlName="montantMarche"]')).toBeNull();
+    expect(hote.querySelector('[formControlName="dateOuverture"]')).toBeNull();
+    expect(hote.querySelector('app-select-marche')).toBeNull();
+    expect(hote.textContent).toContain('Bénéficiaire');
+
+    f.continuer();
+    expect(f.etape).toBe(1);
+    expect(f.form.controls.fournisseur.hasError('required')).toBeTrue();
+    f.form.patchValue({ fournisseur: 'SOTRAMA', referenceContexte: 'FR-1', nomMarche: 'Fourniture', villeExecution: 'Rabat', maitreOuvrage: 'ONEE' });
+    f.continuer();
+    expect(f.etape).toBe(2);
+  });
+
+  it('envoie le fournisseur, sans montant du marché, puis revient à la liste', () => {
+    const creerDemande = jasmine.createSpy('creer').and.returnValue(of({ id: 3 }));
+    const fixture = creer({ creer: creerDemande } as Partial<DemandeCautionService>);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    const f = fixture.componentInstance;
+    f.form.patchValue({ fournisseur: '  SOTRAMA  ', referenceContexte: 'FR-1', nomMarche: 'Fourniture', villeExecution: 'Rabat',
+      maitreOuvrage: 'ONEE', montantCaution: 1000, dateSouhaitee: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+      modeleCaution: 'STANDARD', modeDepot: 'PHYSIQUE' });
+    f.deposer();
+    const dto = creerDemande.calls.mostRecent().args[0];
+    expect(dto.typeCaution).toBe('DIVERSE');
+    expect(dto.fournisseur).toBe('SOTRAMA');
+    expect(dto.montantMarche).toBeNull();
+    expect(dto.marcheId).toBeNull();
+    expect(dto.dateOuverture).toBeNull();
+    expect(navigate).toHaveBeenCalledWith(['/portail/demandes-caution']);
+  });
+
+  it('repasser à une autre nature retire le fournisseur', () => {
+    const f = creer().componentInstance;
+    f.form.controls.fournisseur.setValue('SOTRAMA');
+    f.form.controls.typeCaution.setValue('PROVISOIRE');
+    f.typeCautionChange();
+    expect(f.form.controls.fournisseur.value).toBe('');
+    expect(f.form.controls.montantMarche.hasError('required')).toBeTrue();
   });
 });

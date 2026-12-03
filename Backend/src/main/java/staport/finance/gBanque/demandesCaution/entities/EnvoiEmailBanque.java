@@ -13,7 +13,7 @@ import staport.finance.gBanque.Bank.entities.Banque;
 
 import java.time.Instant;
 
-/** Trace du courrier envoyé à une banque pour une caution (demande) d'un dossier de signature. */
+/** Trace du courrier envoyé à une banque pour une demande de caution. */
 @Entity
 @Table(name = "envoi_email_banque")
 public class EnvoiEmailBanque {
@@ -21,10 +21,6 @@ public class EnvoiEmailBanque {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "dossier_id", nullable = false)
-    private DossierSignature dossier;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "demande_id", nullable = false)
@@ -52,10 +48,9 @@ public class EnvoiEmailBanque {
     protected EnvoiEmailBanque() {
     }
 
-    public static EnvoiEmailBanque trace(DossierSignature dossier, DemandeCaution demande, Banque banque, String destinataires, String copies,
+    public static EnvoiEmailBanque trace(DemandeCaution demande, Banque banque, String destinataires, String copies,
                                          String objet, String envoyePar) {
         EnvoiEmailBanque envoi = new EnvoiEmailBanque();
-        envoi.dossier = dossier;
         envoi.demande = demande;
         envoi.banque = banque;
         envoi.destinataires = destinataires;
@@ -67,7 +62,6 @@ public class EnvoiEmailBanque {
     }
 
     public Long getId() { return id; }
-    public DossierSignature getDossier() { return dossier; }
     public DemandeCaution getDemande() { return demande; }
     public Banque getBanque() { return banque; }
     public String getDestinataires() { return destinataires; }

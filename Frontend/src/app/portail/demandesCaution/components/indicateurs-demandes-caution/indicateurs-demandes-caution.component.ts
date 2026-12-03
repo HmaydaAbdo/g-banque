@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { AIDES_STATUT, LIBELLES_STATUT, STATUTS_DU_CIRCUIT, StatutDemande } from '../../dtos/dossier-signature.dto';
+import { AIDES_STATUT, LIBELLES_STATUT, STATUTS_DU_CIRCUIT, StatutDemande } from '../../dtos/circuit-demande.dto';
 import { DemandeCautionService } from '../../services/demande-caution.service';
 
 /**
@@ -72,7 +72,7 @@ export class IndicateursDemandesCautionComponent implements OnInit {
   readonly statuts = STATUTS_DU_CIRCUIT;
   readonly libelles = LIBELLES_STATUT;
   readonly aides = AIDES_STATUT;
-  compteurs: Record<StatutDemande, number> = { A_SIGNER_DT: 0, A_SIGNER_DAF: 0, A_RECUPERER_SECRETARIAT: 0 };
+  compteurs = Object.fromEntries(STATUTS_DU_CIRCUIT.map(statut => [statut, 0])) as Record<StatutDemande, number>;
   chargement = true;
   erreur = false;
 

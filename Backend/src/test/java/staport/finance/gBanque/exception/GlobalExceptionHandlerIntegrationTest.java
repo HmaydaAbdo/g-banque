@@ -70,7 +70,7 @@ class GlobalExceptionHandlerIntegrationTest extends AbstractIntegrationTest {
     }
 
     private ResultActions envoyerCorpsJson(String contenu) throws Exception {
-        return mockMvc.perform(securise(post("/dossiers-signature").contentType(MediaType.APPLICATION_JSON).content(contenu)));
+        return mockMvc.perform(securise(post("/demandes-caution/document").contentType(MediaType.APPLICATION_JSON).content(contenu)));
     }
 
     private static void sansDetailTechnique(ResultActions reponse) throws Exception {

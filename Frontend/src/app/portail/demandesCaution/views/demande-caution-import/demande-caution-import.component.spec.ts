@@ -4,7 +4,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { of } from 'rxjs';
 import { LigneBrouillon, LigneImport } from '../../dtos/demande-caution-import.dto';
 import { DemandeCautionService } from '../../services/demande-caution.service';
-import { DossierSignatureService } from '../../services/dossier-signature.service';
+import { CircuitDemandeService } from '../../services/circuit-demande.service';
 import { DemandeCautionImportComponent } from './demande-caution-import.component';
 
 const dans = (jours: number): string => {
@@ -39,7 +39,7 @@ describe('DemandeCautionImportComponent', () => {
     }));
     TestBed.configureTestingModule({
       imports: [DemandeCautionImportComponent, NoopAnimationsModule],
-      providers: [provideRouter([]), { provide: DemandeCautionService, useValue: service }, { provide: DossierSignatureService, useValue: {} }],
+      providers: [provideRouter([]), { provide: DemandeCautionService, useValue: service }, { provide: CircuitDemandeService, useValue: {} }],
     });
     const fixture = TestBed.createComponent(DemandeCautionImportComponent);
     return { fixture, composant: fixture.componentInstance };

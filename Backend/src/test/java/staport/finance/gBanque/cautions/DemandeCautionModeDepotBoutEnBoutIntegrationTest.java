@@ -123,8 +123,10 @@ class DemandeCautionModeDepotBoutEnBoutIntegrationTest extends AbstractIntegrati
         return m;
     }
 
-    private String textePdf(long dossier) throws Exception {
-        byte[] pdf = mockMvc.perform(get("/dossiers-signature/" + dossier + "/document").cookie(access))
+    /** Document interne des demandes, généré à la demande (rien n'est enregistré). */
+    private String textePdf(Long... ids) throws Exception {
+        byte[] pdf = mockMvc.perform(securise(post("/demandes-caution/document").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("demandeIds", List.of(ids))))))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         PdfReader lecteur = new PdfReader(pdf);
         PdfTextExtractor extracteur = new PdfTextExtractor(lecteur);
@@ -134,12 +136,6 @@ class DemandeCautionModeDepotBoutEnBoutIntegrationTest extends AbstractIntegrati
         }
         lecteur.close();
         return texte.toString();
-    }
-
-    private long ouvrirDossier(Long... ids) throws Exception {
-        return lire(mockMvc.perform(securise(post("/dossiers-signature").contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsString(Map.of("demandeIds", List.of(ids))))))
-                .andExpect(status().isCreated()).andReturn()).get("id").asLong();
     }
 
     @Test
@@ -189,11 +185,11 @@ class DemandeCautionModeDepotBoutEnBoutIntegrationTest extends AbstractIntegrati
                 .isEqualTo("ELECTRONIQUE");
 
         // 5. PDF groupé : une colonne Dépôt avec le mode de chaque demande.
-        assertThat(textePdf(ouvrirDossier(electronique, physique)))
-                .contains("Dépôt", "Assainissement de testFèsProvisoire30 000,00", "Électronique",
-                        "Pont de testAgadirProvisoire55 000,00", "Physique");
+        assertThat(textePdf(electronique, physique))
+                .contains("Dépôt", "Assainissement de test", "Fès", "30 000,00", "Électronique",
+                        "Pont de test", "Agadir", "55 000,00", "Physique");
 
-        // 6. Une demande modifiée avant regroupement change de mode, et son PDF unitaire le dit en clair.
+        // 6. Une demande modifiée avant la validation DT change de mode, et son PDF unitaire le dit en clair.
         Map<String, Object> saisie = versDemande(ligne1, "ELECTRONIQUE");
         saisie.put("referenceContexte", prefixe + "3");
         long seule = lire(mockMvc.perform(securise(multipart(HttpMethod.POST, "/demandes-caution")
@@ -203,6 +199,6 @@ class DemandeCautionModeDepotBoutEnBoutIntegrationTest extends AbstractIntegrati
         mockMvc.perform(securise(multipart(HttpMethod.PUT, "/demandes-caution/" + seule)
                         .file(new MockMultipartFile("demande", "", MediaType.APPLICATION_JSON_VALUE, json.writeValueAsBytes(saisie)))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.modeDepot").value("PHYSIQUE"));
-        assertThat(textePdf(ouvrirDossier(seule))).contains("Mode de dépôt", "Physique — dépôt à la banque");
+        assertThat(textePdf(seule)).contains("Mode de dépôt", "Physique — dépôt à la banque");
     }
 }

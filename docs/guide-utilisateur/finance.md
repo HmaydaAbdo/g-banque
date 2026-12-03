@@ -46,8 +46,8 @@ Après connexion, vous êtes redirigé automatiquement vers le **tableau de bord
 
 **Demandes de caution** *(26/11/2026, bandeau compact le 30/11/2026)* : sous la barre d'outils et
 au-dessus des cartes banques, un bandeau d'une seule ligne donne le nombre de demandes de caution
-dans chaque état du circuit, sous forme de pastilles : **À signer DT**, **À signer DAF** et
-**À récupérer par secrétariat**. Une pastille à zéro est grisée. Survolez une pastille pour voir ce
+dans chaque état du circuit, sous forme de pastilles : **À valider DT**, **À valider DAF**,
+**À récupérer par secrétariat**, **À déposer sur le portail** et **Refusée**. Une pastille à zéro est grisée. Survolez une pastille pour voir ce
 qui reste à faire ; cliquez dessus pour ouvrir la liste des demandes filtrée sur cet état. Cliquez
 sur **Demandes de caution**, au début du bandeau, pour ouvrir la liste complète. Si les nombres ne
 peuvent pas être chargés, le bandeau affiche « Indicateurs indisponibles » avec un bouton
@@ -720,31 +720,36 @@ les commissions et la TVA sont réservées à Finance. Les modèles standards se
 
 *Accès : sidebar → Les Cautions → Demandes de caution ; sidebar → Les Cautions → Paramètres → onglet Modèles standards*
 
-Finance dispose des mêmes écrans que Marchés : consulter, déposer (**Nouvelle demande**), modifier
-et imprimer une demande ; consulter, ajouter (**Ajouter un modèle**), modifier et télécharger un
+Finance dispose des mêmes écrans que Marchés : consulter, déposer (**Nouvelle demande**, y compris une
+caution diverse liée à un fournisseur), modifier et imprimer une demande, à tout état, seule ou avec d'autres ; consulter, ajouter (**Ajouter un modèle**), modifier et télécharger un
 modèle standard de banque (un seul modèle par banque). Le pas-à-pas de ces écrans, champs et
 messages compris, est décrit dans le guide du département Marchés (`marches.md`). La suppression
 d'une demande ou d'un modèle est réservée à l'administrateur système.
 
-#### Suite du circuit : banques, signature de la DAF, courrier
+#### Validation de la Direction financière : banques, validation ou refus
 
-Ouvrez le suivi de la demande avec le lien **Suivi** de la liste. L'action proposée dépend de l'état.
+Ces actions sont réservées au **directeur du département Finance** (Direction financière, DAF) et à l'administrateur système. Elles concernent les demandes **À valider DAF**, c'est-à-dire déjà validées par la Direction technique. Aucun document n'est à imprimer ni à signer : tout se fait dans G-Banque.
 
-**À signer DAF — saisir les banques**
-1. Cliquez sur **Télécharger le scan signé par la DT**, imprimez-le et remettez-le à la DAF : elle choisit la banque de chaque caution et signe l'ensemble.
-2. Cliquez sur **Saisir les banques** : l'assistant présente une caution par étape. Choisissez la banque indiquée par la DAF. Le cadre **Ligne de caution** affiche le plafond, l'encours, le **disponible avant**, le montant demandé et le **disponible après**. Un **dépassement** est signalé en orange avec le montant dépassé : il n'empêche pas d'enregistrer. Si aucune ligne n'existe pour cette banque et cette nature, un message l'indique.
-3. Le dernier écran récapitule les banques et les éventuels dépassements. **Enregistrer** vous ramène au document (**Revoir les banques** permet de corriger).
-4. Quand **toutes** les banques sont saisies, cliquez sur **Déposer le scan signé DT + DAF** et choisissez le fichier (PDF, PNG, JPG ou JPEG). Les demandes passent à **À récupérer par secrétariat**.
+1. Dans la liste des demandes, cliquez sur l'icône **Choisir la banque et valider (DAF)** (icône banque) sur la ligne d'une demande ; ou cochez plusieurs demandes « À valider DAF » puis cliquez dans la barre du bas sur **Banques et validation (DAF)**.
+2. La page **Choisir les banques et valider** présente une caution par étape (numéros en haut ; cliquez sur un numéro pour y revenir). Elle rappelle la nature, le montant, la date souhaitée, le modèle et qui a validé pour la DT. Choisissez la **banque** dans la liste.
+3. Le cadre **Ligne de caution** affiche alors le plafond, l'encours, le **disponible avant**, le montant demandé et le **disponible après** (ligne du marché si elle existe, sinon ligne générale ; une caution diverse utilise la ligne « cautions diverses » de la banque). Les cautions de la même validation qui consomment la même ligne s'additionnent. Un **dépassement** est signalé en orange avec le montant dépassé : il n'empêche pas de valider. Si aucune ligne n'existe pour cette banque et cette nature, un message l'indique.
+4. Cliquez sur **Suivant** jusqu'au **Récapitulatif** : il liste les banques choisies et les éventuels dépassements. Le bouton **Valider la demande** (ou **Valider les N demandes**) reste grisé tant qu'une banque manque (« N banque(s) reste(nt) à choisir avant de valider »).
+5. Cliquez sur **Valider** : vous revenez à la liste avec le message « N demande(s) validée(s) par la Direction financière ». Chaque demande passe à **À récupérer par secrétariat** (dépôt physique) ou **À déposer sur le portail** (dépôt électronique). La banque n'est plus modifiable ensuite.
 
-**À récupérer par secrétariat — courrier à la banque**
-Le secrétariat remet la demande papier au coursier. G-Banque prépare **un courrier par caution** : sous **Courriers aux banques**, cliquez sur **Préparer le courrier** en face de la caution voulue.
-1. Les **destinataires** sont préremplis avec les adresses de la banque et les **copies** (secrétariat, Finance, Marchés) avec les adresses en copie, toutes deux réglées dans « Les Cautions › Paramètres », onglet **Courrier aux banques** ; vous pouvez les modifier pour cet envoi (adresses séparées par des virgules ou des points-virgules). Si aucun destinataire n'apparaît, saisissez-les pour cet envoi ou enregistrez-les pour la banque (voir ci-dessous).
-2. Contrôlez l'**aperçu** : objet, corps standard et pièces jointes (document signé, modèle standard de la banque ou exemple spécifique de la demande).
-3. Cliquez sur **Envoyer le courrier**. L'envoi apparaît sous la caution (date, expéditeur, destinataires) ; **Renvoyer le courrier** permet un nouvel envoi.
+**Refuser.** Depuis le récapitulatif, **Refuser** refuse toutes les demandes de la page ; depuis la liste, l'icône **Refuser (DAF)** d'une ligne ou le bouton **Refuser** de la barre refuse les demandes choisies. Saisissez le **motif** (obligatoire, 500 caractères au plus) puis cliquez sur **Refuser** : la demande passe à **Refusée**, c'est définitif.
+
+Si une demande n'est plus « À valider DAF » quand vous ouvrez la page (validée ou refusée entre-temps), la page l'indique (« Ces demandes ne sont plus « À valider DAF » : DC-… Revenez à la liste. ») ; si cela arrive pendant la validation, rien n'est enregistré et un message cite les demandes en cause.
+
+#### Courrier à la banque
+
+Une fois la demande validée par la DAF (**À récupérer par secrétariat** ou **À déposer sur le portail**), un membre Finance peut envoyer **le courrier de cette demande** à sa banque : sur la ligne, cliquez sur l'icône **Courrier à la banque** (enveloppe).
+1. La fenêtre rappelle la banque et la demande, et la liste des courriers déjà envoyés s'il y en a. Les **destinataires** sont préremplis avec les adresses de la banque et les **copies** (secrétariat, Finance, Marchés) avec les adresses en copie, toutes deux réglées dans « Les Cautions › Paramètres », onglet **Courrier aux banques** ; vous pouvez les modifier pour cet envoi (adresses séparées par des virgules ou des points-virgules). Si aucun destinataire n'apparaît, saisissez-les pour cet envoi ou enregistrez-les pour la banque (voir ci-dessous).
+2. Contrôlez l'**aperçu** : objet, corps standard et **pièce jointe** : le modèle standard de la banque ou l'exemple spécifique de la demande. Le document interne de la demande n'est jamais joint.
+3. Cliquez sur **Envoyer le courrier** (ou **Renvoyer le courrier** s'il est déjà parti). Le message « Courrier envoyé » confirme.
 
 **Renseigner les e-mails d'une banque** : *Les Cautions → Paramètres* → onglet **Courrier aux banques** → section **Adresses des banques** → icône **crayon** (« Modifier les adresses ») de la banque → saisir les adresses (facultatives, séparées par une virgule ou un point-virgule, 500 caractères au plus) → **Enregistrer**. Le message « Adresses de … enregistrées. » confirme ; « Adresses invalides : séparez-les par une virgule ou un point-virgule (500 caractères au plus). » apparaît si une adresse est mal écrite. Ces adresses ne se saisissent plus dans la fiche de la banque (Comptes bancaires).
 
-Messages courants : « Aucun modèle standard n'est enregistré pour la banque … » (ajoutez-le dans **Modèles standards**) ; « Renseignez la banque de chaque caution avant de déposer le document signé » (complétez l'assistant) ; « Le document signé par la DT et la DAF n'est pas encore déposé » ; échec d'envoi (le message d'erreur du serveur de messagerie est affiché, rien n'est enregistré comme envoyé). Les actions de cette étape sont réservées à Finance et à l'administrateur : Marchés les voit mais ne peut pas les déclencher.
+Messages courants : « Aucun modèle standard n'est enregistré pour la banque … » (ajoutez-le dans **Modèles standards**) ; « Choisissez la banque de chaque caution avant de valider » ; « Le courrier à la banque se prépare une fois la demande validée par la DAF » ; échec d'envoi (le message d'erreur du serveur de messagerie est affiché, rien n'est enregistré comme envoyé). Le courrier est réservé à Finance et à l'administrateur ; la validation et le refus DAF au directeur Finance et à l'administrateur.
 
 ### Paramètres des cautions
 
@@ -752,7 +757,7 @@ Messages courants : « Aucun modèle standard n'est enregistré pour la banque �
 
 Cette page réunit les réglages du domaine Caution en quatre onglets ; cliquez sur un onglet pour l'afficher (le premier s'ouvre par défaut). Les valeurs que vous ne pouvez pas modifier portent la mention « Lecture seule : modifiable par l'administrateur système ».
 
-- **Délai et jours fériés** (lecture seule) : le **délai avant l'ouverture** (nombre de jours ouvrés retiré de la date d'ouverture pour proposer la date souhaitée d'une demande ; 3 par défaut, samedis, dimanches et jours fériés exclus) ; les **jours non ouvrés** de l'année en cours ou de l'année suivante (boutons d'année en haut de la section), enregistrés automatiquement chaque 1er janvier : une ligne indique la date d'enregistrement, le nombre de samedis et dimanches et le nombre de jours fériés, puis le tableau des jours fériés (fêtes civiles « Automatique », fêtes religieuses « Estimée » d'après le calendrier hégirien ou « Confirmée » par l'administrateur, jours « Ajouté » ; un jour férié qui tombe un samedi ou un dimanche est grisé, avec une icône **i** expliquant qu'il n'est pas reporté) ; les **fêtes de chaque année** avec leur nombre de jours et si elles sont appliquées. Quand l'administrateur modifie les jours fériés, la date souhaitée des demandes « À signer DT » dont l'ouverture est à venir est recalculée automatiquement ; une demande déjà signée par la DT garde la date imprimée sur le document signé.
+- **Délai et jours fériés** (lecture seule) : le **délai avant l'ouverture** (nombre de jours ouvrés retiré de la date d'ouverture pour proposer la date souhaitée d'une demande ; 3 par défaut, samedis, dimanches et jours fériés exclus) ; les **jours non ouvrés** de l'année en cours ou de l'année suivante (boutons d'année en haut de la section), enregistrés automatiquement chaque 1er janvier : une ligne indique la date d'enregistrement, le nombre de samedis et dimanches et le nombre de jours fériés, puis le tableau des jours fériés (fêtes civiles « Automatique », fêtes religieuses « Estimée » d'après le calendrier hégirien ou « Confirmée » par l'administrateur, jours « Ajouté » ; un jour férié qui tombe un samedi ou un dimanche est grisé, avec une icône **i** expliquant qu'il n'est pas reporté) ; les **fêtes de chaque année** avec leur nombre de jours et si elles sont appliquées. Quand l'administrateur modifie les jours fériés, la date souhaitée des demandes « À valider DT » dont l'ouverture est à venir est recalculée automatiquement ; une demande déjà validée (ou refusée) par la DT garde sa date.
 - **Commissions** (lecture seule) : le **taux de TVA des commissions** (10 % au départ) et les **règles par banque** (montant minimum et diviseur du prorata) utilisés pour calculer les commissions sur cautions.
 - **Courrier aux banques** : les **adresses en copie** des courriers (lecture seule) et les **adresses des banques**, que Finance peut modifier (voir « Renseigner les e-mails d'une banque » ci-dessus).
 - **Modèles standards** : le référentiel des modèles de caution des banques (voir « Demandes de caution et modèles standards »).

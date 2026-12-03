@@ -85,6 +85,12 @@
 .ctx-acquis .f-montant { grid-column: span 3; }
 .ctx-acquis .f-ville { grid-column: span 3; }
 .ctx-acquis .f-maitre { grid-column: 1 / -1; }
+.ctx-fournisseur .f-nature { grid-column: span 4; }
+.ctx-fournisseur .f-fournisseur { grid-column: span 5; }
+.ctx-fournisseur .f-ref { grid-column: span 3; }
+.ctx-fournisseur .f-nom { grid-column: span 9; }
+.ctx-fournisseur .f-ville { grid-column: span 3; }
+.ctx-fournisseur .f-maitre { grid-column: 1 / -1; }
 .f-modele { grid-column: span 6 !important; }
 .f-mc { grid-column: span 3 !important; }
 .f-date { grid-column: span 3 !important; }

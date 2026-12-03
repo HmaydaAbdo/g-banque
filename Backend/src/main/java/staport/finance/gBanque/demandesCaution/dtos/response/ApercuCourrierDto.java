@@ -15,6 +15,8 @@ public record ApercuCourrierDto(
         List<String> piecesJointes,
         boolean dejaEnvoye,
         String destinatairesSuggeres,
-        String copiesSuggerees
+        String copiesSuggerees,
+        /** Courriers déjà envoyés pour cette demande, du plus récent au plus ancien. */
+        List<EnvoiEmailBanqueDto> envois
 ) {
 }

@@ -26,7 +26,7 @@ import java.util.List;
 /**
  * Jours fériés du domaine Caution (GBAN-82, GBAN-89) : lus par tout le module Caution, modifiés par l'administrateur
  * système seul. Chaque modification est enregistrée et recalcule aussitôt la date souhaitée des demandes
- * « À signer DT » ; la réponse liste les dates changées.
+ * « À valider DT » ; la réponse liste les dates changées.
  */
 @Tag(name = "Jours fériés des cautions", description = "Calendrier des jours fériés exclus des jours ouvrés")
 @SecurityRequirement(name = "bearerAuth")

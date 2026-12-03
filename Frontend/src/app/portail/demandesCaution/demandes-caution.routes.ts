@@ -4,8 +4,8 @@ import { Routes } from '@angular/router';
  * Routes des demandes de caution et des modèles standards (module Caution partagé Finance / Marchés,
  * guard posé sur la route parente dans portail.routes.ts).
  *
- * Circuit après l'enregistrement : `dossier/:id` (document de signature, scans, courriers),
- * `dossier/:id/banques` (assistant de saisie des banques retenues par la DAF).
+ * Circuit sans papier (GBAN-76, GBAN-77) : la liste porte l'impression, la validation et le refus DT, le refus DAF et le
+ * courrier à la banque ; `validation-daf?ids=…` est la page où la Direction financière choisit les banques et valide.
  */
 export const DEMANDES_CAUTION_ROUTES: Routes = [
   {
@@ -29,14 +29,9 @@ export const DEMANDES_CAUTION_ROUTES: Routes = [
       .then(m => m.DemandeCautionFormComponent),
   },
   {
-    path: 'dossier/:id',
-    loadComponent: () => import('./views/dossier-detail/dossier-detail.component')
-      .then(m => m.DossierDetailComponent),
-  },
-  {
-    path: 'dossier/:id/banques',
-    loadComponent: () => import('./views/dossier-banques/dossier-banques.component')
-      .then(m => m.DossierBanquesComponent),
+    path: 'validation-daf',
+    loadComponent: () => import('./views/validation-daf/validation-daf.component')
+      .then(m => m.ValidationDafComponent),
   },
   {
     // La liste des modèles standards est l'onglet « Modèles standards » de « Les Cautions › Paramètres » (GBAN-83).

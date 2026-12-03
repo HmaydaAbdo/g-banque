@@ -51,8 +51,13 @@ public class DemandeCaution {
     @Column(name = "nom_marche", nullable = false, length = 255)
     private String nomMarche;
 
-    @Column(name = "montant_marche", nullable = false, precision = 19, scale = 2)
+    /** Montant du marché ou budget de l'appel d'offres ; absent pour une caution diverse (fournisseur). */
+    @Column(name = "montant_marche", precision = 19, scale = 2)
     private BigDecimal montantMarche;
+
+    /** Fournisseur d'une caution diverse, saisi en texte libre ; absent pour toute autre caution. */
+    @Column(length = 255)
+    private String fournisseur;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "marche_id")
@@ -102,12 +107,7 @@ public class DemandeCaution {
     @Column(nullable = false, length = 30)
     private StatutDemandeCaution statut;
 
-    /** Dossier de signature (document imprimé) dans lequel la demande figure, une fois imprimée. */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "dossier_id")
-    private DossierSignature dossier;
-
-    /** Banque choisie par la DAF et saisie par Finance. */
+    /** Banque choisie par la Direction financière au moment de sa validation. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "banque_id")
     private Banque banque;
@@ -118,6 +118,27 @@ public class DemandeCaution {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Column(name = "validation_dt_par", length = 100)
+    private String validationDtPar;
+
+    @Column(name = "validation_dt_le")
+    private Instant validationDtLe;
+
+    @Column(name = "validation_daf_par", length = 100)
+    private String validationDafPar;
+
+    @Column(name = "validation_daf_le")
+    private Instant validationDafLe;
+
+    @Column(name = "refus_par", length = 100)
+    private String refusPar;
+
+    @Column(name = "refus_le")
+    private Instant refusLe;
+
+    @Column(name = "motif_refus", length = 500)
+    private String motifRefus;
 
     protected DemandeCaution() {
     }
@@ -162,11 +183,45 @@ public class DemandeCaution {
     public void setModeDepot(ModeDepotCaution modeDepot) { this.modeDepot = modeDepot; }
     public StatutDemandeCaution getStatut() { return statut; }
     public void setStatut(StatutDemandeCaution statut) { this.statut = statut; }
-    public DossierSignature getDossier() { return dossier; }
-    public void setDossier(DossierSignature dossier) { this.dossier = dossier; }
     public Banque getBanque() { return banque; }
     public void setBanque(Banque banque) { this.banque = banque; }
     public String getCreePar() { return creePar; }
     public void setCreePar(String creePar) { this.creePar = creePar; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getFournisseur() { return fournisseur; }
+    public void setFournisseur(String fournisseur) { this.fournisseur = fournisseur; }
+    public String getValidationDtPar() { return validationDtPar; }
+    public Instant getValidationDtLe() { return validationDtLe; }
+    public String getValidationDafPar() { return validationDafPar; }
+    public Instant getValidationDafLe() { return validationDafLe; }
+    public String getRefusPar() { return refusPar; }
+    public Instant getRefusLe() { return refusLe; }
+    public String getMotifRefus() { return motifRefus; }
+
+    /** Validation de la Direction technique : la demande passe à la Direction financière. */
+    public void validerParDt(String par) {
+        this.validationDtPar = par;
+        this.validationDtLe = Instant.now();
+        this.statut = StatutDemandeCaution.A_VALIDER_DAF;
+    }
+
+    /**
+     * Validation de la Direction financière, avec la banque qu'elle a choisie : la demande part au secrétariat (dépôt
+     * physique) ou attend son dépôt sur le portail des marchés publics (dépôt électronique).
+     */
+    public void validerParDaf(Banque banqueChoisie, String par) {
+        this.banque = banqueChoisie;
+        this.validationDafPar = par;
+        this.validationDafLe = Instant.now();
+        this.statut = modeDepot == ModeDepotCaution.ELECTRONIQUE
+                ? StatutDemandeCaution.A_DEPOSER_PORTAIL : StatutDemandeCaution.A_RECUPERER_SECRETARIAT;
+    }
+
+    /** Refus de la DT ou de la DAF : état définitif, motif obligatoire. */
+    public void refuser(String motif, String par) {
+        this.motifRefus = motif;
+        this.refusPar = par;
+        this.refusLe = Instant.now();
+        this.statut = StatutDemandeCaution.REFUSEE;
+    }
 }

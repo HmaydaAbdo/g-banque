@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * Jours fériés du domaine Caution (GBAN-82, GBAN-89). Chaque modification est enregistrée, réenregistre les jours non
- * ouvrés et recalcule aussitôt la date souhaitée des demandes « À signer DT » ; elle renvoie les dates changées.
+ * ouvrés et recalcule aussitôt la date souhaitée des demandes « À valider DT » ; elle renvoie les dates changées.
  */
 public interface IJoursFeriesService {
 

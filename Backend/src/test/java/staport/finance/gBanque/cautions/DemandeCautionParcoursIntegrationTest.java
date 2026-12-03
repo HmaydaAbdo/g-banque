@@ -137,7 +137,7 @@ class DemandeCautionParcoursIntegrationTest extends AbstractIntegrationTest {
     void appelOffresValide() throws Exception {
         creer(appelOffres()).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.contexte").value("APPEL_OFFRES"))
-                .andExpect(jsonPath("$.statut").value("A_SIGNER_DT"))
+                .andExpect(jsonPath("$.statut").value("A_VALIDER_DT"))
                 .andExpect(jsonPath("$.creePar").value(username))
                 .andExpect(jsonPath("$.villeExecution").value("Meknès"))
                 .andExpect(jsonPath("$.dateOuverture").value(LocalDate.now().plusDays(7).toString()))
@@ -228,7 +228,7 @@ class DemandeCautionParcoursIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.contexte").value("MARCHE_ACQUIS"))
                 .andExpect(jsonPath("$.marcheId").value(marche))
                 .andExpect(jsonPath("$.dateOuverture").doesNotExist())
-                .andExpect(jsonPath("$.statut").value("A_SIGNER_DT"))
+                .andExpect(jsonPath("$.statut").value("A_VALIDER_DT"))
                 .andExpect(jsonPath("$.creePar").value(username));
 
         Map<String, Object> retour = appelOffres();
@@ -330,7 +330,7 @@ class DemandeCautionParcoursIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/demandes-caution").param("recherche", objetUnique.toLowerCase()).cookie(access))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].id").value(id));
-        mockMvc.perform(get("/demandes-caution/compte").param("statut", "A_SIGNER_DT").cookie(access))
+        mockMvc.perform(get("/demandes-caution/compte").param("statut", "A_VALIDER_DT").cookie(access))
                 .andExpect(status().isOk());
 
         mockMvc.perform(delete("/demandes-caution/" + id).cookie(access, xsrf).header("X-XSRF-TOKEN", xsrf.getValue()))

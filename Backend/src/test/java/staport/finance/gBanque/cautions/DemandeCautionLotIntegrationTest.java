@@ -249,7 +249,7 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
         lignes.add(ligne(ref("NEUF-"), "Objet neuf", 1000, "Rabat", serie(LocalDate.now().plusDays(10)), "DPETL", 500));
         analyser("ao.xlsx", classeur("Feuil1", lignes)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.lignes[0].doublon.demandes.length()").value(1))
-                .andExpect(jsonPath("$.lignes[0].doublon.demandes[0].statut").value("A_SIGNER_DT"))
+                .andExpect(jsonPath("$.lignes[0].doublon.demandes[0].statut").value("A_VALIDER_DT"))
                 .andExpect(jsonPath("$.lignes[0].doublon.cautions.length()").value(1))
                 .andExpect(jsonPath("$.lignes[0].doublon.autresLignes[0]").value(3))
                 .andExpect(jsonPath("$.lignes[1].doublon.autresLignes[0]").value(2))
@@ -404,7 +404,7 @@ class DemandeCautionLotIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[1].exempleNomFichier").value("exemple.pdf"))
-                .andExpect(jsonPath("$[0].statut").value("A_SIGNER_DT"));
+                .andExpect(jsonPath("$[0].statut").value("A_VALIDER_DT"));
         assertThat(compter(prefixe)).isEqualTo(3);
     }
 

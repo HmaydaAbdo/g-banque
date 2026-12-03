@@ -9,9 +9,10 @@
 Votre compte doit être rattaché au département `MARCHES`, avec le rôle **Membre** ou **Directeur**.
 L'administrateur système conserve son accès transversal.
 
-À la connexion, vous arrivez sur le **tableau de bord Marchés** (menu latéral → **Accueil**). Trois
-cartes y donnent le nombre de demandes de caution dans chaque état du circuit : **À signer DT**,
-**À signer DAF** et **À récupérer par secrétariat**, avec ce qui reste à faire. Cliquer sur une carte
+À la connexion, vous arrivez sur le **tableau de bord Marchés** (menu latéral → **Accueil**). Cinq
+cartes y donnent le nombre de demandes de caution dans chaque état du circuit : **À valider DT**,
+**À valider DAF**, **À récupérer par secrétariat**, **À déposer sur le portail** et **Refusée**, avec ce
+qui reste à faire. Cliquer sur une carte
 ouvre la liste des demandes filtrée sur cet état ; **Voir toutes les demandes** ouvre la liste
 complète. Si les nombres ne peuvent pas être chargés, un message s'affiche avec un bouton
 **Réessayer**.
@@ -20,7 +21,7 @@ Ouvrez ensuite **Les Cautions** dans le menu latéral. Ce groupe contient :
 
 | Sous-élément | Ce que vous y faites |
 |---|---|
-| **Demandes de caution** | Consulter, déposer, modifier, imprimer les demandes internes et déposer le scan signé par la DT |
+| **Demandes de caution** | Consulter, déposer, modifier et imprimer les demandes internes ; pour le directeur Marchés (Direction technique), les valider ou les refuser |
 | **Liste des cautions** | Consulter, créer, modifier, clôturer et exporter les cautions (fonctionnement décrit dans le guide Finance, section Module Caution) |
 | **Paramètres** | Consulter les réglages du domaine Caution (délai, jours fériés, commissions, courrier aux banques) ; consulter, ajouter, modifier et télécharger le modèle de caution de chaque banque (onglet **Modèles standards**) |
 
@@ -37,7 +38,7 @@ L'écran **Demandes de caution** propose deux vues :
   (« Électronique (portail) » ou « Physique (banque) »), montant de la caution, date souhaitée,
   état et actions. Le champ **Rechercher** filtre sur le numéro, l'objet ou le nom du marché ou le maître
   d'ouvrage ; la liste **État** filtre par état.
-- **Kanban** : trois colonnes, une par état du circuit (**À signer DT**, **À signer DAF**, **À récupérer par secrétariat**). Chaque carte rappelle le mode de dépôt et propose les mêmes actions que le tableau. Les cartes ne peuvent pas être déplacées : l'état change tout seul. Une carte d'appel d'offres rappelle aussi sa date d'ouverture et son compte à rebours.
+- **Kanban** : cinq colonnes, une par état du circuit (**À valider DT**, **À valider DAF**, **À récupérer par secrétariat**, **À déposer sur le portail**, **Refusée**). Chaque carte rappelle le mode de dépôt et propose **Modifier** (tant que la demande est « À valider DT ») et **Imprimer** ; une demande refusée affiche son motif. Les cartes ne peuvent pas être déplacées : l'état change à chaque validation ou refus. Une carte d'appel d'offres rappelle aussi sa date d'ouverture et son compte à rebours.
 
 Les demandes sont **triées par date d'ouverture, la plus proche en premier** (celles sans date d'ouverture viennent en dernier). Sous chaque date d'ouverture, une étiquette indique les jours restants ; la légende sous les onglets **Tableau** / **Kanban** la rappelle :
 
@@ -47,21 +48,24 @@ Les demandes sont **triées par date d'ouverture, la plus proche en premier** (c
 
 Le jour de l'ouverture, l'étiquette indique **Aujourd'hui · urgent**. Les jours sont comptés en jours calendaires (samedis et dimanches compris) ; seul le seuil « urgent » se compte en jours ouvrés.
 
-Le nombre de demandes de chaque état est sur votre tableau de bord (voir « Accès requis ») ; dans la liste, filtrez par état avec la liste **État**. Dans le tableau, **cliquez sur une ligne** pour afficher l'objet de la demande (et la banque une fois choisie) ; cliquez de nouveau pour le masquer. Les actions de la ligne sont des icônes avec infobulle : modifier, télécharger le PDF (ou **suivre la signature** une fois le PDF téléchargé) et supprimer. Le tableau se pagine (10, 20 ou 50 lignes).
+Le nombre de demandes de chaque état est sur votre tableau de bord (voir « Accès requis ») ; dans la liste, filtrez par état avec la liste **État**. Dans le tableau, **cliquez sur une ligne** pour afficher son détail : objet, fournisseur (caution diverse), banque une fois choisie, qui a validé pour la DT et la DAF et quand, et, pour une demande refusée, qui l'a refusée, quand et pourquoi ; cliquez de nouveau pour le masquer. Survolez l'état d'une demande refusée pour lire son motif. Les actions de la ligne sont des icônes avec infobulle : **Modifier** (état « À valider DT »), **Imprimer la demande (PDF)** (toujours), **Valider (DT)** et **Refuser (DT)** (directeur Marchés, état « À valider DT ») et **Supprimer** (administrateur). Le tableau se pagine (10, 20 ou 50 lignes).
 
 ### Déposer une demande
 
 1. Dans l'écran **Demandes de caution**, cliquez sur **Nouvelle demande** (en haut à droite).
-2. Dans l'étape **Nature & marché**, choisissez la nature de la caution : provisoire, définitive,
-   restitution d'avance ou retenue de garantie. Le formulaire s'adapte automatiquement :
+2. Dans l'étape **Nature & contexte**, choisissez la nature de la caution : provisoire, définitive,
+   restitution d'avance, retenue de garantie ou **caution diverse (fournisseur)**. Le formulaire s'adapte automatiquement :
    - **Caution provisoire** (appel d'offres) : saisissez manuellement le numéro de l'appel
      d'offres, sa **date d'ouverture** (date limite d'acceptation des candidatures), son objet,
      son budget, la ville d'exécution et le maître d'ouvrage ;
    - **Autre nature** (marché déjà acquis) : sélectionnez un marché actif. Son numéro, son nom,
      son montant et son maître d'ouvrage sont repris dans les champs affichés en dessous : gardez-les
      ou modifiez-les, la modification ne s'applique qu'à la demande et le marché n'est pas changé ;
-     indiquez la ville d'exécution.
-   Si vous changez de nature en cours de saisie, la saisie du marché est effacée.
+     indiquez la ville d'exécution ;
+   - **Caution diverse** (fournisseur) : saisissez le **fournisseur** (texte libre), la référence, l'objet,
+     la ville d'exécution et le **bénéficiaire**. Il n'y a ni marché à choisir, ni montant de marché, ni
+     date d'ouverture.
+   Si vous changez de nature en cours de saisie, la saisie du marché (ou du fournisseur) est effacée.
 3. Cliquez sur **Continuer**.
 4. Dans **Caution & modèle**, saisissez le montant de la caution et la date à laquelle vous
    souhaitez la recevoir (aujourd'hui ou une date future, **avant la date d'ouverture** pour un appel
@@ -80,19 +84,18 @@ Le nombre de demandes de chaque état est sur votre tableau de bord (voir « Acc
    Si vous oubliez ce choix, le message « Choisissez le mode de dépôt de cette demande. » apparaît
    et la demande n'est pas déposée.
 6. Indiquez si la banque utilisera son modèle standard ou un modèle spécifique. Pour un modèle
-   spécifique, joignez l'exemple. La banque émettrice n'est pas choisie à cette étape ; le DF la
-   choisira ultérieurement.
-7. Cliquez sur **Déposer la demande**. G-Banque l'enregistre à l'état **À signer DT**, télécharge le
-   formulaire en PDF et ouvre la page de suivi.
-8. Imprimez le PDF téléchargé pour obtenir la signature DT. Le PDF comporte aussi un emplacement de
-   signature DF et un champ banque à compléter pendant l'étape Finance.
+   spécifique, joignez l'exemple. La banque émettrice n'est pas choisie à cette étape : la Direction
+   financière la choisira au moment de sa validation.
+7. Cliquez sur **Déposer la demande**. G-Banque l'enregistre à l'état **À valider DT**, affiche
+   « Demande enregistrée » et vous ramène à la liste. Vous n'avez rien à imprimer ni à faire signer :
+   la Direction technique valide la demande dans G-Banque. Vous pouvez toutefois l'imprimer à tout moment.
 
-Tous les champs sont obligatoires, mode de dépôt compris (la date d'ouverture ne concerne que les appels d'offres). Les montants doivent être supérieurs à zéro. Si une valeur manque
+Tous les champs sont obligatoires, mode de dépôt compris (la date d'ouverture ne concerne que les appels d'offres, le fournisseur que les cautions diverses, et une caution diverse n'a pas de montant du marché). Les montants doivent être supérieurs à zéro. Si une valeur manque
 ou n'est pas valide, le formulaire signale l'information à corriger et la demande n'est pas déposée.
 
 ### Importer plusieurs demandes depuis Excel
 
-Cette fonction crée plusieurs demandes de **caution provisoire** d'un coup à partir d'un fichier Excel. Les autres natures (définitive, restitution d'avance, retenue de garantie) se déposent une par une avec **Nouvelle demande** : retirez ces lignes de votre fichier avant l'import, sinon la création est refusée avec le message « L'import Excel ne crée que des demandes de caution provisoire. ».
+Cette fonction crée plusieurs demandes de **caution provisoire** d'un coup à partir d'un fichier Excel. Les autres natures (définitive, restitution d'avance, retenue de garantie, diverse) se déposent une par une avec **Nouvelle demande** : retirez ces lignes de votre fichier avant l'import, sinon la création est refusée avec le message « L'import Excel ne crée que des demandes de caution provisoire. ».
 
 **Préparer le fichier**
 
@@ -115,17 +118,17 @@ Cette fonction crée plusieurs demandes de **caution provisoire** d'un coup à p
    - **Exclure une ligne** : cliquez sur l'icône d'exclusion dans la colonne Actions ; la ligne ne sera pas créée. Cliquez de nouveau pour la **réintégrer**.
    Le compteur en haut du tableau indique le nombre de lignes complètes ; la case **Afficher seulement les lignes à compléter** masque les lignes déjà complètes. Le bouton **Récapitulatif** s'active quand toutes les lignes sont complètes.
 5. **Étape 4 – Créer** : vérifiez le récapitulatif (nombre de demandes, montant total ; le tableau rappelle le montant, la date souhaitée, le mode de dépôt et le modèle de chaque ligne) puis cliquez sur **Créer N demandes**. G-Banque contrôle une dernière fois ; s'il trouve un problème, il liste les lignes concernées avec un lien **Corriger**.
-6. Une fois les demandes créées, l'écran de fin affiche chacune avec un bouton **Télécharger seule**, et un bouton **Télécharger le PDF de toutes les demandes**.
+6. Une fois les demandes créées, l'écran de fin affiche chacune avec un bouton **Télécharger seule**, et un bouton **Télécharger le PDF de toutes les demandes** : ce document interne s'imprime si besoin, il n'est pas à faire signer.
 
 **À savoir**
 
 - **Tout ou rien** : si une seule ligne est refusée, aucune demande n'est créée ; vous corrigez puis relancez la création.
 - Votre avancement est conservé dans le navigateur : si vous actualisez la page ou quittez l'écran, vous reprenez où vous étiez. **Recommencer avec un autre fichier** efface ce brouillon. Les exemples de modèles spécifiques ne sont pas conservés : joignez-les de nouveau.
-- Les demandes créées ont le même état (**À signer DT**) et les mêmes droits que celles déposées une à une.
+- Les demandes créées ont le même état (**À valider DT**) et les mêmes droits que celles déposées une à une.
 
 ### Modifier une demande
 
-1. Dans le tableau, cliquez sur **Modifier** sur la ligne de la demande.
+1. Dans le tableau, cliquez sur **Modifier** sur la ligne de la demande. Seule une demande **À valider DT** se modifie : dès que la DT l'a validée ou refusée, elle est figée.
 2. Le formulaire s'ouvre pré-rempli, avec les mêmes deux étapes qu'au dépôt. Modifiez les
    informations souhaitées.
 3. Pour un modèle spécifique, l'exemple déjà joint est rappelé sous le champ fichier : il est
@@ -137,40 +140,46 @@ Les contrôles sont les mêmes qu'au dépôt : en particulier, la date souhaité
 au moment de l'enregistrement et doit être antérieure à la date d'ouverture ; elle n'est pas
 recalculée en modification. L'état de la demande, son auteur et sa date de dépôt ne changent pas.
 
-### Télécharger le PDF d'une demande
+### Imprimer une demande
 
-Cliquez sur **Télécharger** sur la ligne de la demande (ou sur sa carte du Kanban) : G-Banque ouvre le suivi de cette demande, télécharge le formulaire en PDF et ouvre la page de suivi du document. Si la demande a déjà un document, le bouton est remplacé par **Document**, qui ouvre la page de suivi.
+Cliquez sur l'icône **Imprimer la demande (PDF)** sur la ligne de la demande (ou sur **Imprimer** sur sa carte du Kanban), à n'importe quel état : G-Banque télécharge un formulaire détaillé en PDF, à l'en-tête de Staport, avec deux cadres **Direction technique (DT)** et **Direction financière (DAF)**. Une validation déjà faite y apparaît comme un cachet « Validée électroniquement par … le … à … » ; une validation attendue indique « En attente » ; un refus montre son auteur, sa date et son motif. Ce document est **interne** : il n'est jamais envoyé à la banque. Imprimer ne change rien à la demande.
 
-### Télécharger plusieurs demandes dans un seul PDF
+### Imprimer plusieurs demandes dans un seul PDF
 
-1. Dans le **Tableau** ou dans le **Kanban**, cochez les demandes à inclure (la case en tête de colonne coche toute la page ou toute la colonne ; votre sélection est conservée quand vous changez de page). Seules les demandes **À signer DT** qui ne sont pas encore dans un document peuvent être cochées ; une case grisée indique, au survol, pourquoi.
+1. Dans le **Tableau** ou dans le **Kanban**, cochez les demandes à inclure, **quel que soit leur état** (la case en tête de colonne coche toute la page ou toute la colonne ; votre sélection est conservée quand vous changez de page).
 2. Une barre apparaît en bas : elle indique le nombre de demandes sélectionnées. **Tout désélectionner** vide la sélection.
-3. Cliquez sur **Télécharger le PDF des demandes sélectionnées** : G-Banque télécharge un PDF unique avec le tableau des demandes (une colonne par information : N°, objet, ville, nature, montant, date d'ouverture, date souhaitée), le total, une colonne **Banque** que la DAF remplit pour chaque caution, et un seul bloc de signature DT et DAF. Imprimez-le pour les signatures.
+3. Cliquez sur **Imprimer (PDF)** : G-Banque télécharge un PDF unique avec le tableau des demandes (référence, numéro, objet et ville, nature, montant, date d'ouverture, date souhaitée, mode de dépôt, banque, validation DT, validation DAF), le total et, s'il y en a, les motifs de refus. Votre sélection reste cochée.
 
 Vous pouvez inclure 50 demandes au maximum. Après un import Excel, l'écran de fin propose **Télécharger le PDF de toutes les demandes**.
 
-### Suivre la signature et déposer le scan signé par la DT
+### Valider ou refuser une demande (Direction technique)
 
-Ouvrez la page de suivi avec le lien **Suivi**. Elle montre les étapes du circuit, les demandes concernées et les scans déposés.
+Ces actions sont réservées au **directeur du département Marchés** (Direction technique) et à l'administrateur système. Elles ne concernent que les demandes **À valider DT**.
 
-1. Faites signer le PDF imprimé par la Direction technique.
-2. À l'état **À signer DT**, cliquez sur **Déposer le scan signé par la DT** et choisissez le fichier (PDF, PNG, JPG ou JPEG). Toutes les demandes concernées passent à **À signer DAF**.
-3. Tant que le document est à l'état **À signer DAF**, vous pouvez **Remplacer le scan de la DT** (la dernière version fait foi).
-4. **Défaire le regroupement** (état À signer DT uniquement) libère les demandes, qui pourront être regroupées autrement.
+- **Une demande** : sur sa ligne, cliquez sur l'icône **Valider (DT)** (coche verte), puis confirmez ; ou sur **Refuser (DT)** (croix rouge).
+- **Plusieurs demandes** : cochez-les (toutes doivent être « À valider DT »), puis cliquez dans la barre du bas sur **Valider (DT)** et confirmez, ou sur **Refuser**. Si votre sélection mêle plusieurs états, la barre ne propose que **Imprimer (PDF)**.
 
-Une demande n'est plus modifiable ni supprimable une fois le scan de la DT déposé. La suite du circuit (banques, signature de la DAF, courriers) est faite par le service Finance : voir son guide.
+Une demande validée passe à **À valider DAF** : la Direction financière la reprend. Pour un refus, saisissez le **motif** (obligatoire, 500 caractères au plus), puis cliquez sur **Refuser** : la demande passe à **Refusée**, c'est **définitif** ; Marchés devra déposer une nouvelle demande si besoin. Un refus groupé applique le même motif à chaque demande cochée.
+
+Si une des demandes a été validée ou refusée entre-temps (par un collègue), G-Banque refuse l'action entière avec le message « Ces demandes ne sont plus « À valider DT » : DC-… Rechargez la liste ; rien n'a été enregistré. ».
+
+### Suite du circuit
+
+Après la DT, la **Direction financière** choisit la banque de chaque caution et valide (ou refuse) : voir le guide Finance. Une demande validée par la DAF passe ensuite à :
+
+- **À récupérer par secrétariat** (dépôt physique) : le secrétariat remet la demande au coursier, qui la dépose à la banque ;
+- **À déposer sur le portail** (dépôt électronique) : Marchés dépose la demande sur le portail des marchés publics.
 
 ### Supprimer une demande
 
 Seul l'administrateur système voit le bouton **Supprimer**. Une confirmation est demandée ; la
 suppression est définitive.
 
-### Limites de cette étape
+### Limites actuelles
 
-Le dépôt ne fait pas encore le téléversement du scan signé. Après signature DT, l'étape suivante
-permettra de rattacher le scan à cette demande ; Finance traitera ensuite la demande, DF choisira la
-banque et signera, puis Finance importera le scan final pour faire évoluer l'état vers **Prête pour
-émission**. La demande interne ne crée pas à elle seule une caution bancaire dans la liste des cautions.
+Le suivi s'arrête à « À récupérer par secrétariat » et « À déposer sur le portail » : la remise au
+coursier, le dépôt sur le portail et la réception de la caution ne se notent pas encore dans
+G-Banque. La demande interne ne crée pas à elle seule une caution bancaire dans la liste des cautions.
 
 ## Paramètres des cautions
 
@@ -178,7 +187,7 @@ banque et signera, puis Finance importera le scan final pour faire évoluer l'é
 
 Cette page réunit les réglages du domaine Caution en quatre onglets ; cliquez sur un onglet pour l'afficher (le premier s'ouvre par défaut). Hormis les modèles standards, tout y est en **lecture seule** (mention « Lecture seule : modifiable par l'administrateur système ») ; pour un changement, adressez-vous à l'administrateur système.
 
-- **Délai et jours fériés** : le **délai avant l'ouverture** (nombre de jours ouvrés retiré de la date d'ouverture pour proposer la date souhaitée ; samedis, dimanches et jours fériés exclus) ; les **jours non ouvrés** de l'année en cours ou de l'année suivante (boutons d'année en haut de la section), enregistrés automatiquement chaque 1er janvier : une ligne indique la date d'enregistrement, le nombre de samedis et dimanches et le nombre de jours fériés, puis le tableau des jours fériés (fêtes civiles « Automatique », fêtes religieuses « Estimée » d'après le calendrier hégirien ou « Confirmée » par l'administrateur, jours « Ajouté » ; un jour férié qui tombe un samedi ou un dimanche est grisé, avec une icône **i** expliquant qu'il n'est pas reporté) ; les **fêtes de chaque année** avec leur nombre de jours et si elles sont appliquées. Quand l'administrateur modifie les jours fériés, la date souhaitée de vos demandes « À signer DT » dont l'ouverture est à venir est recalculée automatiquement, même si vous l'aviez saisie vous-même ; une demande déjà signée par la DT garde la date imprimée sur le document signé.
+- **Délai et jours fériés** : le **délai avant l'ouverture** (nombre de jours ouvrés retiré de la date d'ouverture pour proposer la date souhaitée ; samedis, dimanches et jours fériés exclus) ; les **jours non ouvrés** de l'année en cours ou de l'année suivante (boutons d'année en haut de la section), enregistrés automatiquement chaque 1er janvier : une ligne indique la date d'enregistrement, le nombre de samedis et dimanches et le nombre de jours fériés, puis le tableau des jours fériés (fêtes civiles « Automatique », fêtes religieuses « Estimée » d'après le calendrier hégirien ou « Confirmée » par l'administrateur, jours « Ajouté » ; un jour férié qui tombe un samedi ou un dimanche est grisé, avec une icône **i** expliquant qu'il n'est pas reporté) ; les **fêtes de chaque année** avec leur nombre de jours et si elles sont appliquées. Quand l'administrateur modifie les jours fériés, la date souhaitée de vos demandes « À valider DT » dont l’ouverture est à venir est recalculée automatiquement, même si vous l’aviez saisie vous-même ; une demande déjà validée (ou refusée) par la DT garde sa date.
 - **Commissions** : le taux de TVA des commissions et les règles de commission par banque.
 - **Courrier aux banques** : les adresses mises en copie et les adresses e-mail de chaque banque utilisées pour le courrier d'une demande de caution.
 - **Modèles standards** : voir ci-dessous.

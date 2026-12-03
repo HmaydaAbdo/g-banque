@@ -6,7 +6,7 @@ import staport.finance.gBanque.demandesCaution.entities.EnvoiEmailBanque;
 import java.util.List;
 
 public interface EnvoiEmailBanqueRepository extends JpaRepository<EnvoiEmailBanque, Long> {
-    List<EnvoiEmailBanque> findByDossierIdOrderByEnvoyeLeDesc(Long dossierId);
+    List<EnvoiEmailBanque> findByDemandeIdOrderByEnvoyeLeDesc(Long demandeId);
 
     boolean existsByDemandeId(Long demandeId);
 }

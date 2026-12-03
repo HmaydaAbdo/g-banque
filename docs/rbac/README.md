@@ -868,46 +868,49 @@ Même niveau d'accès que le dépôt individuel (`POST /demandes-caution`) : auc
 
 | Route | Guard | Autorité |
 |---|---|---|
-| `/portail/demandes-caution` (liste), `/nouvelle`, `/import` (assistant d'import Excel), `/modifier/:id`, `/dossier/:id` (suivi du document de signature, scans, courriers), `/dossier/:id/banques` (assistant des banques), `/modeles-standards` (liste), `/modeles-standards/nouveau`, `/modeles-standards/modifier/:id` | `departmentGuard(['Finance', 'MARCHES'])` sur la route parente (`portail.routes.ts`) | Membre ou directeur de Finance ou de Marchés ; `SYSTEM_ADMIN` passe toujours. Les anciennes routes `/imprimer/:id`, `/imprimer-lot` et `/dossier/:id/imprimer` sont supprimées : le PDF est généré et téléchargé depuis le serveur. |
+| `/portail/demandes-caution` (liste), `/nouvelle`, `/import` (assistant d'import Excel), `/modifier/:id`, `/validation-daf?ids=…` (choix des banques et validation DAF), `/modeles-standards` (liste), `/modeles-standards/nouveau`, `/modeles-standards/modifier/:id` | `departmentGuard(['Finance', 'MARCHES'])` sur la route parente (`portail.routes.ts`) | Membre ou directeur de Finance ou de Marchés ; `SYSTEM_ADMIN` passe toujours. Les routes `/dossier/:id` et `/dossier/:id/banques` (dossier de signature) sont supprimées le 03/12/2026. `/validation-daf` n'a pas de guard propre : la page est atteinte depuis l'action DAF de la liste, et le serveur refuse (403) la validation, le refus et le calcul des lignes à tout autre profil que la DAF (voir « Divergence assumée »). |
 
 `departmentGuard` accepte depuis le 20/11/2026 un département ou une liste de départements (accès
 si l'utilisateur appartient à l'un d'eux) ; les appels à un seul département sont inchangés.
 
-Le Kanban ne déplace rien à la main : aucun endpoint de changement d'état direct n'existe, le statut ne change que par les opérations du document de signature ci-dessous.
+Le Kanban ne déplace rien à la main : aucun endpoint de changement d'état direct n'existe, le statut ne change que par les validations et refus ci-dessous.
 
-### Endpoints — `DossierSignatureController` (base `/dossiers-signature`) — circuit de signature (nouveau, 23/11/2026)
+### Endpoints — `DemandeCautionCircuitController` (base `/demandes-caution`) — circuit sans papier (03/12/2026)
 
-Autorités : `CAUTION_ACCESS` (Finance, Marchés, `SYSTEM_ADMIN`) ; `MARCHES_OR_ADMIN` (département Marchés — membre ou directeur — ou `SYSTEM_ADMIN`) ; `FINANCE_OR_ADMIN` (département Finance — membre ou directeur — ou `SYSTEM_ADMIN`).
+Remplace `DossierSignatureController` (`/dossiers-signature`, supprimé avec le dossier de signature et les scans). Autorités : `CAUTION_ACCESS` (Finance, Marchés, `SYSTEM_ADMIN`) ; `DT` = `hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_MARCHES:DIRECTOR')` (Direction technique) ; `DAF` = `hasAuthority('SYSTEM_ADMIN') or hasAuthority('DEPT_Finance:DIRECTOR')` (Direction financière) ; `FINANCE_OR_ADMIN` (département Finance — membre ou directeur — ou `SYSTEM_ADMIN`).
 
 | Méthode | URL | `@PreAuthorize` | Rôle |
 |---|---|---|---|
-| POST | `/dossiers-signature` | `CAUTION_ACCESS` | Ouvre le document de signature des demandes `demandeIds` (1 à 50) ; idempotent pour les mêmes demandes, 409 si l'une est déjà dans un autre document, 400 si elle n'est plus « À signer DT ». |
-| GET | `/dossiers-signature/{id}` | `CAUTION_ACCESS` | Consultation (demandes, scans sans contenu, envois). |
-| GET | `/dossiers-signature/{id}/document` | `CAUTION_ACCESS` | Téléchargement du PDF du document interne à signer, généré par le serveur (formulaire détaillé pour une demande, tableau pour plusieurs). |
-| DELETE | `/dossiers-signature/{id}` | `CAUTION_ACCESS` | Défait le document (état « À signer DT » uniquement). |
-| POST | `/dossiers-signature/{id}/scan-dt` | `MARCHES_OR_ADMIN` | Dépôt (multipart `fichier`) du scan signé par la DT : « À signer DT » → « À signer DAF » ; remplaçable à « À signer DAF ». |
-| GET | `/dossiers-signature/{id}/scan-dt` | `CAUTION_ACCESS` | Téléchargement du scan DT. |
-| PUT | `/dossiers-signature/{id}/banques` | `FINANCE_OR_ADMIN` | Enregistre la banque de chaque demande (état « À signer DAF »). |
-| POST | `/dossiers-signature/{id}/disponibilites` | `FINANCE_OR_ADMIN` | Calcul (sans enregistrement) de la ligne de caution et du disponible avant/après par demande ; dépassement non bloquant. |
-| POST | `/dossiers-signature/{id}/scan-signe` | `FINANCE_OR_ADMIN` | Dépôt du scan signé DT + DAF (toutes les banques saisies) : → « À récupérer par secrétariat ». |
-| GET | `/dossiers-signature/{id}/scan-signe` | `CAUTION_ACCESS` | Téléchargement du scan signé DT + DAF. |
-| GET | `/dossiers-signature/{id}/courriers/{demandeId}` | `FINANCE_OR_ADMIN` | Aperçu du courrier standard d'une caution (objet, corps, pièces jointes, destinataires suggérés issus de la fiche de la banque, copies suggérées issues de la configuration d'administration). |
-| POST | `/dossiers-signature/{id}/courriers/{demandeId}` | `FINANCE_OR_ADMIN` | Envoi manuel du courrier d'une caution à sa banque (destinataires, copies), tracé ; état « À récupérer par secrétariat » uniquement. |
+| POST | `/demandes-caution/document` | `CAUTION_ACCESS` | PDF interne des demandes `demandeIds` (1 à 50), à tout état ; n'enregistre rien. |
+| POST | `/demandes-caution/validation-dt` | `DT` | Valide les demandes `demandeIds` (1 à 50), toutes « À valider DT », tout ou rien : → « À valider DAF ». |
+| POST | `/demandes-caution/refus-dt` | `DT` | Refuse les demandes `demandeIds` « À valider DT » avec `motif` (obligatoire, 500 caractères) : → « Refusée ». |
+| POST | `/demandes-caution/disponibilites` | `DAF` | Calcul (sans enregistrement) de la ligne de caution et du disponible avant/après pour les banques proposées ; dépassement non bloquant. |
+| POST | `/demandes-caution/validation-daf` | `DAF` | Valide les demandes « À valider DAF » avec leur banque (obligatoire pour chacune), tout ou rien : → « À récupérer par secrétariat » (dépôt physique) ou « À déposer sur le portail » (dépôt électronique). |
+| POST | `/demandes-caution/refus-daf` | `DAF` | Refuse les demandes « À valider DAF » avec `motif` : → « Refusée ». |
+| GET | `/demandes-caution/{id}/courrier` | `FINANCE_OR_ADMIN` | Aperçu du courrier standard de la demande (objet, corps, modèle en pièce jointe, destinataires et copies suggérés, historique des envois) ; demande validée par la DAF uniquement. |
+| POST | `/demandes-caution/{id}/courrier` | `FINANCE_OR_ADMIN` | Envoi manuel du courrier à la banque de la demande (destinataires, copies), tracé. |
 
-Dépôts : extensions `pdf`, `png`, `jpg`, `jpeg`. Les opérations d'écriture (hors courrier) sont auditées (`@AuditableAction`) ; l'envoi de courrier laisse sa propre trace (`envoi_email_banque`).
+Les validations et refus sont audités (`@AuditableAction`) et enregistrent leur auteur et leur date sur la demande (historisée) ; l'envoi de courrier laisse sa propre trace (`envoi_email_banque`). Un état inattendu renvoie 400, une demande inconnue 404.
 
-**Règles liées à l'état** (`DemandeCautionService`) : `PUT` et `DELETE` sur `/demandes-caution/{id}` sont refusés (400) dès que la demande a quitté « À signer DT » ; supprimer la dernière demande d'un document supprime le document.
+**Règles liées à l'état** (`DemandeCautionService`) : `PUT` et `DELETE` sur `/demandes-caution/{id}` sont refusés (400) dès que la demande a quitté « À valider DT ».
+
+**Comptes du circuit** (migration V112, GBAN-75) : `agent.marches` (Marchés, `MEMBER`), `dt.marches` (Marchés, `DIRECTOR`), `daf.finance` (Finance, `DIRECTOR`). Mots de passe hors Git ; un compte déjà présent n'est pas modifié ; sans département, le compte est créé sans rôle.
 
 #### Conditions d'affichage dans l'interface
 
 | Élément | Condition |
 |---|---|
-| Bouton « Déposer le scan signé par la DT » / « Remplacer le scan de la DT » | Marchés ou `SYSTEM_ADMIN` (`peutMarches`) |
-| « Saisir/Revoir les banques », « Déposer le scan signé DT + DAF », « Préparer le courrier » | Finance ou `SYSTEM_ADMIN` (`peutFinance`) ; sinon un texte indique le service réservé |
-| Case à cocher de sélection (Tableau, Kanban) | Demande « À signer DT » sans document |
-| Bouton « Supprimer » d'une demande | `isSystemAdmin()` et état « À signer DT » |
+| Bouton « Valider (DT) » d'une ligne, « Valider (DT) » de la barre de sélection | `isSystemAdmin()` ou `hasDepartmentRole('MARCHES', 'DIRECTOR')` (`estDt`), demande(s) « À valider DT » |
+| Bouton « Choisir la banque et valider (DAF) » d'une ligne, « Banques et validation (DAF) » de la barre | `isSystemAdmin()` ou `hasDepartmentRole('Finance', 'DIRECTOR')` (`estDaf`), demande(s) « À valider DAF » |
+| Bouton « Refuser » (ligne ou barre) | `estDt` pour « À valider DT », `estDaf` pour « À valider DAF » |
+| Bouton « Courrier à la banque » | `isSystemAdmin()` ou `belongsToDepartment('Finance')` (`estFinance`), demande « À récupérer par secrétariat » ou « À déposer sur le portail » |
+| Bouton « Modifier » d'une demande | État « À valider DT » |
+| Bouton « Imprimer » (ligne, carte, barre) et case à cocher de sélection | Toute demande, à tout état, pour tout profil du module |
+| Bouton « Supprimer » d'une demande | `isSystemAdmin()` et état « À valider DT » |
 
-Divergence assumée : la consultation, le téléchargement des scans et la défaite d'un document sont ouverts à tout profil `CAUTION_ACCESS` (Finance et Marchés partagent le module) ; seules les étapes propres à un service sont restreintes, côté serveur comme côté interface.
+Les actions de validation de la barre de sélection ne s'affichent que si toutes les demandes cochées sont au même état et que l'utilisateur est la direction attendue ; sinon seule l'impression est proposée.
+
+Divergence assumée : la route `/validation-daf` n'a pas de guard propre (même `departmentGuard` que le reste du module) ; un profil non DAF qui l'ouvrirait verrait la page, mais le serveur refuse (403) le calcul des lignes, la validation et le refus. La consultation et l'impression restent ouvertes à tout profil `CAUTION_ACCESS` (Finance et Marchés partagent le module).
 
 ---
 
@@ -970,12 +973,12 @@ Page « Les Cautions › Paramètres » : tous les réglages du domaine Caution,
 
 #### Jours fériés des cautions (`JoursFeriesController`) — GBAN-82
 
-Même partage que les paramètres : lecture par tout le module Caution, modification par l'administrateur système seul. Chaque modification est enregistrée aussitôt, réenregistre les jours non ouvrés des années déjà enregistrées et renvoie les dates souhaitées des demandes « À signer DT » recalculées (GBAN-89 : le paramètre `?apercu=` a été supprimé). L'enregistrement annuel des jours non ouvrés (`JoursNonOuvresScheduler`, 1er janvier et démarrage) est une tâche interne sans endpoint.
+Même partage que les paramètres : lecture par tout le module Caution, modification par l'administrateur système seul. Chaque modification est enregistrée aussitôt, réenregistre les jours non ouvrés des années déjà enregistrées et renvoie les dates souhaitées des demandes « À valider DT » recalculées (GBAN-89 : le paramètre `?apercu=` a été supprimé). L'enregistrement annuel des jours non ouvrés (`JoursNonOuvresScheduler`, 1er janvier et démarrage) est une tâche interne sans endpoint.
 
 | Méthode | URL | `@PreAuthorize` | Rôle |
 |---|---|---|---|
 | GET | `/demandes-caution/jours-feries?annee={AAAA}` | `CAUTION_ACCESS` | Jours fériés de l'année (1900 à 2100) et fêtes appliquées chaque année. |
-| PUT | `/demandes-caution/jours-feries/confirmations` | `SYSTEM_ADMIN` | Confirmer ou corriger le premier jour d'une fête religieuse pour une année de l'hégire ; audité (`fete_feriee_confirmation_aud`) ; recalcule les demandes « À signer DT ». |
+| PUT | `/demandes-caution/jours-feries/confirmations` | `SYSTEM_ADMIN` | Confirmer ou corriger le premier jour d'une fête religieuse pour une année de l'hégire ; audité (`fete_feriee_confirmation_aud`) ; recalcule les demandes « À valider DT ». |
 | POST | `/demandes-caution/jours-feries/ponctuels` | `SYSTEM_ADMIN` | Ajouter un jour férié ponctuel ; audité (`jour_ferie_ponctuel_aud`) ; recalcul. |
 | DELETE | `/demandes-caution/jours-feries/ponctuels/{id}` | `SYSTEM_ADMIN` | Retirer un jour ajouté ; audité ; recalcul. |
 | PUT | `/demandes-caution/jours-feries/fetes` | `SYSTEM_ADMIN` | Régler les fêtes (appliquée, nombre de jours d'une fête religieuse) ; audité (`fete_feriee_aud`) ; recalcul. |
@@ -1065,9 +1068,10 @@ conditions d'affichage reflètent exactement les `@PreAuthorize` backend.
 
 | Action | Qui peut faire |
 |---|---|
-| Consulter, créer, modifier (avant signature DT), télécharger le PDF (seule ou en document groupé) d'une demande de caution, consulter les documents de signature et télécharger leurs scans | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
-| Déposer le scan signé par la DT | Marchés (membre ou directeur), `SYSTEM_ADMIN` |
-| Saisir les banques, consulter les disponibilités de ligne, déposer le scan DT + DAF, envoyer les courriers aux banques | Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Consulter, créer, modifier (avant validation DT), imprimer le PDF interne (seule ou en document groupé, à tout état) d'une demande de caution | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
+| Valider ou refuser une demande « À valider DT » (Direction technique) | Directeur Marchés, `SYSTEM_ADMIN` |
+| Choisir les banques (avec les disponibilités de ligne), valider ou refuser une demande « À valider DAF » (Direction financière) | Directeur Finance, `SYSTEM_ADMIN` |
+| Envoyer le courrier à la banque d'une demande validée par la DAF | Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer définitivement une demande de caution | `SYSTEM_ADMIN` uniquement |
 | Consulter, ajouter, modifier, télécharger un modèle standard | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer définitivement un modèle standard | `SYSTEM_ADMIN` uniquement |

@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SidebarModule } from 'primeng/sidebar';
 import { TagModule } from 'primeng/tag';
@@ -28,7 +28,7 @@ import {
   ResultatAnalyseImport,
 } from '../../dtos/demande-caution-import.dto';
 import { DemandeCautionService } from '../../services/demande-caution.service';
-import { DossierSignatureService } from '../../services/dossier-signature.service';
+import { CircuitDemandeService } from '../../services/circuit-demande.service';
 
 const CLE_BROUILLON = 'gbanque.import-demandes-caution';
 const TAILLE_MAX_FICHIER = 30 * 1024 * 1024;
@@ -96,8 +96,7 @@ function aujourdhui(): string {
 })
 export class DemandeCautionImportComponent implements OnInit, OnDestroy {
   private readonly service = inject(DemandeCautionService);
-  private readonly dossiers = inject(DossierSignatureService);
-  private readonly router = inject(Router);
+  private readonly circuit = inject(CircuitDemandeService);
 
   readonly modesDepot = OPTIONS_MODE_DEPOT;
   readonly libellesEtat = LIBELLES_ETAT_LIGNE;
@@ -127,9 +126,9 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
 
   get idsCreees(): number[] { return (this.creees ?? []).map(d => d.id); }
 
-  /** Ouvre le document de signature de ces demandes (toutes, ou une seule) et télécharge son PDF généré par le serveur. */
+  /** Télécharge le document interne (PDF généré par le serveur) de ces demandes, toutes ou une seule ; rien n'est enregistré. */
   telecharger(ids: number[]): void {
-    this.dossiers.ouvrirEtTelecharger(ids).subscribe(dossier => this.router.navigate(['/portail/demandes-caution/dossier', dossier.id]));
+    this.circuit.telechargerDocument(ids).subscribe();
   }
 
   ngOnInit(): void {
@@ -522,6 +521,7 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
       referenceContexte: ligne.referenceContexte.trim(),
       nomMarche: ligne.nomMarche.trim(),
       montantMarche: Number(ligne.montantMarche),
+      fournisseur: null,
       typeCaution: 'PROVISOIRE',
       montantCaution: Number(ligne.montantCaution),
       maitreOuvrage: ligne.maitreOuvrage.trim(),

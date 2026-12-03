@@ -1,5 +1,8 @@
 package staport.finance.gBanque.demandesCaution.services;
 
+import staport.finance.gBanque.demandesCaution.dtos.response.FichierModeleStandardCautionDto;
+import java.util.List;
+
 import staport.finance.gBanque.demandesCaution.dtos.request.DemandeCautionCreateDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.DateSouhaiteeProposeeDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.DemandeCautionResponseDto;
@@ -19,4 +22,9 @@ public interface IDemandeCautionService {
     long compter(StatutDemandeCaution statut);
     /** Date souhaitée de réception proposée pour une date d'ouverture (ouverture − délai en jours ouvrés). */
     DateSouhaiteeProposeeDto proposerDateSouhaitee(LocalDate dateOuverture);
+    /**
+     * PDF interne d'une ou plusieurs demandes, à tout état du circuit, avec les validations électroniques déjà acquises.
+     * Rien n'est enregistré : le regroupement n'existe que le temps de l'impression.
+     */
+    FichierModeleStandardCautionDto document(List<Long> demandeIds);
 }

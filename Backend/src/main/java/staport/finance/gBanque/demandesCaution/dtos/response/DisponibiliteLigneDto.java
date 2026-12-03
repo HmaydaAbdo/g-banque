@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 
 /**
  * Situation de la ligne de caution qu'une demande consommerait si la banque choisie était retenue. Le disponible
- * « avant » tient compte des autres demandes du même dossier déjà examinées sur la même ligne.
+ * « avant » tient compte des autres demandes de la même validation DAF déjà examinées sur la même ligne.
  */
 public record DisponibiliteLigneDto(
         Long demandeId,

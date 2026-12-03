@@ -1,8 +1,24 @@
+import { StatutDemande } from './circuit-demande.dto';
+
+export type TypeCautionDemande = 'DEFINITIVE' | 'PROVISOIRE' | 'AVANCE' | 'RETENUE_GARANTIE' | 'DIVERSE';
+
+/** Nature de la caution, partagée par le formulaire, la liste et la validation DAF. */
+export const LIBELLES_TYPE_CAUTION: Record<TypeCautionDemande, string> = {
+  PROVISOIRE: 'Provisoire',
+  DEFINITIVE: 'Définitive',
+  AVANCE: 'Restitution d’avance',
+  RETENUE_GARANTIE: 'Retenue de garantie',
+  DIVERSE: 'Diverse',
+};
+
 export interface DemandeCautionCreateDto {
   referenceContexte: string;
   nomMarche: string;
-  montantMarche: number;
-  typeCaution: 'DEFINITIVE' | 'PROVISOIRE' | 'AVANCE' | 'RETENUE_GARANTIE';
+  /** Montant du marché ou budget de l'appel d'offres ; null pour une caution diverse (fournisseur). */
+  montantMarche: number | null;
+  /** Fournisseur d'une caution diverse, saisi en texte libre ; null pour toute autre caution. */
+  fournisseur: string | null;
+  typeCaution: TypeCautionDemande;
   montantCaution: number;
   maitreOuvrage: string;
   dateSouhaitee: string;
@@ -33,12 +49,10 @@ export interface DemandeCautionResponseDto extends DemandeCautionCreateDto {
   id: number;
   /** Compte à rebours avant l'ouverture (GBAN-81) ; absent sans date d'ouverture. */
   compteARebours: CompteARebours | null;
-  /** Déduit du type : provisoire = appel d'offres, autre type = marché acquis. */
-  contexte: 'APPEL_OFFRES' | 'MARCHE_ACQUIS';
-  statut: 'A_SIGNER_DT' | 'A_SIGNER_DAF' | 'A_RECUPERER_SECRETARIAT';
-  /** Document de signature dans lequel la demande figure, une fois imprimée. */
-  dossierId: number | null;
-  /** Banque retenue par la DAF, saisie par Finance. */
+  /** Déduit du type : provisoire = appel d'offres, diverse = fournisseur, autre type = marché acquis. */
+  contexte: 'APPEL_OFFRES' | 'MARCHE_ACQUIS' | 'FOURNISSEUR';
+  statut: StatutDemande;
+  /** Banque choisie par la DAF lors de sa validation. */
   banqueId: number | null;
   banqueNom: string | null;
   creePar: string;
@@ -47,6 +61,13 @@ export interface DemandeCautionResponseDto extends DemandeCautionCreateDto {
   modeleCaution: 'STANDARD' | 'SPECIFIQUE';
   exempleNomFichier: string | null;
   modeDepot: ModeDepot;
+  validationDtPar: string | null;
+  validationDtLe: string | null;
+  validationDafPar: string | null;
+  validationDafLe: string | null;
+  refusPar: string | null;
+  refusLe: string | null;
+  motifRefus: string | null;
 }
 
 /**

@@ -50,6 +50,7 @@ public class DisponibiliteLigneCautionService {
             case PROVISOIRE -> NatureLigneFonctionnelleService.CAUT_PROV_CODE;
             case AVANCE -> NatureLigneFonctionnelleService.CAUT_REST_ACOMP_CODE;
             case RETENUE_GARANTIE -> NatureLigneFonctionnelleService.CAUT_RET_GAR_CODE;
+            case DIVERSE -> NatureLigneFonctionnelleService.CAUT_DIV_CODE;
         };
     }
 
