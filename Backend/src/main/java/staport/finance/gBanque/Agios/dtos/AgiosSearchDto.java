@@ -21,6 +21,7 @@ public record AgiosSearchDto(
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateOperationDebut,
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateOperationFin,
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateValeurDebut,
-        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateValeurFin
-
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateValeurFin,
+        /** Marché (GBAN-93) : agios de ce marché, et fusion dont un agios de marché est ce marché. */
+        Long marcheId
 ) {}

@@ -13,7 +13,7 @@ describe('AgiosFormComponent — création = ajout d\'un complément (GBAN-25)',
   let http: HttpTestingController;
 
   const agios = (id: number, surcharge: Partial<AgiosResponseDto> = {}): AgiosResponseDto => ({
-    id, libelle: `Agios ${id}`, observation: 'obs', banqueId: 1, banqueNom: 'AWB', marcheId: null, marcheNumero: null, dateEmission: '2026-09-30',
+    id, libelle: `Agios ${id}`, observation: 'obs', banqueId: 1, banqueNom: 'AWB', marcheId: null, marcheNumero: null, groupe: false, agiosGroupeId: null, dateEmission: '2026-09-30',
     status: 'PAYE', typeAgios: 'FACILITE_CAISSE', periodicite: 'TRIMESTRIEL', periodeNumero: 3, annee: 2026,
     montantFacture: 1000, montantCalcule: 900, agiosPrincipalId: null, individuel: false,
     ...surcharge,

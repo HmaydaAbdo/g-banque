@@ -58,6 +58,22 @@ class AgiosParMarcheMigrationTest extends AbstractMigrationTest {
     }
 
     @Test
+    @DisplayName("V111 : une fusion est sans marché et un membre porte un marché")
+    void reglesDeLaFusion() throws Exception {
+        String url = preparerSource();
+        migrer(url, "111");
+        try (var c = connexion(url); Statement st = c.createStatement()) {
+            String fusion = "INSERT INTO agios (type_agios, periodicite, periode_numero, annee, montant_calcule, banque_id, libelle, observation, status, groupe, marche_id) "
+                    + "VALUES ('DROIT_CONSTATE', 'TRIMESTRIEL', 4, 2026, 0, 1, 'L', 'O', 'PREVU', true, ";
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> st.execute(fusion + "2)")).hasMessageContaining("ck_agios_groupe");
+            st.execute(fusion + "NULL)");
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> st.execute("UPDATE agios SET agios_groupe_id = 501 WHERE id = 502"))
+                    .as("un agios sans marché n'est jamais membre").hasMessageContaining("ck_agios_groupe");
+            assertThat(texte(st, "SELECT count(*) FROM agios WHERE groupe")).isEqualTo("1");
+        }
+    }
+
+    @Test
     @DisplayName("Une base vierge migre jusqu'au bout")
     void accepteUneBaseVierge() throws Exception {
         String url = baseJetable();

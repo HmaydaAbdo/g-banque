@@ -89,6 +89,17 @@ public class Agios {
     @JoinColumn(name = "marche_id")
     private Marche marche;
 
+    /**
+     * Agios « groupe » (GBAN-93) : fusion d'agios de marché de la même banque, du même type et de la même période, payés
+     * ensemble par une seule transaction. Sans marché ; son calculé est la somme de ses membres.
+     */
+    @Column(name = "groupe", nullable = false)
+    private boolean groupe;
+
+    /** Groupe auquel cet agios de marché a été fusionné (GBAN-93) ; null s'il n'est pas fusionné. */
+    @Column(name = "agios_groupe_id")
+    private Long agiosGroupeId;
+
     @Column(name = "date_emission")
     private LocalDate dateEmission;
 
@@ -148,6 +159,11 @@ public class Agios {
     public BigDecimal getMontantCalculeHt() { return montantCalculeHt; }
     public void setMontantCalculeHt(BigDecimal montantCalculeHt) { this.montantCalculeHt = montantCalculeHt; }
 
+    public boolean isGroupe() { return groupe; }
+    public void setGroupe(boolean groupe) { this.groupe = groupe; }
+    public Long getAgiosGroupeId() { return agiosGroupeId; }
+    public void setAgiosGroupeId(Long agiosGroupeId) { this.agiosGroupeId = agiosGroupeId; }
+    public boolean estMembreDUnGroupe() { return agiosGroupeId != null; }
     public Marche getMarche() { return marche; }
     public void setMarche(Marche marche) { this.marche = marche; }
 

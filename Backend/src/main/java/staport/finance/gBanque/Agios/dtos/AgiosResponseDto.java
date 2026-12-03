@@ -19,6 +19,10 @@ public record AgiosResponseDto(
         /** Marché de l'agios (GBAN-92) : préfinancement trimestriel, droits constatés, factoring ; null sinon. */
         Long marcheId,
         String marcheNumero,
+        /** Agios « groupe » : fusion d'agios de marché payés ensemble (GBAN-93). */
+        boolean groupe,
+        /** Groupe auquel cet agios de marché a été fusionné (GBAN-93) ; null sinon. */
+        Long agiosGroupeId,
         LocalDate dateEmission,
         LocalDate dateValeur,
         LocalDate dateOperation,

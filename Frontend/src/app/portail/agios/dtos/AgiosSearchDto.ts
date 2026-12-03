@@ -10,4 +10,6 @@ export interface AgiosSearchDto {
   dateOperationFin?: Date;
   dateValeurDebut?: Date;
   dateValeurFin?: Date;
+  /** Marché : ses agios, et la fusion qui en contient un (GBAN-93). */
+  marcheId?: number;
 }

@@ -2025,6 +2025,22 @@ agios, ainsi que le montant total de l'ensemble exporté. Le fichier est téléc
 
 Il n'y a plus de saisie manuelle d'un agios principal : les agios sont calculés automatiquement par G-Banque et le montant facturé par la banque se précise au moment du rapprochement. Ce que l'on saisit à la main, c'est un **complément** (voir ci-dessous).
 
+### Fusionner des agios de marché (payer en une fois)
+
+Quand la banque débite en une seule fois les intérêts de plusieurs marchés d'une même période (par exemple les droits constatés BP du 4e trimestre 2026), fusionnez leurs agios de marché pour les rapprocher ensemble.
+
+1. Dans la liste des agios, cliquez sur la case (bouton carré) en début de ligne d'un agios de marché **à payer**. Dès qu'un agios est choisi, seules les lignes de la même banque, du même type et de la même période gardent leur case.
+2. Choisissez au moins un second agios : le bouton **Fusionner (n)** apparaît en haut de l'écran. **Vider la sélection** annule le choix.
+3. Cliquez sur **Fusionner (n)** : un message « Agios fusionnés » affiche le libellé de la fusion, par exemple « AGIOS / DROITS CONSTATÉS T4 2026 – FUSION 23/DPAR-ANP/2024, TA46/2025 ». La liste montre la fusion (sous le type : « Fusion d'agios de marché ») ; son calculé est la somme des agios fusionnés.
+4. Le chevron de la fusion déplie ses agios de marché (marqués d'une icône de lien). Le bouton calendrier de la fusion ouvre le détail journalier de tous ses marchés, filtrable par marché.
+5. Rapprochez la fusion comme un agios, depuis **États des encours → Récapitulatif**, carte Agios : un seul montant facturé, une seule transaction ; ses agios de marché passent payés avec elle. Ils n'apparaissent pas seuls dans le Récapitulatif.
+
+**Défaire une fusion.** Sur une fusion à payer, le bouton **Défusionner** (flèche de retour) demande confirmation puis libère ses agios de marché, qui se rapprochent de nouveau séparément. Une fusion payée ne se défait pas : annulez d'abord son rapprochement. Un agios fusionné ne se modifie pas, ne se supprime pas et ne reçoit pas de complément seul (« défusionnez-le d'abord », « ajoutez le complément à sa fusion »).
+
+**Filtrer par marché.** Dans la barre de filtres, la liste **Tous les marchés** propose les marchés actifs (recherche par numéro, nom ou maître d'ouvrage). Choisir un marché affiche ses agios et la fusion qui en contient un ; l'export suit ce filtre. **Réinitialiser** revient à tous les marchés.
+
+Droits requis : équipe Finance ou administrateur.
+
 ### Ajouter un complément
 
 *Droits requis : équipe Finance ou administrateur.*

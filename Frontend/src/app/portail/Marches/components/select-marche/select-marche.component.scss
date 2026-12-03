@@ -12,17 +12,30 @@
   justify-content: space-between;
   gap: 0.75rem;
   width: 100%;
-  padding: 0.6rem;
-  border: 1px solid var(--surface-border);
+  padding: 0.75rem;
+  line-height: 1.5;   // même hauteur que les listes déroulantes PrimeNG voisines
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius);
-  background: var(--surface-card);
-  color: var(--text-color);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
   font: inherit;
+  font-size: 1rem;   // même corps que les listes déroulantes PrimeNG voisines
   text-align: left;
   cursor: pointer;
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+
+  &:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--color-border-focus);
+    box-shadow: 0 0 0 0.15rem color-mix(in srgb, var(--color-border-focus) 20%, transparent);
+  }
 
   &.sm-vide .sm-choix {
-    color: var(--text-color-secondary);
+    color: var(--color-text-secondary);
   }
 }
 
@@ -33,11 +46,8 @@
 }
 
 .sm-panneau {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
+  position: fixed;   // sort des conteneurs qui défilent (barre de filtres) ; top, left et largeur sont calculés à l'ouverture
+  z-index: 1100;     // au-dessus des en-têtes figés et des overlays PrimeNG de la page
   border: 1px solid var(--surface-border);
   border-radius: var(--border-radius);
   background: var(--surface-overlay, var(--surface-card));
@@ -101,4 +111,9 @@
   padding: 0.6rem 0.65rem;
   color: var(--text-color-secondary);
   font-size: 0.85rem;
+}
+
+// Thème sombre : même fond que les listes déroulantes PrimeNG (styles.scss, bloc [data-theme="dark"]).
+:host-context([data-theme="dark"]) .sm-declencheur {
+  background: var(--color-surface-2);
 }

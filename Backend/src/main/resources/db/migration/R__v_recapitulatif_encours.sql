@@ -488,7 +488,8 @@ WHERE co.status = 'PREVU'
 
 UNION ALL
 
--- 14. AGIOS (facturé s'il existe, sinon calculé TTC ; pas de numéro de pièce)
+-- 14. AGIOS (facturé s'il existe, sinon calculé TTC ; pas de numéro de pièce). Un agios de marché fusionné (GBAN-93)
+--     n'y figure pas : sa fusion le représente et se rapproche à sa place.
 SELECT
     'AGIOS' COLLATE ci_ai AS source_type,
     a.id AS entity_id,
@@ -506,6 +507,7 @@ SELECT
     NULL AS impot_taxe_motif
 FROM agios a
 WHERE a.status = 'PREVU'
+  AND a.agios_groupe_id IS NULL
 
 UNION ALL
 

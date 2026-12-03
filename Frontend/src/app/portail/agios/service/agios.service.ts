@@ -36,6 +36,21 @@ export class AgiosService {
     return this.http.get<AgiosResponseDto[]>(`${this.apiUrl}/${principalId}/complements`);
   }
 
+  /** Fusionne des agios de marché à payer de la même banque, du même type et de la même période (GBAN-93). */
+  fusionner(agiosIds: number[]): Observable<AgiosResponseDto> {
+    return this.http.post<AgiosResponseDto>(`${this.apiUrl}/fusions`, { agiosIds });
+  }
+
+  /** Défusionne une fusion à payer : ses agios de marché redeviennent indépendants. */
+  defusionner(groupeId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${groupeId}/fusion`);
+  }
+
+  /** Agios de marché d'une fusion, par numéro de marché. */
+  getMembres(groupeId: number): Observable<AgiosResponseDto[]> {
+    return this.http.get<AgiosResponseDto[]>(`${this.apiUrl}/${groupeId}/membres`);
+  }
+
   getById(id: number): Observable<AgiosResponseDto> {
     return this.http.get<AgiosResponseDto>(`${this.apiUrl}/${id}`);
   }
@@ -95,6 +110,7 @@ export class AgiosService {
       if (dto.banqueId != null) params = params.set('banqueId', dto.banqueId.toString());
       if (dto.libelle) params = params.set('libelle', dto.libelle);
       if (dto.status) params = params.set('status', dto.status);
+      if (dto.marcheId != null) params = params.set('marcheId', dto.marcheId.toString());
       params = this.appendDateRangeParams(params, dto);
     }
     return this.http.get(`${this.apiUrl}/export/${format}`, { params: avecColonnes(params, colonnes), responseType: 'blob' });

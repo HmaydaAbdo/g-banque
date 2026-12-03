@@ -1,5 +1,5 @@
 <div class="sm-hote">
-  <button type="button" class="sm-declencheur" [class.sm-vide]="!selection && marcheId === null" aria-haspopup="listbox"
+  <button #declencheur type="button" class="sm-declencheur" [class.sm-vide]="!selection && marcheId === null" aria-haspopup="listbox"
           [attr.aria-expanded]="ouvert" (click)="basculer()">
     @if (selection) {
       <span class="sm-choix"><strong>{{ selection.numero }}</strong> — {{ selection.nom }}</span>
@@ -10,7 +10,8 @@
   </button>
 
   @if (ouvert) {
-    <div class="sm-panneau" (keydown)="surTouche($event)">
+    <div class="sm-panneau" (keydown)="surTouche($event)"
+         [style.top.px]="position.top" [style.left.px]="position.left" [style.width.px]="position.largeur">
       <div class="sm-recherche">
         <i class="pi pi-search" aria-hidden="true"></i>
         <input #champRecherche type="text" placeholder="Rechercher par numéro, nom ou maître d’ouvrage" aria-label="Rechercher un marché"

@@ -41,6 +41,15 @@ public interface AgiosRepository extends JpaRepository<Agios, Long>, JpaSpecific
             + "where a.agiosPrincipalId in :principalIds and a.montantFacture is not null group by a.agiosPrincipalId")
     List<Object[]> sumFactureComplementsParPrincipal(@Param("principalIds") Collection<Long> principalIds);
 
+    /** Agios de marché fusionnés dans un groupe (GBAN-93), par marché. */
+    @Query("select a from Agios a left join a.marche m where a.agiosGroupeId = :groupeId order by m.numero, a.id")
+    List<Agios> findMembresDuGroupe(@Param("groupeId") Long groupeId);
+
+    /** Agios donnés, verrouillés pour la fusion (GBAN-93). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Agios a where a.id in :ids order by a.id")
+    List<Agios> findAllByIdForUpdate(@Param("ids") Collection<Long> ids);
+
     /** Vrai si au moins un complément est rattaché à cet agios principal. */
     boolean existsByAgiosPrincipalId(Long agiosPrincipalId);
 

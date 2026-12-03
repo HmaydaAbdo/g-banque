@@ -63,19 +63,22 @@ public class AgiosOrchestrateurService {
     private final AgiosJournalierRepository agiosJournalierRepository;
     private final AgiosRepository agiosRepository;
     private final RapprochementRepository rapprochementRepository;
+    private final AgiosFusionService fusionService;
 
     public AgiosOrchestrateurService(List<AgiosCalculateur> calculateurs,
                                      TransactionRepository transactionRepository,
                                      IBanqueService banqueService,
                                      AgiosJournalierRepository agiosJournalierRepository,
                                      AgiosRepository agiosRepository,
-                                     RapprochementRepository rapprochementRepository) {
+                                     RapprochementRepository rapprochementRepository,
+                                     AgiosFusionService fusionService) {
         this.calculateurs = calculateurs;
         this.transactionRepository = transactionRepository;
         this.banqueService = banqueService;
         this.agiosJournalierRepository = agiosJournalierRepository;
         this.agiosRepository = agiosRepository;
         this.rapprochementRepository = rapprochementRepository;
+        this.fusionService = fusionService;
 
         log.info("Orchestrateur agios initialisé avec {} calculateur(s) : {}",
                 calculateurs.size(),
@@ -192,7 +195,7 @@ public class AgiosOrchestrateurService {
                     continue;
                 }
                 for (Agios paye : agiosPeriode) {
-                    if (paye.getStatus() == Status.PAYE) {
+                    if (paye.getStatus() == Status.PAYE && !paye.isGroupe()) {
                         avertissements.add("Agios " + type.getLibelle() + " " + libellePeriode(type, num, annee)
                                 + (paye.getMarche() != null ? " marché " + paye.getMarche().getNumero() : "")
                                 + " : agios payé, non recalculé — à vérifier.");
@@ -384,7 +387,8 @@ public class AgiosOrchestrateurService {
         List<Agios> existants = agiosRepository
                 .findByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(banque.getId(), type, num, annee);
 
-        Optional<Agios> sansMarche = existants.stream().filter(a -> a.getMarche() == null).findFirst();
+        // Un groupe (fusion, GBAN-93) est sans marché mais n'est pas un agios historique : ses membres sont calculés.
+        Optional<Agios> sansMarche = existants.stream().filter(a -> a.getMarche() == null && !a.isGroupe()).findFirst();
         if (sansMarche.isPresent()) {
             Agios historique = sansMarche.get();
             if (historique.getStatus() == Status.PAYE) {
@@ -398,7 +402,8 @@ public class AgiosOrchestrateurService {
         }
 
         Map<Long, Agios> agiosParMarche = new HashMap<>();
-        existants.forEach(a -> agiosParMarche.put(a.getMarche().getId(), a));
+        existants.stream().filter(a -> a.getMarche() != null).forEach(a -> agiosParMarche.put(a.getMarche().getId(), a));
+        Set<Long> groupesARafraichir = new LinkedHashSet<>();
 
         // 1. Calcul jour par jour, en mémoire, regroupé par marché.
         Map<Long, Marche> marches = new LinkedHashMap<>();
@@ -443,10 +448,15 @@ public class AgiosOrchestrateurService {
                 enregistrerJournalier(j.jour(), banque, type, agios, j.resultat().baseCalcul(), j.resultat(), j.tva(), j.ttc(), marche);
             }
             persisterTotaux(agios, false, totalHT, totalTVA, totalTTC, joursAvecEncours);
+            if (agios.estMembreDUnGroupe()) {
+                groupesARafraichir.add(agios.getAgiosGroupeId());
+            }
 
             log.info("{} — {} {}/{} marché {} : HT={} TVA={} TTC={} | {}/{} jours avec encours",
                     type, banque.getNom(), num, annee, marche.getNumero(), totalHT, totalTVA, totalTTC, joursAvecEncours, nbJours);
         }
+        // Le calculé d'une fusion à payer suit celui de ses agios de marché.
+        groupesARafraichir.forEach(fusionService::actualiserCalcule);
     }
 
     /**

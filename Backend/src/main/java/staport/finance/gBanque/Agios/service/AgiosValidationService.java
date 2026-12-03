@@ -49,6 +49,7 @@ public class AgiosValidationService implements IAgiosValidationService {
     private final RapprochementRepository rapprochementRepository;
     private final SoldeCascadeService soldeCascadeService;
     private final CreditSpotAgiosReader creditSpotAgiosReader;
+    private final AgiosFusionService fusionService;
 
     public AgiosValidationService(
             AgiosRepository agiosRepository,
@@ -56,13 +57,15 @@ public class AgiosValidationService implements IAgiosValidationService {
             TransactionRepository transactionRepository,
             RapprochementRepository rapprochementRepository,
             SoldeCascadeService soldeCascadeService,
-            CreditSpotAgiosReader creditSpotAgiosReader) {
+            CreditSpotAgiosReader creditSpotAgiosReader,
+            AgiosFusionService fusionService) {
         this.agiosRepository        = agiosRepository;
         this.agiosTransactionMapper = agiosTransactionMapper;
         this.transactionRepository  = transactionRepository;
         this.rapprochementRepository = rapprochementRepository;
         this.soldeCascadeService    = soldeCascadeService;
         this.creditSpotAgiosReader  = creditSpotAgiosReader;
+        this.fusionService          = fusionService;
     }
 
     /**
@@ -83,6 +86,11 @@ public class AgiosValidationService implements IAgiosValidationService {
         if (agios.getStatus() == Status.PAYE) {
             log.warn("Tentative de validation d'un agios déjà payé — ID: {}", dto.idAgio());
             throw new AgiosBusinessException("L'agios ID " + dto.idAgio() + " est déjà payé.");
+        }
+        // Un agios de marché fusionné se paie avec sa fusion (GBAN-93).
+        if (agios.estMembreDUnGroupe()) {
+            throw new AgiosBusinessException("L'agios " + agios.getId() + " est fusionné dans l'agios " + agios.getAgiosGroupeId()
+                    + " : rapprochez la fusion, qui paie tous ses agios de marché en une seule transaction.");
         }
         // L'agios d'un remboursement de crédit spot prévu est prévisionnel : la banque le facture au remboursement (GBAN-87).
         if (agios.getRemboursementCreditSpotId() != null
@@ -126,6 +134,7 @@ public class AgiosValidationService implements IAgiosValidationService {
         agios.setDateValeur(savedTransaction.getDateValeur());
         agios.setDateOperation(savedTransaction.getDateOperations());
         agiosRepository.save(agios);
+        fusionService.repercuterSurLesMembres(agios);
 
         log.info("Agios ID: {} validé — transaction créée ID: {}", dto.idAgio(), savedTransaction.getId());
         return agiosTransactionMapper.toResponseDto(savedTransaction);
@@ -155,6 +164,7 @@ public class AgiosValidationService implements IAgiosValidationService {
         agios.setLibelle(libelle);
         agios.setObservation(observation);
         agiosRepository.save(agios);
+        fusionService.repercuterSurLesMembres(agios);
 
         log.info("Agios ID: {} synchronisé depuis transaction", agiosId);
     }
@@ -245,6 +255,7 @@ public class AgiosValidationService implements IAgiosValidationService {
             appliquerTvaTheorique(agios, EscompteLcnCalcul.TVA_PAR_DEFAUT);
         }
         agiosRepository.save(agios);
+        fusionService.repercuterSurLesMembres(agios);
 
         log.info("Agios ID: {} remis à PREVU", agiosId);
     }

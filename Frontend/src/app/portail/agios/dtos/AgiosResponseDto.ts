@@ -12,6 +12,10 @@ export interface AgiosResponseDto {
   /** Marché de l'agios (préfinancement trimestriel, droits constatés, factoring) ; null pour les autres types. */
   marcheId: number | null;
   marcheNumero: string | null;
+  /** Fusion d'agios de marché payés ensemble par une seule transaction (GBAN-93). */
+  groupe: boolean;
+  /** Fusion à laquelle cet agios de marché appartient ; null s'il n'est pas fusionné. */
+  agiosGroupeId: number | null;
   dateEmission: string;
   dateValeur: string;
   dateOperation: string;

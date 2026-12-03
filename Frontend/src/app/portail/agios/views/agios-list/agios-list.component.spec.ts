@@ -13,7 +13,7 @@ describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-2
   let http: HttpTestingController;
 
   const agios = (id: number, surcharge: Partial<AgiosResponseDto> = {}): AgiosResponseDto => ({
-    id, libelle: `Agios ${id}`, observation: 'obs', banqueId: 1, banqueNom: 'AWB', marcheId: null, marcheNumero: null, dateEmission: '2026-09-30',
+    id, libelle: `Agios ${id}`, observation: 'obs', banqueId: 1, banqueNom: 'AWB', marcheId: null, marcheNumero: null, groupe: false, agiosGroupeId: null, dateEmission: '2026-09-30',
     dateValeur: '2026-10-05', dateOperation: '2026-10-05', status: 'PAYE', typeAgios: 'FACILITE_CAISSE',
     periodicite: 'TRIMESTRIEL', periodeNumero: 3, annee: 2026, montantFacture: 1000, montantCalcule: 900,
     montantCalculeHt: null, lcnId: null, prefinancementId: null, remboursementCreditSpotId: null, individuel: false, agiosPrincipalId: null,
@@ -142,6 +142,81 @@ describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-2
     component.filterForm.patchValue({ libelle: 'abc' });
     fixture.detectChanges();
     expect(present()).toBeTrue();
+  });
+
+  it('GBAN-93 : le filtre marché actif envoie le marché choisi à la recherche et fait apparaître « Réinitialiser »', () => {
+    chargerLaListe([agios(1)]);
+    expect(fixture.nativeElement.querySelector('app-select-marche')).not.toBeNull();
+    expect(component.hasActiveFilter).toBeFalse();
+
+    component.choisirMarche({ id: 12, numero: 'HZ/18/2025' } as never);
+    component.loadAgios({ first: 0, rows: 10 });
+    const req = http.expectOne(r => r.method === 'POST' && r.url.endsWith('agios/search'));
+    expect(req.request.body.marcheId).toBe(12);
+    req.flush(page([]));
+    expect(component.hasActiveFilter).toBeTrue();
+
+    component.clearFilters();
+    expect(component.filterForm.controls.marcheId.value).toBeNull();
+  });
+
+  describe('GBAN-93 : fusion d’agios de marché', () => {
+    const marche = (id: number, surcharge: Partial<AgiosResponseDto> = {}) => agios(id, {
+      status: 'PREVU', typeAgios: 'DROIT_CONSTATE', periodicite: 'TRIMESTRIEL', periodeNumero: 4, annee: 2026,
+      marcheId: id, marcheNumero: `M-${id}`, montantFacture: null, ecart: null, natureEcart: null, ...surcharge,
+    } as never);
+    const selection = () => fixture.nativeElement.querySelectorAll('tbody span.pi-stop, tbody span.pi-check-square').length;
+    const bouton = (texte: string) => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
+      .find(b => b.textContent?.includes(texte));
+
+    it('seuls les agios de marché à payer non fusionnés se choisissent ; ensuite seulement ceux de la même banque, type et période', () => {
+      chargerLaListe([marche(1), marche(2), marche(3, { periodeNumero: 3 }), marche(4, { status: 'PAYE' } as never), agios(5),
+        marche(6, { agiosGroupeId: 99 })]);
+      expect(selection()).toBe(3);
+
+      component.basculerSelection(component.agios[0]);
+      fixture.detectChanges();
+      expect(selection()).withContext('le T3 n’est plus proposé').toBe(2);
+      expect(bouton('Fusionner')).toBeUndefined();
+      expect(bouton('Vider la sélection')).toBeDefined();
+
+      component.basculerSelection(component.agios[2]);
+      expect(component.selectionFusion.size).toBe(1);
+    });
+
+    it('« Fusionner (2) » envoie les agios choisis puis recharge la liste', () => {
+      chargerLaListe([marche(1), marche(2)]);
+      component.basculerSelection(component.agios[0]);
+      component.basculerSelection(component.agios[1]);
+      fixture.detectChanges();
+
+      bouton('Fusionner (2)')!.click();
+      const req = http.expectOne(r => r.method === 'POST' && r.url.endsWith('agios/fusions'));
+      expect(req.request.body).toEqual({ agiosIds: [1, 2] });
+      req.flush(marche(50, { groupe: true, marcheId: null, marcheNumero: null, libelle: 'AGIOS / DC T4 2026 – FUSION M-1, M-2' }));
+      expect(component.selectionFusion.size).toBe(0);
+      expect(http.match(r => r.url.endsWith('agios/search')).length).toBe(1);
+    });
+
+    it('une fusion se déplie sur ses agios de marché ; « Défusionner » seulement à payer et sans complément ; ni suppression ni sélection', () => {
+      const groupe = marche(50, { groupe: true, marcheId: null, marcheNumero: null });
+      expect(component.peutDefusionner(groupe)).toBeTrue();
+      expect(component.peutDefusionner({ ...groupe, status: 'PAYE' } as never)).toBeFalse();
+      expect(component.peutDefusionner({ ...groupe, montantComplements: 5 })).toBeFalse();
+      expect(component.peutSupprimer(groupe)).toBeFalse();
+      expect(component.peutSupprimer(marche(1, { agiosGroupeId: 50 }))).toBeFalse();
+      expect(component.peutModifier(marche(1, { agiosGroupeId: 50 }))).toBeFalse();
+      expect(component.peutAjouterComplement(marche(1, { agiosGroupeId: 50, status: 'PAYE' } as never))).toBeFalse();
+
+      chargerLaListe([groupe]);
+      expect(fixture.nativeElement.textContent).toContain('Fusion d\'agios de marché');
+      expect(fixture.nativeElement.querySelector('tbody span.pi-undo')).not.toBeNull();
+      component.basculerMembres(component.agios[0]);
+      http.expectOne(r => r.method === 'GET' && r.url.endsWith('agios/50/membres')).flush([marche(1, { agiosGroupeId: 50 }), marche(2, { agiosGroupeId: 50 })]);
+      fixture.detectChanges();
+      expect(lignesDeLaTable()).toBe(3);
+      expect(fixture.nativeElement.textContent).toContain('Marché : M-2');
+    });
   });
 
   it('le chevron n\'existe que pour un agios qui porte des compléments ; il déplie puis replie les compléments sous lui', () => {

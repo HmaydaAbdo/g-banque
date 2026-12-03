@@ -34,6 +34,10 @@ class AgiosParMarcheCalculIntegrationTest extends AbstractIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private AgiosService agiosService;
 
+    private static final long BANQUE_FUSION = 974131L;
+    private static final long MARCHE_FUSION_A = 974131L;
+    private static final long MARCHE_FUSION_B = 974132L;
+
     private static final long BANQUE_EDITION = 974121L;
     private static final long MARCHE_EDITION = 974121L;
 
@@ -117,6 +121,28 @@ class AgiosParMarcheCalculIntegrationTest extends AbstractIntegrationTest {
         var complement = agiosService.creerComplement(id, new AgiosComplementRequestDto("Complément", "O", new BigDecimal("5"), debutAnnee));
         assertThat(complement.marcheNumero()).isEqualTo("M-E");
         assertThat(jdbc.queryForObject("SELECT marche_id FROM agios WHERE id = ?", Long.class, complement.id())).isEqualTo(MARCHE_EDITION);
+    }
+
+    @Test
+    @DisplayName("GBAN-93 : le calcul de nuit recalcule les agios de marché fusionnés et le calculé de leur fusion suit")
+    void fusionRecalculeeLaNuit() {
+        LocalDate debutAnnee = LocalDate.now().withDayOfYear(1);
+        int annee = debutAnnee.getYear();
+        preparerBanque(BANQUE_FUSION, new long[] {MARCHE_FUSION_A, MARCHE_FUSION_B}, new String[] {"M-FA", "M-FB"}, debutAnnee);
+        orchestrateur.calculQuotidienAutomatique();
+        Long a = idAgios(MARCHE_FUSION_A, annee);
+        Long b = idAgios(MARCHE_FUSION_B, annee);
+        Long groupe = agiosService.fusionner(java.util.List.of(a, b)).id();
+
+        // Calculés faussés : la nuit les recalcule, et la fusion reprend leur somme.
+        jdbc.update("UPDATE agios SET montant_calcule = 1 WHERE id IN (?, ?, ?)", a, b, groupe);
+        orchestrateur.calculQuotidienAutomatique();
+
+        BigDecimal somme = jdbc.queryForObject("SELECT sum(montant_calcule) FROM agios WHERE id IN (?, ?)", BigDecimal.class, a, b);
+        assertThat(somme).isGreaterThan(new BigDecimal("2"));
+        assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id = ?", BigDecimal.class, groupe)).isEqualByComparingTo(somme);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agios WHERE banque_id = ? AND type_agios = 'FACTORING' AND annee = ? "
+                + "AND periode_numero = 1", Integer.class, BANQUE_FUSION, annee)).as("deux agios de marché et leur fusion, rien de plus").isEqualTo(3);
     }
 
     private Long idAgios(long marche, int annee) {

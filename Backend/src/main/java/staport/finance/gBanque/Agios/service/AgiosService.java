@@ -30,6 +30,7 @@ import staport.finance.gBanque.Agios.mapper.AgiosCalculatorMapper;
 import staport.finance.gBanque.Agios.mapper.AgiosMapper;
 import staport.finance.gBanque.Agios.repository.AgiosJournalierRepository;
 import staport.finance.gBanque.Agios.repository.AgiosRepository;
+import staport.finance.gBanque.marches.service.IMarcheService;
 import staport.finance.gBanque.moyensDePaiements.lcn.services.LcnReader;
 import staport.finance.gBanque.prefinancement.services.PrefinancementReader;
 import staport.finance.gBanque.creditspot.services.CreditSpotAgiosReader;
@@ -68,6 +69,8 @@ public class AgiosService implements IAgiosService {
     private final IBanqueService banqueService;
     private final AgiosMapper agiosMapper;
     private final TableauExportService tableauExportService;
+    private final AgiosFusionService fusionService;
+    private final IMarcheService marcheService;
 
     public AgiosService(AgiosRepository agiosRepository,
                         AgiosJournalierRepository agiosJournalierRepository,
@@ -78,8 +81,12 @@ public class AgiosService implements IAgiosService {
                         IBanqueService banqueService,
                         AgiosMapper agiosMapper,
                         TableauExportService tableauExportService,
-            GardeLienTransactionService gardeLienTransaction) {
+            GardeLienTransactionService gardeLienTransaction,
+            AgiosFusionService fusionService,
+            IMarcheService marcheService) {
         this.gardeLienTransaction = gardeLienTransaction;
+        this.fusionService = fusionService;
+        this.marcheService = marcheService;
         this.agiosRepository = agiosRepository;
         this.agiosJournalierRepository = agiosJournalierRepository;
         this.agiosCalculatorMapper = agiosCalculatorMapper;
@@ -151,6 +158,10 @@ public class AgiosService implements IAgiosService {
 
         Agios principal = agiosRepository.findByIdForUpdate(principalId)
                 .orElseThrow(() -> new AgiosNotFoundException(principalId));
+        if (principal.estMembreDUnGroupe()) {
+            throw new AgiosBusinessException("L'agios " + principalId + " est fusionné : ajoutez le complément à sa fusion ("
+                    + principal.getAgiosGroupeId() + ").");
+        }
         if (principal.estComplement()) {
             throw new AgiosBusinessException("L'agios " + principalId + " est déjà un complément : ajoutez le complément à son agios principal ("
                     + principal.getAgiosPrincipalId() + ").");
@@ -199,8 +210,9 @@ public class AgiosService implements IAgiosService {
     @Transactional(readOnly = true)
     public List<AgiosJournalierResponseDto> getDetailJournalier(Long id) {
         log.info("Détail journalier de l'agios — id: {}", id);
-        findAgiosOuLeverException(id);
-        return agiosJournalierRepository.findDetailByAgiosId(id).stream()
+        Agios agios = findAgiosOuLeverException(id);
+        // Une fusion (GBAN-93) n'a pas de détail propre : c'est celui de ses agios de marché.
+        return (agios.isGroupe() ? agiosJournalierRepository.findDetailDuGroupe(id) : agiosJournalierRepository.findDetailByAgiosId(id)).stream()
                 .map(agiosCalculatorMapper::toJourDto)
                 .toList();
     }
@@ -272,6 +284,29 @@ public class AgiosService implements IAgiosService {
                 .toList();
     }
 
+    // ── Fusion (GBAN-93) ──────────────────────────────────────────────────────
+
+    /** Fusionne des agios de marché à payer de la même banque, du même type et de la même période ; renvoie la fusion. */
+    @Transactional
+    public AgiosResponseDto fusionner(List<Long> ids) {
+        log.info("Fusion des agios {}", ids);
+        return versDto(fusionService.fusionner(ids));
+    }
+
+    /** Défusionne une fusion à payer : ses agios de marché redeviennent indépendants. */
+    @Transactional
+    public void defusionner(Long id) {
+        log.info("Défusion de l'agios {}", id);
+        fusionService.defusionner(id);
+    }
+
+    /** Agios de marché d'une fusion, par numéro de marché. */
+    @Transactional(readOnly = true)
+    public List<AgiosResponseDto> getMembres(Long id) {
+        findAgiosOuLeverException(id);
+        return fusionService.membres(id).stream().map(agiosMapper::toResponseDto).toList();
+    }
+
     /** Colonnes exportables, dans l'ordre de la liste ; clés alignées sur {@code AGIOS_COLONNES_EXPORT} du frontend. */
     static final List<ColonneExport<AgiosResponseDto>> COLONNES_EXPORT = List.of(
             ColonneExport.texte("libelle", "Libellé", 20f, AgiosResponseDto::libelle),
@@ -314,6 +349,10 @@ public class AgiosService implements IAgiosService {
         if (agios.getStatus() == Status.PAYE) {
             throw new AgiosBusinessException("L'agios " + id + " est déjà payé : annulez d'abord son rapprochement pour le modifier.");
         }
+        if (agios.estMembreDUnGroupe()) {
+            throw new AgiosBusinessException("L'agios " + id + " est fusionné dans l'agios " + agios.getAgiosGroupeId()
+                    + " : défusionnez-le d'abord pour le modifier.");
+        }
         Banque banque = findBanqueOuLeverException(dto.banqueId());
 
         exigerUnMontant(dto);
@@ -325,6 +364,10 @@ public class AgiosService implements IAgiosService {
                 || (dto.annee() != null && !dto.annee().equals(agios.getAnnee()))
                 || (dto.montantCalcule() != null && agios.getMontantCalcule() != null
                         && dto.montantCalcule().compareTo(agios.getMontantCalcule()) != 0);
+        if (identiteModifiee && agios.isGroupe()) {
+            throw new AgiosBusinessException("Cet agios est une fusion d'agios de marché : sa banque, son type, sa période et son "
+                    + "calculé ne se modifient pas.");
+        }
         if (identiteModifiee && agios.getMarche() != null) {
             throw new AgiosBusinessException("Cet agios est calculé pour le marché " + agios.getMarche().getNumero()
                     + " : sa banque, son type, sa période et son calculé ne se modifient pas.");
@@ -365,6 +408,10 @@ public class AgiosService implements IAgiosService {
                     + " : annulez sa transaction pour le supprimer.");
         }
 
+        if (agios.isGroupe() || agios.estMembreDUnGroupe()) {
+            throw new AgiosBusinessException("L'agios " + id + (agios.isGroupe() ? " est une fusion : défusionnez-la" : " est fusionné : défusionnez-le")
+                    + " d'abord.");
+        }
         if (agios.getStatus() != Status.PREVU) {
             log.warn("Tentative de suppression d'un agios déjà réglé — id: {}", id);
             throw new AgiosBusinessException("L'agios id: " + id + " est déjà réglé et ne peut plus être supprimé.");
@@ -451,6 +498,13 @@ public class AgiosService implements IAgiosService {
                 lines.add("Banque : " + banqueService.findOrThrow(dto.banqueId()).getNom());
             } catch (ResourceNotFoundException e) {
                 log.debug("Banque id={} introuvable pour le résumé de filtre export — ignorée", dto.banqueId());
+            }
+        }
+        if (dto.marcheId() != null) {
+            try {
+                lines.add("Marché : " + marcheService.findOrThrow(dto.marcheId()).getNumero());
+            } catch (ResourceNotFoundException e) {
+                log.debug("Marché id={} introuvable pour le résumé de filtre export — ignoré", dto.marcheId());
             }
         }
         if (dto.status() != null) {

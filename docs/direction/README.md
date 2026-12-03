@@ -903,6 +903,9 @@ rapprochement bancaire, sans calcul manuel ni fichier de suivi isolé.
     marché a son propre agios par période (« AGIOS / DROITS CONSTATÉS T4 2026 – HZ/18/2025 »), avec son
     calcul, sa facture et son rapprochement. Le coût financier de chaque chantier se lit directement,
     marché par marché, et une contestation auprès de la banque porte sur un montant précis.
+  - **Fusion pour payer en une fois** : quand la banque débite plusieurs marchés d'un seul montant,
+    leurs agios se fusionnent et se rapprochent en une seule opération, sans perdre le suivi par
+    chantier ; la liste des agios se filtre sur n'importe quel marché actif.
   - Pour les trois charges liées aux marchés (Préfinancement, Droits Constatés, Factoring), le taux
     appliqué est résolu selon une règle de priorité : ligne spécifique au marché en premier, sinon
     ligne générale de la banque.

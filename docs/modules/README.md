@@ -4526,6 +4526,27 @@ Lorsqu'un agios facturé est repris (type, période, calculé et facturé rensei
 
 Les agios sur LCN à l'escompte et ceux du préfinancement facturé par remboursement ne passent pas par ce calcul de nuit : ils sont créés et calculés une fois, au moment de l'opération, et apparaissent déjà dans la liste des agios.
 
+### Fusion d'agios de marché (GBAN-93)
+
+**Pourquoi.** La banque facture souvent en un seul débit, pour une période, les intérêts de plusieurs marchés. Les agios de marché de ce débit se **fusionnent** pour être rapprochés ensemble, tout en restant suivis marché par marché (décision HMAYDA du 03/12/2026).
+
+**Ce qui se fusionne.** Des agios de marché (préfinancement trimestriel, droits constatés, factoring) **à payer**, de la **même banque**, du **même type** et de la **même période**, au moins deux à la fois. Un agios payé, un agios sans marché (facilité de caisse, escompte LCN, crédit spot, préfinancement par remboursement, agios antérieur à la division par marché), un complément ou un agios déjà fusionné ne se fusionnent pas.
+
+**La fusion.** Elle crée un agios « fusion » à payer : même banque, type, périodicité et période, sans marché ; libellé « AGIOS / DROITS CONSTATÉS T4 2026 – FUSION HZ/18/2025, M-B » (numéros de marché par ordre, libellé limité à 150 caractères) ; observation « Fusion des agios n° … » ; date d'émission = la plus ancienne de ses agios de marché ; calculé = somme des calculés de ses agios de marché. Les agios de marché restent dans la base, avec leur détail journalier et leur calculé, et sont rattachés à la fusion.
+
+**Ce qui change pour les agios fusionnés.**
+- Dans la liste des agios, ils n'apparaissent plus au premier niveau : la fusion les représente et se déplie sur eux. Une recherche qui ne trouve qu'un de ses agios de marché (libellé, marché…) fait remonter la fusion.
+- Les exports PDF et Excel listent la fusion, pas ses agios de marché (aucun montant compté deux fois).
+- Le récapitulatif prévisionnel (États des encours) et les prévisions de trésorerie comptent la fusion pour son calculé ; ses agios de marché n'y figurent pas.
+- Le calcul de nuit continue de recalculer chaque agios de marché à payer ; le calculé de la fusion suit la somme de ses agios de marché.
+- Un agios fusionné ne se rapproche, ne se modifie, ne se supprime ni ne reçoit de complément seul : il faut passer par sa fusion, ou la défaire.
+
+**Rapprochement de la fusion.** La fusion se rapproche comme un agios : une seule transaction, un seul facturé (saisi au rapprochement). Ses agios de marché passent payés avec elle, aux mêmes dates de valeur et d'opération ; le facturé reste porté par la fusion. L'écart est celui de la fusion : facturé (compléments inclus) moins somme des calculés. Une correction des dates de la transaction se répercute sur la fusion et ses agios de marché ; l'annulation de la transaction les remet tous à payer. Un complément s'ajoute à la fusion payée, jamais à un de ses agios de marché.
+
+**Défusion.** Une fusion à payer, sans complément ni transaction, se défait : ses agios de marché redeviennent indépendants (chacun se rapproche à nouveau séparément) et la fusion disparaît. Une fusion payée ne se défait pas : il faut d'abord annuler sa transaction.
+
+**Filtre marché de la liste des agios.** La liste se filtre sur un marché actif (recherche par numéro, nom ou maître d'ouvrage) : elle affiche les agios de ce marché et la fusion qui en contient un. Le filtre s'applique aussi aux exports, dont l'en-tête rappelle « Marché : … ».
+
 ### Agios sur LCN à l'escompte
 
 Chaque LCN escomptée rapprochée produit un agios individuel lié à cette LCN. Les intérêts sont calculés sur le montant de la LCN, au taux de sa ligne d'escompte retenu lors du rapprochement, entre la date de valeur et la date d'échéance incluses, sur une base de 360 jours. Les intérêts HT sont arrondis à deux décimales, puis la TVA est ajoutée pour obtenir le calculé TTC.
@@ -4747,6 +4768,7 @@ administrables via l'écran Administration → Charges fixes bancaires (voir
 | Supprimer un agios | Administrateur système uniquement |
 | Valider un agios (rapprochement) | Équipe Finance (membres et directeur), Administrateur système |
 | Déclencher un recalcul (bouton « Recalculer » de la liste des agios) | Équipe Finance (membres et directeur), Administrateur système |
+| Fusionner des agios de marché, défaire une fusion à payer (GBAN-93) | Équipe Finance (membres et directeur), Administrateur système |
 
 > **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.
 

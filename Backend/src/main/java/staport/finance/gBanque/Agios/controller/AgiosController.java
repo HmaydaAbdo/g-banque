@@ -17,6 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import staport.finance.gBanque.Agios.dtos.AgiosComplementRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosFicheCalculResponseDto;
+import staport.finance.gBanque.Agios.dtos.AgiosFusionRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosJournalierResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosResponseDto;
@@ -77,6 +78,43 @@ public class AgiosController {
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<List<AgiosResponseDto>> getComplements(@PathVariable Long id) {
         return ResponseEntity.ok(agiosService.getComplements(id));
+    }
+
+    // ── Fusion (GBAN-93) ──────────────────────────────────────────────────────
+
+    @Operation(summary = "Fusionner des agios de marché à payer pour les payer ensemble")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Fusion créée"),
+            @ApiResponse(responseCode = "400", description = "Agios non fusionnables (payés, sans marché, déjà fusionnés, banque, type ou période différents)"),
+            @ApiResponse(responseCode = "404", description = "Agios introuvable")
+    })
+    @PostMapping("/fusions")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<AgiosResponseDto> fusionner(@Valid @RequestBody AgiosFusionRequestDto dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(agiosService.fusionner(dto.agiosIds()));
+    }
+
+    @Operation(summary = "Défusionner une fusion à payer")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Fusion défaite"),
+            @ApiResponse(responseCode = "400", description = "Fusion payée, avec compléments, ou agios qui n'est pas une fusion"),
+            @ApiResponse(responseCode = "404", description = "Agios introuvable")
+    })
+    @DeleteMapping("/{id}/fusion")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<Void> defusionner(@PathVariable Long id) {
+        agiosService.defusionner(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Agios de marché d'une fusion")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "Agios introuvable")
+    })
+    @GetMapping("/{id}/membres")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<List<AgiosResponseDto>> getMembres(@PathVariable Long id) {
+        return ResponseEntity.ok(agiosService.getMembres(id));
     }
 
     // ── Lecture par ID ────────────────────────────────────────────────────────

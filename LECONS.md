@@ -96,3 +96,13 @@ des agios par marché alors qu'il appartenait aux frais d'arrêté de compte).
 
 **Règle** : avant de choisir une plage d'identifiants pour un nouveau test, la chercher dans `Backend/src/test`
 (`grep -rn "9741"`) et prendre une plage sans aucune occurrence.
+
+## 10. Un serveur redémarré se vérifie sur son port, pas sur la commande d'arrêt (03/12/2026)
+
+Arrêter un backend lancé par `mvnw spring-boot:run` (serveur d'aperçu, Ctrl+C) peut laisser le processus `java` en vie
+sur son port : le « redémarrage » échoue (port occupé) ou, pire, l'écran continue de parler à l'ancien code. C'est arrivé
+pendant GBAN-93 : le filtre marché semblait ignoré par le serveur, qui tournait en fait sur la version d'avant le filtre.
+
+**Règle** : après un arrêt, vérifier que le port est libre (`Get-NetTCPConnection -LocalPort <port> -State Listen`) et
+tuer le processus `java` restant s'il est le sien ; après un redémarrage, contrôler qu'une nouveauté du serveur répond
+avant de juger l'écran.

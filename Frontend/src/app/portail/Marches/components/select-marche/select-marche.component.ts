@@ -28,6 +28,13 @@ export class SelectMarcheComponent implements OnInit, OnChanges, OnDestroy {
   @Output() choisi = new EventEmitter<MarcheResponseDTO | null>();
 
   @ViewChild('champRecherche') champRecherche?: ElementRef<HTMLInputElement>;
+  @ViewChild('declencheur') declencheur?: ElementRef<HTMLButtonElement>;
+
+  /**
+   * Position du panneau, calée sous le bouton : le panneau est en position fixe pour sortir des conteneurs qui défilent
+   * (barre de filtres d'une liste, carte de formulaire) au lieu d'y être rogné.
+   */
+  position = { top: 0, left: 0, largeur: 0 };
 
   ouvert = false;
   recherche = '';
@@ -43,6 +50,7 @@ export class SelectMarcheComponent implements OnInit, OnChanges, OnDestroy {
   private abonnementSelection?: Subscription;
 
   ngOnInit(): void {
+    document.addEventListener('scroll', this.surDefilementPage, true);
     this.abonnement = this.termes.pipe(
       debounceTime(300),
       switchMap(terme => {
@@ -66,6 +74,7 @@ export class SelectMarcheComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    document.removeEventListener('scroll', this.surDefilementPage, true);
     this.abonnement?.unsubscribe();
     this.abonnementSelection?.unsubscribe();
   }
@@ -89,6 +98,7 @@ export class SelectMarcheComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private ouvrir(): void {
+    this.placer();
     this.ouvert = true;
     this.recherche = '';
     this.marches = [];
@@ -110,6 +120,31 @@ export class SelectMarcheComponent implements OnInit, OnChanges, OnDestroy {
 
   fermer(): void {
     this.ouvert = false;
+  }
+
+  /** Cale le panneau sous le bouton, au moins aussi large que lui (18 rem au minimum), sans déborder de la fenêtre. */
+  private placer(): void {
+    const bouton = this.declencheur?.nativeElement.getBoundingClientRect();
+    if (!bouton) return;
+    const largeur = Math.min(Math.max(bouton.width, 288), window.innerWidth - 16);
+    this.position = {
+      top: bouton.bottom + 4,
+      left: Math.max(8, Math.min(bouton.left, window.innerWidth - largeur - 8)),
+      largeur,
+    };
+  }
+
+  /**
+   * La page ou un conteneur défile sous le panneau fixe : il se ferme plutôt que de se détacher de son bouton (le défilement
+   * de sa propre liste est permis). Écouté en capture, car l'événement scroll ne remonte pas depuis les conteneurs.
+   */
+  private readonly surDefilementPage = (event: Event): void => {
+    if (this.ouvert && !this.hote.nativeElement.contains(event.target as Node)) this.fermer();
+  };
+
+  @HostListener('window:resize')
+  surRedimensionnement(): void {
+    if (this.ouvert) this.placer();
   }
 
   rechercher(terme: string): void {

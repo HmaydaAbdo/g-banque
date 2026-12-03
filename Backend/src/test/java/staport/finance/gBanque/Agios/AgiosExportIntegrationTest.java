@@ -36,7 +36,7 @@ class AgiosExportIntegrationTest extends AbstractIntegrationTest {
     void excelContientLesColonnesEtLesTotaux() throws IOException {
         preparerDonnees();
 
-        byte[] xlsx = agiosService.exporter(new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null), FormatExport.EXCEL, null);
+        byte[] xlsx = agiosService.exporter(new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null, null), FormatExport.EXCEL, null);
 
         try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
             Sheet sheet = wb.getSheetAt(0);
@@ -79,9 +79,9 @@ class AgiosExportIntegrationTest extends AbstractIntegrationTest {
     void lesFiltresSAppliquent() throws IOException {
         preparerDonnees();
 
-        byte[] xlsx = agiosService.exporter(new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null), FormatExport.EXCEL, null);
-        byte[] pdf = agiosService.exporter(new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null), FormatExport.PDF, null);
-        byte[] xlsxAutre = agiosService.exporter(new AgiosSearchDto(BANQUE, null, null, Status.PAYE, null, null, null, null, null, null), FormatExport.EXCEL, null);
+        byte[] xlsx = agiosService.exporter(new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null, null), FormatExport.EXCEL, null);
+        byte[] pdf = agiosService.exporter(new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null, null), FormatExport.PDF, null);
+        byte[] xlsxAutre = agiosService.exporter(new AgiosSearchDto(BANQUE, null, null, Status.PAYE, null, null, null, null, null, null, null), FormatExport.EXCEL, null);
 
         assertThat(new String(pdf, 0, 4)).isEqualTo("%PDF");
         try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {

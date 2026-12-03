@@ -41,6 +41,16 @@ public interface AgiosJournalierRepository extends JpaRepository<AgiosJournalier
     """)
     List<AgiosJournalier> findDetailByAgiosId(@Param("agiosId") Long agiosId);
 
+    /** Détail journalier des agios de marché d'un groupe (GBAN-93), par date puis par numéro de marché. */
+    @Query("""
+        SELECT j FROM AgiosJournalier j
+        JOIN FETCH j.banque
+        LEFT JOIN FETCH j.marche m
+        WHERE j.agios.agiosGroupeId = :groupeId
+        ORDER BY j.dateValeur, m.numero
+    """)
+    List<AgiosJournalier> findDetailDuGroupe(@Param("groupeId") Long groupeId);
+
     /** Vrai si l'agios porte son propre détail journalier (période reprise et calculée au sein de l'agios). */
     boolean existsByAgiosId(Long agiosId);
 }

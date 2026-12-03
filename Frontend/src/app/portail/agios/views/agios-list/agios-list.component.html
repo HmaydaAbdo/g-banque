@@ -23,6 +23,15 @@
     </div>
 
     <div class="flex gap-2">
+      @if (selectionFusion.size > 0) {
+        <button pButton pRipple icon="pi pi-times" class="h-fit mt-2" size="small" severity="secondary" [text]="true"
+                (click)="viderSelection()" label="Vider la sélection"></button>
+      }
+      @if (selectionFusion.size > 1) {
+        <button pButton pRipple icon="pi pi-link" class="h-fit mt-2" size="small" [loading]="fusionEnCours"
+                pTooltip="Regroupe les agios de marché choisis : ils seront rapprochés ensemble, en une seule transaction"
+                (click)="fusionner()" [label]="'Fusionner (' + selectionFusion.size + ')'"></button>
+      }
       <button pButton pRipple icon="pi pi-plus" class="h-fit mt-2" size="small"
               pTooltip="Un complément s'ajoute à un agios déjà facturé" (click)="ajouterComplement()"
               label="Ajouter un complément"></button>
@@ -66,6 +75,11 @@
             appendTo="body"
             [style]="{'min-width': '180px'}"
           ></p-dropdown>
+        </div>
+
+        <div class="agios-filtre-marche">
+          <app-select-marche [marcheId]="filterForm.controls.marcheId.value" placeholder="Tous les marchés"
+                             (choisi)="choisirMarche($event)"></app-select-marche>
         </div>
 
         <div class="p-input-icon-left">
@@ -160,7 +174,7 @@
 
       <ng-template pTemplate="header" let-columns>
         <tr class="white-space-nowrap">
-          <th style="width: 3rem;"></th>
+          <th style="width: 5.5rem;"></th>
           @for (col of columns; track col.field) {
             <th [pSortableColumn]="col.sortable ? col.field : null" [class.agios-num]="col.num">
               {{ col.header }}
@@ -175,7 +189,23 @@
 
       <ng-template pTemplate="body" let-agios>
         <tr>
-          <td>
+          <td class="white-space-nowrap">
+            @if (selectionnable(agios) || selectionFusion.has(agios.id)) {
+              <button pButton pRipple type="button" class="p-button-rounded p-button-text p-button-secondary p-button-sm"
+                      [icon]="selectionFusion.has(agios.id) ? 'pi pi-check-square' : 'pi pi-stop'"
+                      [pTooltip]="selectionFusion.has(agios.id) ? 'Retirer de la fusion' : 'Choisir pour une fusion'"
+                      [attr.aria-label]="selectionFusion.has(agios.id) ? 'Retirer de la fusion' : 'Choisir pour une fusion'"
+                      [attr.aria-pressed]="selectionFusion.has(agios.id)"
+                      (click)="basculerSelection(agios)"></button>
+            }
+            @if (agios.groupe) {
+              <button pButton pRipple type="button" class="p-button-rounded p-button-text p-button-secondary p-button-sm"
+                      [icon]="membresOuverts.has(agios.id) ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                      [pTooltip]="membresOuverts.has(agios.id) ? 'Masquer les agios fusionnés' : 'Afficher les agios fusionnés'"
+                      [attr.aria-label]="membresOuverts.has(agios.id) ? 'Masquer les agios fusionnés' : 'Afficher les agios fusionnés'"
+                      [attr.aria-expanded]="membresOuverts.has(agios.id)"
+                      (click)="basculerMembres(agios)"></button>
+            }
             @if (aDesComplements(agios)) {
               <button pButton pRipple type="button" class="p-button-rounded p-button-text p-button-secondary p-button-sm"
                       [icon]="complementsOuverts.has(agios.id) ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
@@ -186,6 +216,12 @@
           </td>
           <ng-container *ngTemplateOutlet="cellules; context: { $implicit: agios }"></ng-container>
         </tr>
+        @for (membre of membresDe(agios.id); track membre.id) {
+          <tr class="surface-50">
+            <td class="text-center"><i class="pi pi-link text-color-secondary" aria-hidden="true"></i></td>
+            <ng-container *ngTemplateOutlet="cellules; context: { $implicit: membre }"></ng-container>
+          </tr>
+        }
         @for (complement of complementsDe(agios.id); track complement.id) {
           <tr class="surface-50">
             <td class="text-center"><i class="pi pi-arrow-right text-color-secondary"></i></td>
@@ -202,6 +238,9 @@
             }
             @if (agios.marcheNumero) {
               <small class="block">Marché : {{ agios.marcheNumero }}</small>
+            }
+            @if (agios.groupe) {
+              <small class="block">Fusion d'agios de marché</small>
             }
           </td>
           <td class="white-space-nowrap" [pTooltip]="agios.dateEmission ? 'Émis le ' + (agios.dateEmission | date:'dd/MM/yyyy') : ''">{{ agios.periodicite === 'PAR_LCN' ? 'LCN ' + agios.lcnId : agios.periodicite === 'PAR_REMBOURSEMENT' ? 'Remboursement du ' + (agios.dateEmission | date:'dd/MM/yyyy') : agios.annee ? (agios.periodicite === 'MENSUEL' ? 'M' : 'T') + agios.periodeNumero + ' ' + agios.annee : '—' }}</td>
@@ -240,6 +279,10 @@
               <button pButton pRipple type="button" icon="pi pi-plus-circle" severity="secondary" [rounded]="true" [text]="true"
                       pTooltip="Ajouter un complément" aria-label="Ajouter un complément"
                       (click)="ajouterComplement(agios)"></button>
+            }
+            @if (peutDefusionner(agios)) {
+              <button pButton pRipple type="button" icon="pi pi-undo" severity="secondary" [rounded]="true" [text]="true"
+                      pTooltip="Défusionner" aria-label="Défusionner" (click)="defusionner(agios)"></button>
             }
             @if (peutModifier(agios)) {
               <button pButton pRipple type="button" icon="pi pi-pencil" severity="secondary" [rounded]="true" [text]="true"
