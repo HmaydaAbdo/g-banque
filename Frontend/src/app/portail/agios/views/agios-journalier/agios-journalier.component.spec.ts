@@ -9,10 +9,10 @@ describe('AgiosJournalierComponent', () => {
   let fixture: ComponentFixture<AgiosJournalierComponent>;
   let http: HttpTestingController;
 
-  const jour = (date: string, ttc: number, marche?: string) => ({
+  const jour = (date: string, ttc: number, marche?: string, marcheId?: number) => ({
     id: 1, typeAgios: 'FACILITE_CAISSE', dateValeur: date, banqueId: 1, banqueNom: 'AWB',
     soldeJournalier: -1000, baseCalcul: 1000, tauxApplique: 9.5, agiosHT: 0.26, tva: 0.03, agiosTTC: ttc,
-    dateCalcul: '2026-10-05T10:00:00Z', nbRecalculs: 0, marcheNumero: marche,
+    dateCalcul: '2026-10-05T10:00:00Z', nbRecalculs: 0, marcheNumero: marche, marcheId,
   });
 
   beforeEach(() => {
@@ -53,6 +53,39 @@ describe('AgiosJournalierComponent', () => {
     http.expectOne(r => r.url.endsWith('agios/7')).flush({ id: 7, typeAgios: 'PREFINANCEMENT', periodicite: 'TRIMESTRIEL', periodeNumero: 4, annee: 2026 });
     http.expectOne(r => r.url.endsWith('agios/7/journalier')).flush([jour('2026-10-01', 0.29, 'M-12')]);
     expect(fixture.componentInstance.avecMarche).toBeTrue();
+  });
+
+  it('filtre le détail par marché et recalcule les totaux sur le marché choisi', () => {
+    http.expectOne(r => r.url.endsWith('agios/7')).flush({ id: 7, typeAgios: 'PREFINANCEMENT', periodicite: 'TRIMESTRIEL', periodeNumero: 4, annee: 2026 });
+    http.expectOne(r => r.url.endsWith('agios/7/journalier')).flush([
+      jour('2026-10-01', 1, 'M-12', 12), jour('2026-10-01', 2, 'M-3', 3), jour('2026-10-02', 4, 'M-12', 12),
+    ]);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+
+    expect(c.filtreMarcheVisible).toBeTrue();
+    expect(c.marcheOptions).toEqual([{ label: 'M-3', value: 3 }, { label: 'M-12', value: 12 }]);
+    expect(c.totalTTC).toBe(7);
+    expect(fixture.nativeElement.textContent).not.toContain('Réinitialiser');
+
+    c.marcheControl.setValue(12);
+    fixture.detectChanges();
+    expect(c.joursAffiches.length).toBe(2);
+    expect(c.totalTTC).toBe(5);
+    expect(fixture.nativeElement.textContent).toContain('2 lignes');
+    expect(fixture.nativeElement.textContent).toContain('Réinitialiser');
+
+    c.reinitialiserMarche();
+    expect(c.joursAffiches.length).toBe(3);
+    expect(c.totalTTC).toBe(7);
+  });
+
+  it("n'affiche pas le filtre marché quand l'agios ne couvre qu'un marché ou aucun", () => {
+    http.expectOne(r => r.url.endsWith('agios/7')).flush({ id: 7, typeAgios: 'PREFINANCEMENT', periodicite: 'TRIMESTRIEL', periodeNumero: 4, annee: 2026 });
+    http.expectOne(r => r.url.endsWith('agios/7/journalier')).flush([jour('2026-10-01', 1, 'M-12', 12), jour('2026-10-02', 1, 'M-12', 12)]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.filtreMarcheVisible).toBeFalse();
+    expect(fixture.nativeElement.querySelector('p-dropdown')).toBeNull();
   });
 
   it("n'affiche aucune ligne et des totaux nuls quand la liste est vide", () => {

@@ -130,12 +130,31 @@
   <div class="surface-card border-round-xl border-1 surface-border" style="box-shadow:0 1px 10px rgba(0,0,0,0.06)">
     <div class="px-3 py-2 border-bottom-1 surface-border flex align-items-center justify-content-between">
       <span class="font-semibold text-700 text-sm">Détail journalier</span>
-      <span class="text-400 text-xs">{{ jours.length }} lignes</span>
+      <span class="text-400 text-xs">{{ joursAffiches.length }} lignes</span>
     </div>
 
-    <p-table [value]="jours"
+    @if (filtreMarcheVisible) {
+      <div class="pg-filters m-3 mb-0">
+        <span class="pg-filters__label"><i class="pi pi-sliders-h" aria-hidden="true"></i> Filtres</span>
+        <div class="flex flex-wrap align-items-center gap-2">
+          <p-dropdown [formControl]="marcheControl"
+                      [options]="marcheOptions"
+                      optionLabel="label" optionValue="value"
+                      placeholder="Tous les marchés" [filter]="true"
+                      [showClear]="true" appendTo="body"
+                      ariaLabel="Filtrer par marché">
+          </p-dropdown>
+          @if (marcheControl.value != null) {
+            <p-button icon="pi pi-times" label="Réinitialiser" severity="secondary" [text]="true"
+                      (onClick)="reinitialiserMarche()"></p-button>
+          }
+        </div>
+      </div>
+    }
+
+    <p-table [value]="joursAffiches"
              [loading]="loading"
-             [paginator]="jours.length > 31"
+             [paginator]="joursAffiches.length > 31"
              [rows]="31"
              [rowsPerPageOptions]="[31, 62, 93]"
              responsiveLayout="scroll"

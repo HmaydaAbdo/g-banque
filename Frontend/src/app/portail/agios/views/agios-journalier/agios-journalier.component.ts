@@ -6,6 +6,8 @@ import { ButtonModule } from 'primeng/button';
 import { RippleModule } from 'primeng/ripple';
 import { BreadcrumbModule } from 'primeng/breadcrumb';
 import { TagModule } from 'primeng/tag';
+import { DropdownModule } from 'primeng/dropdown';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MenuItem, PrimeTemplate } from 'primeng/api';
 
 import { AgiosService } from '../../service/agios.service';
@@ -24,6 +26,8 @@ import { TypeAgios, TypeAgiosLabels } from '../../enums/TypeAgios';
     RippleModule,
     BreadcrumbModule,
     TagModule,
+    DropdownModule,
+    ReactiveFormsModule,
     PrimeTemplate,
     RouterLink,
     DatePipe,
@@ -43,6 +47,11 @@ export class AgiosJournalierComponent implements OnInit {
   /** Renseignée pour un agios sur LCN ou sur remboursement : leurs intérêts se calculent en une fois, sans détail jour par jour. */
   fiche?: AgiosFicheCalculResponseDto;
   loading = true;
+
+  /** Filtre marché du détail journalier (préfinancement, droit constaté, factoring) : vide = tous les marchés. */
+  readonly marcheControl = new FormControl<number | null>(null);
+  /** Marchés présents dans le détail de l'agios, par numéro. */
+  marcheOptions: { label: string; value: number }[] = [];
 
   readonly items: MenuItem[] = [
     { label: 'Agios', icon: 'pi pi-home', route: '/portail/agios' },
@@ -68,6 +77,7 @@ export class AgiosJournalierComponent implements OnInit {
     this.agiosService.getDetailJournalier(id).subscribe({
       next: jours => {
         this.jours = jours;
+        this.marcheOptions = this.extraireMarches(jours);
         this.loading = false;
       },
       error: () => (this.loading = false),
@@ -82,6 +92,20 @@ export class AgiosJournalierComponent implements OnInit {
       },
       error: () => (this.loading = false),
     });
+  }
+
+  private extraireMarches(jours: AgiosJournalierResponseDto[]): { label: string; value: number }[] {
+    const marches = new Map<number, string>();
+    jours.forEach(j => {
+      if (j.marcheId != null) marches.set(j.marcheId, j.marcheNumero || String(j.marcheId));
+    });
+    return [...marches]
+      .map(([value, label]) => ({ label, value }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'fr', { numeric: true }));
+  }
+
+  reinitialiserMarche(): void {
+    this.marcheControl.setValue(null);
   }
 
   retour(): void {
@@ -104,15 +128,26 @@ export class AgiosJournalierComponent implements OnInit {
     return this.jours.some(j => !!j.marcheNumero);
   }
 
+  /** Le filtre n'a de sens que si l'agios couvre au moins deux marchés. */
+  get filtreMarcheVisible(): boolean {
+    return this.marcheOptions.length > 1;
+  }
+
+  /** Jours du marché choisi, ou tous les jours sans filtre. Les totaux suivent ce qui est affiché. */
+  get joursAffiches(): AgiosJournalierResponseDto[] {
+    const marcheId = this.marcheControl.value;
+    return marcheId == null ? this.jours : this.jours.filter(j => j.marcheId === marcheId);
+  }
+
   get totalHT(): number {
-    return this.jours.reduce((s, j) => s + j.agiosHT, 0);
+    return this.joursAffiches.reduce((s, j) => s + j.agiosHT, 0);
   }
 
   get totalTVA(): number {
-    return this.jours.reduce((s, j) => s + j.tva, 0);
+    return this.joursAffiches.reduce((s, j) => s + j.tva, 0);
   }
 
   get totalTTC(): number {
-    return this.jours.reduce((s, j) => s + j.agiosTTC, 0);
+    return this.joursAffiches.reduce((s, j) => s + j.agiosTTC, 0);
   }
 }
