@@ -90,6 +90,7 @@ describe('DemandeCautionImportComponent', () => {
     expect(lignes[2].textContent).toContain('Date manquante');
     expect(lignes[2].textContent).toContain('Anomalie à corriger');
     expect(composant.nbCompletes).toBe(1);
+    expect(el.textContent).toContain('samedis, dimanches et jours fériés exclus');
   });
 
   it('GBAN-74 : la date proposée est expliquée ; une date que le délai ne permet plus est signalée urgente', () => {

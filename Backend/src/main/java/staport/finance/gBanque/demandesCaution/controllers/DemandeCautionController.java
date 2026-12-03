@@ -104,7 +104,7 @@ public class DemandeCautionController {
     public long compter(@RequestParam StatutDemandeCaution statut) { return service.compter(statut); }
 
     @Operation(summary = "Proposer la date souhaitée de réception",
-            description = "Date d'ouverture moins le délai en jours ouvrés fixé dans les paramètres des cautions (samedis et dimanches exclus) ; "
+            description = "Date d'ouverture moins le délai en jours ouvrés fixé dans les paramètres des cautions (samedis, dimanches et jours fériés exclus) ; "
                     + "si elle est déjà passée, prochain jour ouvré au plus tard la veille ouvrée de l'ouverture, et la demande est urgente.")
     @ApiResponse(responseCode = "400", description = "Date d'ouverture absente ou mal écrite (format attendu : AAAA-MM-JJ)")
     @GetMapping("/date-souhaitee-proposee")

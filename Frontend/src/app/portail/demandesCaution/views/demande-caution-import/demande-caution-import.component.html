@@ -10,7 +10,7 @@
       <p class="imp-sous-titre">Demandes de caution déjà enregistrées</p>
       <ul>
         @for (demande of doublon.demandes; track demande.id) {
-          <li>Demande n° {{ demande.id }} : {{ demande.objet }} · {{ demande.montantCaution | number:'1.2-2' }} MAD, souhaitée le {{ demande.dateSouhaitee }}, créée par {{ demande.creePar }}</li>
+          <li>Demande n° {{ demande.id }} : {{ demande.objet }} · {{ demande.montantCaution | number:'1.2-2' }} MAD, souhaitée le {{ demande.dateSouhaitee | date:'dd/MM/yyyy' }}, créée par {{ demande.creePar }}</li>
         }
       </ul>
     }
@@ -176,7 +176,7 @@
             <div>
               <h2 id="imp-completer-titre">Compléter les lignes <span class="imp-compteur">· {{ nbCompletes }} / {{ actives.length }} complète{{ nbCompletes > 1 ? 's' : '' }}</span></h2>
               <p class="imp-aide">Triées par date d’ouverture, la plus proche en premier.
-                @if (delai) { Date souhaitée proposée : <strong>{{ delai }} jours ouvrés avant l’ouverture</strong> (samedis et dimanches exclus), modifiable. }
+                @if (delai) { Date souhaitée proposée : <strong>{{ delai }} jours ouvrés avant l’ouverture</strong> (samedis, dimanches et jours fériés exclus), modifiable. }
               </p>
             </div>
             <label class="imp-case">
