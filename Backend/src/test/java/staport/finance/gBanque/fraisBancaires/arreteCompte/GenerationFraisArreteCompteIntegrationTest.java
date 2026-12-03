@@ -109,15 +109,15 @@ class GenerationFraisArreteCompteIntegrationTest extends AbstractIntegrationTest
     @DisplayName("GBAN-94 : plusieurs agios de marché d'un même type (et leur fusion) ne donnent qu'un frais pour ce type")
     void unFraisParTypeQuelQueSoitLeNombreDeMarches() {
         long banque = 974301L;
-        jdbc.update("DELETE FROM frais_bancaire WHERE banque_id = ?", banque);
-        jdbc.update("UPDATE agios SET agios_groupe_id = NULL WHERE banque_id = ?", banque);
-        jdbc.update("DELETE FROM agios WHERE banque_id = ?", banque);
-        jdbc.update("DELETE FROM frais_arrete_compte_config WHERE banque_id = ?", banque);
-        jdbc.update("DELETE FROM banque WHERE id = ?", banque);
+        nettoyerBanqueMarches(banque);
         jdbc.execute((java.sql.Connection c) -> {
             try (Statement st = c.createStatement()) {
                 st.execute("SET session_replication_role = replica");
                 insererBanque(st, banque, "BANQUE MARCHES");
+                for (int i = 1; i <= 3; i++) {
+                    st.execute("INSERT INTO marches (id, banque_id, actif, created_at, modified_at, montant, numero, maitre_douvrage, nom) "
+                            + "VALUES (" + (974300 + i) + ", " + banque + ", true, now(), now(), 1000, 'M-" + i + "', 'MO', 'MARCHE " + i + "')");
+                }
                 st.execute("INSERT INTO frais_arrete_compte_config (banque_id, montant) VALUES (" + banque + ", 110.00)");
                 // Trois agios de droits constatés T4 2026, un par marché, dont deux fusionnés dans l'agios 974304.
                 st.execute("INSERT INTO agios (id, banque_id, status, libelle, observation, date_emission, type_agios, periodicite, "
@@ -138,8 +138,22 @@ class GenerationFraisArreteCompteIntegrationTest extends AbstractIntegrationTest
 
         generation.generer(ANNEE, 4);
 
-        assertThat(jdbc.queryForList("SELECT libelle FROM frais_bancaire WHERE banque_id = ?", String.class, banque))
-                .containsExactly("Frais arrêté de compte BANQUE MARCHES – Droit constaté – T4 2026");
+        try {
+            assertThat(jdbc.queryForList("SELECT libelle FROM frais_bancaire WHERE banque_id = ?", String.class, banque))
+                    .containsExactly("Frais arrêté de compte BANQUE MARCHES – Droit constaté – T4 2026");
+        } finally {
+            // Base partagée par toute la suite : rien ne doit rester (les exports lisent tous les agios et leurs marchés).
+            nettoyerBanqueMarches(banque);
+        }
+    }
+
+    private void nettoyerBanqueMarches(long banque) {
+        jdbc.update("DELETE FROM frais_bancaire WHERE banque_id = ?", banque);
+        jdbc.update("UPDATE agios SET agios_groupe_id = NULL WHERE banque_id = ?", banque);
+        jdbc.update("DELETE FROM agios WHERE banque_id = ?", banque);
+        jdbc.update("DELETE FROM marches WHERE banque_id = ?", banque);
+        jdbc.update("DELETE FROM frais_arrete_compte_config WHERE banque_id = ?", banque);
+        jdbc.update("DELETE FROM banque WHERE id = ?", banque);
     }
 
     private void preparerDonnees() {

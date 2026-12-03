@@ -97,6 +97,12 @@ des agios par marché alors qu'il appartenait aux frais d'arrêté de compte).
 **Règle** : avant de choisir une plage d'identifiants pour un nouveau test, la chercher dans `Backend/src/test`
 (`grep -rn "9741"`) et prendre une plage sans aucune occurrence.
 
+Complément (03/12/2026, GBAN-94) : un test qui insère des lignes en suspendant les clés étrangères
+(`session_replication_role = replica`) ne doit laisser **aucune référence pendante** (ex. un `marche_id` vers un marché qui
+n'existe pas) : les tests suivants lisent toute la base (exports de toutes les listes) et tombent en erreur 500. Créer les
+lignes référencées, et nettoyer en fin de test (`finally`) ce qui a été inséré hors transaction. La CI a révélé le défaut
+que la suite locale, exécutée dans un autre ordre, ne montrait pas.
+
 ## 10. Un serveur redémarré se vérifie sur son port, pas sur la commande d'arrêt (03/12/2026)
 
 Arrêter un backend lancé par `mvnw spring-boot:run` (serveur d'aperçu, Ctrl+C) peut laisser le processus `java` en vie
