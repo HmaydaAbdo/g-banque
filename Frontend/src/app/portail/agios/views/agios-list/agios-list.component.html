@@ -200,6 +200,9 @@
             @if (agios.individuel) {
               <small class="block">Taux : {{ agios.tauxAnnuel | number:'1.2-4' }} %</small>
             }
+            @if (agios.marcheNumero) {
+              <small class="block">Marché : {{ agios.marcheNumero }}</small>
+            }
           </td>
           <td class="white-space-nowrap" [pTooltip]="agios.dateEmission ? 'Émis le ' + (agios.dateEmission | date:'dd/MM/yyyy') : ''">{{ agios.periodicite === 'PAR_LCN' ? 'LCN ' + agios.lcnId : agios.periodicite === 'PAR_REMBOURSEMENT' ? 'Remboursement du ' + (agios.dateEmission | date:'dd/MM/yyyy') : agios.annee ? (agios.periodicite === 'MENSUEL' ? 'M' : 'T') + agios.periodeNumero + ' ' + agios.annee : '—' }}</td>
           <td class="agios-texte" [pTooltip]="agios.libelle" tooltipPosition="top">{{ agios.libelle || '—' }}</td>

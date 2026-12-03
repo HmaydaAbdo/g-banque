@@ -24,6 +24,14 @@ public interface AgiosRepository extends JpaRepository<Agios, Long>, JpaSpecific
     Optional<Agios> findFirstByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(
             Long banqueId, staport.finance.gBanque.Agios.enums.TypeAgios typeAgios, Integer periodeNumero, Integer annee);
 
+    /**
+     * Agios principaux (hors compléments) d'une banque pour un type et une période : un par marché pour le préfinancement
+     * trimestriel, les droits constatés et le factoring (GBAN-92), ou l'agios sans marché d'une période antérieure à la
+     * division par marché.
+     */
+    List<Agios> findByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(
+            Long banqueId, staport.finance.gBanque.Agios.enums.TypeAgios typeAgios, Integer periodeNumero, Integer annee);
+
     /** Agios principaux (hors compléments) d'une banque pour une périodicité, un numéro de période et une année. */
     List<Agios> findByBanqueIdAndPeriodiciteAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(
             Long banqueId, String periodicite, Integer periodeNumero, Integer annee);

@@ -20,6 +20,8 @@ public interface AgiosMapper {
     /** {@code montantComplements} : somme des facturés des compléments de l'agios (null s'il n'en a pas). */
     @Mapping(target = "banqueId",  source = "entity.banque.id")
     @Mapping(target = "banqueNom", source = "entity.banque.nom")
+    @Mapping(target = "marcheId", source = "entity.marche.id")
+    @Mapping(target = "marcheNumero", source = "entity.marche.numero")
     @Mapping(target = "individuel", expression = "java(entity.estIndividuel())")
     @Mapping(target = "montantComplements", source = "montantComplements")
     @Mapping(target = "ecart", expression = "java(ecart(entity, montantComplements))")

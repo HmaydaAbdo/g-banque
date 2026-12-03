@@ -36,6 +36,12 @@
         <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">BANQUE</span>
         <span class="font-bold text-800 text-base">{{ agios.banqueNom }}</span>
       </div>
+      @if (agios.marcheNumero) {
+        <div class="flex flex-column gap-0">
+          <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">MARCHÉ</span>
+          <span class="font-bold text-800 text-base">{{ agios.marcheNumero }}</span>
+        </div>
+      }
       <div class="flex flex-column gap-0">
         <span class="text-400 text-xs font-medium" style="letter-spacing:0.04em">AGIOS</span>
         <span class="font-bold text-800 text-base">{{ agios.libelle }}</span>

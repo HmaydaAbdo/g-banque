@@ -13,7 +13,7 @@ describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-2
   let http: HttpTestingController;
 
   const agios = (id: number, surcharge: Partial<AgiosResponseDto> = {}): AgiosResponseDto => ({
-    id, libelle: `Agios ${id}`, observation: 'obs', banqueId: 1, banqueNom: 'AWB', dateEmission: '2026-09-30',
+    id, libelle: `Agios ${id}`, observation: 'obs', banqueId: 1, banqueNom: 'AWB', marcheId: null, marcheNumero: null, dateEmission: '2026-09-30',
     dateValeur: '2026-10-05', dateOperation: '2026-10-05', status: 'PAYE', typeAgios: 'FACILITE_CAISSE',
     periodicite: 'TRIMESTRIEL', periodeNumero: 3, annee: 2026, montantFacture: 1000, montantCalcule: 900,
     montantCalculeHt: null, lcnId: null, prefinancementId: null, remboursementCreditSpotId: null, individuel: false, agiosPrincipalId: null,
@@ -84,6 +84,14 @@ describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-2
 
     component.ajouterComplement(agios(7));
     expect(navigate).toHaveBeenCalledWith(['/portail/agios/new'], { queryParams: { principalId: 7 } });
+  });
+
+  it('GBAN-92 : un agios de marché affiche son marché sous le type, un agios sans marché n’en affiche pas', () => {
+    chargerLaListe([agios(1, { typeAgios: 'DROIT_CONSTATE', marcheId: 12, marcheNumero: 'HZ/18/2025' } as never), agios(2)]);
+
+    const lignes = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
+    expect(lignes[0].textContent).toContain('Marché : HZ/18/2025');
+    expect(lignes[1].textContent).not.toContain('Marché :');
   });
 
   it('le libellé et l’observation sont des colonnes du tableau, visibles sans cliquer', () => {

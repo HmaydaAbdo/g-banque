@@ -1975,6 +1975,8 @@ Si vous corrigez la transaction LCN, son agios est recalculé au taux initial. P
 
 Les agios sont des charges facturées par la banque (pénalités de découvert, commissions sur facilité de caisse, etc.). Chaque agios est rattaché à une banque et passe par deux états : **À payer (PREVU)** et **Payé (PAYE)**.
 
+**Un agios par marché (préfinancement, droits constatés, factoring).** Pour ces trois types, la liste contient un agios par banque, par marché et par période : par exemple « AGIOS / DROITS CONSTATÉS T4 2026 – HZ/18/2025 » pour le marché HZ/18/2025 d'AWB au 4e trimestre 2026. Chaque agios de marché se consulte, se rapproche et se paie séparément ; son détail journalier ne contient que son marché. Sous le type, la ligne indique **Marché : …**. Un marché sans encours sur la période n'a pas d'agios. Les agios payés avant cette organisation (un seul agios pour tous les marchés de la période) restent affichés tels quels. La facilité de caisse reste un agios par banque et par période.
+
 ### Consulter la liste des agios
 
 La liste affiche tous les agios avec leur banque, leur type, leur période, leur **libellé** et, en avant-dernière colonne (avant Actions), leur **observation** (sur une ligne, tronqués par « … » s'ils sont longs : survolez la cellule pour lire le texte complet), leur facturé, leur calculé TTC et leur écart (les montants sont alignés à droite, l'unité DH est dans l'en-tête de colonne), leurs dates d'opération (**D.OP**) et de valeur (**D.V**), et leur statut. Elle tient à l'écran sans défilement horizontal. À côté du titre, le nombre d'agios correspondant aux filtres est affiché. Les actions de la ligne sont des boutons-icônes plats, alignés à droite, avec infobulle ; **une action qui n'est pas utilisable n'est pas affichée** (par exemple, pas de crayon sur un agios payé). Pour un agios calculé depuis une opération (LCN, remboursement…), survolez son type : l'infobulle indique comment le modifier. Les boutons d'une ligne sont toujours centrés dans la colonne Actions, qu'il y en ait un ou plusieurs. La date d'émission s'affiche en survolant la colonne **Période**. La liste est paginée (10, 25 ou 50 lignes), triable (banque, D.OP, D.V, statut) et filtrable.
@@ -1992,7 +1994,7 @@ de valeur (du/au).
 
 **Exporter la liste.** Le bouton **Exporter**, en haut à droite de l'écran, propose **PDF** ou **Excel** et télécharge
 tous les agios correspondant aux filtres appliqués (pas seulement la page affichée). Chaque ligne reprend le libellé,
-la banque, le type, la période, le facturé, le calculé TTC, l'écart, la nature de l'écart (Réclamation, Bénéfique ou
+la banque, le type, le marché (agios de marché), la période, le facturé, le calculé TTC, l'écart, la nature de l'écart (Réclamation, Bénéfique ou
 Aucun écart) et le statut ; une ligne de totaux clôt le document (facturé, calculé, écart). Le PDF est en format paysage ;
 le fichier Excel contient des montants numériques que vous pouvez trier ou additionner. Quand un montant n'existe pas
 (par exemple pas encore de facturé), la case reste vide ou affiche « — » et l'écart n'est pas calculé. Droits requis :
@@ -2003,7 +2005,7 @@ le fichier Excel contient des montants numériques que vous pouvez trier ou addi
 Sur chaque ligne d'agios calculé jour par jour (facilité de caisse, droit constaté, préfinancement trimestriel, factoring mensuel), un bouton en forme de calendrier **Détail journalier** apparaît dans la colonne Actions, avant le crayon. Il n'existe pas pour les compléments. Pour un agios d'escompte LCN, de préfinancement facturé par remboursement ou de crédit spot, le même bouton ouvre une **fiche de calcul** (voir plus bas).
 
 1. Cliquer sur le bouton calendrier de la ligne voulue.
-2. La page affiche en haut le type et la période, le statut, la banque, le libellé, le montant calculé (TTC) et le montant facturé.
+2. La page affiche en haut le type et la période, le statut, la banque, le marché (agios de marché), le libellé, le montant calculé (TTC) et le montant facturé.
 3. Le tableau liste un jour par ligne : date, marché (uniquement si l'agios en porte), solde, base de calcul, taux, agios hors taxes, TVA et agios TTC. Le total figure en bas ; au-delà de 31 lignes, le tableau est paginé.
 4. **Filtrer par marché** (préfinancement, droit constaté, factoring) : lorsque l'agios couvre au moins deux marchés, une barre **Filtres** apparaît au-dessus du tableau avec la liste **Tous les marchés**. Choisir un marché (la liste se recherche en tapant son numéro) n'affiche plus que ses lignes : le nombre de lignes en haut du tableau et les totaux hors taxes, TVA et TTC portent alors sur ce seul marché. Le bouton **Réinitialiser** (ou la croix de la liste) revient à tous les marchés. Le filtre ne change ni le montant calculé ni le montant facturé affichés en haut de la page, qui restent ceux de l'agios entier.
 5. Le bouton **Retour** (ou le fil d'Ariane **Agios**) ramène à la liste.
@@ -2052,6 +2054,8 @@ Le complément apparaît dans la liste, sous son agios, avec le statut **À paye
 1. Cliquer sur l'icône **Modifier** sur la ligne de l'agios.
 2. Modifier les informations souhaitées.
 3. Confirmer la modification.
+
+> Pour un agios de marché (préfinancement, droits constatés, factoring), la banque, le type, la période et le calculé ne se modifient pas : le message « Cet agios est calculé pour le marché … » s'affiche. Seuls le libellé, l'observation, le facturé et la date d'émission se modifient.
 
 > La modification n'est possible que si l'agios est encore **À payer (PREVU)**. Sur un agios **Payé**, le bouton **Modifier** n'est pas affiché et le serveur refuse la modification : annulez d'abord son rapprochement (il revient alors « À payer »), puis modifiez-le.
 

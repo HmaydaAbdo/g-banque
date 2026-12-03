@@ -87,3 +87,12 @@ dossier de 68 pages dont la moitié presque vides. Un test sur le texte ne voit 
 données réelles (rendu en image du PDF ; en-tête figée, filtres, dates et montants réels de l'Excel), y compris une fin
 de page. Toute mise en forme passe par la charte commune (`conventions/design-patterns.md`, « Exports PDF et Excel ») :
 pas de style propre à un module.
+
+## 9. Un identifiant de test se vérifie libre avant d'être choisi (03/12/2026)
+
+Les tests d'intégration partagent une seule base : deux tests qui insèrent la même banque (même `id`) se cassent
+mutuellement, selon l'ordre d'exécution. C'est arrivé trois fois (GBAN-33, GBAN-43, GBAN-92 : `900301` repris par le test
+des agios par marché alors qu'il appartenait aux frais d'arrêté de compte).
+
+**Règle** : avant de choisir une plage d'identifiants pour un nouveau test, la chercher dans `Backend/src/test`
+(`grep -rn "9741"`) et prendre une plage sans aucune occurrence.

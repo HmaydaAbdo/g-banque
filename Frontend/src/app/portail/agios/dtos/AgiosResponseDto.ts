@@ -9,6 +9,9 @@ export interface AgiosResponseDto {
   observation: string;
   banqueId: number;
   banqueNom: string;
+  /** Marché de l'agios (préfinancement trimestriel, droits constatés, factoring) ; null pour les autres types. */
+  marcheId: number | null;
+  marcheNumero: string | null;
   dateEmission: string;
   dateValeur: string;
   dateOperation: string;

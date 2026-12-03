@@ -5,6 +5,7 @@ import org.hibernate.envers.Audited;
 import staport.finance.gBanque.Bank.entities.Banque;
 import staport.finance.gBanque.prefinancement.enums.Status;
 import staport.finance.gBanque.Agios.enums.TypeAgios;
+import staport.finance.gBanque.marches.entities.Marche;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -79,6 +80,15 @@ public class Agios {
     @JoinColumn(name = "banque_id", nullable = false)
     private Banque banque;
 
+    /**
+     * Marché de l'agios (GBAN-92) : renseigné pour le préfinancement trimestriel, les droits constatés et le factoring,
+     * calculés un agios par banque, marché et période. Absent pour les autres types et pour les agios payés avant la
+     * division par marché.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "marche_id")
+    private Marche marche;
+
     @Column(name = "date_emission")
     private LocalDate dateEmission;
 
@@ -137,6 +147,9 @@ public class Agios {
     public void setTauxTvaCalcul(BigDecimal tauxTvaCalcul) { this.tauxTvaCalcul = tauxTvaCalcul; }
     public BigDecimal getMontantCalculeHt() { return montantCalculeHt; }
     public void setMontantCalculeHt(BigDecimal montantCalculeHt) { this.montantCalculeHt = montantCalculeHt; }
+
+    public Marche getMarche() { return marche; }
+    public void setMarche(Marche marche) { this.marche = marche; }
 
     public Banque getBanque() {
         return banque;

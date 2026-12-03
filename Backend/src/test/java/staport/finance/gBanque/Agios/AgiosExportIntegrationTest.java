@@ -42,34 +42,35 @@ class AgiosExportIntegrationTest extends AbstractIntegrationTest {
             Sheet sheet = wb.getSheetAt(0);
             Row entete = sheet.getRow(3);
             assertThat(entete.getCell(2).getStringCellValue()).isEqualTo("Type");
-            assertThat(entete.getCell(3).getStringCellValue()).isEqualTo("Période");
-            assertThat(entete.getCell(4).getStringCellValue()).isEqualTo("Facturé (MAD)");
-            assertThat(entete.getCell(6).getStringCellValue()).isEqualTo("Écart (MAD)");
+            assertThat(entete.getCell(3).getStringCellValue()).isEqualTo("Marché");
+            assertThat(entete.getCell(4).getStringCellValue()).isEqualTo("Période");
+            assertThat(entete.getCell(5).getStringCellValue()).isEqualTo("Facturé (MAD)");
+            assertThat(entete.getCell(7).getStringCellValue()).isEqualTo("Écart (MAD)");
 
             // Tri par date d'émission décroissante : 900503 (31/12), 900502 (30/09), 900501 (30/06).
             Row accepte = sheet.getRow(4);
             assertThat(accepte.getCell(2).getStringCellValue()).isEqualTo("Facilité de Caisse");
-            assertThat(accepte.getCell(3).getStringCellValue()).isEqualTo("T4 2026");
-            assertThat(accepte.getCell(6).getNumericCellValue()).isEqualTo(0.5);
-            assertThat(accepte.getCell(7).getStringCellValue()).isEqualTo("Aucun écart");
+            assertThat(accepte.getCell(4).getStringCellValue()).isEqualTo("T4 2026");
+            assertThat(accepte.getCell(7).getNumericCellValue()).isEqualTo(0.5);
+            assertThat(accepte.getCell(8).getStringCellValue()).isEqualTo("Aucun écart");
 
             Row sansFacture = sheet.getRow(5);
-            assertThat(sansFacture.getCell(4).getStringCellValue()).as("pas de facturé : « — », pas zéro").isEqualTo("—");
-            assertThat(sansFacture.getCell(5).getNumericCellValue()).isEqualTo(100d);
-            assertThat(sansFacture.getCell(6).getStringCellValue()).isEqualTo("—");
+            assertThat(sansFacture.getCell(5).getStringCellValue()).as("pas de facturé : « — », pas zéro").isEqualTo("—");
+            assertThat(sansFacture.getCell(6).getNumericCellValue()).isEqualTo(100d);
             assertThat(sansFacture.getCell(7).getStringCellValue()).isEqualTo("—");
+            assertThat(sansFacture.getCell(8).getStringCellValue()).isEqualTo("—");
 
             Row reclamation = sheet.getRow(6);
-            assertThat(reclamation.getCell(4).getNumericCellValue()).isEqualTo(110d);
-            assertThat(reclamation.getCell(5).getNumericCellValue()).isEqualTo(100d);
-            assertThat(reclamation.getCell(6).getNumericCellValue()).isEqualTo(10d);
-            assertThat(reclamation.getCell(7).getStringCellValue()).isEqualTo("Réclamation");
+            assertThat(reclamation.getCell(5).getNumericCellValue()).isEqualTo(110d);
+            assertThat(reclamation.getCell(6).getNumericCellValue()).isEqualTo(100d);
+            assertThat(reclamation.getCell(7).getNumericCellValue()).isEqualTo(10d);
+            assertThat(reclamation.getCell(8).getStringCellValue()).isEqualTo("Réclamation");
 
             Row total = sheet.getRow(7);
             assertThat(total.getCell(0).getStringCellValue()).isEqualTo("TOTAL — 3 agios");
-            assertThat(total.getCell(4).getNumericCellValue()).isEqualTo(210.5);
-            assertThat(total.getCell(5).getNumericCellValue()).isEqualTo(300d);
-            assertThat(total.getCell(6).getNumericCellValue()).isEqualTo(10.5);
+            assertThat(total.getCell(5).getNumericCellValue()).isEqualTo(210.5);
+            assertThat(total.getCell(6).getNumericCellValue()).isEqualTo(300d);
+            assertThat(total.getCell(7).getNumericCellValue()).isEqualTo(10.5);
         }
     }
 

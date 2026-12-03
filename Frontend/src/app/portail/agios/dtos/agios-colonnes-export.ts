@@ -5,6 +5,7 @@ export const AGIOS_COLONNES_EXPORT: ReadonlyArray<ColonneExportable> = [
   { cle: 'libelle', libelle: 'Libellé' },
   { cle: 'banque', libelle: 'Banque' },
   { cle: 'type', libelle: 'Type' },
+  { cle: 'marche', libelle: 'Marché' },
   { cle: 'periode', libelle: 'Période' },
   { cle: 'montantFacture', libelle: 'Facturé' },
   { cle: 'montantCalcule', libelle: 'Calculé TTC' },

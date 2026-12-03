@@ -16,6 +16,9 @@ public record AgiosResponseDto(
         String observation,
         Long banqueId,
         String banqueNom,
+        /** Marché de l'agios (GBAN-92) : préfinancement trimestriel, droits constatés, factoring ; null sinon. */
+        Long marcheId,
+        String marcheNumero,
         LocalDate dateEmission,
         LocalDate dateValeur,
         LocalDate dateOperation,

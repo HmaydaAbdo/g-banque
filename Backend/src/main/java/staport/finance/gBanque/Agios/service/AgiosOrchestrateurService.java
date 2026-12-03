@@ -162,9 +162,10 @@ public class AgiosOrchestrateurService {
 
     /**
      * Répercute immédiatement la correction d'une date de valeur de transaction (décision HMAYDA, 17/10/2026) :
-     * pour chaque date fournie (ancienne et nouvelle), recalcule l'agios qui porte la période contenant cette date,
-     * pour tous les types éligibles de la banque. Une période sans agios n'est pas créée (le calcul de nuit s'en
-     * charge). Un agios payé n'est jamais recalculé : la modification passe quand même et l'écart est signalé.
+     * pour chaque date fournie (ancienne et nouvelle), recalcule les agios qui portent la période contenant cette date
+     * (un par marché pour les types multi-marchés), pour tous les types éligibles de la banque. Une période sans agios
+     * n'est pas créée (le calcul de nuit s'en charge) ; une période qui en a déjà peut recevoir l'agios d'un marché qui
+     * n'en avait pas. Un agios payé n'est jamais recalculé : la modification passe quand même et l'écart est signalé.
      *
      * @return un avertissement par agios payé concerné (liste vide si aucun)
      */
@@ -184,15 +185,20 @@ public class AgiosOrchestrateurService {
                 if (!dejaTraitees.add(type + "-" + num + "-" + annee)) {
                     continue;
                 }
-                Optional<Agios> agios = agiosRepository
-                        .findFirstByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(banque.getId(), type, num, annee);
-                if (agios.isEmpty()) {
+                // Un agios par marché pour les types multi-marchés (GBAN-92), un seul pour la facilité de caisse.
+                List<Agios> agiosPeriode = agiosRepository
+                        .findByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(banque.getId(), type, num, annee);
+                if (agiosPeriode.isEmpty()) {
                     continue;
                 }
-                if (agios.get().getStatus() == Status.PAYE) {
-                    avertissements.add("Agios " + type.getLibelle() + " " + libellePeriode(type, num, annee)
-                            + " : agios payé, non recalculé — à vérifier.");
-                } else if (calculateur.estEligible(banque)) {
+                for (Agios paye : agiosPeriode) {
+                    if (paye.getStatus() == Status.PAYE) {
+                        avertissements.add("Agios " + type.getLibelle() + " " + libellePeriode(type, num, annee)
+                                + (paye.getMarche() != null ? " marché " + paye.getMarche().getNumero() : "")
+                                + " : agios payé, non recalculé — à vérifier.");
+                    }
+                }
+                if (agiosPeriode.stream().anyMatch(a -> a.getStatus() != Status.PAYE) && calculateur.estEligible(banque)) {
                     if (!cacheVide) {
                         viderCacheTaux(calculateur);
                         cacheVide = true;
@@ -252,6 +258,13 @@ public class AgiosOrchestrateurService {
 
         if (finCalcul.isBefore(debutTrim)) return;
 
+        long nbJours = ChronoUnit.DAYS.between(debutTrim, finCalcul) + 1;
+
+        if (calculateur instanceof AgiosCalculateurMultiMarche multiCalculateur) {
+            recalculerPeriodeParMarche(banque, multiCalculateur, trimNum, annee, debutTrim, nbJours);
+            return;
+        }
+
         Agios agios = agiosRepository
                 .findFirstByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(banque.getId(), type, trimNum, annee)
                 .orElse(null);
@@ -264,166 +277,176 @@ public class AgiosOrchestrateurService {
         // si la période a de l'encours (voir persisterTotaux).
         boolean agiosCree = false;
         if (agios == null) {
-            agios = creerAgiosPrevu(banque, type, trimNum, annee);
+            agios = creerAgiosPrevu(banque, type, trimNum, annee, null);
             agiosCree = true;
         }
 
-
-        long nbJours = ChronoUnit.DAYS.between(debutTrim, finCalcul) + 1;
         BigDecimal totalHT = BigDecimal.ZERO, totalTVA = BigDecimal.ZERO, totalTTC = BigDecimal.ZERO;
         int nbJoursCalcules = 0;
 
-        if (calculateur instanceof AgiosCalculateurMultiMarche multiCalculateur) {
-            // ════════════════════════════════════════════════════════════
-            //  FLUX MULTI-MARCHÉ (Préfinancement, Droits Constatés)
-            //  L'encours est reconstitué depuis les opérations PAYE,
-            //  indépendamment du solde comptable du rapprochement.
-            // ════════════════════════════════════════════════════════════
+        // ════════════════════════════════════════════════════════════
+        //  FLUX SOLDE COMPTABLE (Facilité de Caisse et autres)
+        //  L'encours est reconstitué depuis le solde du rapprochement.
+        // ════════════════════════════════════════════════════════════
 
-            // Stats marchés sur tout le trimestre
-            Set<Long>         marchesVus            = new LinkedHashSet<>(); // ont une ligne → présents dans résultats
-            Set<Long>         marchesActifs         = new LinkedHashSet<>(); // encours > 0 au moins un jour
-            Map<Long, String> nomParMarcheId        = new LinkedHashMap<>();
+        // ── Solde comptable de départ ──────────────────────────────────
+        BigDecimal soldeInitial = getSoldeDebutTrimestre(banque.getId(), trimNum, annee);
 
-            for (long i = 0; i < nbJours; i++) {
-                LocalDate jour = debutTrim.plusDays(i);
+        // ── Transactions du trimestre ──────────────────────────────────
+        List<Transaction> transactions = chargerTransactionsParRapprochement(banque.getId(), trimNum, annee);
 
-                List<AgiosCalculateurMultiMarche.ResultatParMarche> resultats =
-                        multiCalculateur.calculerJourParMarche(banque, jour);
-
-                // Un jour est "actif" si au moins un marché a un encours > 0 ce jour-là
-                boolean jourAvecEncours = false;
-                for (AgiosCalculateurMultiMarche.ResultatParMarche r : resultats) {
-                    ResultatJournalier res = r.resultat();
-
-                    marchesVus.add(r.marche().getId());
-                    nomParMarcheId.putIfAbsent(r.marche().getId(), r.marche().getNom());
-
-                    BigDecimal tvaJour = res.agiosHT()
-                            .multiply(TAUX_TVA)
-                            .divide(BigDecimal.valueOf(100), SCALE, ROUNDING);
-                    BigDecimal ttcJour = res.agiosHT().add(tvaJour);
-
-                    enregistrerJournalier(jour, banque, type, agios,
-                            res.baseCalcul(), res, tvaJour, ttcJour, r.marche());
-
-                    totalHT  = totalHT.add(res.agiosHT());
-                    totalTVA = totalTVA.add(tvaJour);
-                    totalTTC = totalTTC.add(ttcJour);
-                    if (res.baseCalcul().compareTo(BigDecimal.ZERO) > 0) {
-                        jourAvecEncours = true;
-                        marchesActifs.add(r.marche().getId());
-                    }
-                }
-                if (jourAvecEncours) nbJoursCalcules++;
+        // ── Transactions antérieures au trimestre → ajustement solde ──
+        for (Transaction tx : transactions) {
+            if (tx.getDateValeur() == null) continue;
+            LocalDate dv = tx.getDateValeur();
+            if (dv.isBefore(debutTrim)) {
+                BigDecimal credit = tx.getCredit() != null ? tx.getCredit() : BigDecimal.ZERO;
+                BigDecimal debit  = tx.getDebit()  != null ? tx.getDebit()  : BigDecimal.ZERO;
+                soldeInitial = soldeInitial.add(credit).subtract(debit);
+                log.debug("Tx id={} dateValeur={} antérieure au trimestre → ajustement soldeInitial",
+                        tx.getId(), dv);
             }
-
-            // Marchés avec ligne mais encours toujours nul sur tout le trimestre
-            Set<Long> marchesEncoursToujoursNul = new LinkedHashSet<>(marchesVus);
-            marchesEncoursToujoursNul.removeAll(marchesActifs);
-
-            // Persistance
-            persisterTotaux(agios, agiosCree, totalHT, totalTVA, totalTTC, nbJoursCalcules);
-
-            log.info("{} — {} T{}/{} : HT={} TVA={} TTC={} | {}/{} jours avec encours" +
-                            " | marchés actifs {}/{} [{}]{}",
-                    type, banque.getNom(), trimNum, annee,
-                    totalHT, totalTVA, totalTTC,
-                    nbJoursCalcules, nbJours,
-                    marchesActifs.size(), marchesVus.size(),
-                    marchesActifs.stream()
-                            .map(id -> nomParMarcheId.getOrDefault(id, "#" + id))
-                            .collect(Collectors.joining(", ")),
-                    marchesEncoursToujoursNul.isEmpty() ? "" :
-                            " | encours nul tout le trimestre : " +
-                            marchesEncoursToujoursNul.stream()
-                                    .map(id -> nomParMarcheId.getOrDefault(id, "#" + id))
-                                    .collect(Collectors.joining(", ")));
-
-        } else {
-            // ════════════════════════════════════════════════════════════
-            //  FLUX SOLDE COMPTABLE (Facilité de Caisse et autres)
-            //  L'encours est reconstitué depuis le solde du rapprochement.
-            // ════════════════════════════════════════════════════════════
-
-            // ── Solde comptable de départ ──────────────────────────────────
-            BigDecimal soldeInitial = getSoldeDebutTrimestre(banque.getId(), trimNum, annee);
-
-            // ── Transactions du trimestre ──────────────────────────────────
-            List<Transaction> transactions = chargerTransactionsParRapprochement(banque.getId(), trimNum, annee);
-
-            // ── Transactions antérieures au trimestre → ajustement solde ──
-            for (Transaction tx : transactions) {
-                if (tx.getDateValeur() == null) continue;
-                LocalDate dv = tx.getDateValeur();
-                if (dv.isBefore(debutTrim)) {
-                    BigDecimal credit = tx.getCredit() != null ? tx.getCredit() : BigDecimal.ZERO;
-                    BigDecimal debit  = tx.getDebit()  != null ? tx.getDebit()  : BigDecimal.ZERO;
-                    soldeInitial = soldeInitial.add(credit).subtract(debit);
-                    log.debug("Tx id={} dateValeur={} antérieure au trimestre → ajustement soldeInitial",
-                            tx.getId(), dv);
-                }
-            }
-
-            // ── Groupement par dateValeur ──────────────────────────────────
-            Map<LocalDate, List<Transaction>> txParJour = transactions.stream()
-                    .filter(t -> t.getDateValeur() != null)
-                    .filter(t -> {
-                        LocalDate dv = t.getDateValeur();
-                        return !dv.isBefore(debutTrim) && !dv.isAfter(finCalcul);
-                    })
-                    .collect(Collectors.groupingBy(Transaction::getDateValeur));
-
-            // ── Calcul jour par jour ───────────────────────────────────────
-            BigDecimal soldeCourant    = soldeInitial;
-            BigDecimal totalDecouvert  = BigDecimal.ZERO; // cumul découvert sur le trimestre
-            BigDecimal tauxFC          = BigDecimal.ZERO; // taux retenu (constant pour une banque)
-
-            for (long i = 0; i < nbJours; i++) {
-                LocalDate jour = debutTrim.plusDays(i);
-
-                for (Transaction tx : txParJour.getOrDefault(jour, Collections.emptyList())) {
-                    BigDecimal credit = tx.getCredit() != null ? tx.getCredit() : BigDecimal.ZERO;
-                    BigDecimal debit  = tx.getDebit()  != null ? tx.getDebit()  : BigDecimal.ZERO;
-                    soldeCourant = soldeCourant.add(credit).subtract(debit);
-                }
-
-                ResultatJournalier resultat = calculateur.calculerJour(banque, jour, soldeCourant);
-
-                BigDecimal tvaJour = resultat.agiosHT()
-                        .multiply(TAUX_TVA)
-                        .divide(BigDecimal.valueOf(100), SCALE, ROUNDING);
-                BigDecimal ttcJour = resultat.agiosHT().add(tvaJour);
-
-                enregistrerJournalier(jour, banque, type, agios,
-                        soldeCourant, resultat, tvaJour, ttcJour, null);
-
-                totalHT  = totalHT.add(resultat.agiosHT());
-                totalTVA = totalTVA.add(tvaJour);
-                totalTTC = totalTTC.add(ttcJour);
-                if (resultat.baseCalcul().compareTo(BigDecimal.ZERO) > 0) {
-                    nbJoursCalcules++;
-                    totalDecouvert = totalDecouvert.add(resultat.baseCalcul());
-                    if (tauxFC.compareTo(BigDecimal.ZERO) == 0) tauxFC = resultat.tauxApplique();
-                }
-            }
-
-            // Persistance
-            persisterTotaux(agios, agiosCree, totalHT, totalTVA, totalTTC, nbJoursCalcules);
-
-            BigDecimal decouvertMoyen = nbJoursCalcules > 0
-                    ? totalDecouvert.divide(BigDecimal.valueOf(nbJoursCalcules), SCALE, ROUNDING)
-                    : BigDecimal.ZERO;
-
-            log.info("FC — {} T{}/{} : HT={} TVA={} TTC={}" +
-                            " | {}/{} jours découvert | taux={}% | cumul découvert={} | moy/jour={}",
-                    banque.getNom(), trimNum, annee,
-                    totalHT, totalTVA, totalTTC,
-                    nbJoursCalcules, nbJours,
-                    tauxFC, totalDecouvert.setScale(SCALE, ROUNDING), decouvertMoyen);
-            return; // log déjà émis, on sort
         }
 
+        // ── Groupement par dateValeur ──────────────────────────────────
+        Map<LocalDate, List<Transaction>> txParJour = transactions.stream()
+                .filter(t -> t.getDateValeur() != null)
+                .filter(t -> {
+                    LocalDate dv = t.getDateValeur();
+                    return !dv.isBefore(debutTrim) && !dv.isAfter(finCalcul);
+                })
+                .collect(Collectors.groupingBy(Transaction::getDateValeur));
+
+        // ── Calcul jour par jour ───────────────────────────────────────
+        BigDecimal soldeCourant    = soldeInitial;
+        BigDecimal totalDecouvert  = BigDecimal.ZERO; // cumul découvert sur le trimestre
+        BigDecimal tauxFC          = BigDecimal.ZERO; // taux retenu (constant pour une banque)
+
+        for (long i = 0; i < nbJours; i++) {
+            LocalDate jour = debutTrim.plusDays(i);
+
+            for (Transaction tx : txParJour.getOrDefault(jour, Collections.emptyList())) {
+                BigDecimal credit = tx.getCredit() != null ? tx.getCredit() : BigDecimal.ZERO;
+                BigDecimal debit  = tx.getDebit()  != null ? tx.getDebit()  : BigDecimal.ZERO;
+                soldeCourant = soldeCourant.add(credit).subtract(debit);
+            }
+
+            ResultatJournalier resultat = calculateur.calculerJour(banque, jour, soldeCourant);
+
+            BigDecimal tvaJour = resultat.agiosHT()
+                    .multiply(TAUX_TVA)
+                    .divide(BigDecimal.valueOf(100), SCALE, ROUNDING);
+            BigDecimal ttcJour = resultat.agiosHT().add(tvaJour);
+
+            enregistrerJournalier(jour, banque, type, agios,
+                    soldeCourant, resultat, tvaJour, ttcJour, null);
+
+            totalHT  = totalHT.add(resultat.agiosHT());
+            totalTVA = totalTVA.add(tvaJour);
+            totalTTC = totalTTC.add(ttcJour);
+            if (resultat.baseCalcul().compareTo(BigDecimal.ZERO) > 0) {
+                nbJoursCalcules++;
+                totalDecouvert = totalDecouvert.add(resultat.baseCalcul());
+                if (tauxFC.compareTo(BigDecimal.ZERO) == 0) tauxFC = resultat.tauxApplique();
+            }
+        }
+
+        // Persistance
+        persisterTotaux(agios, agiosCree, totalHT, totalTVA, totalTTC, nbJoursCalcules);
+
+        BigDecimal decouvertMoyen = nbJoursCalcules > 0
+                ? totalDecouvert.divide(BigDecimal.valueOf(nbJoursCalcules), SCALE, ROUNDING)
+                : BigDecimal.ZERO;
+
+        log.info("FC — {} T{}/{} : HT={} TVA={} TTC={}" +
+                        " | {}/{} jours découvert | taux={}% | cumul découvert={} | moy/jour={}",
+                banque.getNom(), trimNum, annee,
+                totalHT, totalTVA, totalTTC,
+                nbJoursCalcules, nbJours,
+                tauxFC, totalDecouvert.setScale(SCALE, ROUNDING), decouvertMoyen);
+    }
+
+    /** Jour calculé pour un marché, en attente d'enregistrement sur l'agios de ce marché. */
+    private record JourMarche(LocalDate jour, ResultatJournalier resultat, BigDecimal tva, BigDecimal ttc) {}
+
+    /**
+     * Flux multi-marché (préfinancement trimestriel, droits constatés, factoring ; GBAN-92) : un agios par banque, marché
+     * et période. L'encours de chaque marché est reconstitué depuis ses opérations payées, indépendamment du solde
+     * comptable. Pour chaque marché : l'agios payé n'est jamais recalculé (ses lignes journalières restent figées) ;
+     * l'agios à payer est recalculé ; un marché sans agios en reçoit un s'il a au moins un jour d'encours ou un montant.
+     *
+     * <p>Une période encore portée par un agios sans marché (antérieure à la division par marché) n'est pas calculée par
+     * marché : payé, il est figé ; à payer, il aurait dû être divisé par la migration V110 et il est signalé.</p>
+     */
+    private void recalculerPeriodeParMarche(Banque banque, AgiosCalculateurMultiMarche calculateur, int num, int annee,
+                                            LocalDate debut, long nbJours) {
+        TypeAgios type = calculateur.getType();
+        List<Agios> existants = agiosRepository
+                .findByBanqueIdAndTypeAgiosAndPeriodeNumeroAndAnneeAndAgiosPrincipalIdIsNullOrderByIdAsc(banque.getId(), type, num, annee);
+
+        Optional<Agios> sansMarche = existants.stream().filter(a -> a.getMarche() == null).findFirst();
+        if (sansMarche.isPresent()) {
+            Agios historique = sansMarche.get();
+            if (historique.getStatus() == Status.PAYE) {
+                log.debug("{} période {}/{} banque {} : agios {} payé sans marché, période figée",
+                        type, num, annee, banque.getNom(), historique.getId());
+            } else {
+                log.warn("{} période {}/{} banque {} : agios {} à payer sans marché (non divisé par V110), période non recalculée",
+                        type, num, annee, banque.getNom(), historique.getId());
+            }
+            return;
+        }
+
+        Map<Long, Agios> agiosParMarche = new HashMap<>();
+        existants.forEach(a -> agiosParMarche.put(a.getMarche().getId(), a));
+
+        // 1. Calcul jour par jour, en mémoire, regroupé par marché.
+        Map<Long, Marche> marches = new LinkedHashMap<>();
+        Map<Long, List<JourMarche>> joursParMarche = new LinkedHashMap<>();
+        for (long i = 0; i < nbJours; i++) {
+            LocalDate jour = debut.plusDays(i);
+            for (AgiosCalculateurMultiMarche.ResultatParMarche r : calculateur.calculerJourParMarche(banque, jour)) {
+                ResultatJournalier res = r.resultat();
+                BigDecimal tvaJour = res.agiosHT().multiply(TAUX_TVA).divide(BigDecimal.valueOf(100), SCALE, ROUNDING);
+                marches.putIfAbsent(r.marche().getId(), r.marche());
+                joursParMarche.computeIfAbsent(r.marche().getId(), k -> new ArrayList<>())
+                        .add(new JourMarche(jour, res, tvaJour, res.agiosHT().add(tvaJour)));
+            }
+        }
+
+        // 2. Enregistrement sur l'agios de chaque marché.
+        for (Map.Entry<Long, List<JourMarche>> entree : joursParMarche.entrySet()) {
+            Marche marche = marches.get(entree.getKey());
+            Agios agios = agiosParMarche.get(entree.getKey());
+            if (agios != null && agios.getStatus() == Status.PAYE) {
+                log.debug("{} période {}/{} banque {} marché {} : agios {} payé, calcul arrêté",
+                        type, num, annee, banque.getNom(), marche.getNumero(), agios.getId());
+                continue;
+            }
+
+            BigDecimal totalHT = BigDecimal.ZERO, totalTVA = BigDecimal.ZERO, totalTTC = BigDecimal.ZERO;
+            int joursAvecEncours = 0;
+            for (JourMarche j : entree.getValue()) {
+                totalHT  = totalHT.add(j.resultat().agiosHT());
+                totalTVA = totalTVA.add(j.tva());
+                totalTTC = totalTTC.add(j.ttc());
+                if (j.resultat().baseCalcul().signum() > 0) joursAvecEncours++;
+            }
+            if (agios == null) {
+                if (joursAvecEncours == 0 && totalTTC.signum() == 0) {
+                    continue; // marché sans encours sur la période : pas d'agios
+                }
+                agios = creerAgiosPrevu(banque, type, num, annee, marche);
+            }
+
+            for (JourMarche j : entree.getValue()) {
+                enregistrerJournalier(j.jour(), banque, type, agios, j.resultat().baseCalcul(), j.resultat(), j.tva(), j.ttc(), marche);
+            }
+            persisterTotaux(agios, false, totalHT, totalTVA, totalTTC, joursAvecEncours);
+
+            log.info("{} — {} {}/{} marché {} : HT={} TVA={} TTC={} | {}/{} jours avec encours",
+                    type, banque.getNom(), num, annee, marche.getNumero(), totalHT, totalTVA, totalTTC, joursAvecEncours, nbJours);
+        }
     }
 
     /**
@@ -515,15 +538,18 @@ public class AgiosOrchestrateurService {
 
     /**
      * Crée l'agios PREVU qui porte une période sans agios ni période calculée (GBAN-19, décision HMAYDA 21/11/2026) :
-     * « AGIOS / DROITS CONSTATÉS T4 2026 » ou « AGIOS / FACTORING 11/2026 », sans facturé, calculé et prévu à zéro
-     * jusqu'au premier calcul.
+     * « AGIOS / FACILITÉ DE CAISSE T4 2026 », ou pour un marché (GBAN-92, décision HMAYDA 03/12/2026)
+     * « AGIOS / DROITS CONSTATÉS T4 2026 – HZ/18/2025 » ou « AGIOS / FACTORING 11/2026 – M-12 », sans facturé, calculé à
+     * zéro jusqu'au premier calcul.
      */
-    private Agios creerAgiosPrevu(Banque banque, TypeAgios type, int trimNum, int annee) {
+    private Agios creerAgiosPrevu(Banque banque, TypeAgios type, int trimNum, int annee, Marche marche) {
         boolean mensuel = type.getPeriodeCalcul() == PeriodeCalculAgios.MENSUEL;
         String periode = mensuel ? String.format("%02d/%d", trimNum, annee) : "T" + trimNum + " " + annee;
-        String libelle = "AGIOS / " + type.getLibelle().toUpperCase(Locale.FRANCE) + " " + periode;
+        String libelle = "AGIOS / " + type.getLibelle().toUpperCase(Locale.FRANCE) + " " + periode
+                + (marche != null ? " – " + marche.getNumero() : "");
         Agios agios = new Agios();
         agios.setBanque(banque);
+        agios.setMarche(marche);
         agios.setStatus(Status.PREVU);
         agios.setTypeAgios(type);
         agios.setPeriodicite(mensuel ? "MENSUEL" : "TRIMESTRIEL");

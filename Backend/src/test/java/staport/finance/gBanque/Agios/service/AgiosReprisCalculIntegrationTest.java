@@ -37,7 +37,7 @@ class AgiosReprisCalculIntegrationTest extends AbstractIntegrationTest {
         Long agiosId = jdbc.queryForObject("SELECT id FROM agios WHERE banque_id=? AND type_agios='FACTORING' AND annee=? AND periode_numero=1",
                 Long.class, BANQUE, annee);
         assertThat(jdbc.queryForObject("SELECT status || '|' || libelle FROM agios WHERE id=?", String.class, agiosId))
-                .isEqualTo("PREVU|AGIOS / FACTORING 01/" + annee);
+                .isEqualTo("PREVU|AGIOS / FACTORING 01/" + annee + " – M-REPRIS");
         BigDecimal sommeCreee = jdbc.queryForObject("SELECT sum(agios_ttc) FROM agios_journalier WHERE agios_id=?", BigDecimal.class, agiosId);
         assertThat(sommeCreee).as("agios créé avec du détail").isPositive();
         assertThat(jdbc.queryForObject("SELECT montant_calcule FROM agios WHERE id=?", BigDecimal.class, agiosId)).isEqualByComparingTo(sommeCreee);

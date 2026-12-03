@@ -165,6 +165,7 @@ public class AgiosService implements IAgiosService {
         Agios complement = new Agios();
         complement.setAgiosPrincipalId(principal.getId());
         complement.setBanque(principal.getBanque());
+        complement.setMarche(principal.getMarche());
         complement.setTypeAgios(principal.getTypeAgios());
         complement.setPeriodicite(principal.getPeriodicite());
         complement.setPeriodeNumero(principal.getPeriodeNumero());
@@ -276,6 +277,7 @@ public class AgiosService implements IAgiosService {
             ColonneExport.texte("libelle", "Libellé", 20f, AgiosResponseDto::libelle),
             ColonneExport.texte("banque", "Banque", 12f, AgiosResponseDto::banqueNom),
             ColonneExport.texte("type", "Type", 12f, a -> a.typeAgios() != null ? a.typeAgios().getLibelle() : null),
+            ColonneExport.texte("marche", "Marché", 10f, AgiosResponseDto::marcheNumero),
             ColonneExport.centre("periode", "Période", 8f, a -> a.annee() == null ? null : periodeLabel(a)),
             ColonneExport.montant("montantFacture", "Facturé (MAD)", 11f, AgiosResponseDto::montantFacture),
             ColonneExport.montant("montantCalcule", "Calculé TTC (MAD)", 11f, AgiosResponseDto::montantCalcule),
@@ -323,6 +325,10 @@ public class AgiosService implements IAgiosService {
                 || (dto.annee() != null && !dto.annee().equals(agios.getAnnee()))
                 || (dto.montantCalcule() != null && agios.getMontantCalcule() != null
                         && dto.montantCalcule().compareTo(agios.getMontantCalcule()) != 0);
+        if (identiteModifiee && agios.getMarche() != null) {
+            throw new AgiosBusinessException("Cet agios est calculé pour le marché " + agios.getMarche().getNumero()
+                    + " : sa banque, son type, sa période et son calculé ne se modifient pas.");
+        }
         if (identiteModifiee && agios.estComplement()) {
             throw new AgiosBusinessException("Un complément suit son agios principal : sa banque, son type, sa période et son calculé ne se modifient pas.");
         }

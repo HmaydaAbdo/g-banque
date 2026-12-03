@@ -899,6 +899,10 @@ rapprochement bancaire, sans calcul manuel ni fichier de suivi isolé.
     agios fantôme.
   - **Factoring** : même logique, taux Factoring configuré, mais agrégation **mensuelle** plutôt
     que trimestrielle — un suivi plus fin pour cette charge.
+  - **Un agios par chantier** : pour le préfinancement, les droits constatés et le factoring, chaque
+    marché a son propre agios par période (« AGIOS / DROITS CONSTATÉS T4 2026 – HZ/18/2025 »), avec son
+    calcul, sa facture et son rapprochement. Le coût financier de chaque chantier se lit directement,
+    marché par marché, et une contestation auprès de la banque porte sur un montant précis.
   - Pour les trois charges liées aux marchés (Préfinancement, Droits Constatés, Factoring), le taux
     appliqué est résolu selon une règle de priorité : ligne spécifique au marché en premier, sinon
     ligne générale de la banque.
