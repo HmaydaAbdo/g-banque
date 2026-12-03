@@ -50,8 +50,9 @@ public class MarcheDossierPdfService {
     private static final String[] ENTETES_DECOMPTES =
             {"Libellé", "Observation", "Banque d'encaissement", "Montant (MAD)", "Date émission", "Date opération", "Date valeur", "Statut"};
     private static final String[] ENTETES_SOMMAIRE = {"N° marché", "Nom", "Banque", "Montant du marché (MAD)",
-            "Reste préfinancement (MAD)", "Reste droits constatés (MAD)", "Reste factoring (MAD)", "Décomptes encaissés (MAD)"};
-    private static final float[] LARGEURS_SOMMAIRE = {12, 19, 9, 12, 12, 12, 12, 12};
+            "Reste préfinancement (MAD)", "Reste droits constatés (MAD)", "Reste factoring (MAD)", "Décomptes encaissés (MAD)",
+            "Reste à encaisser (MAD)"};
+    private static final float[] LARGEURS_SOMMAIRE = {10, 14, 8, 11, 12, 12, 11, 11, 11};
     private static final float[] LARGEURS_DECOMPTES = {18, 20, 14, 12, 9, 9, 9, 9};
 
     private final IMarcheService marcheService;
@@ -161,7 +162,8 @@ public class MarcheDossierPdfService {
     private static void ecrireSommaire(Document doc, PdfWriter writer, List<Donnees> dossiers) throws DocumentException {
         doc.add(Charte.titre("Sommaire — marchés actifs"));
         doc.add(Charte.sousTitre("Exporté le " + LocalDate.now().format(DATE_FMT) + "  •  " + dossiers.size()
-                + " marché(s)  •  Reste à payer = déblocages - remboursements, tous statuts compris"));
+                + " marché(s)  •  Reste à payer = déblocages - remboursements, tous statuts compris"
+                + "  •  Reste à encaisser = montant du marché - décomptes encaissés"));
 
         if (dossiers.isEmpty()) {
             doc.add(Charte.sousTitre("Aucun marché actif."));
@@ -178,6 +180,7 @@ public class MarcheDossierPdfService {
         BigDecimal totalDroits = BigDecimal.ZERO;
         BigDecimal totalFactoring = BigDecimal.ZERO;
         BigDecimal totalDecomptes = BigDecimal.ZERO;
+        BigDecimal totalResteAEncaisser = BigDecimal.ZERO;
         for (Donnees d : dossiers) {
             Marche m = d.marche();
             BigDecimal prefi = reste(d.prefinancements());
@@ -189,6 +192,10 @@ public class MarcheDossierPdfService {
             totalFactoring = totalFactoring.add(factoring);
             BigDecimal decomptes = decomptesEncaisses(d.decomptes());
             totalDecomptes = totalDecomptes.add(decomptes);
+            BigDecimal resteAEncaisser = m.getMontant() == null ? null : m.getMontant().subtract(decomptes);
+            if (resteAEncaisser != null) {
+                totalResteAEncaisser = totalResteAEncaisser.add(resteAEncaisser);
+            }
             table.addCell(Charte.donnee(m.getNumero(), F_CELLULE, Element.ALIGN_LEFT));
             table.addCell(Charte.donnee(m.getNom(), F_CELLULE, Element.ALIGN_LEFT));
             table.addCell(Charte.donnee(m.getBanque() == null ? null : m.getBanque().getNom(), F_CELLULE, Element.ALIGN_LEFT));
@@ -198,9 +205,10 @@ public class MarcheDossierPdfService {
             table.addCell(celluleReste(factoring));
             table.addCell(decomptes.signum() == 0 ? Charte.donnee(null, Charte.discrete(TAILLE), Element.ALIGN_RIGHT)
                     : Charte.donnee(MontantFormatter.format(decomptes), Charte.police(TAILLE, false, Ton.VERT), Element.ALIGN_RIGHT));
+            table.addCell(resteAEncaisser == null ? Charte.donnee(null, F_CELLULE, Element.ALIGN_RIGHT) : celluleReste(resteAEncaisser));
         }
         table.addCell(Charte.total("TOTAL — " + dossiers.size() + " marché(s)", F_TOTAL, Element.ALIGN_LEFT, 3));
-        for (BigDecimal total : List.of(totalMarches, totalPrefi, totalDroits, totalFactoring, totalDecomptes)) {
+        for (BigDecimal total : List.of(totalMarches, totalPrefi, totalDroits, totalFactoring, totalDecomptes, totalResteAEncaisser)) {
             table.addCell(Charte.total(MontantFormatter.format(total), F_TOTAL, Element.ALIGN_RIGHT, 1));
         }
         Charte.ajouterAvecTotal(doc, writer, table, 2);
@@ -214,7 +222,7 @@ public class MarcheDossierPdfService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    /** Reste à payer : « — » s'il est nul, sinon vert (positif) ou rouge (négatif). */
+    /** Reste à payer ou à encaisser : « — » s'il est nul, sinon vert (positif) ou rouge (négatif). */
     private static PdfPCell celluleReste(BigDecimal reste) {
         boolean nul = reste.signum() == 0;
         return Charte.donnee(nul ? null : MontantFormatter.format(reste),

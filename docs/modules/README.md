@@ -1413,7 +1413,9 @@ Finance.
     marché actif : numéro, nom, banque, montant du marché, reste à payer en préfinancement, en droits
     constatés et en factoring — reste à payer = déblocages moins remboursements, tous statuts compris ; un
     reste nul s'affiche « — » — et les **décomptes encaissés** (somme des décomptes au statut Payé ; depuis le
-    02/12/2026), avec une ligne TOTAL), puis reprend le **dossier de chacun des marchés actifs**, par numéro
+    02/12/2026) et le **reste à encaisser** (montant du marché moins les décomptes encaissés, c'est-à-dire
+    au statut Payé — un décompte Prévu reste à encaisser ; vert s'il est positif, rouge s'il est négatif,
+    « — » s'il est nul ; depuis le 03/12/2026), avec une ligne TOTAL), puis reprend le **dossier de chacun des marchés actifs**, par numéro
     de marché, chaque dossier commençant sur une nouvelle page. Les marchés archivés n'y figurent pas.
 - **Exporter le dossier PDF d'un marché** : un seul document regroupe tout ce que G-Banque sait du
   marché. Depuis le 02/12/2026, la fiche du marché et les sections s'enchaînent sans saut de page (une

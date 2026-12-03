@@ -130,7 +130,10 @@ class MarcheDossierPdfServiceTest {
         assertThat(pages).hasSize(3);
         assertThat(pages.get(0)).contains("Sommaire — marchés actifs").contains("2 marché(s)")
                 .contains("04/2023/DRETLO").contains("20/2025/AREPGON").contains("Reste préfinancement")
-                .contains("TOTAL — 2 marché(s)").contains("déblocages - remboursements");
+                .contains("TOTAL — 2 marché(s)").contains("déblocages - remboursements")
+                .contains("Reste à encaisser").contains("montant du marché - décomptes encaissés")
+                // 12 500 000 - 999 (décompte payé) et 500 - 0 ; total 12 499 501 + 500
+                .contains("12 499 001,00").contains("500,00").contains("12 499 501,00");
         assertThat(pages.get(1)).contains("Dossier du marché 04/2023/DRETLO").contains("Préfinancements").contains("Décomptes");
         assertThat(pages.get(2)).contains("Dossier du marché 20/2025/AREPGON").contains("ASSAZAG");
     }

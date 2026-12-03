@@ -680,7 +680,9 @@ l'archivage dans ce cas.
 Bouton **Export global**, à côté de **Exporter** (équipe Finance ou administrateur système ; une info-bulle rappelle ce qu'il fait) : ignore les filtres et génère un seul
 document PDF. La première page est un **sommaire** : une ligne par marché actif avec son montant et son
   reste à payer en préfinancement, droits constatés et factoring (déblocages − remboursements, tous
-  statuts compris), et le total de chaque reste. Suit le dossier complet de chaque marché actif (voir
+  statuts compris), ses décomptes encaissés (statut Payé) et son **reste à encaisser** (montant du
+  marché moins les décomptes encaissés ; un décompte encore Prévu compte comme restant à encaisser),
+  et le total de chaque colonne. Suit le dossier complet de chaque marché actif (voir
   ci-dessous), chacun commençant sur une nouvelle page. Les marchés archivés n'y figurent pas.
 
 ### Télécharger le dossier PDF d'un marché
