@@ -60,7 +60,7 @@ export interface ReglageFeteRequest {
   nombreJours: number;
 }
 
-/** Date souhaitée d'une demande « À signer DT » qui change avec la modification. */
+/** Date souhaitée d'une demande « À valider DT » qui change avec la modification. */
 export interface ChangementDateSouhaitee {
   demandeId: number;
   referenceContexte: string;
@@ -70,6 +70,6 @@ export interface ChangementDateSouhaitee {
 }
 
 export interface ImpactJoursFeries {
-  /** Demandes « À signer DT » dont la date souhaitée a été recalculée. */
+  /** Demandes « À valider DT » dont la date souhaitée a été recalculée. */
   changements: ChangementDateSouhaitee[];
 }

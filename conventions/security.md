@@ -135,6 +135,7 @@ spring.data.web.pageable.max-page-size
 # Actuator
 
 * `/actuator/health` est public.
+* La santé ne reflète que ce dont l'application a besoin pour répondre (base de données, disque). Un service externe comme la messagerie n'y entre pas (`management.health.mail.enabled: false`) : ses échecs sont journalisés.
 * `/actuator/prometheus` est public — accès requis par le scraper Prometheus (pas d'authentification possible dans ce contexte). Ce point de terminaison n'expose que des métriques techniques agrégées, sans données sensibles.
 * Tous les autres endpoints `/actuator/**` sont réservés à `SYSTEM_ADMIN`.
 * Ne jamais exposer d'informations sensibles via Actuator.

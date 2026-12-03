@@ -51,7 +51,7 @@ export class ParametresCautionService {
 
   /**
    * Chaque modification est enregistrée aussitôt : les jours non ouvrés des années enregistrées sont réécrits et les
-   * dates souhaitées des demandes « À signer DT » recalculées (GBAN-89) ; la réponse liste celles qui ont changé.
+   * dates souhaitées des demandes « À valider DT » recalculées (GBAN-89) ; la réponse liste celles qui ont changé.
    */
   confirmerFete(dto: ConfirmationFeteRequest): Observable<ImpactJoursFeries> {
     return this.http.put<ImpactJoursFeries>(`${this.apiUrl}/jours-feries/confirmations`, dto);

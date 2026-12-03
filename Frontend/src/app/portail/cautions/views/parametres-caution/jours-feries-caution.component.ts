@@ -73,7 +73,7 @@ export function lignesParDate(jours: JourFerie[]): LigneJourFerie[] {
  * Jours non ouvrés du domaine Caution (GBAN-82, GBAN-89) : samedis, dimanches et jours fériés, exclus des jours ouvrés
  * pour la date souhaitée proposée, le compte à rebours et l'urgence. L'année en cours et la suivante sont enregistrées
  * chaque 1er janvier. Toute modification de l'administrateur est enregistrée aussitôt : les jours non ouvrés sont
- * réécrits et les dates souhaitées des demandes « À signer DT » recalculées ; celles qui ont changé sont affichées.
+ * réécrits et les dates souhaitées des demandes « À valider DT » recalculées ; celles qui ont changé sont affichées.
  * Finance et Marchés voient le calendrier en lecture seule.
  */
 @Component({
@@ -105,7 +105,7 @@ export function lignesParDate(jours: JourFerie[]): LigneJourFerie[] {
     Samedis, dimanches et jours fériés sont exclus des jours ouvrés : date souhaitée proposée, compte à rebours et urgence.
     L’année en cours et la suivante sont enregistrées automatiquement chaque 1er janvier. Les fêtes religieuses sont
     estimées d’après le calendrier hégirien ; l’administrateur confirme ou corrige chaque date dès l’annonce officielle du
-    ministère des Habous. Chaque modification recalcule aussitôt les dates souhaitées des demandes « À signer DT ».
+    ministère des Habous. Chaque modification recalcule aussitôt les dates souhaitées des demandes « À valider DT ».
   </p>
 
   @if (!loading && !erreur) {
@@ -305,7 +305,7 @@ export function lignesParDate(jours: JourFerie[]): LigneJourFerie[] {
     </div>
   }
   <p class="m-0 mt-3 text-xs text-color-secondary">
-    L’enregistrement recalcule aussitôt les dates souhaitées des demandes « À signer DT » concernées, y compris celles saisies à la main.
+    L’enregistrement recalcule aussitôt les dates souhaitées des demandes « À valider DT » concernées, y compris celles saisies à la main.
   </p>
 
   <ng-template pTemplate="footer">
@@ -319,7 +319,7 @@ export function lignesParDate(jours: JourFerie[]): LigneJourFerie[] {
 <p-dialog [(visible)]="resultatVisible" header="Dates souhaitées recalculées" [modal]="true" [draggable]="false" styleClass="pg-dialog"
           [style]="{ width: '40rem' }" [breakpoints]="{ '720px': '95vw' }">
   <p class="m-0 mb-3 text-sm text-700">
-    {{ changements.length }} demande{{ changements.length > 1 ? 's' : '' }} « À signer DT » change{{ changements.length > 1 ? 'nt' : '' }}
+    {{ changements.length }} demande{{ changements.length > 1 ? 's' : '' }} « À valider DT » change{{ changements.length > 1 ? 'nt' : '' }}
     de date souhaitée. Le compte à rebours et l’urgence suivent.
   </p>
   <div class="pg-table">
@@ -512,7 +512,7 @@ export class JoursFeriesCautionComponent implements OnInit {
     this.feteEnCours = null;
   }
 
-  /** Enregistre la modification : les dates souhaitées des demandes « À signer DT » sont recalculées dans la foulée. */
+  /** Enregistre la modification : les dates souhaitées des demandes « À valider DT » sont recalculées dans la foulée. */
   enregistrer(): void {
     if (this.mode === 'ajouter') this.ajoutForm.markAllAsTouched();
     if (!this.saisieValide || this.enregistrement) return;

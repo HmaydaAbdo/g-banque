@@ -118,6 +118,10 @@ management:
   health:
     db:
       enabled: true
+    # La messagerie est un service externe : sa panne ne doit pas rendre le backend « unhealthy » (GBAN-95).
+    # Les échecs d'envoi restent journalisés.
+    mail:
+      enabled: false
   metrics:
     tags:
       application: ${spring.application.name}
