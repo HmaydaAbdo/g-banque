@@ -40,6 +40,8 @@ L'écran **Demandes de caution** propose deux vues :
   d'ouvrage ; la liste **État** filtre par état.
 - **Kanban** : cinq colonnes, une par état du circuit (**À valider DT**, **À valider DAF**, **À récupérer par secrétariat**, **À déposer sur le portail**, **Refusée**). Chaque carte rappelle le mode de dépôt et propose **Modifier** (tant que la demande est « À valider DT ») et **Imprimer** ; une demande refusée affiche son motif. Les cartes ne peuvent pas être déplacées : l'état change à chaque validation ou refus. Une carte d'appel d'offres rappelle aussi sa date d'ouverture et son compte à rebours.
 
+Si la liste ne peut pas être chargée, le Tableau comme le Kanban affichent « Les demandes n’ont pas pu être chargées » avec un lien **Réessayer**.
+
 Les demandes sont **triées par date d'ouverture, la plus proche en premier** (celles sans date d'ouverture viennent en dernier). Sous chaque date d'ouverture, une étiquette indique les jours restants ; la légende sous les onglets **Tableau** / **Kanban** la rappelle :
 
 - **J-12** (gris) : l'ouverture est dans les délais ;

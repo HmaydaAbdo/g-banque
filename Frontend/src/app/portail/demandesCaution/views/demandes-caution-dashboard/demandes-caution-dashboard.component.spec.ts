@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { DemandeCautionService } from '../../services/demande-caution.service';
 import { CircuitDemandeService } from '../../services/circuit-demande.service';
 import { AuthService } from '../../../../auth/services/auth.service';
@@ -174,5 +174,22 @@ describe('DemandesCautionDashboardComponent — circuit sans papier et impressio
     const cellules = Array.from(el.querySelectorAll('tbody tr.ligne td.ouverture')).map(td => td.textContent?.replace(/\s+/g, ''));
     expect(cellules).toEqual(['08/12/2026Dépassée', '08/12/2026J-4·urgent', '08/12/2026J-12', '—']);
     expect(el.querySelector('.legende')?.textContent).toContain('3 jours ouvrés ou moins avant l’ouverture');
+  });
+
+  it('GBAN-80 : un échec de chargement affiche une erreur et « Réessayer », jamais la liste vide', () => {
+    creer();
+    const service = TestBed.inject(DemandeCautionService) as jasmine.SpyObj<DemandeCautionService>;
+    const el = fixture.nativeElement as HTMLElement;
+    for (const vue of ['tableau', 'kanban'] as const) {
+      service.lister.and.returnValue(throwError(() => new Error('500')));
+      fixture.componentInstance.changerVue(vue);
+      fixture.detectChanges();
+      expect(el.querySelector('[role="alert"]')?.textContent).toContain('n’ont pas pu être chargées');
+      expect(el.textContent).not.toContain('Aucune demande');
+      service.lister.and.returnValue(of({ content: [], totalElements: 0 }) as never);
+      (el.querySelector('[role="alert"] button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(el.querySelector('[role="alert"]')).toBeNull();
+    }
   });
 });

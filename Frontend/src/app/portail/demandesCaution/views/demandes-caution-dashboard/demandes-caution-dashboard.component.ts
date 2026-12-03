@@ -41,7 +41,7 @@ type Direction = 'DT' | 'DAF';
       <p class="legende" aria-label="Compte à rebours avant l’ouverture"><span>Triées par date d’ouverture, la plus proche en premier.</span><span><app-compte-a-rebours [valeur]="exemplesLegende.depassee"></app-compte-a-rebours> ouverture passée</span><span><app-compte-a-rebours [valeur]="exemplesLegende.urgente"></app-compte-a-rebours> {{ delaiTexte }} ou moins avant l’ouverture</span><span><app-compte-a-rebours [valeur]="exemplesLegende.delais"></app-compte-a-rebours> dans les délais</span></p>
       @if (vue === 'tableau') {
         <section class="panel"><div class="panel-heading"><div><h2>Demandes enregistrées</h2><p>Filtre par état : <strong>{{ filtre ? libelle(filtre) : 'tous les états' }}</strong></p></div><div class="filters"><label>Rechercher <input type="search" [value]="recherche" (input)="changerRecherche($event)" placeholder="Référence, marché, maître d’ouvrage"></label><label>État <select (change)="changerFiltre($event)"><option value="" [selected]="!filtre">Tous les états</option>@for (statut of statuts; track statut) {<option [value]="statut" [selected]="filtre === statut">{{ libelle(statut) }}</option>}</select></label></div></div>
-          @if (loading) { <p role="status">Chargement des demandes…</p> } @else if (!demandes.length) { <div class="empty"><strong>Aucune demande à afficher</strong><span>Les demandes créées apparaîtront ici.</span></div> } @else {
+          @if (loading) { <p role="status">Chargement des demandes…</p> } @else if (erreur) { <div class="empty" role="alert"><strong>Les demandes n’ont pas pu être chargées</strong><button type="button" class="lien" (click)="recharger()"><i class="pi pi-refresh"></i> Réessayer</button></div> } @else if (!demandes.length) { <div class="empty"><strong>Aucune demande à afficher</strong><span>Les demandes créées apparaîtront ici.</span></div> } @else {
             <p-table [value]="demandes" dataKey="id" [lazy]="true" [paginator]="totalElements > 0" [rows]="taillePage" [first]="page * taillePage" [totalRecords]="totalElements"
                      [rowsPerPageOptions]="[10, 20, 50]" [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} sur {totalRecords}"
                      (onPage)="changerPageTable($event)" styleClass="p-datatable-sm" rowHover [expandedRowKeys]="lignesOuvertes" [tableStyle]="{ 'min-width': '0' }">
@@ -80,6 +80,8 @@ type Direction = 'DT' | 'DAF';
             </p-table>
           }
         </section>
+      } @else if (erreur) {
+        <section class="panel"><div class="empty" role="alert"><strong>Les demandes n’ont pas pu être chargées</strong><button type="button" class="lien" (click)="recharger()"><i class="pi pi-refresh"></i> Réessayer</button></div></section>
       } @else {
         <section class="kanban" aria-label="Demandes par état">
           @for (colonne of colonnes; track colonne.statut) {
@@ -135,6 +137,7 @@ export class DemandesCautionDashboardComponent implements OnInit {
   taillePage = 20;
   recherche = '';
   loading = true;
+  erreur = false;
   vue: 'tableau' | 'kanban' = 'tableau';
   /** Demandes cochées (par identifiant), conservées d'une page de la liste à l'autre ; toutes s'impriment, quel que soit leur état. */
   readonly selection = new Map<number, DemandeCautionResponseDto>();
@@ -281,15 +284,18 @@ export class DemandesCautionDashboardComponent implements OnInit {
   }
   libelleDepot(mode: ModeDepot): string { return LIBELLES_MODE_DEPOT[mode]; }
   libelleType(type: DemandeCautionResponseDto['typeCaution']): string { return LIBELLES_TYPE_CAUTION[type] ?? type; }
+  recharger(): void { this.chargerListe(); }
+
   private chargerListe(): void {
     this.loading = true;
+    this.erreur = false;
     if (this.vue === 'kanban') {
       forkJoin(this.statuts.map(statut => this.service.lister(statut, this.recherche, 0, 100))).subscribe({
         next: resultats => { this.colonnes = this.statuts.map((statut, i) => ({ statut, demandes: resultats[i].content, total: resultats[i].totalElements })); this.loading = false; },
-        error: () => { this.loading = false; },
+        error: () => { this.loading = false; this.erreur = true; },
       });
       return;
     }
-    this.service.lister(this.filtre || null, this.recherche, this.page, this.taillePage).subscribe({ next: result => { this.demandes = result.content; this.totalElements = result.totalElements; this.loading = false; }, error: () => { this.loading = false; } });
+    this.service.lister(this.filtre || null, this.recherche, this.page, this.taillePage).subscribe({ next: result => { this.demandes = result.content; this.totalElements = result.totalElements; this.loading = false; }, error: () => { this.loading = false; this.erreur = true; } });
   }
 }
