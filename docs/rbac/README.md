@@ -2884,7 +2884,7 @@ retenu côté backend.
 
 ---
 
-### Visibilité sidebar (`sidebar.component.ts`)
+### Visibilité sidebar et barre du haut (`sidebar.component.ts`, `navbar.component.ts`)
 
 | Item | `requiredAuthority` |
 |---|---|
@@ -2892,6 +2892,9 @@ retenu côté backend.
 
 **Corrigé pendant ce sweep** : l'entrée n'avait auparavant aucun `requiredAuthority`, incohérente
 avec le guard de route corrigé ci-dessus.
+
+Le même lien de la barre du haut porte la même restriction (corrigé le 03/12/2026, GBAN-75 : il
+restait visible des comptes Marchés, qui tombaient sur « Accès non autorisé »).
 
 ---
 

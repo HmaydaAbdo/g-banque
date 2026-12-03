@@ -60,7 +60,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   allMenuItems: MenuItem[] = [
     { label: 'Accueil', icon: 'pi pi-home', routerLink: '/portail/accueil' },
-    { label: 'Historique des Rapprochements', routerLink: '/portail/rapprochement/historique', icon: 'pi pi-history' },
+    { label: 'Historique des Rapprochements', routerLink: '/portail/rapprochement/historique', icon: 'pi pi-history', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
     { label: 'Comptes Bancaires', icon: 'pi pi-wallet', routerLink: '/portail/comptes-bancaires', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
     { label: 'Lignes Ponctuelles', icon: 'pi pi-receipt', routerLink: '/portail/lignes-fonctionnelles-encours', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
   ];
