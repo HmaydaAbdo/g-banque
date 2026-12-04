@@ -1109,3 +1109,16 @@ div.flex.flex-column.gap-1.px-2 {
   .text-700 { color: var(--color-text-primary)   !important; }
   .text-600 { color: var(--color-text-primary)   !important; }
 }
+
+// =============================================================================
+// Lisibilité : étiquettes à texte blanc et notification d'erreur (contraste d'au moins 4,5)
+// =============================================================================
+.p-tag.p-tag-warning { background: #c2410c; color: #fff; }
+.p-tag.p-tag-success { background: #15803d; color: #fff; }
+
+:root:not([data-theme="dark"]) .p-toast .p-toast-message.p-toast-message-error {
+  color: #991b1b;
+
+  .p-toast-message-icon,
+  .p-toast-icon-close { color: #991b1b; }
+}

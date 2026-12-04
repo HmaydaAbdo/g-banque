@@ -10,6 +10,7 @@ import { appHttpInterceptorInterceptor } from "./auth/interceptors/app-http-inte
 import { DatePipe } from "@angular/common";
 import { ConfirmationService, MessageService } from "primeng/api";
 import { AuthService } from "./auth/services/auth.service";
+import { provideMoletteSansEffetSurLesMontants } from "./shared/saisie/molette-champs-numeriques";
 
 // Enregistre la locale française pour Angular (DatePipe, DecimalPipe, etc.)
 registerLocaleData(localeFr);
@@ -23,6 +24,7 @@ export const appConfig: ApplicationConfig = {
     MessageService,
     ConfirmationService,
     DatePipe,
+    provideMoletteSansEffetSurLesMontants(),
     { provide: LOCALE_ID, useValue: 'fr' },
     // Session portée par les cookies HttpOnly : récupérée avant le premier routage (guards).
     {
