@@ -263,12 +263,14 @@
   padding        : 0;
   border         : none;
 
-  // Total : filet au-dessus, collé en bas de la tuile
+  // Total : filet au-dessus, collé en bas de la tuile ; un montant trop large passe sous son libellé au lieu
+  // d'être coupé (hauteur minimale prévue pour les deux lignes, pour que les filets des deux tuiles restent alignés)
   &--total {
+    flex-wrap  : wrap;
     margin-top : auto;
     padding-top: var(--space-3);
     border-top : var(--border-width-hairline) solid var(--color-border);
-    min-height : 40px;
+    min-height : 46px;
 
     .bank-card__line-label,
     .bank-card__line-value {
