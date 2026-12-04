@@ -78,7 +78,7 @@ class AgiosFusionIntegrationTest extends AbstractIntegrationTest {
         assertThat(groupe.marcheId()).isNull();
         assertThat(groupe.montantCalcule()).isEqualByComparingTo("150.00");
         assertThat(groupe.libelle()).isEqualTo("AGIOS / DROITS CONSTATÉS T4 2026 – FUSION M-1, M-2");
-        assertThat(groupe.observation()).isEqualTo("Fusion des agios n° 974201, 974202");
+        assertThat(groupe.observation()).isEqualTo("Droits Constatés – Marchés M-1, M-2 – T4 2026");
         assertThat(groupe.typeAgios()).isEqualTo(TypeAgios.DROIT_CONSTATE);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agios WHERE agios_groupe_id = ?", Integer.class, groupe.id())).isEqualTo(2);
 
@@ -184,7 +184,7 @@ class AgiosFusionIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Filtre marché : l'agios du marché, puis sa fusion une fois fusionné, dans la liste comme dans l'export")
     void filtreMarche() {
-        AgiosSearchDto parMarche = new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null, BANQUE + 1);
+        AgiosSearchDto parMarche = new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null, BANQUE + 1, null);
         assertThat(agiosService.searchAgios(parMarche, page()).getContent()).extracting(AgiosResponseDto::id).containsExactly(B);
 
         long groupe = agiosService.fusionner(List.of(A, B)).id();
@@ -202,6 +202,56 @@ class AgiosFusionIntegrationTest extends AbstractIntegrationTest {
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    @Test
+    @DisplayName("Candidats : seuls les groupes d'au moins deux agios à payer de même banque, type et période ; un agios fusionné en sort")
+    void candidatsALaFusion() {
+        agios(974205L, 3, BANQUE + 1, "5.00", "PREVU");   // DC T3 2026, marché M-2 : forme un groupe avec D
+
+        assertThat(candidatsDeLaBanque()).extracting(c -> c.periodeNumero() + "|" + c.totalCalcule().stripTrailingZeros().toPlainString() + "|"
+                        + c.agios().stream().map(a -> a.marcheNumero()).toList())
+                .as("T4 (A, B ; C payé exclu) puis T3 (D, 974205), période la plus récente d'abord")
+                .containsExactly("4|150|[M-1, M-2]", "3|15|[M-1, M-2]");
+        assertThat(candidatsDeLaBanque().get(0).typeAgios()).isEqualTo(TypeAgios.DROIT_CONSTATE);
+
+        agiosService.fusionner(List.of(A, B));
+        em.flush();
+        assertThat(candidatsDeLaBanque()).extracting(c -> c.periodeNumero()).as("le groupe T4 est fusionné").containsExactly(3);
+    }
+
+    @Test
+    @DisplayName("Filtre par type d'agios : liste et export ; une fusion répond par son propre type")
+    void filtreType() {
+        jdbc.update("INSERT INTO agios (id, banque_id, status, libelle, observation, date_emission, type_agios, periodicite, periode_numero, annee, "
+                + "montant_calcule) VALUES (974206, ?, 'PREVU', 'AGIOS / FACILITÉ DE CAISSE T4 2026', 'O', '2026-10-01', 'FACILITE_CAISSE', "
+                + "'TRIMESTRIEL', 4, 2026, 3)", BANQUE);
+        long groupe = agiosService.fusionner(List.of(A, B)).id();
+        em.flush();
+
+        assertThat(agiosService.searchAgios(parType(TypeAgios.FACILITE_CAISSE), page()).getContent()).extracting(AgiosResponseDto::id)
+                .containsExactly(974206L);
+        assertThat(agiosService.searchAgios(parType(TypeAgios.DROIT_CONSTATE), page()).getContent()).extracting(AgiosResponseDto::id)
+                .containsExactlyInAnyOrder(groupe, C, D);
+        assertThat(agiosService.searchAgios(parType(TypeAgios.FACTORING), page()).getContent()).isEmpty();
+        byte[] export = agiosService.exporter(parType(TypeAgios.FACILITE_CAISSE), staport.finance.gBanque.reports.export.FormatExport.EXCEL, null);
+        try (var wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(export))) {
+            var feuille = wb.getSheetAt(0);
+            String cellules = java.util.stream.IntStream.rangeClosed(0, feuille.getLastRowNum())
+                    .mapToObj(i -> feuille.getRow(i) == null || feuille.getRow(i).getCell(0) == null ? "" : feuille.getRow(i).getCell(0).toString())
+                    .collect(java.util.stream.Collectors.joining("|"));
+            assertThat(cellules).contains("AGIOS / FACILITÉ DE CAISSE T4 2026").doesNotContain("DROITS CONSTATÉS");
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private List<staport.finance.gBanque.Agios.dtos.AgiosFusionCandidatDto> candidatsDeLaBanque() {
+        return agiosService.getCandidatsFusion().stream().filter(c -> c.banqueId() == BANQUE).toList();
+    }
+
+    private static AgiosSearchDto parType(TypeAgios type) {
+        return new AgiosSearchDto(BANQUE, null, null, null, null, null, null, null, null, null, null, type);
     }
 
     private void agios(long id, int trimestre, long marche, String calcule, String statut) {
@@ -224,7 +274,7 @@ class AgiosFusionIntegrationTest extends AbstractIntegrationTest {
     }
 
     private static AgiosSearchDto critere(String libelle) {
-        return new AgiosSearchDto(BANQUE, libelle, null, null, null, null, null, null, null, null, null);
+        return new AgiosSearchDto(BANQUE, libelle, null, null, null, null, null, null, null, null, null, null);
     }
 
     private static PageRequest page() {

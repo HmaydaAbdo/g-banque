@@ -1,5 +1,6 @@
 <p-toast></p-toast>
 <p-confirmDialog></p-confirmDialog>
+<app-fusion-agios-dialog [(visible)]="fusionOuverte" (fusionne)="apresFusion($event)"></app-fusion-agios-dialog>
 
 <div class="card flex flex-column gap-2 p-2 w-full h-full overflow-y-scroll">
 
@@ -23,15 +24,9 @@
     </div>
 
     <div class="flex gap-2">
-      @if (selectionFusion.size > 0) {
-        <button pButton pRipple icon="pi pi-times" class="h-fit mt-2" size="small" severity="secondary" [text]="true"
-                (click)="viderSelection()" label="Vider la sélection"></button>
-      }
-      @if (selectionFusion.size > 1) {
-        <button pButton pRipple icon="pi pi-link" class="h-fit mt-2" size="small" [loading]="fusionEnCours"
-                pTooltip="Regroupe les agios de marché choisis : ils seront rapprochés ensemble, en une seule transaction"
-                (click)="fusionner()" [label]="'Fusionner (' + selectionFusion.size + ')'"></button>
-      }
+      <button pButton pRipple icon="pi pi-link" class="h-fit mt-2" size="small" severity="secondary"
+              pTooltip="Regroupe des agios de marché à payer de la même banque, du même type et de la même période, pour les rapprocher en une seule transaction"
+              (click)="fusionOuverte = true" label="Fusionner des agios"></button>
       <button pButton pRipple icon="pi pi-plus" class="h-fit mt-2" size="small"
               pTooltip="Un complément s'ajoute à un agios déjà facturé" (click)="ajouterComplement()"
               label="Ajouter un complément"></button>
@@ -70,6 +65,20 @@
             optionLabel="label"
             optionValue="value"
             placeholder="Tous les statuts"
+            (onChange)="applyFilters()"
+            [showClear]="true"
+            appendTo="body"
+            [style]="{'min-width': '180px'}"
+          ></p-dropdown>
+        </div>
+
+        <div>
+          <p-dropdown
+            formControlName="typeAgios"
+            [options]="typeOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Tous les types"
             (onChange)="applyFilters()"
             [showClear]="true"
             appendTo="body"
@@ -190,14 +199,6 @@
       <ng-template pTemplate="body" let-agios>
         <tr>
           <td class="white-space-nowrap">
-            @if (selectionnable(agios) || selectionFusion.has(agios.id)) {
-              <button pButton pRipple type="button" class="p-button-rounded p-button-text p-button-secondary p-button-sm"
-                      [icon]="selectionFusion.has(agios.id) ? 'pi pi-check-square' : 'pi pi-stop'"
-                      [pTooltip]="selectionFusion.has(agios.id) ? 'Retirer de la fusion' : 'Choisir pour une fusion'"
-                      [attr.aria-label]="selectionFusion.has(agios.id) ? 'Retirer de la fusion' : 'Choisir pour une fusion'"
-                      [attr.aria-pressed]="selectionFusion.has(agios.id)"
-                      (click)="basculerSelection(agios)"></button>
-            }
             @if (agios.groupe) {
               <button pButton pRipple type="button" class="p-button-rounded p-button-text p-button-secondary p-button-sm"
                       [icon]="membresOuverts.has(agios.id) ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
@@ -232,7 +233,7 @@
 
       <ng-template #cellules let-agios>
           <td>{{ agios.banqueNom }}</td>
-          <td class="white-space-nowrap" [pTooltip]="agios.individuel ? 'Calculé depuis l’opération liée : modifiez la transaction de cette opération pour recalculer cet agios.' : ''">{{ agios.typeAgios === 'ESCOMPTE_LCN' ? 'Escompte LCN' : agios.typeAgios === 'CREDIT_SPOT' ? 'Crédit spot' : agios.typeAgios ?? '—' }}
+          <td class="white-space-nowrap" [pTooltip]="agios.individuel ? 'Calculé depuis l’opération liée : modifiez la transaction de cette opération pour recalculer cet agios.' : ''">{{ libelleType(agios.typeAgios) }}
             @if (agios.individuel) {
               <small class="block">Taux : {{ agios.tauxAnnuel | number:'1.2-4' }} %</small>
             }

@@ -45,6 +45,12 @@ public interface AgiosRepository extends JpaRepository<Agios, Long>, JpaSpecific
     @Query("select a from Agios a left join a.marche m where a.agiosGroupeId = :groupeId order by m.numero, a.id")
     List<Agios> findMembresDuGroupe(@Param("groupeId") Long groupeId);
 
+    /** Agios de marché du statut donné, ni fusionnés ni compléments : candidats à une fusion, avec banque et marché. */
+    @Query("select a from Agios a join fetch a.banque b join fetch a.marche m where a.status = :statut "
+            + "and a.groupe = false and a.agiosGroupeId is null and a.agiosPrincipalId is null "
+            + "order by b.nom, a.typeAgios, a.annee, a.periodeNumero, m.numero, a.id")
+    List<Agios> findAgiosDeMarcheFusionnables(@Param("statut") Status statut);
+
     /** Agios donnés, verrouillés pour la fusion (GBAN-93). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Agios a where a.id in :ids order by a.id")

@@ -566,7 +566,8 @@ public class AgiosOrchestrateurService {
         agios.setPeriodeNumero(trimNum);
         agios.setAnnee(annee);
         agios.setLibelle(libelle);
-        agios.setObservation(libelle);
+        agios.setObservation(marche == null ? libelle
+                : ObservationAgiosMarche.pour(type, agios.getPeriodicite(), trimNum, annee, List.of(marche.getNumero())));
         agios.setDateEmission(LocalDate.now(ZONE_MAROC));
         agios.setMontantCalcule(BigDecimal.ZERO);
         return agiosRepository.save(agios);

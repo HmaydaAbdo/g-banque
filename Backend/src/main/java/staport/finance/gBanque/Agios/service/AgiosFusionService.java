@@ -19,9 +19,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -100,8 +102,8 @@ public class AgiosFusionService {
                 .min(LocalDate::compareTo).orElse(null));
         String libelle = libelleGroupe(reference, parMarche.stream().map(a -> a.getMarche().getNumero()).toList());
         groupe.setLibelle(libelle);
-        groupe.setObservation("Fusion des agios n° " + parMarche.stream().map(a -> String.valueOf(a.getId()))
-                .collect(Collectors.joining(", ")));
+        groupe.setObservation(ObservationAgiosMarche.pour(reference.getTypeAgios(), reference.getPeriodicite(),
+                reference.getPeriodeNumero(), reference.getAnnee(), parMarche.stream().map(a -> a.getMarche().getNumero()).toList()));
         groupe.setMontantCalcule(sommeCalcules(parMarche));
         Agios enregistre = agiosRepository.save(groupe);
 
@@ -132,6 +134,25 @@ public class AgiosFusionService {
         agiosRepository.flush();
         agiosRepository.delete(groupe);
         log.info("Agios {} : fusion défaite, agios libérés {}", groupeId, membres.stream().map(Agios::getId).toList());
+    }
+
+    /**
+     * Groupes d'agios de marché qui peuvent être fusionnés (décision HMAYDA du 04/12/2026) : agios à payer, ni fusionnés
+     * ni compléments, d'une même banque, d'un même type et d'une même période, au moins deux par groupe ; période la plus
+     * récente d'abord, puis par banque. Un agios seul dans sa période n'y figure pas.
+     */
+    @Transactional(readOnly = true)
+    public List<List<Agios>> candidats() {
+        Map<String, List<Agios>> parPeriode = agiosRepository.findAgiosDeMarcheFusionnables(Status.PREVU).stream()
+                .collect(Collectors.groupingBy(a -> a.getBanque().getId() + "|" + a.getTypeAgios() + "|" + a.getAnnee()
+                        + "|" + a.getPeriodeNumero(), LinkedHashMap::new, Collectors.toList()));
+        return parPeriode.values().stream()
+                .filter(agios -> agios.size() > 1)
+                .sorted(Comparator.comparing((List<Agios> g) -> g.get(0).getAnnee(), Comparator.reverseOrder())
+                        .thenComparing(g -> g.get(0).getPeriodeNumero(), Comparator.reverseOrder())
+                        .thenComparing(g -> g.get(0).getBanque().getNom())
+                        .thenComparing(g -> g.get(0).getTypeAgios()))
+                .toList();
     }
 
     /** Agios de marché fusionnés dans un groupe, par numéro de marché. */

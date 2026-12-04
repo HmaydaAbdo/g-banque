@@ -1992,8 +1992,11 @@ La liste affiche tous les agios avec leur banque, leur type, leur période, leur
 - Sélectionner une **banque** dans le premier menu déroulant.
 - Sélectionner un **statut** (À payer / Payé) dans le second menu déroulant.
 - Saisir un **libellé** dans le champ texte pour une recherche partielle.
+- Sélectionner un **type** dans la liste **Tous les types** (Facilité de Caisse, Préfinancement, Droits Constatés, Factoring, Escompte LCN, Crédit spot). Une fusion apparaît sous le type de ses agios de marché. L'export PDF ou Excel suit ce filtre.
 - La liste se met à jour dès que vous changez un filtre.
 - Le bouton **Réinitialiser** apparaît dès qu'un filtre est posé ; il remet tous les filtres à zéro.
+
+**Observation d'un agios de marché.** Elle indique le type, le marché et la période, par exemple « Droits Constatés – Marché HZ/18/2025 – T4 2026 » (ou « Factoring – Marché M-C – 11/2026 » pour un agios mensuel). Celle d'une fusion cite tous ses marchés : « Droits Constatés – Marchés HZ/18/2025, M-B – T4 2026 ».
 
 Le bouton **Période** ouvre un panneau de recherche par plage de dates, avec un filtre indépendant
 pour chacune des trois dates de l'agios : date d'émission (du/au), date d'opération (du/au) et date
@@ -2036,11 +2039,13 @@ Il n'y a plus de saisie manuelle d'un agios principal : les agios sont calculés
 
 Quand la banque débite en une seule fois les intérêts de plusieurs marchés d'une même période (par exemple les droits constatés BP du 4e trimestre 2026), fusionnez leurs agios de marché pour les rapprocher ensemble.
 
-1. Dans la liste des agios, cliquez sur la case (bouton carré) en début de ligne d'un agios de marché **à payer**. Dès qu'un agios est choisi, seules les lignes de la même banque, du même type et de la même période gardent leur case.
-2. Choisissez au moins un second agios : le bouton **Fusionner (n)** apparaît en haut de l'écran. **Vider la sélection** annule le choix.
-3. Cliquez sur **Fusionner (n)** : un message « Agios fusionnés » affiche le libellé de la fusion, par exemple « AGIOS / DROITS CONSTATÉS T4 2026 – FUSION 23/DPAR-ANP/2024, TA46/2025 ». La liste montre la fusion (sous le type : « Fusion d'agios de marché ») ; son calculé est la somme des agios fusionnés.
-4. Le chevron de la fusion déplie ses agios de marché (marqués d'une icône de lien). Le bouton calendrier de la fusion ouvre le détail journalier de tous ses marchés, filtrable par marché.
-5. Rapprochez la fusion comme un agios, depuis **États des encours → Récapitulatif**, carte Agios : un seul montant facturé, une seule transaction ; ses agios de marché passent payés avec elle. Ils n'apparaissent pas seuls dans le Récapitulatif.
+1. En haut de la liste des agios, cliquez sur **Fusionner des agios** (icône de lien). Une fenêtre s'ouvre et recherche les agios fusionnables.
+2. À gauche, la fenêtre liste les **groupes possibles** : chacun réunit au moins deux agios de marché **à payer** de la même banque, du même type et de la même période. Chaque groupe affiche la banque, « Type · période » (par exemple « Droits Constatés · T4 2026 » ou « Factoring · 11/2026 »), le nombre de marchés et la somme de leurs calculés. Le groupe le plus récent est ouvert d'office ; cliquez sur un autre groupe pour l'ouvrir.
+3. À droite, tous les marchés du groupe sont cochés. Décochez un marché pour le laisser hors de la fusion : il s'efface et son montant sort du **Calculé de la fusion (DH TTC)** affiché en bas. Il faut garder au moins deux marchés ; sinon le bouton est grisé et la fenêtre indique « Gardez au moins deux marchés. ». Changer de groupe recoche tous ses marchés.
+4. Cliquez sur **Fusionner n agios** (ou **Annuler** pour fermer sans rien changer). Si aucun groupe n'existe, la fenêtre l'indique (« Aucun agios à fusionner pour le moment ») ; si la recherche échoue, cliquez sur **Réessayer**. Si un agios a changé entre-temps (payé, déjà fusionné), un message d'erreur en donne la raison et les groupes sont mis à jour.
+5. La fenêtre se ferme et un message « Agios fusionnés » affiche le libellé de la fusion, par exemple « AGIOS / DROITS CONSTATÉS T4 2026 – FUSION 23/DPAR-ANP/2024, TA46/2025 ». La liste montre la fusion (sous le type : « Fusion d'agios de marché ») ; son calculé est la somme des agios fusionnés.
+6. Le chevron de la fusion déplie ses agios de marché (marqués d'une icône de lien). Le bouton calendrier de la fusion ouvre le détail journalier de tous ses marchés, filtrable par marché.
+7. Rapprochez la fusion comme un agios, depuis **États des encours → Récapitulatif**, carte Agios : un seul montant facturé, une seule transaction ; ses agios de marché passent payés avec elle. Ils n'apparaissent pas seuls dans le Récapitulatif.
 
 **Défaire une fusion.** Sur une fusion à payer, le bouton **Défusionner** (flèche de retour) demande confirmation puis libère ses agios de marché, qui se rapprochent de nouveau séparément. Une fusion payée ne se défait pas : annulez d'abord son rapprochement. Un agios fusionné ne se modifie pas, ne se supprime pas et ne reçoit pas de complément seul (« défusionnez-le d'abord », « ajoutez le complément à sa fusion »).
 

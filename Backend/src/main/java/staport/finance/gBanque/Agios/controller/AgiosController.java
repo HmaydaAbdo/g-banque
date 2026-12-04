@@ -17,6 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import staport.finance.gBanque.Agios.dtos.AgiosComplementRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosFicheCalculResponseDto;
+import staport.finance.gBanque.Agios.dtos.AgiosFusionCandidatDto;
 import staport.finance.gBanque.Agios.dtos.AgiosFusionRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosJournalierResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosRequestDto;
@@ -92,6 +93,14 @@ public class AgiosController {
     @PreAuthorize(FINANCE_OR_ADMIN)
     public ResponseEntity<AgiosResponseDto> fusionner(@Valid @RequestBody AgiosFusionRequestDto dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(agiosService.fusionner(dto.agiosIds()));
+    }
+
+    @Operation(summary = "Groupes d'agios de marché fusionnables",
+            description = "Agios à payer, ni fusionnés ni compléments, regroupés par banque, type et période ; au moins deux par groupe.")
+    @GetMapping("/fusions/candidats")
+    @PreAuthorize(FINANCE_OR_ADMIN)
+    public ResponseEntity<List<AgiosFusionCandidatDto>> getCandidatsFusion() {
+        return ResponseEntity.ok(agiosService.getCandidatsFusion());
     }
 
     @Operation(summary = "Défusionner une fusion à payer")

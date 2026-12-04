@@ -907,7 +907,10 @@ rapprochement bancaire, sans calcul manuel ni fichier de suivi isolé.
     marché par marché, et une contestation auprès de la banque porte sur un montant précis.
   - **Fusion pour payer en une fois** : quand la banque débite plusieurs marchés d'un seul montant,
     leurs agios se fusionnent et se rapprochent en une seule opération, sans perdre le suivi par
-    chantier ; la liste des agios se filtre sur n'importe quel marché actif.
+    chantier. G-Banque propose lui-même les regroupements possibles (même banque, même type, même
+    période) : l'équipe Finance choisit et fusionne en quelques clics, sans risque d'erreur. La liste
+    des agios se filtre sur n'importe quel marché actif et sur le type d'agios, et chaque observation
+    dit en clair le type, le marché et la période concernés.
   - Pour les trois charges liées aux marchés (Préfinancement, Droits Constatés, Factoring), le taux
     appliqué est résolu selon une règle de priorité : ligne spécifique au marché en premier, sinon
     ligne générale de la banque.

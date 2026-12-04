@@ -28,6 +28,8 @@ import { PageResponse } from '../../../global/types/PageResponse';
 import { AuthService } from '../../../../auth/services/auth.service';
 import { SelectMarcheComponent } from '../../../Marches/components/select-marche/select-marche.component';
 import { MarcheResponseDTO } from '../../../Marches/dtos/marche-response.dto';
+import { TypeAgios, TypeAgiosLabels } from '../../enums/TypeAgios';
+import { FusionAgiosDialogComponent } from '../../components/fusion-agios-dialog/fusion-agios-dialog.component';
 
 @Component({
   selector: 'app-agios-list',
@@ -54,6 +56,7 @@ import { MarcheResponseDTO } from '../../../Marches/dtos/marche-response.dto';
     CalendarModule,
     ExportListeComponent,
     SelectMarcheComponent,
+    FusionAgiosDialogComponent,
   ],
   templateUrl: './agios-list.component.html',
   styles: [`
@@ -99,6 +102,7 @@ export class AgiosListComponent implements OnInit {
     status:  [null as Status | null],
     libelle: [null as string | null],
     marcheId: [null as number | null],
+    typeAgios: [null as TypeAgios | null],
     dateEmissionDebut: [null as Date | null],
     dateEmissionFin: [null as Date | null],
     dateOperationDebut: [null as Date | null],
@@ -111,9 +115,6 @@ export class AgiosListComponent implements OnInit {
   complementsOuverts = new Map<number, AgiosResponseDto[]>();
   /** Agios de marché dépliés sous leur fusion (GBAN-93), par id de la fusion. */
   membresOuverts = new Map<number, AgiosResponseDto[]>();
-  /** Agios de marché choisis pour une fusion (GBAN-93), par id. */
-  selectionFusion = new Map<number, AgiosResponseDto>();
-  fusionEnCours = false;
   /** Affiche/masque le panneau de recherche par période (fermé par défaut). */
   showDatePanel = false;
 
@@ -134,6 +135,8 @@ export class AgiosListComponent implements OnInit {
   banquesTotal = 0;
   banquesLoading = false;
   statusOptions: { label: string; value: Status | null }[] = [];
+  /** Types d'agios proposés par le filtre « Type ». */
+  readonly typeOptions = Object.values(TypeAgios).map(t => ({ label: TypeAgiosLabels[t], value: t }));
 
   items: MenuItem[] = [];
 
@@ -152,12 +155,13 @@ export class AgiosListComponent implements OnInit {
     const sortField = event.sortField ?? 'id';
     const sortOrder = event.sortOrder === 1 ? 'asc' : 'desc';
 
-    const { banque, status, libelle, marcheId, dateEmissionDebut, dateEmissionFin, dateOperationDebut, dateOperationFin, dateValeurDebut, dateValeurFin } = this.filterForm.getRawValue();
+    const { banque, status, libelle, marcheId, typeAgios, dateEmissionDebut, dateEmissionFin, dateOperationDebut, dateOperationFin, dateValeurDebut, dateValeurFin } = this.filterForm.getRawValue();
     const searchCriteria: AgiosSearchDto = {
       banqueId: banque?.id,
       status:   status ?? undefined,
       libelle:  libelle ?? undefined,
       marcheId: marcheId ?? undefined,
+      typeAgios: typeAgios ?? undefined,
       dateEmissionDebut: dateEmissionDebut ?? undefined,
       dateEmissionFin: dateEmissionFin ?? undefined,
       dateOperationDebut: dateOperationDebut ?? undefined,
@@ -216,44 +220,12 @@ export class AgiosListComponent implements OnInit {
 
   // ── Fusion d'agios de marché (GBAN-93) ─────────────────────────────────────
 
-  /** Agios de marché à payer, ni fusionné ni complément : il peut entrer dans une fusion. */
-  peutFusionner(agios: AgiosResponseDto): boolean {
-    return agios.status === Status.PREVU && agios.marcheId != null && !agios.agiosGroupeId && !agios.agiosPrincipalId;
-  }
+  /** Fenêtre « Fusionner des agios » : elle ne propose que les groupes réellement fusionnables. */
+  fusionOuverte = false;
 
-  /** Une fois un agios choisi, seuls ceux de la même banque, du même type et de la même période restent sélectionnables. */
-  selectionnable(agios: AgiosResponseDto): boolean {
-    if (!this.peutFusionner(agios)) return false;
-    const reference = this.selectionFusion.values().next().value as AgiosResponseDto | undefined;
-    return !reference || (reference.banqueId === agios.banqueId && reference.typeAgios === agios.typeAgios
-      && reference.periodeNumero === agios.periodeNumero && reference.annee === agios.annee);
-  }
-
-  basculerSelection(agios: AgiosResponseDto): void {
-    if (this.selectionFusion.has(agios.id)) {
-      this.selectionFusion.delete(agios.id);
-    } else if (this.selectionnable(agios)) {
-      this.selectionFusion.set(agios.id, agios);
-    }
-  }
-
-  viderSelection(): void {
-    this.selectionFusion.clear();
-  }
-
-  /** Fusionne les agios choisis : une fusion à payer, rapprochée ensuite en une seule transaction. */
-  fusionner(): void {
-    if (this.selectionFusion.size < 2) return;
-    this.fusionEnCours = true;
-    this.agiosService.fusionner([...this.selectionFusion.keys()]).subscribe({
-      next: groupe => {
-        this.fusionEnCours = false;
-        this.selectionFusion.clear();
-        this.messageService.add({ severity: 'success', summary: 'Agios fusionnés', detail: groupe.libelle });
-        this.loadAgios(this.table.createLazyLoadMetadata());
-      },
-      error: () => { this.fusionEnCours = false; }
-    });
+  apresFusion(groupe: AgiosResponseDto): void {
+    this.messageService.add({ severity: 'success', summary: 'Agios fusionnés', detail: groupe.libelle });
+    this.loadAgios(this.table.createLazyLoadMetadata());
   }
 
   /** Une fusion à payer sans complément se défait. */
@@ -310,12 +282,13 @@ export class AgiosListComponent implements OnInit {
 
   /** Export PDF ou Excel de tous les agios correspondant aux filtres actifs, avec les colonnes choisies. */
   readonly exporter: ExporterListe = (format, colonnes) => {
-    const { banque, status, libelle, marcheId, dateEmissionDebut, dateEmissionFin, dateOperationDebut, dateOperationFin, dateValeurDebut, dateValeurFin } = this.filterForm.getRawValue();
+    const { banque, status, libelle, marcheId, typeAgios, dateEmissionDebut, dateEmissionFin, dateOperationDebut, dateOperationFin, dateValeurDebut, dateValeurFin } = this.filterForm.getRawValue();
     const searchCriteria: AgiosSearchDto = {
       banqueId: banque?.id,
       status:   status ?? undefined,
       libelle:  libelle ?? undefined,
       marcheId: marcheId ?? undefined,
+      typeAgios: typeAgios ?? undefined,
       dateEmissionDebut: dateEmissionDebut ?? undefined,
       dateEmissionFin: dateEmissionFin ?? undefined,
       dateOperationDebut: dateOperationDebut ?? undefined,
@@ -358,7 +331,7 @@ export class AgiosListComponent implements OnInit {
   /** Un filtre est posé : le bouton de réinitialisation n'apparaît que dans ce cas. */
   get hasActiveFilter(): boolean {
     const f = this.filterForm.value;
-    return !!(f.banque || f.status || f.libelle || f.marcheId != null) || this.activeDateFilterCount > 0;
+    return !!(f.banque || f.status || f.libelle || f.marcheId != null || f.typeAgios) || this.activeDateFilterCount > 0;
   }
 
   /** Une action qui n'est pas utilisable n'est pas affichée (la raison est donnée par le badge « Auto » ou par le statut). */
@@ -423,6 +396,11 @@ export class AgiosListComponent implements OnInit {
       }
       this.agiosService.getComplements(id).subscribe(complements => this.complementsOuverts.set(id, complements));
     });
+  }
+
+  /** Libellé du type d'agios (« Droits Constatés », « Escompte LCN »…). */
+  libelleType(type: TypeAgios | null | undefined): string {
+    return type ? TypeAgiosLabels[type] ?? type : '—';
   }
 
   isSystemAdmin(): boolean {

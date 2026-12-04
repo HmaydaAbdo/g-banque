@@ -1,0 +1,94 @@
+<p-dialog
+  [visible]="visible"
+  (visibleChange)="visibleChange.emit($event)"
+  [modal]="true"
+  [dismissableMask]="!fusionEnCours"
+  [draggable]="false"
+  [resizable]="false"
+  [closeOnEscape]="!fusionEnCours"
+  [showHeader]="false"
+  [style]="{ width: '880px', maxWidth: '96vw' }"
+  [contentStyle]="{ padding: '0' }"
+  styleClass="fusion-dialog"
+  ariaLabel="Fusionner des agios de marché">
+
+  <div class="fusion">
+    <header class="fusion__head">
+      <div class="fusion__title">
+        <h2>Fusionner des agios de marché</h2>
+        <p>Regroupez les agios à payer d'une même banque, d'un même type et d'une même période : ils seront rapprochés ensemble, en une seule transaction.</p>
+      </div>
+      <button type="button" class="fusion__close" aria-label="Fermer" [disabled]="fusionEnCours" (click)="fermer()">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    @if (chargement) {
+      <p class="fusion__etat" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Recherche des agios fusionnables…</p>
+    } @else if (erreur) {
+      <div class="fusion__etat" role="alert">
+        <strong>Les agios fusionnables n'ont pas pu être chargés</strong>
+        <button type="button" class="fusion__lien" (click)="charger()"><i class="pi pi-refresh" aria-hidden="true"></i> Réessayer</button>
+      </div>
+    } @else if (!groupes.length) {
+      <div class="fusion__etat">
+        <strong>Aucun agios à fusionner pour le moment</strong>
+        <span>Il faut au moins deux agios de marché à payer de la même banque, du même type et de la même période.</span>
+      </div>
+    } @else {
+      <div class="fusion__corps">
+        <nav class="fusion__groupes" aria-label="Groupes fusionnables">
+          <p class="fusion__rubrique">{{ groupes.length }} groupe{{ groupes.length > 1 ? 's' : '' }} possible{{ groupes.length > 1 ? 's' : '' }}</p>
+          @for (g of groupes; track g.banqueId + g.typeAgios + g.annee + '-' + g.periodeNumero) {
+            <button type="button" class="groupe" [class.groupe--on]="estChoisi(g)" [attr.aria-current]="estChoisi(g)"
+                    [disabled]="fusionEnCours" (click)="choisir(g)">
+              <span class="groupe__banque">{{ g.banqueNom }}</span>
+              <span class="groupe__titre">{{ titre(g) }}</span>
+              <span class="groupe__meta">
+                <span>{{ g.agios.length }} marchés</span>
+                <span class="groupe__montant">{{ g.totalCalcule | number:'1.2-2' }}</span>
+              </span>
+            </button>
+          }
+        </nav>
+
+        @if (groupe) {
+          <section class="fusion__detail" [attr.aria-label]="'Agios de ' + groupe.banqueNom + ', ' + titre(groupe)">
+            <div class="detail__entete">
+              <h3>{{ groupe.banqueNom }} · {{ titre(groupe) }}</h3>
+              <p>Décochez un marché pour le laisser hors de la fusion.</p>
+            </div>
+
+            <ul class="detail__liste">
+              @for (a of groupe.agios; track a.id) {
+                <li>
+                  <label class="ligne" [class.ligne--off]="!coches.has(a.id)">
+                    <input type="checkbox" [checked]="coches.has(a.id)" [disabled]="fusionEnCours" (change)="basculer(a)" />
+                    <span class="ligne__marche">Marché {{ a.marcheNumero }}</span>
+                    <span class="ligne__libelle" [title]="a.libelle">{{ a.libelle }}</span>
+                    <span class="ligne__montant">{{ a.montantCalcule == null ? '—' : (a.montantCalcule | number:'1.2-2') }}</span>
+                  </label>
+                </li>
+              }
+            </ul>
+
+            <footer class="detail__pied">
+              <div class="detail__total">
+                <span>Calculé de la fusion (DH TTC)</span>
+                <strong>{{ totalCoche | number:'1.2-2' }}</strong>
+              </div>
+              <div class="detail__actions">
+                @if (coches.size < 2) {
+                  <small class="detail__aide">Gardez au moins deux marchés.</small>
+                }
+                <button pButton type="button" label="Annuler" severity="secondary" [text]="true" [disabled]="fusionEnCours" (click)="fermer()"></button>
+                <button pButton type="button" icon="pi pi-link" [loading]="fusionEnCours" [disabled]="coches.size < 2"
+                        [label]="'Fusionner ' + coches.size + ' agios'" (click)="fusionner()"></button>
+              </div>
+            </footer>
+          </section>
+        }
+      </div>
+    }
+  </div>
+</p-dialog>

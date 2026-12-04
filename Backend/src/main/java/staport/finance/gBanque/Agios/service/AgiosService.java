@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import staport.finance.gBanque.Agios.dtos.AgiosComplementRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosFicheCalculResponseDto;
+import staport.finance.gBanque.Agios.dtos.AgiosFusionCandidatDto;
 import staport.finance.gBanque.Agios.dtos.AgiosJournalierResponseDto;
 import staport.finance.gBanque.Agios.dtos.AgiosRequestDto;
 import staport.finance.gBanque.Agios.dtos.AgiosResponseDto;
@@ -51,6 +52,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -298,6 +300,19 @@ public class AgiosService implements IAgiosService {
     public void defusionner(Long id) {
         log.info("Défusion de l'agios {}", id);
         fusionService.defusionner(id);
+    }
+
+    /** Groupes d'agios de marché fusionnables, proposés par la fenêtre « Fusionner des agios ». */
+    @Transactional(readOnly = true)
+    public List<AgiosFusionCandidatDto> getCandidatsFusion() {
+        return fusionService.candidats().stream().map(groupe -> {
+            Agios ref = groupe.get(0);
+            BigDecimal total = groupe.stream().map(Agios::getMontantCalcule).filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            return new AgiosFusionCandidatDto(ref.getBanque().getId(), ref.getBanque().getNom(), ref.getTypeAgios(),
+                    ref.getPeriodicite(), ref.getPeriodeNumero(), ref.getAnnee(), total,
+                    groupe.stream().map(agiosMapper::toResponseDto).toList());
+        }).toList();
     }
 
     /** Agios de marché d'une fusion, par numéro de marché. */

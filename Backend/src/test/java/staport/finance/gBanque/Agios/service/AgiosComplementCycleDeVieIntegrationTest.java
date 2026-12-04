@@ -226,7 +226,7 @@ class AgiosComplementCycleDeVieIntegrationTest extends AbstractIntegrationTest {
     }
 
     private static AgiosSearchDto critere(Status statut, String libelle) {
-        return new AgiosSearchDto(BANQUE, libelle, null, statut, null, null, null, null, null, null, null);
+        return new AgiosSearchDto(BANQUE, libelle, null, statut, null, null, null, null, null, null, null, null);
     }
 
     private static PageRequest page() {

@@ -53,6 +53,10 @@ class AgiosParMarcheCalculIntegrationTest extends AbstractIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT string_agg(libelle, ';' ORDER BY libelle) FROM agios "
                         + "WHERE banque_id = ? AND type_agios = 'FACTORING' AND annee = ? AND periode_numero = 1", String.class, BANQUE, annee))
                 .isEqualTo("AGIOS / FACTORING 01/" + annee + " – M-A;AGIOS / FACTORING 01/" + annee + " – M-B");
+        assertThat(jdbc.queryForObject("SELECT string_agg(observation, ';' ORDER BY observation) FROM agios "
+                        + "WHERE banque_id = ? AND type_agios = 'FACTORING' AND annee = ? AND periode_numero = 1", String.class, BANQUE, annee))
+                .as("observation : type, marché et période, sans numéro d'agios")
+                .isEqualTo("Factoring – Marché M-A – 01/" + annee + ";Factoring – Marché M-B – 01/" + annee);
         Long agiosA = idAgios(MARCHE_A, annee);
         Long agiosB = idAgios(MARCHE_B, annee);
         for (Long id : new Long[] {agiosA, agiosB}) {

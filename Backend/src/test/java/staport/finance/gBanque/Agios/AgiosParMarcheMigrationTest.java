@@ -74,6 +74,32 @@ class AgiosParMarcheMigrationTest extends AbstractMigrationTest {
     }
 
     @Test
+    @DisplayName("V113 : observation « type – marché(s) – période » pour les agios de marché et les fusions à payer ; payé et saisie manuelle intacts")
+    void observationParMarche() throws Exception {
+        String url = preparerSource();
+        migrer(url, "112");
+        try (var c = connexion(url); Statement st = c.createStatement()) {
+            String ids = texte(st, "SELECT string_agg(id::text, ',' ORDER BY marche_id) FROM agios WHERE marche_id IS NOT NULL");
+            st.execute("INSERT INTO agios (id, type_agios, periodicite, periode_numero, annee, montant_calcule, banque_id, libelle, observation, status, groupe) "
+                    + "VALUES (900, 'DROIT_CONSTATE', 'TRIMESTRIEL', 4, 2026, 35, 1, 'AGIOS / DROITS CONSTATÉS T4 2026 – FUSION HZ/18/2025, M-B', "
+                    + "'Fusion des agios n° " + ids.replace(",", ", ") + "', 'PREVU', true)");
+            st.execute("UPDATE agios SET agios_groupe_id = 900 WHERE marche_id IS NOT NULL");
+            st.execute("INSERT INTO agios (id, type_agios, periodicite, periode_numero, annee, montant_calcule, banque_id, libelle, observation, status, marche_id) "
+                    + "VALUES (901, 'FACTORING', 'MENSUEL', 11, 2026, 4, 1, 'AGIOS / FACTORING 11/2026 – M-C', 'AGIOS / FACTORING 11/2026 – M-C', 'PREVU', 3),"
+                    + "(902, 'FACTORING', 'MENSUEL', 10, 2026, 4, 1, 'AGIOS / FACTORING 10/2026 – M-C', 'Saisie à la main', 'PREVU', 3)");
+        }
+        migrer(url, "113");
+        try (var c = connexion(url); Statement st = c.createStatement()) {
+            assertThat(texte(st, "SELECT string_agg(observation, ';' ORDER BY marche_id) FROM agios WHERE agios_groupe_id = 900"))
+                    .isEqualTo("Droits Constatés – Marché HZ/18/2025 – T4 2026;Droits Constatés – Marché M-B – T4 2026");
+            assertThat(texte(st, "SELECT observation FROM agios WHERE id = 900")).isEqualTo("Droits Constatés – Marchés HZ/18/2025, M-B – T4 2026");
+            assertThat(texte(st, "SELECT observation FROM agios WHERE id = 901")).as("observation recopiée du libellé").isEqualTo("Factoring – Marché M-C – 11/2026");
+            assertThat(texte(st, "SELECT observation FROM agios WHERE id = 902")).as("saisie à la main conservée").isEqualTo("Saisie à la main");
+            assertThat(texte(st, "SELECT observation FROM agios WHERE id = 501")).as("agios payé intact").isEqualTo("AGIOS DC T3");
+        }
+    }
+
+    @Test
     @DisplayName("Une base vierge migre jusqu'au bout")
     void accepteUneBaseVierge() throws Exception {
         String url = baseJetable();

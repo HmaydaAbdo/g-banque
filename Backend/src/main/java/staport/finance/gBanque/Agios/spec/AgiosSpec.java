@@ -8,6 +8,7 @@ import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 import staport.finance.gBanque.Agios.dtos.AgiosSearchDto;
 import staport.finance.gBanque.Agios.entities.Agios;
+import staport.finance.gBanque.Agios.enums.TypeAgios;
 import staport.finance.gBanque.prefinancement.enums.Status;
 
 import java.math.BigDecimal;
@@ -49,7 +50,13 @@ public class AgiosSpec {
                 .and(byDateEmissionRange(dto.dateEmissionDebut(), dto.dateEmissionFin()))
                 .and(byDateOperationRange(dto.dateOperationDebut(), dto.dateOperationFin()))
                 .and(byDateValeurRange(dto.dateValeurDebut(), dto.dateValeurFin()))
-                .and(hasMarche(dto.marcheId()));
+                .and(hasMarche(dto.marcheId()))
+                .and(hasType(dto.typeAgios()));
+    }
+
+    /** Agios d'un type ; sans filtre si aucun type n'est choisi. */
+    public static Specification<Agios> hasType(TypeAgios type) {
+        return (root, query, cb) -> type == null ? null : cb.equal(root.get("typeAgios"), type);
     }
 
     /** Agios d'un marché (GBAN-93) ; sans filtre si aucun marché n'est choisi. */

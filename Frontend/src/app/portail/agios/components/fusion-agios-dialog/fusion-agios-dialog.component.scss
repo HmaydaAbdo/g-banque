@@ -1,0 +1,237 @@
+// Fenêtre « Fusionner des agios » : liste des groupes fusionnables à gauche, marchés du groupe choisi à droite.
+.fusion {
+  display        : flex;
+  flex-direction : column;
+  max-height     : 86vh;
+  font-size      : var(--text-sm);
+  color          : var(--color-text-primary);
+
+  &__head {
+    display      : flex;
+    align-items  : flex-start;
+    gap          : var(--space-3);
+    padding      : var(--space-5) var(--space-5) var(--space-4);
+    border-bottom: var(--border-width-hairline) solid var(--color-border);
+  }
+
+  &__title {
+    flex     : 1;
+    min-width: 0;
+
+    h2 { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-semibold); letter-spacing: -0.01em; }
+    p  { margin: var(--space-1) 0 0; color: var(--color-text-secondary); max-width: 62ch; line-height: 1.45; }
+  }
+
+  &__close {
+    flex         : none;
+    width        : 2rem;
+    height       : 2rem;
+    border       : 0;
+    border-radius: var(--radius-full);
+    background   : transparent;
+    color        : var(--color-text-secondary);
+    cursor       : pointer;
+
+    &:hover:not(:disabled) { background: var(--color-surface-2); color: var(--color-text-primary); }
+    &:focus-visible        { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+  }
+
+  &__etat {
+    display       : grid;
+    justify-items : center;
+    gap           : var(--space-2);
+    padding       : var(--space-10) var(--space-6);
+    text-align    : center;
+    color         : var(--color-text-secondary);
+
+    strong { color: var(--color-text-primary); font-weight: var(--weight-semibold); }
+    span   { max-width: 48ch; }
+  }
+
+  &__lien {
+    display    : inline-flex;
+    gap        : var(--space-1);
+    align-items: center;
+    border     : 0;
+    background : transparent;
+    color      : var(--color-primary-text);
+    font       : inherit;
+    cursor     : pointer;
+    padding    : 0;
+
+    &:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+  }
+
+  &__corps {
+    display              : grid;
+    grid-template-columns: minmax(15rem, 2fr) 3fr;
+    min-height           : 0;
+    overflow             : hidden;
+
+    @media (max-width: 720px) {
+      grid-template-columns: 1fr;
+      overflow             : auto;
+    }
+  }
+
+  &__groupes {
+    display       : flex;
+    flex-direction: column;
+    gap           : var(--space-1);
+    padding       : var(--space-3);
+    overflow-y    : auto;
+    background    : var(--color-surface-2);
+    border-right  : var(--border-width-hairline) solid var(--color-border);
+
+    @media (max-width: 720px) {
+      max-height   : 14rem;
+      border-right : 0;
+      border-bottom: var(--border-width-hairline) solid var(--color-border);
+    }
+  }
+
+  &__rubrique {
+    margin        : 0 0 var(--space-1);
+    padding       : 0 var(--space-2);
+    font-size     : var(--text-xs);
+    font-weight   : var(--weight-semibold);
+    color         : var(--color-text-secondary);
+  }
+
+  &__detail {
+    display       : flex;
+    flex-direction: column;
+    min-height    : 0;
+    overflow      : hidden;
+  }
+}
+
+// Un groupe fusionnable : banque, type et période, nombre de marchés et calculé total.
+.groupe {
+  display       : grid;
+  gap           : 2px;
+  width         : 100%;
+  padding       : var(--space-2) var(--space-3);
+  border        : var(--border-width-hairline) solid transparent;
+  border-radius : var(--radius-md);
+  background    : transparent;
+  color         : inherit;
+  font          : inherit;
+  text-align    : left;
+  cursor        : pointer;
+  transition    : background-color .15s ease, border-color .15s ease;
+
+  &:hover:not(:disabled) { background: var(--color-surface); }
+  &:focus-visible        { outline: 2px solid var(--color-border-focus); outline-offset: 1px; }
+
+  &--on {
+    background  : var(--color-surface);
+    border-color: var(--color-border-strong);
+    box-shadow  : var(--shadow-sm);
+
+    .groupe__titre { color: var(--color-primary-text); }
+  }
+
+  &__banque { font-weight: var(--weight-semibold); }
+  &__titre  { color: var(--color-text-secondary); }
+
+  &__meta {
+    display        : flex;
+    justify-content: space-between;
+    gap            : var(--space-2);
+    margin-top     : 2px;
+    font-size      : var(--text-xs);
+    color          : var(--color-text-secondary);
+  }
+
+  &__montant {
+    font-variant-numeric: tabular-nums;
+    font-weight         : var(--weight-medium);
+    color               : var(--color-text-primary);
+  }
+}
+
+.detail {
+  &__entete {
+    padding: var(--space-4) var(--space-5) var(--space-2);
+
+    h3 { margin: 0; font-size: var(--text-base); font-weight: var(--weight-semibold); }
+    p  { margin: 2px 0 0; color: var(--color-text-secondary); }
+  }
+
+  &__liste {
+    list-style: none;
+    margin    : 0;
+    padding   : 0 var(--space-3);
+    overflow-y: auto;
+    flex      : 1;
+  }
+
+  &__pied {
+    display        : flex;
+    align-items    : center;
+    justify-content: space-between;
+    flex-wrap      : wrap;
+    gap            : var(--space-3);
+    padding        : var(--space-3) var(--space-5) var(--space-4);
+    border-top     : var(--border-width-hairline) solid var(--color-border);
+  }
+
+  &__total {
+    display       : flex;
+    flex-direction: column;
+
+    span   { font-size: var(--text-xs); color: var(--color-text-secondary); }
+    strong { font-size: var(--text-lg); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+  }
+
+  &__actions {
+    display    : flex;
+    align-items    : center;
+    justify-content: flex-end;
+    flex-wrap      : wrap;
+    gap            : var(--space-2);
+    margin-left    : auto;
+  }
+
+  // L'aide tient sa propre ligne, au-dessus des boutons, pour ne jamais les décaler.
+  &__aide { flex-basis: 100%; text-align: right; color: var(--color-text-secondary); }
+}
+
+// Un agios de marché du groupe : case, marché, libellé, calculé.
+.ligne {
+  display              : grid;
+  grid-template-columns: auto minmax(7rem, auto) minmax(0, 1fr) auto;
+  align-items          : center;
+  gap                  : var(--space-3);
+  padding              : var(--space-2);
+  border-bottom        : var(--border-width-hairline) solid var(--color-border);
+  border-radius        : var(--radius-sm);
+  cursor               : pointer;
+
+  &:hover { background: var(--color-surface-2); }
+  &:has(input:focus-visible) { outline: 2px solid var(--color-border-focus); outline-offset: -2px; }
+
+  input {
+    width       : 1rem;
+    height      : 1rem;
+    margin      : 0;
+    accent-color: var(--color-primary);
+    cursor      : pointer;
+  }
+
+  &__marche  { font-weight: var(--weight-semibold); white-space: nowrap; }
+  &__libelle { color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__montant { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+  // Marché décoché : il reste visible mais s'efface, son montant sort du total.
+  &--off {
+    .ligne__marche, .ligne__montant { color: var(--color-text-secondary); }
+    .ligne__montant                 { text-decoration: line-through; }
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    .ligne__libelle { display: none; }
+  }
+}

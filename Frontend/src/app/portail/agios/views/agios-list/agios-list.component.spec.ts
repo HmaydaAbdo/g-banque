@@ -160,41 +160,49 @@ describe('AgiosListComponent — compléments regroupés sous leur agios (GBAN-2
     expect(component.filterForm.controls.marcheId.value).toBeNull();
   });
 
+  it('filtre « Type » : les 6 types proposés par leur libellé, envoyés à la recherche, avec « Réinitialiser »', () => {
+    chargerLaListe([agios(1)]);
+    expect(component.typeOptions.map(o => o.label)).toEqual(
+      ['Facilité de Caisse', 'Préfinancement', 'Droits Constatés', 'Factoring', 'Escompte LCN', 'Crédit spot']);
+    expect(fixture.nativeElement.textContent).toContain('Tous les types');
+
+    component.filterForm.patchValue({ typeAgios: 'DROIT_CONSTATE' as never });
+    component.loadAgios({ first: 0, rows: 10 });
+    const req = http.expectOne(r => r.method === 'POST' && r.url.endsWith('agios/search'));
+    expect(req.request.body.typeAgios).toBe('DROIT_CONSTATE');
+    req.flush(page([]));
+    expect(component.hasActiveFilter).toBeTrue();
+  });
+
+  it('la colonne Type affiche le libellé du type, pas son code', () => {
+    chargerLaListe([agios(1, { typeAgios: 'DROIT_CONSTATE' } as never)]);
+    const texte = (fixture.nativeElement as HTMLElement).querySelector('tbody')!.textContent!;
+    expect(texte).toContain('Droits Constatés');
+    expect(texte).not.toContain('DROIT_CONSTATE');
+  });
+
   describe('GBAN-93 : fusion d’agios de marché', () => {
     const marche = (id: number, surcharge: Partial<AgiosResponseDto> = {}) => agios(id, {
       status: 'PREVU', typeAgios: 'DROIT_CONSTATE', periodicite: 'TRIMESTRIEL', periodeNumero: 4, annee: 2026,
       marcheId: id, marcheNumero: `M-${id}`, montantFacture: null, ecart: null, natureEcart: null, ...surcharge,
     } as never);
-    const selection = () => fixture.nativeElement.querySelectorAll('tbody span.pi-stop, tbody span.pi-check-square').length;
     const bouton = (texte: string) => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
       .find(b => b.textContent?.includes(texte));
 
-    it('seuls les agios de marché à payer non fusionnés se choisissent ; ensuite seulement ceux de la même banque, type et période', () => {
-      chargerLaListe([marche(1), marche(2), marche(3, { periodeNumero: 3 }), marche(4, { status: 'PAYE' } as never), agios(5),
-        marche(6, { agiosGroupeId: 99 })]);
-      expect(selection()).toBe(3);
+    it('plus aucune case à cocher dans la liste : « Fusionner des agios » ouvre la fenêtre guidée', () => {
+      chargerLaListe([marche(1), marche(2), marche(3, { periodeNumero: 3 })]);
+      expect(fixture.nativeElement.querySelectorAll('tbody span.pi-stop, tbody span.pi-check-square').length).toBe(0);
+      expect(component.fusionOuverte).toBeFalse();
 
-      component.basculerSelection(component.agios[0]);
+      bouton('Fusionner des agios')!.click();
       fixture.detectChanges();
-      expect(selection()).withContext('le T3 n’est plus proposé').toBe(2);
-      expect(bouton('Fusionner')).toBeUndefined();
-      expect(bouton('Vider la sélection')).toBeDefined();
-
-      component.basculerSelection(component.agios[2]);
-      expect(component.selectionFusion.size).toBe(1);
+      expect(component.fusionOuverte).toBeTrue();
+      http.expectOne(r => r.method === 'GET' && r.url.endsWith('agios/fusions/candidats')).flush([]);
     });
 
-    it('« Fusionner (2) » envoie les agios choisis puis recharge la liste', () => {
+    it('après une fusion : message de confirmation et liste rechargée', () => {
       chargerLaListe([marche(1), marche(2)]);
-      component.basculerSelection(component.agios[0]);
-      component.basculerSelection(component.agios[1]);
-      fixture.detectChanges();
-
-      bouton('Fusionner (2)')!.click();
-      const req = http.expectOne(r => r.method === 'POST' && r.url.endsWith('agios/fusions'));
-      expect(req.request.body).toEqual({ agiosIds: [1, 2] });
-      req.flush(marche(50, { groupe: true, marcheId: null, marcheNumero: null, libelle: 'AGIOS / DC T4 2026 – FUSION M-1, M-2' }));
-      expect(component.selectionFusion.size).toBe(0);
+      component.apresFusion(marche(50, { groupe: true, marcheId: null, marcheNumero: null, libelle: 'AGIOS / DC T4 2026 – FUSION M-1, M-2' }));
       expect(http.match(r => r.url.endsWith('agios/search')).length).toBe(1);
     });
 
