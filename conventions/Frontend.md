@@ -85,6 +85,10 @@ Interdictions :
 * ngModel
 * Template Driven Forms
 
+## Champs montant
+
+La molette de la souris ne modifie jamais un montant : `shared/saisie/molette-champs-numeriques` retire le focus d’un `<input type="number">` actif avant que le navigateur n’ajoute ou ne retire un pas. La règle est branchée une seule fois (`app.config.ts`) et vaut pour tous les écrans : ne pas la réécrire par composant.
+
 ---
 
 # Templates
