@@ -1,0 +1,277 @@
+// Écran « À valider » DT / DAF (GBAN-78) : liste dense de décision, pied collé qui porte les actions groupées.
+:host { display: block; height: 100%; overflow: auto; }
+
+.page {
+  max-width      : 1440px;
+  margin         : 0 auto;
+  padding        : var(--space-6);
+  display        : flex;
+  flex-direction : column;
+  gap            : var(--space-4);
+  font-size      : var(--text-base);
+  color          : var(--color-text-primary);
+}
+
+.retour {
+  align-self      : flex-start;
+  display         : inline-flex;
+  align-items     : center;
+  gap             : var(--space-2);
+  color           : var(--color-primary);
+  text-decoration : none;
+
+  &:hover         { text-decoration: underline; }
+  &:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+}
+
+.entete {
+  display         : flex;
+  flex-wrap       : wrap;
+  align-items     : flex-end;
+  justify-content : space-between;
+  gap             : var(--space-4);
+
+  h1 { margin: 0; font-size: var(--text-display); font-weight: 700; letter-spacing: var(--tracking-tighter); text-wrap: balance; }
+  p  { margin: var(--space-2) 0 0; max-width: 68ch; line-height: 1.5; color: var(--color-text-secondary); }
+}
+
+.directions {
+  display       : inline-flex;
+  gap           : var(--space-1);
+  padding       : var(--space-1);
+  background    : var(--color-surface);
+  border        : 1px solid var(--color-border);
+  border-radius : var(--radius-md);
+
+  button {
+    min-height    : 2.25rem;
+    padding       : 0 var(--space-3);
+    border        : 0;
+    border-radius : var(--radius-sm);
+    background    : transparent;
+    color         : var(--color-text-secondary);
+    font          : inherit;
+    font-weight   : 600;
+    cursor        : pointer;
+
+    &:hover               { color: var(--color-text-primary); }
+    &:focus-visible       { outline: 2px solid var(--color-border-focus); outline-offset: 1px; }
+    &[aria-pressed='true'] { background: var(--color-primary-light); color: var(--color-primary-text); }
+  }
+}
+
+.etat {
+  display       : grid;
+  justify-items : center;
+  gap           : var(--space-2);
+  padding       : var(--space-12) var(--space-6);
+  text-align    : center;
+  background    : var(--color-surface);
+  border        : 1px solid var(--color-border);
+  border-radius : var(--radius-lg);
+  color         : var(--color-text-secondary);
+
+  strong      { color: var(--color-text-primary); font-size: var(--text-lg); }
+  .icone-vide { font-size: var(--text-icon); color: var(--color-success); }
+}
+
+.bandeau-erreur {
+  margin        : 0;
+  padding       : var(--space-3) var(--space-4);
+  border-radius : var(--radius-md);
+  background    : var(--color-danger-light);
+  color         : var(--color-danger-text);
+
+  .lien { color: inherit; text-decoration: underline; margin-left: var(--space-2); }
+}
+
+.lien {
+  display     : inline-flex;
+  align-items : center;
+  gap         : var(--space-1);
+  padding     : 0;
+  border      : 0;
+  background  : transparent;
+  color       : var(--color-primary);
+  font        : inherit;
+  cursor      : pointer;
+
+  &:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+}
+
+.panneau {
+  background    : var(--color-surface);
+  border        : 1px solid var(--color-border);
+  border-radius : var(--radius-lg);
+  overflow-x    : auto;
+}
+
+.note { margin: 0; padding: var(--space-3) var(--space-4); color: var(--color-text-secondary); border-bottom: 1px solid var(--color-border); }
+
+table { width: 100%; border-collapse: collapse; }
+
+th {
+  padding       : var(--space-3);
+  text-align    : left;
+  font-size     : var(--text-sm);
+  font-weight   : 600;
+  color         : var(--color-text-secondary);
+  border-bottom : 1px solid var(--color-border);
+  white-space   : nowrap;
+}
+
+td {
+  padding        : var(--space-3);
+  vertical-align : top;
+  border-bottom  : 1px solid var(--color-border);
+
+  small { display: block; margin-top: 2px; font-size: var(--text-sm); color: var(--color-text-secondary); }
+}
+
+tbody tr:last-child td { border-bottom: 0; }
+
+tr.demande {
+  transition: background-color .15s;
+
+  &:hover   { background: var(--color-surface-2); }
+  &.cochee  { background: color-mix(in srgb, var(--color-primary) 7%, transparent); }
+  &.depasse { background: color-mix(in srgb, var(--color-warning) 9%, transparent); }
+}
+
+.sel {
+  width: 2.5rem;
+
+  input { width: 1.1rem; height: 1.1rem; cursor: pointer; accent-color: var(--color-primary); }
+}
+
+th.sel input { width: 1.1rem; height: 1.1rem; accent-color: var(--color-primary); }
+
+.ouverture {
+  font-variant-numeric : tabular-nums;
+  white-space          : nowrap;
+
+  app-compte-a-rebours { display: block; margin-top: var(--space-1); }
+}
+
+.objet strong { display: block; }
+.chiffre      { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.montant      { font-weight: 600; }
+.discret      { color: var(--color-text-secondary); }
+.alerte       { color: var(--color-warning-text); font-weight: 600; }
+.negatif      { color: var(--color-danger); }
+
+select {
+  min-width     : 10rem;
+  min-height    : 2.25rem;
+  padding       : 0 var(--space-2);
+  border        : 1px solid var(--color-border-strong);
+  border-radius : var(--radius-md);
+  background    : var(--color-surface);
+  color         : var(--color-text-primary);
+  font          : inherit;
+
+  &:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 1px; }
+}
+
+.col-ligne { min-width: 19rem; }
+
+// La ligne de caution : le texte dit le chiffre, la barre le situe ; un clic déplie le détail.
+.jauge {
+  display       : grid;
+  gap           : var(--space-2);
+  width         : 100%;
+  padding       : 0;
+  border        : 0;
+  background    : transparent;
+  color         : inherit;
+  font          : inherit;
+  text-align    : left;
+  cursor        : pointer;
+  border-radius : var(--radius-sm);
+
+  &:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 3px; }
+
+  .jauge-texte { display: flex; justify-content: space-between; gap: var(--space-3); font-variant-numeric: tabular-nums; }
+
+  .barre {
+    display       : flex;
+    height        : .5rem;
+    overflow      : hidden;
+    border-radius : var(--radius-full);
+    background    : var(--color-neutral-light);
+
+    .encours { background: var(--color-neutral); }
+    .cette   { background: var(--color-primary); }
+    .trop    { background: var(--color-warning); }
+  }
+}
+
+tr.detail td {
+  background : var(--color-surface-2);
+
+  p  { margin: 0 0 var(--space-2); color: var(--color-text-secondary); }
+  dl { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-8); margin: 0; }
+  dt { font-size: var(--text-sm); color: var(--color-text-secondary); }
+  dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+}
+
+.actions-col   { text-align: right; width: 1%; white-space: nowrap; }
+.actions-ligne { display: flex; justify-content: flex-end; gap: var(--space-1); }
+
+.decision {
+  position      : sticky;
+  bottom        : var(--space-3);
+  z-index       : 5;
+  display       : flex;
+  flex-wrap     : wrap;
+  align-items   : center;
+  gap           : var(--space-3) var(--space-4);
+  padding       : var(--space-3) var(--space-4);
+  background    : var(--color-surface);
+  border        : 1px solid var(--color-border-strong);
+  border-radius : var(--radius-lg);
+  box-shadow    : var(--shadow-lg);
+
+  .resume  { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); flex: 1 1 16rem; }
+  .boutons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+}
+
+// Sous 900 px, chaque demande devient un bloc étiqueté : choisir une banque ne demande aucun défilement horizontal.
+@media (max-width: 900px) {
+  .page { padding: var(--space-4); }
+
+  thead { display: none; }
+  table, tbody, tr, td { display: block; }
+
+  tr.demande {
+    display               : grid;
+    grid-template-columns : auto minmax(0, 1fr);
+    column-gap            : var(--space-3);
+    padding               : var(--space-3);
+    border-bottom         : 1px solid var(--color-border);
+
+    td {
+      grid-column : 2;
+      padding     : var(--space-1) 0;
+      border      : 0;
+      text-align  : left;
+    }
+
+    td.sel { grid-column: 1; grid-row: 1 / span 8; width: auto; }
+
+    td[data-titre]:not(.objet)::before {
+      content   : attr(data-titre);
+      display   : block;
+      font-size : var(--text-sm);
+      color     : var(--color-text-secondary);
+    }
+  }
+
+  .col-ligne     { min-width: 0; }
+  .ouverture app-compte-a-rebours { display: inline-block; margin: 0 0 0 var(--space-2); }
+  .actions-col   { width: auto; }
+  .actions-ligne { justify-content: flex-start; }
+  select         { width: 100%; }
+
+  .decision .boutons { width: 100%; > button { flex: 1 1 10rem; justify-content: center; } }
+}

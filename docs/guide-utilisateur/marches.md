@@ -37,7 +37,7 @@ L'écran **Demandes de caution** propose deux vues :
 - **Tableau** : date d'ouverture avec son compte à rebours, numéro, numéro et objet de l'appel d'offres ou du marché, nature, **mode de dépôt**
   (« Électronique (portail) » ou « Physique (banque) »), montant de la caution, date souhaitée,
   état et actions. Le champ **Rechercher** filtre sur le numéro, l'objet ou le nom du marché ou le maître
-  d'ouvrage ; la liste **État** filtre par état.
+  d'ouvrage ; la **frise du circuit**, en haut de page, filtre par état.
 - **Kanban** : cinq colonnes, une par état du circuit (**À valider DT**, **À valider DAF**, **À récupérer par secrétariat**, **À déposer sur le portail**, **Refusée**). Chaque carte rappelle le mode de dépôt et propose **Modifier** (tant que la demande est « À valider DT ») et **Imprimer** ; une demande refusée affiche son motif. Les cartes ne peuvent pas être déplacées : l'état change à chaque validation ou refus. Une carte d'appel d'offres rappelle aussi sa date d'ouverture et son compte à rebours.
 
 Si la liste ne peut pas être chargée, le Tableau comme le Kanban affichent « Les demandes n’ont pas pu être chargées » avec un lien **Réessayer**.
@@ -50,7 +50,7 @@ Les demandes sont **triées par date d'ouverture, la plus proche en premier** (c
 
 Le jour de l'ouverture, l'étiquette indique **Aujourd'hui · urgent**. Les jours sont comptés en jours calendaires (samedis et dimanches compris) ; seul le seuil « urgent » se compte en jours ouvrés.
 
-Le nombre de demandes de chaque état est sur votre tableau de bord (voir « Accès requis ») ; dans la liste, filtrez par état avec la liste **État**. Dans le tableau, **cliquez sur une ligne** pour afficher son détail : objet, fournisseur (caution diverse), banque une fois choisie, qui a validé pour la DT et la DAF et quand, et, pour une demande refusée, qui l'a refusée, quand et pourquoi ; cliquez de nouveau pour le masquer. Survolez l'état d'une demande refusée pour lire son motif. Les actions de la ligne sont des icônes avec infobulle : **Modifier** (état « À valider DT »), **Imprimer la demande (PDF)** (toujours), **Valider (DT)** et **Refuser (DT)** (directeur Marchés, état « À valider DT ») et **Supprimer** (administrateur). Le tableau se pagine (10, 20 ou 50 lignes).
+Le nombre de demandes de chaque état est sur votre tableau de bord (voir « Accès requis ») ; il est aussi affiché sur la **frise du circuit**, en haut de la liste : **Toutes**, **1 À valider DT**, **2 À valider DAF**, **3 À récupérer par secrétariat** ou **À déposer sur le portail**, et **Refusées**. Cliquez sur une étape pour n'afficher que les demandes de cet état, sur **Toutes** pour tout revoir. Un tiret « – » à la place d'un nombre signifie qu'il n'a pas pu être chargé. Dans le tableau, **cliquez sur une ligne** pour afficher son détail : objet, fournisseur (caution diverse), banque une fois choisie, qui a validé pour la DT et la DAF et quand, et, pour une demande refusée, qui l'a refusée, quand et pourquoi ; cliquez de nouveau pour le masquer. Survolez l'état d'une demande refusée pour lire son motif. Les actions de la ligne sont des icônes avec infobulle : **Modifier** (état « À valider DT »), **Imprimer la demande (PDF)** (toujours), **Valider (DT)** et **Refuser (DT)** (directeur Marchés, état « À valider DT ») et **Supprimer** (administrateur). Le tableau se pagine (10, 20 ou 50 lignes).
 
 ### Déposer une demande
 
@@ -157,6 +157,17 @@ Vous pouvez inclure 50 demandes au maximum. Après un import Excel, l'écran de 
 ### Valider ou refuser une demande (Direction technique)
 
 Ces actions sont réservées au **directeur du département Marchés** (Direction technique) et à l'administrateur système. Elles ne concernent que les demandes **À valider DT**.
+
+**L'écran « À valider ».** En haut de la liste, cliquez sur **À valider** (le chiffre indique combien de demandes attendent votre décision). Il présente les demandes « À valider DT », l'ouverture la plus proche en premier, avec le maître d'ouvrage, la nature, le mode de dépôt, le modèle, le montant et la date souhaitée.
+
+- Sur une ligne, les icônes permettent d'**Imprimer**, de **Valider** ou de **Refuser** cette demande.
+- Pour en traiter plusieurs, cochez-les (la case en tête de tableau les coche toutes). La barre du bas indique leur nombre et leur montant total, puis propose **Imprimer (PDF)**, **Refuser** et **Valider**.
+- Chaque validation demande une confirmation. Les demandes traitées quittent l'écran.
+- Au-delà de 50 demandes en attente, les 50 plus urgentes sont affichées ; les suivantes apparaissent après vos décisions.
+- « Rien à valider » signifie qu'aucune demande ne vous attend ; si le chargement échoue, cliquez sur **Réessayer**.
+- **← Demandes de caution**, en haut, ramène à la liste.
+
+Les mêmes actions restent disponibles depuis la liste :
 
 - **Une demande** : sur sa ligne, cliquez sur l'icône **Valider (DT)** (coche verte), puis confirmez ; ou sur **Refuser (DT)** (croix rouge).
 - **Plusieurs demandes** : cochez-les (toutes doivent être « À valider DT »), puis cliquez dans la barre du bas sur **Valider (DT)** et confirmez, ou sur **Refuser**. Si votre sélection mêle plusieurs états, la barre ne propose que **Imprimer (PDF)**.

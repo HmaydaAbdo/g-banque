@@ -868,7 +868,7 @@ Même niveau d'accès que le dépôt individuel (`POST /demandes-caution`) : auc
 
 | Route | Guard | Autorité |
 |---|---|---|
-| `/portail/demandes-caution` (liste), `/nouvelle`, `/import` (assistant d'import Excel), `/modifier/:id`, `/validation-daf?ids=…` (choix des banques et validation DAF), `/modeles-standards` (liste), `/modeles-standards/nouveau`, `/modeles-standards/modifier/:id` | `departmentGuard(['Finance', 'MARCHES'])` sur la route parente (`portail.routes.ts`) | Membre ou directeur de Finance ou de Marchés ; `SYSTEM_ADMIN` passe toujours. Les routes `/dossier/:id` et `/dossier/:id/banques` (dossier de signature) sont supprimées le 03/12/2026. `/validation-daf` n'a pas de guard propre : la page est atteinte depuis l'action DAF de la liste, et le serveur refuse (403) la validation, le refus et le calcul des lignes à tout autre profil que la DAF (voir « Divergence assumée »). |
+| `/portail/demandes-caution` (liste), `/nouvelle`, `/import` (assistant d'import Excel), `/modifier/:id`, `/a-valider?direction=dt|daf&ids=…` (écran « À valider » DT et DAF, GBAN-78 ; remplace `/validation-daf`), `/modeles-standards` (liste), `/modeles-standards/nouveau`, `/modeles-standards/modifier/:id` | `departmentGuard(['Finance', 'MARCHES'])` sur la route parente (`portail.routes.ts`) | Membre ou directeur de Finance ou de Marchés ; `SYSTEM_ADMIN` passe toujours. Les routes `/dossier/:id` et `/dossier/:id/banques` (dossier de signature) sont supprimées le 03/12/2026. `/a-valider` n'a pas de guard propre : un profil qui n'est ni DT ni DAF y lit un message et aucune demande n'est chargée ; le serveur refuse (403) la validation, le refus et le calcul des lignes (voir « Divergence assumée »). |
 
 `departmentGuard` accepte depuis le 20/11/2026 un département ou une liste de départements (accès
 si l'utilisateur appartient à l'un d'eux) ; les appels à un seul département sont inchangés.
@@ -900,6 +900,9 @@ Les validations et refus sont audités (`@AuditableAction`) et enregistrent leur
 
 | Élément | Condition |
 |---|---|
+| Bouton « À valider » de l'en-tête (avec le nombre en attente) | `estDt` ou `estDaf` |
+| Frise du circuit (nombres et filtre par état) | Tout profil du module (lecture de la liste, `CAUTION_ACCESS`) |
+| Écran « À valider » : listes DT / DAF et bascule entre les deux | Liste DT : `estDt` ; liste DAF : `estDaf` ; bascule si les deux |
 | Bouton « Valider (DT) » d'une ligne, « Valider (DT) » de la barre de sélection | `isSystemAdmin()` ou `hasDepartmentRole('MARCHES', 'DIRECTOR')` (`estDt`), demande(s) « À valider DT » |
 | Bouton « Choisir la banque et valider (DAF) » d'une ligne, « Banques et validation (DAF) » de la barre | `isSystemAdmin()` ou `hasDepartmentRole('Finance', 'DIRECTOR')` (`estDaf`), demande(s) « À valider DAF » |
 | Bouton « Refuser » (ligne ou barre) | `estDt` pour « À valider DT », `estDaf` pour « À valider DAF » |
@@ -910,7 +913,7 @@ Les validations et refus sont audités (`@AuditableAction`) et enregistrent leur
 
 Les actions de validation de la barre de sélection ne s'affichent que si toutes les demandes cochées sont au même état et que l'utilisateur est la direction attendue ; sinon seule l'impression est proposée.
 
-Divergence assumée : la route `/validation-daf` n'a pas de guard propre (même `departmentGuard` que le reste du module) ; un profil non DAF qui l'ouvrirait verrait la page, mais le serveur refuse (403) le calcul des lignes, la validation et le refus. La consultation et l'impression restent ouvertes à tout profil `CAUTION_ACCESS` (Finance et Marchés partagent le module).
+Divergence assumée : la route `/a-valider` n'a pas de guard propre (même `departmentGuard` que le reste du module) ; le paramètre `direction` n'ouvre que les directions détenues par l'utilisateur, un profil sans rôle de direction voit « La validation est réservée aux directions » sans aucun chargement, et le serveur reste l'autorité (403) sur le calcul des lignes, la validation et le refus. La consultation et l'impression restent ouvertes à tout profil `CAUTION_ACCESS` (Finance et Marchés partagent le module).
 
 ---
 

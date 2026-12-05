@@ -395,6 +395,8 @@ Un membre de Marchés ou de Finance peut enregistrer une demande de caution lié
 
 Le circuit se déroule entièrement dans G-Banque, sans impression, signature manuscrite ni scan : la **Direction technique** valide (ou refuse) chaque demande, puis la **Direction financière** choisit la banque de chaque caution et valide à son tour (ou refuse). Une demande validée par la DAF part automatiquement vers le secrétariat pour un dépôt physique, ou attend son dépôt sur le portail des marchés publics pour un dépôt électronique. Chaque direction peut valider ou refuser plusieurs demandes en une seule fois ; un refus porte toujours son motif, que Marchés retrouve immédiatement. Les demandes avancent dès que la direction concernée les valide, où qu’elle se trouve, sans document à faire circuler entre les bureaux, et aucune ne se perd en chemin.
 
+Chaque direction dispose d'un écran **À valider** qui réunit ses seules décisions en attente, les plus urgentes en premier : la direction technique valide un lot en une fois, la direction financière choisit les banques en voyant immédiatement l'effet de chaque caution sur la ligne disponible. En haut de la liste, le circuit se lit d'un coup d'œil avec le nombre de demandes à chaque étape.
+
 Chaque validation porte le nom de son auteur, sa date et son heure : le document interne imprimé les reprend sous forme de cachet électronique, et la liste affiche à tout moment qui a validé, refusé et pourquoi. Le Kanban présente l'avancement sans déplacement manuel : le statut change avec chaque décision prise dans l'application. Trois comptes dédiés (agent Marchés, Direction technique, Direction financière) ont été créés pour démarrer le circuit.
 
 ### De la validation à la banque

@@ -25,7 +25,8 @@ describe('DemandesCautionDashboardComponent — circuit sans papier et impressio
 
   const creer = (profil = 'agent') => {
     const autorites = PROFILS[profil];
-    const service = jasmine.createSpyObj<DemandeCautionService>('DemandeCautionService', ['lister']);
+    const service = jasmine.createSpyObj<DemandeCautionService>('DemandeCautionService', ['lister', 'compter']);
+    service.compter.and.callFake((statut: string) => of(statut === 'A_VALIDER_DT' ? 6 : statut === 'A_VALIDER_DAF' ? 2 : 0));
     service.lister.and.callFake(((statut: string | null) => {
       if (statut === 'A_VALIDER_DAF') return of({ content: [d(9, 'A_VALIDER_DAF')], totalElements: 1 });
       if (statut === 'A_VALIDER_DT') return of({ content: [d(1), d(2), d(3)], totalElements: 3 });
@@ -111,8 +112,8 @@ describe('DemandesCautionDashboardComponent — circuit sans papier et impressio
     fixture.detectChanges();
     expect(boutonsBarre()).toContain('Banques et validation (DAF)');
     (Array.from(barre()!.querySelectorAll('button')).find(b => b.textContent?.includes('Banques et validation')) as HTMLButtonElement).click();
-    expect(navigate.calls.mostRecent().args[0]).toEqual(['validation-daf']);
-    expect(navigate.calls.mostRecent().args[1]?.queryParams).toEqual({ ids: '9' });
+    expect(navigate.calls.mostRecent().args[0]).toEqual(['a-valider']);
+    expect(navigate.calls.mostRecent().args[1]?.queryParams).toEqual({ direction: 'daf', ids: '9' });
   });
 
   it('le détail (objet, refus et motif) n’apparaît qu’au clic sur la ligne, pas au clic sur la case', () => {
@@ -153,14 +154,38 @@ describe('DemandesCautionDashboardComponent — circuit sans papier et impressio
     expect(lignes[1]).toContain('Électronique (portail)');
   });
 
-  it('GBAN-86 : arrivée depuis une carte du tableau de bord (?statut=) : la liste État affiche cet état', async () => {
+  const etapes = () => Array.from(fixture.nativeElement.querySelectorAll('app-frise-circuit button') as NodeListOf<HTMLButtonElement>);
+  const etapeActive = () => etapes().find(b => b.getAttribute('aria-pressed') === 'true')?.textContent?.replace(/\s+/g, ' ').trim();
+
+  it('GBAN-86 : arrivée depuis une carte du tableau de bord (?statut=) : la frise marque cet état', async () => {
     creer();
     await TestBed.inject(Router).navigateByUrl('/?statut=A_VALIDER_DAF');
     fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
     expect(fixture.componentInstance.filtre).toBe('A_VALIDER_DAF');
-    expect((fixture.nativeElement.querySelector('select') as HTMLSelectElement).value).toBe('A_VALIDER_DAF');
+    expect(etapeActive()).toBe('2À valider DAF2');
+  });
+
+  it('GBAN-78 : la frise affiche les nombres par état et filtre la liste, même depuis le Kanban', () => {
+    creer();
+    expect(etapes().map(b => b.textContent?.replace(/\s+/g, ' ').trim()))
+      .toEqual(['Toutes8', '1À valider DT6', '2À valider DAF2', '3À récupérer par secrétariat0', 'À déposer sur le portail0', 'Refusées0']);
+    expect(fixture.nativeElement.querySelector('select')).toBeNull();
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    fixture.componentInstance.changerVue('kanban');
+    etapes()[1].click();
+    expect(fixture.componentInstance.vue).toBe('tableau');
+    expect(navigate.calls.mostRecent().args[1]?.queryParams).toEqual({ statut: 'A_VALIDER_DT' });
+  });
+
+  it('GBAN-78 : bouton « À valider » réservé aux directions, avec le nombre qui les attend', () => {
+    creer('agent');
+    expect(fixture.nativeElement.querySelector('.a-valider')).toBeNull();
+    TestBed.resetTestingModule();
+    creer('dt');
+    expect(fixture.nativeElement.querySelector('.a-valider b').textContent.trim()).toBe('6');
+    TestBed.resetTestingModule();
+    creer('daf');
+    expect(fixture.nativeElement.querySelector('.a-valider b').textContent.trim()).toBe('2');
   });
 
   it('sans sélection, aucune barre d’action', () => {

@@ -1,0 +1,184 @@
+<p-confirmDialog></p-confirmDialog>
+<main class="page">
+  <a class="retour" routerLink="/portail/demandes-caution"><i class="pi pi-arrow-left" aria-hidden="true"></i> Demandes de caution</a>
+
+  @if (!directions.length) {
+    <div class="etat" role="alert">
+      <strong>La validation est réservée aux directions</strong>
+      <span>Seuls le directeur Marchés (DT) et le directeur Finance (DAF) valident ou refusent les demandes.</span>
+    </div>
+  } @else {
+    <header class="entete">
+      <div>
+        <h1>À valider · {{ direction === 'dt' ? 'Direction technique' : 'Direction financière' }}</h1>
+        <p>
+          @if (direction === 'dt') {
+            Cochez les demandes puis validez ou refusez. L’ouverture la plus proche est en premier.
+          } @else {
+            Choisissez la banque sur chaque ligne : la ligne de caution se calcule aussitôt. Un dépassement est signalé mais ne bloque pas.
+          }
+        </p>
+      </div>
+      @if (directions.length > 1) {
+        <div class="directions" role="group" aria-label="Direction">
+          <button type="button" [attr.aria-pressed]="direction === 'dt'" (click)="changerDirection('dt')">Direction technique</button>
+          <button type="button" [attr.aria-pressed]="direction === 'daf'" (click)="changerDirection('daf')">Direction financière</button>
+        </div>
+      }
+    </header>
+
+    @if (direction === 'daf' && erreurBanques) {
+      <p class="bandeau-erreur" role="alert">La liste des banques n’a pas pu être chargée.
+        <button type="button" class="lien" (click)="chargerBanques()"><i class="pi pi-refresh" aria-hidden="true"></i> Réessayer</button></p>
+    }
+
+    @if (chargement && !demandes.length) {
+      <div class="etat" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement des demandes…</div>
+    } @else if (erreur) {
+      <div class="etat" role="alert">
+        <strong>Les demandes à valider n’ont pas pu être chargées</strong>
+        <button type="button" class="lien" (click)="charger()"><i class="pi pi-refresh" aria-hidden="true"></i> Réessayer</button>
+      </div>
+    } @else if (!demandes.length) {
+      <div class="etat">
+        <i class="pi pi-check-circle icone-vide" aria-hidden="true"></i>
+        <strong>Rien à valider</strong>
+        <span>Aucune demande n’attend la décision de la {{ direction === 'dt' ? 'Direction technique' : 'Direction financière' }}.</span>
+      </div>
+    } @else {
+      <section class="panneau">
+        @if (total > demandes.length) {
+          <p class="note">Les {{ demandes.length }} demandes les plus urgentes sur {{ total }} sont affichées : les suivantes apparaîtront après vos décisions.</p>
+        }
+        <table [class.daf]="direction === 'daf'">
+          <thead>
+            <tr>
+              <th class="sel"><input type="checkbox" [checked]="toutCoche" [indeterminate]="!toutCoche && coches.size > 0" (change)="basculerTout()" aria-label="Cocher toutes les demandes"></th>
+              <th>Ouverture</th>
+              <th>Numéro · objet</th>
+              @if (direction === 'dt') {
+                <th>Maître d’ouvrage</th>
+                <th>Type · dépôt</th>
+                <th class="chiffre">Montant (MAD)</th>
+                <th>Souhaitée le</th>
+              } @else {
+                <th class="chiffre">Montant (MAD)</th>
+                <th>Banque</th>
+                <th class="col-ligne">Ligne de caution après la demande</th>
+              }
+              <th class="actions-col">Décision</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of demandes; track d.id) {
+              <tr class="demande" [class.cochee]="coches.has(d.id)" [class.depasse]="direction === 'daf' && ligne(d.id)?.depassement">
+                <td class="sel"><input type="checkbox" [checked]="coches.has(d.id)" (change)="basculer(d)" [attr.aria-label]="'Cocher la demande n° ' + d.id"></td>
+                <td class="ouverture" data-titre="Ouverture">
+                  @if (d.dateOuverture) {
+                    <span>{{ d.dateOuverture | date:'dd/MM/yyyy' }}</span> <app-compte-a-rebours [valeur]="d.compteARebours"></app-compte-a-rebours>
+                  } @else { <span class="discret">—</span> }
+                </td>
+                <td class="objet" data-titre="Demande">
+                  <strong>{{ d.referenceContexte }}</strong>
+                  <small>#{{ d.id }} · {{ d.nomMarche }}</small>
+                  @if (direction === 'daf') {
+                    <small>{{ nature(d) }}@if (d.validationDtLe) { · validée DT le {{ d.validationDtLe | date:'dd/MM' }} par {{ d.validationDtPar }}}</small>
+                  }
+                </td>
+                @if (direction === 'dt') {
+                  <td data-titre="Maître d’ouvrage">{{ d.maitreOuvrage || d.fournisseur || '—' }}</td>
+                  <td data-titre="Type · dépôt">{{ nature(d) }}<small>{{ depot(d) }} · modèle {{ d.modeleCaution === 'STANDARD' ? 'standard' : 'spécifique' }}</small></td>
+                  <td class="chiffre montant" data-titre="Montant (MAD)">{{ d.montantCaution | number:'1.2-2' }}</td>
+                  <td data-titre="Souhaitée le">{{ d.dateSouhaitee | date:'dd/MM/yyyy' }}</td>
+                } @else {
+                  <td class="chiffre montant" data-titre="Montant (MAD)">{{ d.montantCaution | number:'1.2-2' }}</td>
+                  <td data-titre="Banque">
+                    <select [ngModel]="choix[d.id]" (ngModelChange)="choisirBanque(d, $event)" [attr.aria-label]="'Banque de la demande n° ' + d.id">
+                      <option [ngValue]="null">Choisir…</option>
+                      @for (banque of banques; track banque.id) { <option [ngValue]="banque.id">{{ banque.nom }}</option> }
+                    </select>
+                  </td>
+                  <td class="col-ligne" data-titre="Ligne de caution">
+                    @if (ligne(d.id); as l) {
+                      @if (!l.ligneTrouvee) {
+                        <span class="discret">{{ l.message || 'Ligne non trouvée' }}</span>
+                      } @else {
+                        <button type="button" class="jauge" [attr.aria-expanded]="ouverte === d.id" (click)="deplier(d.id)">
+                          <span class="jauge-texte">
+                            @if (l.depassement) {
+                              <span class="alerte"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Dépassement de {{ -(l.disponibleApres ?? 0) | number:'1.2-2' }}</span>
+                            } @else {
+                              <span>Disponible après <b>{{ l.disponibleApres | number:'1.2-2' }}</b></span>
+                            }
+                            <span class="discret">sur {{ l.plafond | number:'1.0-0' }} <i class="pi" [class.pi-angle-down]="ouverte !== d.id" [class.pi-angle-up]="ouverte === d.id" aria-hidden="true"></i></span>
+                          </span>
+                          <span class="barre" aria-hidden="true">
+                            <span class="encours" [style.width.%]="parts(l).encours"></span>
+                            <span class="cette" [style.width.%]="parts(l).demande"></span>
+                            <span class="trop" [style.width.%]="parts(l).depassement"></span>
+                          </span>
+                        </button>
+                      }
+                    } @else if (!coches.has(d.id) && choix[d.id] !== null) {
+                      <span class="discret">Cochez la demande pour calculer la ligne</span>
+                    } @else if (choix[d.id] === null) {
+                      <span class="discret">Choisissez une banque</span>
+                    } @else if (calcul) {
+                      <span class="discret" role="status">Calcul de la ligne…</span>
+                    } @else if (erreurCalcul) {
+                      <span class="discret">Calcul indisponible <button type="button" class="lien" (click)="calculer()">Réessayer</button></span>
+                    }
+                  </td>
+                }
+                <td class="actions-col">
+                  <div class="actions-ligne">
+                    <button pButton type="button" icon="pi pi-print" class="p-button-rounded p-button-text p-button-secondary p-button-sm" (click)="imprimer([d.id])" pTooltip="Imprimer la demande (PDF)" tooltipPosition="top" [attr.aria-label]="'Imprimer la demande n° ' + d.id"></button>
+                    @if (direction === 'dt') {
+                      <button pButton type="button" icon="pi pi-check" class="p-button-rounded p-button-text p-button-success p-button-sm" [disabled]="enCours" (click)="valider([d])" pTooltip="Valider" tooltipPosition="top" [attr.aria-label]="'Valider la demande n° ' + d.id"></button>
+                    }
+                    <button pButton type="button" icon="pi pi-times-circle" class="p-button-rounded p-button-text p-button-danger p-button-sm" [disabled]="enCours" (click)="ouvrirRefus([d.id])" pTooltip="Refuser" tooltipPosition="top" [attr.aria-label]="'Refuser la demande n° ' + d.id"></button>
+                  </div>
+                </td>
+              </tr>
+              @if (direction === 'daf' && ouverte === d.id && ligne(d.id); as l) {
+                <tr class="detail">
+                  <td colspan="7">
+                    <p>{{ l.natureLibelle }} · {{ l.banqueNom }} · {{ l.typeLigne === 'SPECIFIQUE' ? 'ligne du marché' : 'ligne générale' }}</p>
+                    <dl>
+                      <div><dt>Plafond</dt><dd>{{ l.plafond | number:'1.2-2' }}</dd></div>
+                      <div><dt>Encours actuel</dt><dd>{{ l.encoursActuel | number:'1.2-2' }}</dd></div>
+                      <div><dt>Disponible avant</dt><dd>{{ l.disponibleAvant | number:'1.2-2' }}</dd></div>
+                      <div><dt>Cette caution</dt><dd>− {{ l.montantDemande | number:'1.2-2' }}</dd></div>
+                      <div><dt>Disponible après</dt><dd [class.negatif]="l.depassement">{{ l.disponibleApres | number:'1.2-2' }}</dd></div>
+                    </dl>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <footer class="decision" aria-label="Décision sur les demandes cochées">
+        <div class="resume" aria-live="polite">
+          @if (coches.size) {
+            <strong>{{ coches.size }} demande{{ coches.size > 1 ? 's cochées' : ' cochée' }}</strong>
+            <span class="discret">Total {{ montantCoche | number:'1.2-2' }} MAD</span>
+            @if (banquesManquantes) { <span class="alerte">{{ banquesManquantes }} banque{{ banquesManquantes > 1 ? 's' : '' }} à choisir avant de valider</span> }
+            @if (direction === 'daf' && nbDepassements) { <span class="alerte">{{ nbDepassements }} dépassement{{ nbDepassements > 1 ? 's' : '' }} de plafond (non bloquant)</span> }
+          } @else {
+            <span class="discret">Cochez au moins une demande.</span>
+          }
+        </div>
+        <div class="boutons">
+          <button pButton type="button" label="Imprimer (PDF)" icon="pi pi-print" severity="secondary" [outlined]="true" [disabled]="!coches.size" (click)="imprimerCochees()"></button>
+          <button pButton type="button" icon="pi pi-times-circle" severity="danger" [outlined]="true" [disabled]="!coches.size || enCours"
+                  [label]="coches.size > 1 ? 'Refuser les ' + coches.size : 'Refuser'" (click)="ouvrirRefus(idsCoches())"></button>
+          <button pButton type="button" icon="pi pi-check" class="valider" [loading]="enCours" [disabled]="!coches.size || banquesManquantes > 0"
+                  [label]="coches.size > 1 ? 'Valider les ' + coches.size + ' demandes' : 'Valider la demande'" (click)="valider(cochees)"></button>
+        </div>
+      </footer>
+    }
+    <app-refus-demandes [(visible)]="refusOuvert" [nombre]="refusIds.length" [enCours]="enCours" (confirmer)="refuser($event)"></app-refus-demandes>
+  }
+</main>
