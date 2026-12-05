@@ -242,8 +242,9 @@ public class ChequeService {
     private byte[] exporter(String titre, String feuille, Specification<Cheque> spec, ChequeSearchDto searchDto,
                             FormatExport format, List<String> colonnes) {
         List<Cheque> cheques = chequeRepository.findAll(spec,
-                Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
-        TableauExport<Cheque> export = new TableauExport<>(titre, feuille, "chèque(s)", filtres(searchDto), cheques);
+                Sort.by("dateEmission", "id"));
+        TableauExport<Cheque> export = ColonnesMoyenPaiement.parBanque(titre, feuille, "chèque(s)", filtres(searchDto), cheques,
+                c -> c.getBanque() != null ? c.getBanque().getNom() : null);
         return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 

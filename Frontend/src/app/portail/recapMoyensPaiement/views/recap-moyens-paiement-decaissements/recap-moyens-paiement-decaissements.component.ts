@@ -146,6 +146,8 @@ export class RecapMoyensPaiementDecaissementsComponent implements OnInit, OnDest
       libelle: [''],
       numero: [''],
       montant: [null],
+      dateEmissionFrom: [null],
+      dateEmissionTo: [null],
       dateOperationFrom: [null],
       dateOperationTo: [null],
       dateValeurFrom: [null],
@@ -162,6 +164,7 @@ export class RecapMoyensPaiementDecaissementsComponent implements OnInit, OnDest
   get activeDateFilterCount(): number {
     const v = this.searchForm.value;
     let count = 0;
+    if (v.dateEmissionFrom || v.dateEmissionTo) count++;
     if (v.dateOperationFrom || v.dateOperationTo) count++;
     if (v.dateValeurFrom || v.dateValeurTo) count++;
     return count;
@@ -215,6 +218,7 @@ export class RecapMoyensPaiementDecaissementsComponent implements OnInit, OnDest
     this.searchForm.reset({
       banqueId: null, sources: [], statuts: [], libelle: '', numero: '',
       montant: null,
+      dateEmissionFrom: null, dateEmissionTo: null,
       dateOperationFrom: null, dateOperationTo: null,
       dateValeurFrom: null, dateValeurTo: null,
     });

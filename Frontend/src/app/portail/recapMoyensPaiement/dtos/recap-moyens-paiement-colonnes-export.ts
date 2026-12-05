@@ -12,6 +12,7 @@ export function recapMoyensPaiementColonnesExport(encaissement: boolean): Readon
     { cle: 'numero', libelle: 'Numéro' },
     { cle: 'tiers', libelle: encaissement ? 'Émetteur' : 'Bénéficiaire' },
     { cle: 'montant', libelle: 'Montant' },
+    { cle: 'dateEmission', libelle: "Date d'émission" },
     { cle: 'dateOperation', libelle: "Date d'opération" },
     { cle: 'dateValeur', libelle: 'Date de valeur' },
     { cle: 'dateEcheance', libelle: "Date d'échéance" },

@@ -1483,7 +1483,7 @@ Un bouton **Exporter** est disponible sur les listes **Encaissements** et **Déc
 4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
 5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
 
-Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). **Un tableau par banque** (depuis le 05/12/2026) : les banques se suivent par ordre alphabétique et, dans chaque tableau, les lignes sont classées par date d'émission, de la plus ancienne à la plus récente. Chaque banque a sa propre ligne **Total** ; il n'y a pas de total général. Dans le PDF, le nom de la banque précède son tableau ; dans l'Excel, **une feuille par banque**.
 
 ---
 
@@ -1562,7 +1562,7 @@ Un bouton **Exporter** est disponible sur les listes **Encaissements**, **Escomp
 4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
 5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
 
-Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). **Un tableau par banque** (depuis le 05/12/2026) : les banques se suivent par ordre alphabétique et, dans chaque tableau, les lignes sont classées par date d'émission, de la plus ancienne à la plus récente. Chaque banque a sa propre ligne **Total** ; il n'y a pas de total général. Dans le PDF, le nom de la banque précède son tableau ; dans l'Excel, **une feuille par banque**.
 
 ---
 
@@ -1641,7 +1641,7 @@ Un bouton **Exporter** est disponible sur les listes **Encaissements** et **Déc
 4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
 5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
 
-Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). **Un tableau par banque** (depuis le 05/12/2026) : les banques se suivent par ordre alphabétique et, dans chaque tableau, les lignes sont classées par date d'émission, de la plus ancienne à la plus récente. Chaque banque a sa propre ligne **Total** ; il n'y a pas de total général. Dans le PDF, le nom de la banque précède son tableau ; dans l'Excel, **une feuille par banque**.
 
 ---
 
@@ -1699,7 +1699,7 @@ Un bouton **Exporter** est disponible sur la liste combinée des virements inter
 4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
 5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
 
-Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). **Un tableau par banque** (depuis le 05/12/2026) : les banques se suivent par ordre alphabétique et, dans chaque tableau, les lignes sont classées par date d'émission, de la plus ancienne à la plus récente. Chaque banque a sa propre ligne **Total** ; il n'y a pas de total général. Dans le PDF, le nom de la banque précède son tableau ; dans l'Excel, **une feuille par banque**.
 
 ---
 
@@ -1750,7 +1750,7 @@ Un bouton **Exporter** est disponible sur la liste **Décaissements** des mises 
 4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
 5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
 
-Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail). **Un tableau par banque** (depuis le 05/12/2026) : les banques se suivent par ordre alphabétique et, dans chaque tableau, les lignes sont classées par date d'émission, de la plus ancienne à la plus récente. Chaque banque a sa propre ligne **Total** ; il n'y a pas de total général. Dans le PDF, le nom de la banque précède son tableau ; dans l'Excel, **une feuille par banque**.
 
 ---
 
@@ -1765,7 +1765,7 @@ tableau les opérations des 5 moyens de paiement (Chèques, LCN, Virements natio
 internationaux, Mises à disposition), tous statuts confondus, toutes banques confondues.
 
 Colonnes : moyen de paiement, banque, numéro, émetteur (sur l'écran Encaissement) ou bénéficiaire
-(sur l'écran Décaissement), montant, date d'opération, date de valeur, date d'échéance (« — » pour
+(sur l'écran Décaissement), montant, date d'émission, date d'opération, date de valeur, date d'échéance (« — » pour
 les moyens de paiement qui n'en portent pas), statut, libellé.
 
 Le montant total des lignes actuellement filtrées s'affiche en haut de l'écran, à côté du bouton
@@ -1775,8 +1775,8 @@ d'export.
 
 Filtres disponibles, tous combinables : banque, moyen de paiement (plusieurs choix possibles),
 statut (plusieurs choix possibles), numéro (contient), libellé (contient), montant (de/à) et
-période — date d'opération et date de valeur, chacune avec sa propre plage du/au (bouton
-**Période**). Le tri par défaut se fait sur la date de valeur, du plus récent au plus ancien ;
+période — date d'émission, date d'opération et date de valeur, chacune avec sa propre plage du/au
+(bouton **Période**, bornes incluses ; le chiffre sur le bouton indique le nombre de périodes posées). Le tri par défaut se fait sur la date de valeur, du plus récent au plus ancien ;
 cliquer sur l'en-tête d'une colonne permet de changer le tri.
 
 Le bouton **Réinitialiser** remet tous les filtres à vide ; il n'apparaît que lorsqu'au moins un filtre est posé.
@@ -1797,7 +1797,7 @@ Un bouton **Exporter** est disponible sur chacun des deux écrans **Recap Encais
 4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
 5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
 
-Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). **Un tableau par banque** (depuis le 05/12/2026) : les banques se suivent par ordre alphabétique et, dans chaque tableau, les lignes sont classées par date d'émission, de la plus ancienne à la plus récente. Chaque banque a sa propre ligne **Total** ; il n'y a pas de total général. Dans le PDF, le nom de la banque précède son tableau ; dans l'Excel, **une feuille par banque**.
 
 ---
 

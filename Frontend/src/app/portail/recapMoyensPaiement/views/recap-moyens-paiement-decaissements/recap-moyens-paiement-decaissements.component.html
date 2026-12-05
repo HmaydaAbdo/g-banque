@@ -101,22 +101,32 @@
   @if (showDatePanel) {
     <div class="p-3 bg-white border-round shadow-1">
       <form [formGroup]="searchForm" class="grid">
-        <div class="col-6 md:col-3">
+        <div class="col-6 md:col-2">
+          <label class="block text-xs text-500 mb-1">Émission — du</label>
+          <p-calendar formControlName="dateEmissionFrom" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
+                      [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
+        </div>
+        <div class="col-6 md:col-2">
+          <label class="block text-xs text-500 mb-1">Émission — au</label>
+          <p-calendar formControlName="dateEmissionTo" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
+                      [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
+        </div>
+        <div class="col-6 md:col-2">
           <label class="block text-xs text-500 mb-1">Opération — du</label>
           <p-calendar formControlName="dateOperationFrom" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
                       [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
         </div>
-        <div class="col-6 md:col-3">
+        <div class="col-6 md:col-2">
           <label class="block text-xs text-500 mb-1">Opération — au</label>
           <p-calendar formControlName="dateOperationTo" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
                       [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
         </div>
-        <div class="col-6 md:col-3">
+        <div class="col-6 md:col-2">
           <label class="block text-xs text-500 mb-1">Valeur — du</label>
           <p-calendar formControlName="dateValeurFrom" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
                       [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
         </div>
-        <div class="col-6 md:col-3">
+        <div class="col-6 md:col-2">
           <label class="block text-xs text-500 mb-1">Valeur — au</label>
           <p-calendar formControlName="dateValeurTo" placeholder="jj/mm/aaaa" dateFormat="dd/mm/yy"
                       [showClear]="true" [showButtonBar]="true" appendTo="body" styleClass="w-full"></p-calendar>
@@ -152,6 +162,7 @@
           <th pSortableColumn="numero">Numéro <p-sortIcon field="numero"></p-sortIcon></th>
           <th pSortableColumn="beneficiaire">Bénéficiaire <p-sortIcon field="beneficiaire"></p-sortIcon></th>
           <th pSortableColumn="montant" class="text-right">Montant (MAD) <p-sortIcon field="montant"></p-sortIcon></th>
+          <th pSortableColumn="dateEmission">Date d'émission <p-sortIcon field="dateEmission"></p-sortIcon></th>
           <th pSortableColumn="dateOperation">Date d'opération <p-sortIcon field="dateOperation"></p-sortIcon></th>
           <th pSortableColumn="dateValeur">Date de valeur <p-sortIcon field="dateValeur"></p-sortIcon></th>
           <th pSortableColumn="dateEcheance">Date d'échéance <p-sortIcon field="dateEcheance"></p-sortIcon></th>
@@ -167,6 +178,7 @@
           <td>{{ item.numero ?? '—' }}</td>
           <td>{{ item.beneficiaire ?? '—' }}</td>
           <td class="text-right">{{ item.montant | number:'1.2-2' }}</td>
+          <td>{{ item.dateEmission ? (item.dateEmission | date:'dd/MM/yyyy') : '—' }}</td>
           <td>{{ item.dateOperation ? (item.dateOperation | date:'dd/MM/yyyy') : '—' }}</td>
           <td>{{ item.dateValeur ? (item.dateValeur | date:'dd/MM/yyyy') : '—' }}</td>
           <td>{{ item.dateEcheance ? (item.dateEcheance | date:'dd/MM/yyyy') : '—' }}</td>
@@ -178,10 +190,10 @@
       </ng-template>
 
       <ng-template pTemplate="emptymessage">
-        <tr><td colspan="10">Aucun décaissement trouvé.</td></tr>
+        <tr><td colspan="11">Aucun décaissement trouvé.</td></tr>
       </ng-template>
       <ng-template pTemplate="loadingbody">
-        <tr><td colspan="10">Chargement des décaissements. Veuillez patienter...</td></tr>
+        <tr><td colspan="11">Chargement des décaissements. Veuillez patienter...</td></tr>
       </ng-template>
 
     </p-table>

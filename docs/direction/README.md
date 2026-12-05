@@ -747,9 +747,10 @@ paiement un par un.
   regroupent automatiquement les opérations des 5 moyens de paiement, quel que soit leur statut ou
   leur banque.
 - **Filtrage riche et immédiat** : par banque, par moyen de paiement, par statut, par numéro, par
-  libellé, par montant ou par période (date d'opération ou date de valeur), combinables librement.
+  libellé, par montant ou par période (date d'émission, d'opération ou de valeur), combinables librement.
 - **Total instantané** : le montant total filtré s'affiche en continu, sans calcul manuel.
 - **Export PDF ou Excel, colonnes au choix** : chaque recap s'exporte en un clic, filtres appliqués, en PDF prêt à partager avec la direction ou en Excel prêt à retraiter, avec seulement les colonnes utiles.
+- **Lecture banque par banque** : les exports des moyens de paiement présentent un tableau par banque, dans l'ordre des dates d'émission, avec son total — la situation de chaque banque se lit sans retraitement.
 
 ## Chapitre 20 — Prélèvements
 

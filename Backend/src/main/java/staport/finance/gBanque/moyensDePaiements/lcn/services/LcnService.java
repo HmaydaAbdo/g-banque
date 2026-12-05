@@ -339,8 +339,9 @@ public class LcnService {
 
     private byte[] exporter(String titre, String feuille, Specification<Lcn> spec, LcnSearchDTO searchDto,
                             FormatExport format, List<String> colonnes) {
-        List<Lcn> lcns = lcnRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
-        TableauExport<Lcn> export = new TableauExport<>(titre, feuille, "LCN", filtres(searchDto), lcns);
+        List<Lcn> lcns = lcnRepository.findAll(spec, Sort.by("dateEmission", "id"));
+        TableauExport<Lcn> export = ColonnesMoyenPaiement.parBanque(titre, feuille, "LCN", filtres(searchDto), lcns,
+                l -> l.getBanque() != null ? l.getBanque().getNom() : null);
         return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 

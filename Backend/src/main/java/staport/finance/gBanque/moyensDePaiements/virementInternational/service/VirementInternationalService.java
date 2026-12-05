@@ -210,9 +210,10 @@ public class VirementInternationalService {
         log.info("Export {} des virements internationaux — critères: {}, colonnes: {}", format, searchDto, colonnes);
         List<VirementInternational> virements = virementInternationalRepository.findAll(
                 VirementInternationalSpec.bySearchDto(searchDto),
-                Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
-        TableauExport<VirementInternational> export = new TableauExport<>("État des Virements Internationaux",
-                "Virements internationaux", "virement(s)", filtres(searchDto), virements);
+                Sort.by("dateEmission", "id"));
+        TableauExport<VirementInternational> export = ColonnesMoyenPaiement.parBanque("État des Virements Internationaux",
+                "Virements internationaux", "virement(s)", filtres(searchDto), virements,
+                ligne -> ligne.getBanque() != null ? ligne.getBanque().getNom() : null);
         return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 

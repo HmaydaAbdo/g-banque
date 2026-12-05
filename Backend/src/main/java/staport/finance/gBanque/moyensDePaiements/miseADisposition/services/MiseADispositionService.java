@@ -96,9 +96,10 @@ public class MiseADispositionService {
         Specification<MiseADisposition> spec = MiseADispositionSpec.bySearchDto(searchDto)
                 .and(MiseADispositionSpec.hasType(Type.DECAISSEMENT));
         List<MiseADisposition> mads = miseADispositionRepository.findAll(spec,
-                Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
-        TableauExport<MiseADisposition> export = new TableauExport<>("État des Mises à Disposition de Décaissement",
-                "Mises à disposition", "mise(s) à disposition", filtres(searchDto), mads);
+                Sort.by("dateEmission", "id"));
+        TableauExport<MiseADisposition> export = ColonnesMoyenPaiement.parBanque("État des Mises à Disposition de Décaissement",
+                "Mises à disposition", "mise(s) à disposition", filtres(searchDto), mads,
+                ligne -> ligne.getBanque() != null ? ligne.getBanque().getNom() : null);
         return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 

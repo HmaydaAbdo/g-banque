@@ -10,8 +10,8 @@ import java.util.List;
 
 /**
  * Critères de recherche pour les endpoints Recap Encaissement / Recap Décaissement des moyens de
- * paiement. Tous les champs sont optionnels. Les plages de dates portent sur la date d'opération
- * et la date de valeur (pas la date d'émission — choix validé avec HMAYDA le 31/07/2026). La
+ * paiement. Tous les champs sont optionnels. Les plages de dates portent sur la date d'émission
+ * (ajoutée le 05/12/2026), la date d'opération et la date de valeur. La
  * recherche par montant est un champ unique (correspondance exacte), pas un intervalle — choix
  * validé avec HMAYDA le 13/08/2026.
  */
@@ -28,6 +28,12 @@ public record RecapMoyenPaiementSearchDto(
         String numero,
 
         BigDecimal montant,
+
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        LocalDate dateEmissionFrom,
+
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        LocalDate dateEmissionTo,
 
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         LocalDate dateOperationFrom,

@@ -81,6 +81,12 @@ export class RecapMoyenPaiementService {
     if (searchDto.montant !== null && searchDto.montant !== undefined) {
       params = params.set('montant', searchDto.montant.toString());
     }
+    if (searchDto.dateEmissionFrom) {
+      params = params.set('dateEmissionFrom', this.toIsoDate(searchDto.dateEmissionFrom));
+    }
+    if (searchDto.dateEmissionTo) {
+      params = params.set('dateEmissionTo', this.toIsoDate(searchDto.dateEmissionTo));
+    }
     if (searchDto.dateOperationFrom) {
       params = params.set('dateOperationFrom', this.toIsoDate(searchDto.dateOperationFrom));
     }

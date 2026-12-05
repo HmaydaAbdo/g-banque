@@ -30,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -74,19 +75,80 @@ class ExportMoyensPaiementIntegrationTest extends AbstractIntegrationTest {
             Sheet sheet = wb.getSheetAt(0);
             assertThat(sheet.getRow(1).getCell(0).getStringCellValue())
                     .contains("2 chèque(s)").contains("Banque : " + nomBanque).contains("Statut : En cours");
-            Row entete = sheet.getRow(3);
+            assertThat(sheet.getSheetName()).isEqualTo(nomBanque);
+            assertThat(sheet.getRow(2).getCell(0).getStringCellValue()).isEqualTo(nomBanque);
+            Row entete = sheet.getRow(4);
             assertThat(entete.getLastCellNum()).isEqualTo((short) 3);
             assertThat(entete.getCell(0).getStringCellValue()).isEqualTo("N° Chèque");
             assertThat(entete.getCell(1).getStringCellValue()).isEqualTo("Montant (MAD)");
             assertThat(entete.getCell(2).getStringCellValue()).isEqualTo("Statut");
 
-            // Tri par date d'émission décroissante : CHQ-C (05/11) puis CHQ-A (03/11) ; CHQ-B réglé est filtré.
-            assertThat(sheet.getRow(4).getCell(0).getStringCellValue()).isEqualTo("CHQ-C");
+            // Tri par date d'émission croissante : CHQ-A (03/11) puis CHQ-C (05/11) ; CHQ-B réglé est filtré.
             assertThat(sheet.getRow(5).getCell(0).getStringCellValue()).isEqualTo("CHQ-A");
-            assertThat(sheet.getRow(5).getCell(2).getStringCellValue()).isEqualTo("En cours");
-            Row total = sheet.getRow(6);
-            assertThat(total.getCell(0).getStringCellValue()).isEqualTo("TOTAL — 2 chèque(s)");
+            assertThat(sheet.getRow(6).getCell(0).getStringCellValue()).isEqualTo("CHQ-C");
+            assertThat(sheet.getRow(6).getCell(2).getStringCellValue()).isEqualTo("En cours");
+            Row total = sheet.getRow(7);
+            assertThat(total.getCell(0).getStringCellValue()).isEqualTo("Total — 2 chèque(s)");
             assertThat(total.getCell(1).getNumericCellValue()).isEqualTo(1100d);
+        }
+    }
+
+    @Test
+    @DisplayName("Excel : une feuille par banque, par ordre alphabétique, chacune triée par date d'émission avec son total")
+    void excelUneFeuilleParBanque() throws Exception {
+        String suffixe = UUID.randomUUID().toString().substring(0, 6);
+        String premiere = "Alpha " + suffixe;
+        String seconde = "Zeta " + suffixe;
+        Long zeta = SqlFixtures.insererLigne(jdbc, "banque", Map.of("nom", seconde, "devise", "MAD"));
+        Long alpha = SqlFixtures.insererLigne(jdbc, "banque", Map.of("nom", premiere, "devise", "MAD"));
+        String ref = "GRP-" + suffixe;
+        cheque(ref + "-Z", "ENCAISSEMENT", "ENCOURS", "10.00", "2026-11-01", zeta);
+        cheque(ref + "-A2", "ENCAISSEMENT", "ENCOURS", "20.00", "2026-11-20", alpha);
+        cheque(ref + "-A1", "ENCAISSEMENT", "ENCOURS", "30.00", "2026-11-02", alpha);
+
+        MvcResult res = mockMvc.perform(get("/cheques/encaissements/export/excel").cookie(admin())
+                        .param("numero", ref).param("colonnes", "numero", "montant"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(res.getResponse().getContentAsByteArray()))) {
+            assertThat(wb.getNumberOfSheets()).isEqualTo(2);
+            Sheet a = wb.getSheetAt(0);
+            assertThat(a.getSheetName()).isEqualTo(premiere);
+            assertThat(a.getRow(5).getCell(0).getStringCellValue()).isEqualTo(ref + "-A1");
+            assertThat(a.getRow(6).getCell(0).getStringCellValue()).isEqualTo(ref + "-A2");
+            assertThat(a.getRow(7).getCell(1).getNumericCellValue()).isEqualTo(50d);
+            Sheet z = wb.getSheetAt(1);
+            assertThat(z.getSheetName()).isEqualTo(seconde);
+            assertThat(z.getRow(5).getCell(0).getStringCellValue()).isEqualTo(ref + "-Z");
+            assertThat(z.getRow(6).getCell(1).getNumericCellValue()).isEqualTo(10d);
+        }
+    }
+
+    @Test
+    @DisplayName("Recap : le filtre sur la date d'émission s'applique à la liste et à l'export (bornes incluses)")
+    void recapFiltreDateEmission() throws Exception {
+        Cookie admin = admin();
+        mockMvc.perform(get("/recap-moyens-paiement/encaissement").cookie(admin)
+                        .param("banqueId", String.valueOf(banqueId))
+                        .param("dateEmissionFrom", "2026-11-04").param("dateEmissionTo", "2026-11-05"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.page.totalElements").value(2))
+                .andExpect(jsonPath("$.total").value(299.5));
+
+        MvcResult res = mockMvc.perform(get("/recap-moyens-paiement/encaissement/export/excel").cookie(admin)
+                        .param("banqueId", String.valueOf(banqueId)).param("colonnes", "numero", "dateEmission")
+                        .param("dateEmissionFrom", "2026-11-04"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(res.getResponse().getContentAsByteArray()))) {
+            Sheet sheet = wb.getSheetAt(0);
+            assertThat(sheet.getRow(1).getCell(0).getStringCellValue())
+                    .contains("2 ligne(s)").contains("Date émission : du 04/11/2026");
+            assertThat(sheet.getRow(4).getCell(1).getStringCellValue()).isEqualTo("Date d'émission");
+            assertThat(sheet.getRow(5).getCell(0).getStringCellValue()).isEqualTo("CHQ-B");
+            assertThat(sheet.getRow(6).getCell(0).getStringCellValue()).isEqualTo("CHQ-C");
         }
     }
 
@@ -100,7 +162,7 @@ class ExportMoyensPaiementIntegrationTest extends AbstractIntegrationTest {
 
         String texte = texte(res.getResponse().getContentAsByteArray());
         assertThat(texte).contains("État des Chèques de Décaissement", "N° Chèque", "Statut", "Observation",
-                "CHQ-D", "TOTAL — 1 chèque(s)").doesNotContain("CHQ-A");
+                "CHQ-D", nomBanque, "Total — 1 chèque(s)").doesNotContain("CHQ-A");
     }
 
     @Test
@@ -115,9 +177,9 @@ class ExportMoyensPaiementIntegrationTest extends AbstractIntegrationTest {
         try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(res.getResponse().getContentAsByteArray()))) {
             Sheet sheet = wb.getSheetAt(0);
             assertThat(sheet.getRow(1).getCell(0).getStringCellValue()).contains("3 ligne(s)").contains("Banque : " + nomBanque);
-            assertThat(sheet.getRow(3).getCell(1).getStringCellValue()).isEqualTo("Émetteur");
-            assertThat(sheet.getRow(4).getCell(0).getStringCellValue()).isEqualTo("Chèque");
-            assertThat(sheet.getRow(7).getCell(2).getNumericCellValue()).isEqualTo(1300d);
+            assertThat(sheet.getRow(4).getCell(1).getStringCellValue()).isEqualTo("Émetteur");
+            assertThat(sheet.getRow(5).getCell(0).getStringCellValue()).isEqualTo("Chèque");
+            assertThat(sheet.getRow(8).getCell(2).getNumericCellValue()).isEqualTo(1300d);
         }
     }
 
@@ -152,9 +214,13 @@ class ExportMoyensPaiementIntegrationTest extends AbstractIntegrationTest {
     }
 
     private void cheque(String numero, String type, String statut, String montant, String dateEmission) {
+        cheque(numero, type, statut, montant, dateEmission, banqueId);
+    }
+
+    private void cheque(String numero, String type, String statut, String montant, String dateEmission, Long banque) {
         SqlFixtures.insererLigne(jdbc, "cheques", Map.of(
                 "numero", numero, "type", type, "statut", statut, "montant", new java.math.BigDecimal(montant),
-                "date_emission", java.sql.Date.valueOf(dateEmission), "banque_id", banqueId,
+                "date_emission", java.sql.Date.valueOf(dateEmission), "banque_id", banque,
                 "emetteur", "Client " + numero, "beneficiaire", "STAPORT"));
     }
 

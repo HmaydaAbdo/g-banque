@@ -64,6 +64,15 @@ public final class RecapMoyenPaiementSpecification {
                 montant == null ? cb.conjunction() : cb.equal(root.get("montant"), montant);
     }
 
+    public static Specification<RecapMoyenPaiementView> byDateEmissionRange(LocalDate from, LocalDate to) {
+        return (root, query, cb) -> {
+            if (from == null && to == null) return cb.conjunction();
+            if (from != null && to != null) return cb.between(root.get("dateEmission"), from, to);
+            if (from != null) return cb.greaterThanOrEqualTo(root.get("dateEmission"), from);
+            return cb.lessThanOrEqualTo(root.get("dateEmission"), to);
+        };
+    }
+
     public static Specification<RecapMoyenPaiementView> byDateOperationRange(LocalDate from, LocalDate to) {
         return (root, query, cb) -> {
             if (from == null && to == null) return cb.conjunction();
@@ -99,6 +108,7 @@ public final class RecapMoyenPaiementSpecification {
                     .and(byLibelle(searchDto.libelle()))
                     .and(byNumero(searchDto.numero()))
                     .and(byMontant(searchDto.montant()))
+                    .and(byDateEmissionRange(searchDto.dateEmissionFrom(), searchDto.dateEmissionTo()))
                     .and(byDateOperationRange(searchDto.dateOperationFrom(), searchDto.dateOperationTo()))
                     .and(byDateValeurRange(searchDto.dateValeurFrom(), searchDto.dateValeurTo()));
         }

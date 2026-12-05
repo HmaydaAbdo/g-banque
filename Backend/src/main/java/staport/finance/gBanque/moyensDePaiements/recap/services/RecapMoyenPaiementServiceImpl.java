@@ -109,6 +109,7 @@ public class RecapMoyenPaiementServiceImpl implements IRecapMoyenPaiementService
                         ? ColonneExport.texte("tiers", "Émetteur", 11f, RecapMoyenPaiementItem::emetteur)
                         : ColonneExport.texte("tiers", "Bénéficiaire", 11f, RecapMoyenPaiementItem::beneficiaire),
                 ColonnesMoyenPaiement.montant(RecapMoyenPaiementItem::montant, l -> type),
+                ColonneExport.date("dateEmission", "Date d'émission", 8f, RecapMoyenPaiementItem::dateEmission),
                 ColonneExport.date("dateOperation", "Date d'opération", 8f, RecapMoyenPaiementItem::dateOperation),
                 ColonneExport.date("dateValeur", "Date de valeur", 8f, RecapMoyenPaiementItem::dateValeur),
                 ColonneExport.date("dateEcheance", "Date d'échéance", 8f, RecapMoyenPaiementItem::dateEcheance),
@@ -130,10 +131,11 @@ public class RecapMoyenPaiementServiceImpl implements IRecapMoyenPaiementService
                             FormatExport format, List<String> colonnes) {
         log.info("Export {} « {} » — critères: {}, colonnes: {}", format, titre, searchDto, colonnes);
         Specification<RecapMoyenPaiementView> spec = RecapMoyenPaiementSpecification.searchByCriteria(searchDto, type);
-        List<RecapMoyenPaiementItem> items = repository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateValeur")).stream()
+        List<RecapMoyenPaiementItem> items = repository.findAll(spec, Sort.by("dateEmission", "id.sourceType", "id.entityId")).stream()
                 .map(mapper::toDto)
                 .toList();
-        TableauExport<RecapMoyenPaiementItem> export = new TableauExport<>(titre, feuille, "ligne(s)", filtres(searchDto), items);
+        TableauExport<RecapMoyenPaiementItem> export = ColonnesMoyenPaiement.parBanque(titre, feuille, "ligne(s)",
+                filtres(searchDto), items, RecapMoyenPaiementItem::banqueNom);
         return tableauExportService.exporter(format, export, TableauExportService.selectionner(colonnesExport(type), colonnes));
     }
 
@@ -162,6 +164,7 @@ public class RecapMoyenPaiementServiceImpl implements IRecapMoyenPaiementService
         if (dto.montant() != null) {
             lignes.add("Montant : " + MontantFormatter.format(dto.montant()) + " MAD");
         }
+        ColonnesMoyenPaiement.plage(lignes, "Date émission", dto.dateEmissionFrom(), dto.dateEmissionTo());
         ColonnesMoyenPaiement.plage(lignes, "Date opération", dto.dateOperationFrom(), dto.dateOperationTo());
         ColonnesMoyenPaiement.plage(lignes, "Date valeur", dto.dateValeurFrom(), dto.dateValeurTo());
         return lignes;

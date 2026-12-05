@@ -4,23 +4,50 @@ import staport.finance.gBanque.moyensDePaiements.virements.enums.Type;
 
 import staport.finance.gBanque.moyensDePaiements.synchronisation.enums.StatutMoyenPaiement;
 import staport.finance.gBanque.reports.export.ColonneExport;
+import staport.finance.gBanque.reports.export.TableauExport;
 import staport.finance.gBanque.reports.charte.Charte.Ton;
 
 import java.math.BigDecimal;
+import java.text.Collator;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 /**
  * Colonnes d'export communes aux listes de moyens de paiement (chèques, LCN, virements, mises à
- * disposition, recap) et rappel des filtres de date, pour que toutes les listes s'exportent pareil.
+ * disposition, recap), regroupement par banque et rappel des filtres de date, pour que toutes les listes s'exportent
+ * pareil.
  */
 public final class ColonnesMoyenPaiement {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    private static final String SANS_BANQUE = "Banque non renseignée";
+
     private ColonnesMoyenPaiement() {
+    }
+
+    /**
+     * Export d'une liste de moyens de paiement : un tableau par banque, les banques par ordre alphabétique et les lignes
+     * sans banque en dernier.
+     *
+     * @param lignes lignes déjà triées par date d'émission croissante ; cet ordre est conservé dans chaque banque
+     * @param banque nom de la banque Staport de la ligne (celle qui est débitée ou qui encaisse)
+     */
+    public static <T> TableauExport<T> parBanque(String titre, String feuille, String libelleLignes,
+                                                 List<String> filtres, List<T> lignes, Function<T, String> banque) {
+        Function<T, String> groupe = l -> {
+            String nom = banque.apply(l);
+            return nom == null || nom.isBlank() ? SANS_BANQUE : nom;
+        };
+        Collator alphabetique = Collator.getInstance(Locale.FRENCH);
+        Comparator<String> ordre = Comparator.<String, Boolean>comparing(SANS_BANQUE::equals)
+                .thenComparing(alphabetique::compare);
+        List<T> triees = lignes.stream().sorted(Comparator.comparing(groupe, ordre)).toList();
+        return new TableauExport<>(titre, feuille, libelleLignes, filtres, triees, groupe);
     }
 
     /** Colonne « Statut » : Réglé (vert), En cours (rouge), Annulé (noir). */

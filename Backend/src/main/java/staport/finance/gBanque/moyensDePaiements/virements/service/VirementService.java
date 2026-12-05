@@ -230,6 +230,12 @@ public class VirementService {
                 ColonnesMoyenPaiement.statut(Virement::getStatut));
     }
 
+    /** Banque Staport d'un virement : celle qui encaisse à l'encaissement, celle qui émet au décaissement. */
+    private static String banqueStaport(Virement v, Type type) {
+        Banque banque = type == Type.ENCAISSEMENT ? v.getBanqueBeneficiare() : v.getBanqueEmettrice();
+        return banque != null ? banque.getNom() : null;
+    }
+
     /** Exporte tous les virements d'encaissement filtrés (sans pagination), avec les colonnes demandées ({@code null} : toutes). */
     @Transactional(readOnly = true)
     public byte[] exportEncaissements(VirementSearchDto searchDto, FormatExport format, List<String> colonnes) {
@@ -246,8 +252,9 @@ public class VirementService {
     private byte[] exporter(String titre, String feuille, Type type, VirementSearchDto searchDto,
                             FormatExport format, List<String> colonnes) {
         Specification<Virement> spec = VirementSpec.bySearchDto(searchDto).and(VirementSpec.hasType(type));
-        List<Virement> virements = virementRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
-        TableauExport<Virement> export = new TableauExport<>(titre, feuille, "virement(s)", filtres(searchDto), virements);
+        List<Virement> virements = virementRepository.findAll(spec, Sort.by("dateEmission", "id"));
+        TableauExport<Virement> export = ColonnesMoyenPaiement.parBanque(titre, feuille, "virement(s)", filtres(searchDto),
+                virements, v -> banqueStaport(v, type));
         return tableauExportService.exporter(format, export, TableauExportService.selectionner(colonnesExport(type), colonnes));
     }
 
