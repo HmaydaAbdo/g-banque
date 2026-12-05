@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 import { TagModule } from 'primeng/tag';
 import { ToolbarModule } from 'primeng/toolbar';
 import { InputTextModule } from 'primeng/inputtext';
+import { CalendarModule } from 'primeng/calendar';
 
 import { BanqueService } from '../../../comptes-bancaire/services/BanqueService';
 import { BanqueResponse } from '../../../comptes-bancaire/dtos/BanqueResponse';
@@ -27,6 +28,8 @@ import { AuthService } from "../../../../auth/services/auth.service";
 import { ExportListeComponent, ExporterListe } from '../../../global/shared-components/export-liste/export-liste.component';
 import { PRELEVEMENT_COLONNES_EXPORT } from '../../dtos/prelevement-colonnes-export';
 import { filtreActif } from '../../../global/utils/filtre-actif';
+import { toLocalDateString } from '../../../global/types/date.utils';
+
 @Component({
   selector: 'app-prelevement-list',
   standalone: true,
@@ -49,7 +52,8 @@ import { filtreActif } from '../../../global/utils/filtre-actif';
     NgClass,
     InputTextModule,
     TagModule,
-    ToolbarModule
+    ToolbarModule,
+    CalendarModule
   ],
   templateUrl: './prelevement-list.component.html',
   styleUrl: './prelevement-list.component.scss',
@@ -69,7 +73,11 @@ export class PrelevementListComponent implements OnInit {
     banque: [null as BanqueResponse | null],
     status: [null as Status | null],
     libelle: [null as string | null],
+    dateEmissionFrom: [null as Date | null],
+    dateEmissionTo: [null as Date | null],
   });
+
+  showDatePanel = false;
 
   banques: BanqueResponse[] = [];
   banquesTotal = 0;
@@ -93,6 +101,16 @@ export class PrelevementListComponent implements OnInit {
     return filtreActif(this.filterForm.getRawValue());
   }
 
+  /** Nombre de périodes posées, affiché sur le bouton « Période ». */
+  get activeDateFilterCount(): number {
+    const { dateEmissionFrom, dateEmissionTo } = this.filterForm.getRawValue();
+    return dateEmissionFrom || dateEmissionTo ? 1 : 0;
+  }
+
+  toggleDatePanel(): void {
+    this.showDatePanel = !this.showDatePanel;
+  }
+
   ngOnInit(): void {
     this.items = [
       { icon: 'pi pi-home', route: '/portail/accueil', label: 'Accueil' },
@@ -109,10 +127,7 @@ export class PrelevementListComponent implements OnInit {
     const sortOrder = event.sortOrder === 1 ? 'asc' : 'desc';
     const sort = `${sortField},${sortOrder}`;
 
-    const { banque, status, libelle } = this.filterForm.getRawValue();
-    this.searchCriteria.banqueId = banque?.id;
-    this.searchCriteria.status = status ?? undefined;
-    this.searchCriteria.libelle = libelle ? libelle : undefined;
+    this.searchCriteria = this.criteres();
 
     this.prelevementService.searchPrelevements(this.searchCriteria, page, size, sort)
       .subscribe({
@@ -198,12 +213,18 @@ export class PrelevementListComponent implements OnInit {
 
   /** Export PDF ou Excel de toutes les lignes correspondant aux filtres actifs, avec les colonnes choisies. */
   readonly exporter: ExporterListe = (format, colonnes) =>
-    this.prelevementService.exporter(this.criteresExport(), format, colonnes);
+    this.prelevementService.exporter(this.criteres(), format, colonnes);
 
-  /** Critères de la liste, lus dans la barre de filtres (mêmes règles que le chargement). */
-  private criteresExport(): PrelevementSearchDto {
-    const { banque, status, libelle } = this.filterForm.getRawValue();
-    return { ...this.searchCriteria, banqueId: banque?.id, status: status ?? undefined, libelle: libelle ? libelle : undefined };
+  /** Critères lus dans la barre de filtres, communs à la liste et à l'export. */
+  private criteres(): PrelevementSearchDto {
+    const { banque, status, libelle, dateEmissionFrom, dateEmissionTo } = this.filterForm.getRawValue();
+    return {
+      banqueId: banque?.id,
+      status: status ?? undefined,
+      libelle: libelle ? libelle : undefined,
+      dateEmissionFrom: toLocalDateString(dateEmissionFrom),
+      dateEmissionTo: toLocalDateString(dateEmissionTo),
+    };
   }
 
   protected readonly Status = Status;

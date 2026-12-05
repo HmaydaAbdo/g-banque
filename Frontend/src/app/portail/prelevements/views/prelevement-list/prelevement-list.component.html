@@ -78,6 +78,16 @@
         </div>
 
         <div class="flex-shrink-0">
+          <button pButton pRipple type="button"
+                  [label]="activeDateFilterCount > 0 ? 'Période (' + activeDateFilterCount + ')' : 'Période'"
+                  icon="pi pi-calendar"
+                  [class]="activeDateFilterCount > 0 ? 'p-button-sm p-button-primary' : 'p-button-sm p-button-outlined p-button-secondary'"
+                  [attr.aria-expanded]="showDatePanel"
+                  (click)="toggleDatePanel()">
+          </button>
+        </div>
+
+        <div class="flex-shrink-0">
           @if (hasActiveFilter) {
             <p-button label="Réinitialiser" icon="pi pi-filter-slash" severity="secondary"
                       (onClick)="clearFilters()" [style]="{'white-space': 'nowrap'}">
@@ -86,6 +96,27 @@
         </div>
     </form>
   </div>
+
+  @if (showDatePanel) {
+    <div class="p-3 bg-white border-round shadow-1">
+      <form [formGroup]="filterForm" class="grid">
+        <div class="col-6 md:col-2">
+          <label class="block text-xs text-500 mb-1" for="dateEmissionFrom">Émission — du</label>
+          <p-calendar inputId="dateEmissionFrom" formControlName="dateEmissionFrom" placeholder="jj/mm/aaaa"
+                      dateFormat="dd/mm/yy" [showClear]="true" [showButtonBar]="true" appendTo="body"
+                      styleClass="w-full" (onSelect)="applyFilters()" (onClear)="applyFilters()"
+                      (onClearClick)="applyFilters()" (onInput)="applyFilters()"></p-calendar>
+        </div>
+        <div class="col-6 md:col-2">
+          <label class="block text-xs text-500 mb-1" for="dateEmissionTo">Émission — au</label>
+          <p-calendar inputId="dateEmissionTo" formControlName="dateEmissionTo" placeholder="jj/mm/aaaa"
+                      dateFormat="dd/mm/yy" [showClear]="true" [showButtonBar]="true" appendTo="body"
+                      styleClass="w-full" (onSelect)="applyFilters()" (onClear)="applyFilters()"
+                      (onClearClick)="applyFilters()" (onInput)="applyFilters()"></p-calendar>
+        </div>
+      </form>
+    </div>
+  }
 
   <div class="pb-8">
     <p-table #dt [value]="prelevements" [paginator]="true" [rows]="10" [totalRecords]="totalRecords"

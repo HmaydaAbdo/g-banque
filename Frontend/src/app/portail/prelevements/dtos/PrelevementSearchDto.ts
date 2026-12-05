@@ -6,4 +6,6 @@ export interface PrelevementSearchDto {
   libelle?: string;
   montant?: Decimal;
   status?: Status;
+  dateEmissionFrom?: string;
+  dateEmissionTo?: string;
 }

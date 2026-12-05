@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import staport.finance.gBanque.moyensDePaiements.export.ColonnesMoyenPaiement;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -217,14 +218,18 @@ public class PrelevementService implements IPrelevementService {
                     p -> libelleStatut(p.getStatus()),
                     p -> p.getStatus() == Status.PAYE ? Ton.VERT : Ton.ROUGE));
 
-    /** Exporte tous les prélèvements filtrés (sans pagination), avec les colonnes demandées ({@code null} : toutes). */
+    /**
+     * Exporte tous les prélèvements filtrés (sans pagination), un tableau par banque trié par date d'émission,
+     * avec les colonnes demandées ({@code null} : toutes).
+     */
     @Transactional(readOnly = true)
     public byte[] exporter(PrelevementSearchDto searchDto, FormatExport format, List<String> colonnes) {
         log.info("Export {} des prélèvements — critères: {}, colonnes: {}", format, searchDto, colonnes);
         List<Prelevement> prelevements = prelevementRepository.findAll(PrelevementSpec.buildSpecification(searchDto),
-                Sort.by(Sort.Direction.DESC, "dateEmission").and(Sort.by("id")));
-        TableauExport<Prelevement> export = new TableauExport<>("État des Prélèvements", "Prélèvements",
-                "prélèvement(s)", filtres(searchDto), prelevements);
+                Sort.by("dateEmission", "id"));
+        TableauExport<Prelevement> export = ColonnesMoyenPaiement.parBanque("État des Prélèvements", "Prélèvements",
+                "prélèvement(s)", filtres(searchDto), prelevements,
+                p -> p.getBanque() != null ? p.getBanque().getNom() : null);
         return tableauExportService.exporter(format, export, TableauExportService.selectionner(COLONNES_EXPORT, colonnes));
     }
 
@@ -244,6 +249,7 @@ public class PrelevementService implements IPrelevementService {
             lignes.add("Statut : " + libelleStatut(dto.getStatus()));
         if (dto.getMontant() != null)
             lignes.add("Montant : " + MontantFormatter.format(dto.getMontant()) + " MAD");
+        ColonnesMoyenPaiement.plage(lignes, "Date émission", dto.getDateEmissionFrom(), dto.getDateEmissionTo());
         return lignes;
     }
 

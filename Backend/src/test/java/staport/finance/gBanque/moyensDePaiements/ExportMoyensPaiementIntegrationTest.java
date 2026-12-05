@@ -213,6 +213,51 @@ class ExportMoyensPaiementIntegrationTest extends AbstractIntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("Prélèvements : filtre sur la date d'émission (liste et export), une feuille par banque triée par date d'émission")
+    void prelevementsFiltreDateEmissionEtGroupementParBanque() throws Exception {
+        String suffixe = UUID.randomUUID().toString().substring(0, 6);
+        String premiere = "Alpha PRL " + suffixe;
+        String seconde = "Zeta PRL " + suffixe;
+        Long zeta = SqlFixtures.insererLigne(jdbc, "banque", Map.of("nom", seconde, "devise", "MAD"));
+        Long alpha = SqlFixtures.insererLigne(jdbc, "banque", Map.of("nom", premiere, "devise", "MAD"));
+        String ref = "PRL-" + suffixe;
+        prelevement(ref + "-HORS", "999.00", "2026-10-31", alpha);
+        prelevement(ref + "-Z", "10.00", "2026-11-01", zeta);
+        prelevement(ref + "-A2", "20.00", "2026-11-20", alpha);
+        prelevement(ref + "-A1", "30.00", "2026-11-02", alpha);
+        Cookie admin = admin();
+
+        mockMvc.perform(post("/prelevements/search").cookie(admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"libelle\":\"" + ref + "\",\"dateEmissionFrom\":\"2026-11-01\",\"dateEmissionTo\":\"2026-11-02\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.totalElements").value(2));
+
+        MvcResult res = mockMvc.perform(get("/prelevements/export/excel").cookie(admin)
+                        .param("libelle", ref).param("dateEmissionFrom", "2026-11-01")
+                        .param("colonnes", "libelle", "montant"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(res.getResponse().getContentAsByteArray()))) {
+            assertThat(wb.getNumberOfSheets()).isEqualTo(2);
+            Sheet a = wb.getSheetAt(0);
+            assertThat(a.getSheetName()).isEqualTo(premiere);
+            assertThat(a.getRow(1).getCell(0).getStringCellValue()).contains("Date émission : du 01/11/2026");
+            assertThat(a.getRow(5).getCell(0).getStringCellValue()).isEqualTo(ref + "-A1");
+            assertThat(a.getRow(6).getCell(0).getStringCellValue()).isEqualTo(ref + "-A2");
+            assertThat(a.getRow(7).getCell(1).getNumericCellValue()).isEqualTo(50d);
+            assertThat(wb.getSheetAt(1).getSheetName()).isEqualTo(seconde);
+            assertThat(wb.getSheetAt(1).getRow(5).getCell(0).getStringCellValue()).isEqualTo(ref + "-Z");
+        }
+    }
+
+    private void prelevement(String libelle, String montant, String dateEmission, Long banque) {
+        SqlFixtures.insererLigne(jdbc, "prelevement", Map.of(
+                "libelle", libelle, "observation", "-", "status", "PREVU", "montant", new java.math.BigDecimal(montant),
+                "date_emission", java.sql.Date.valueOf(dateEmission), "banque_id", banque));
+    }
+
     private void cheque(String numero, String type, String statut, String montant, String dateEmission) {
         cheque(numero, type, statut, montant, dateEmission, banqueId);
     }

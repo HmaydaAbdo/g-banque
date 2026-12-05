@@ -48,11 +48,22 @@ public class PrelevementSpec {
         };
     }
 
+    /** Bornes incluses ; une borne absente n'est pas appliquée. */
+    public static Specification<Prelevement> hasDateEmissionBetween(LocalDate from, LocalDate to) {
+        return (root, query, cb) -> {
+            if (from != null && to != null) return cb.between(root.get("dateEmission"), from, to);
+            if (from != null) return cb.greaterThanOrEqualTo(root.get("dateEmission"), from);
+            if (to != null) return cb.lessThanOrEqualTo(root.get("dateEmission"), to);
+            return null;
+        };
+    }
+
     public static Specification<Prelevement> buildSpecification(PrelevementSearchDto dto) {
         return Specification
                 .where(hasBanque(dto.getBanqueId()))
                 .and(hasLibelle(dto.getLibelle()))
-                .and(hasStatus(dto.getStatus()));
+                .and(hasStatus(dto.getStatus()))
+                .and(hasDateEmissionBetween(dto.getDateEmissionFrom(), dto.getDateEmissionTo()));
     }
     public static Specification<Prelevement> outstandingUntil(LocalDate until) {
         return (root, query, cb) -> cb.and(

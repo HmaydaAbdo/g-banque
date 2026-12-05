@@ -78,7 +78,7 @@ Toutes les recherches filtrables utilisent le pattern Specification.
   `exporter(critères, FormatExport, colonnes)` qui charge les lignes filtrées et appelle `TableauExportService`. Le
   contrôleur expose `/export/pdf` et `/export/excel` (paramètre `colonnes` répétable) avec la même autorisation.
   Aucun module ne met en forme lui-même un tableau PDF ou Excel de liste.
-* **Les listes de moyens de paiement** construisent leur export par `ColonnesMoyenPaiement.parBanque` (lignes chargées
+* **Les listes de moyens de paiement et des prélèvements** construisent leur export par `ColonnesMoyenPaiement.parBanque` (lignes chargées
   par date d'émission croissante) : un tableau par banque, jamais de regroupement refait dans un module.
 * **Un document à mise en page propre** (dossier, récapitulatif, tableau d'amortissement…) utilise la **charte commune**
   (`reports/charte/Charte` pour le PDF, `CharteExcel` pour l'Excel) : cellules entourées d'une bordure normale gris foncé (`Charte.BORDURE`), jamais de couleur de fond ; vert / rouge

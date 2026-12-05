@@ -3882,7 +3882,9 @@ PREVU
 
 Les prélèvements au statut PREVU dont la date d'émission ne dépasse pas l'horizon du Récapitulatif (fin du mois en cours par défaut, ou fin du trimestre) sont consultés, filtrés, exportés en PDF et validés (un par un ou en lot) depuis l'écran **États des encours — Récapitulatif** (chapitre 31), sous la carte « Prélèvement ». Il n'existe plus d'écran d'encours propre au module.
 
-L'écran de liste dispose d'un bouton **Exporter** (PDF depuis le 22/07/2026, Excel et choix des colonnes depuis le 30/11/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste, un rappel des filtres appliqués et, sous chaque colonne de montant retenue, son total. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
+L'écran de liste se filtre par banque, statut, libellé et **date d'émission** (bouton **Période** : date de début et date de fin, bornes incluses, chacune facultative — depuis le 05/12/2026).
+
+L'écran de liste dispose d'un bouton **Exporter** (PDF depuis le 22/07/2026, Excel et choix des colonnes depuis le 30/11/2026) : l'utilisateur choisit le format (**PDF** ou **Excel**) et les colonnes à inclure (toutes cochées à chaque ouverture, au moins une ; le choix n'est pas mémorisé d'un export à l'autre). Le fichier contient l'intégralité des résultats correspondant aux filtres actuellement appliqués à l'écran, pas seulement la page affichée, les colonnes dans l'ordre de la liste et un rappel des filtres appliqués. Depuis le 05/12/2026, il est **toujours groupé par banque** : un tableau par banque en PDF, une feuille par banque en Excel, les banques par ordre alphabétique, chaque tableau trié par date d'émission (la plus ancienne d'abord) et terminé par le total de chaque colonne de montant retenue pour cette banque ; il n'y a pas de total général. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés).
 
 ---
 
@@ -6742,7 +6744,7 @@ Le fichier **Excel** garde des montants numériques (additionnables) et de vraie
 reste figée au défilement, chaque colonne a un filtre, la largeur des colonnes est bornée (le texte long passe à la
 ligne) et l'impression tient sur une page en largeur.
 
-**Moyens de paiement** (chèques, LCN, virements, virements internationaux, mises à disposition et leurs récapitulatifs) : l'export est toujours regroupé par banque de Staport (celle qui paie au décaissement, celle qui encaisse à l'encaissement), un tableau par banque dans le PDF et une feuille par banque dans l'Excel, lignes classées par date d'émission croissante, un total par banque et pas de total général. Les lignes sans banque sont réunies en dernier sous « Banque non renseignée ».
+**Moyens de paiement** (chèques, LCN, virements, virements internationaux, mises à disposition et leurs récapitulatifs, ainsi que les prélèvements) : l'export est toujours regroupé par banque de Staport (celle qui paie au décaissement, celle qui encaisse à l'encaissement), un tableau par banque dans le PDF et une feuille par banque dans l'Excel, lignes classées par date d'émission croissante, un total par banque et pas de total général. Les lignes sans banque sont réunies en dernier sous « Banque non renseignée ».
 
 Listes concernées : chèques, LCN, virements, virements internationaux, mises à disposition, récapitulatifs des moyens de
 paiement, prélèvements, historique des transactions, transactions d'une banque (rapprochement en cours), marchés,

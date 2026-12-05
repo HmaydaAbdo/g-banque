@@ -1809,7 +1809,9 @@ Un prélèvement est un débit initié par un tiers sur un compte de Staport (ex
 
 ### Consulter les prélèvements
 
-La liste affiche tous les prélèvements avec libellé, banque, montant, date d'émission, date d'opération, date de valeur (ces deux dernières ajoutées le 2026-07-25, renseignées uniquement une fois le prélèvement rapproché) et statut (Prévu / Payé). Elle est paginée, triable et filtrable par banque, statut et libellé.
+La liste affiche tous les prélèvements avec libellé, banque, montant, date d'émission, date d'opération, date de valeur (ces deux dernières ajoutées le 2026-07-25, renseignées uniquement une fois le prélèvement rapproché) et statut (Prévu / Payé). Elle est paginée, triable et filtrable par banque, statut, libellé et date d'émission.
+
+Pour filtrer par date d'émission, cliquez sur **Période** puis renseignez **Émission — du** et/ou **Émission — au** (les deux dates sont incluses). Le bouton affiche **Période (1)** tant qu'une date est posée ; **Réinitialiser** efface tous les filtres.
 
 > L'observation n'est pas affichée en colonne de liste — elle reste consultable et modifiable depuis le formulaire.
 
@@ -1845,7 +1847,7 @@ Un bouton **Exporter** est disponible sur la liste des prélèvements. Pour expo
 4. Choisir les colonnes : elles sont toutes cochées à chaque ouverture du panneau (le choix précédent n'est pas conservé). Le lien **Aucune** les décoche toutes, **Toutes** les recoche. Au moins une colonne doit rester cochée, sinon le message « Cochez au moins une colonne. » s'affiche et le bouton d'export est désactivé.
 5. Cliquer sur **Exporter en PDF** ou **Exporter en Excel** (le libellé suit le format choisi). Le fichier est téléchargé directement dans le navigateur ; son nom reprend la liste et la date du jour.
 
-Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste et chaque colonne de montant retenue est totalisée en bas du tableau. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
+Le fichier rappelle la date d'export, le nombre de lignes et les filtres appliqués ; les colonnes sont dans l'ordre de la liste. Il est toujours **groupé par banque** : un tableau par banque en PDF, une feuille par banque en Excel, chacun trié par date d'émission (la plus ancienne d'abord) avec son propre total, sans total général. Dans le fichier Excel, les montants restent des nombres (ils peuvent être additionnés et triés). L'export des encours se fait depuis **États des encours → Récapitulatifs** (bouton **Exporter** de l'espace de travail).
 
 ---
 

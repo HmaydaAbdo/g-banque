@@ -750,7 +750,7 @@ paiement un par un.
   libellé, par montant ou par période (date d'émission, d'opération ou de valeur), combinables librement.
 - **Total instantané** : le montant total filtré s'affiche en continu, sans calcul manuel.
 - **Export PDF ou Excel, colonnes au choix** : chaque recap s'exporte en un clic, filtres appliqués, en PDF prêt à partager avec la direction ou en Excel prêt à retraiter, avec seulement les colonnes utiles.
-- **Lecture banque par banque** : les exports des moyens de paiement présentent un tableau par banque, dans l'ordre des dates d'émission, avec son total — la situation de chaque banque se lit sans retraitement.
+- **Lecture banque par banque** : les exports des moyens de paiement et des prélèvements présentent un tableau par banque, dans l'ordre des dates d'émission, avec son total — la situation de chaque banque se lit sans retraitement.
 
 ## Chapitre 20 — Prélèvements
 
@@ -772,7 +772,8 @@ permanence et une traçabilité complète de chaque opération.
   rapprochement du mois, sans ressaisie.
 - **Traçabilité complète** : toute création, modification ou suppression est auditée (auteur,
   horodatage).
-- **Export PDF ou Excel, colonnes au choix** : la liste des prélèvements s'exporte en un clic, filtres appliqués, en PDF prêt à partager ou en Excel prêt à retraiter, avec seulement les colonnes utiles ; les encours s'exportent de la même façon depuis le Récapitulatif des États des encours.
+- **Recherche par période d'émission** : les prélèvements émis entre deux dates s'affichent en deux saisies.
+- **Export PDF ou Excel groupé par banque, colonnes au choix** : la liste des prélèvements s'exporte en un clic, filtres appliqués, avec un tableau par banque (une feuille par banque en Excel), trié par date d'émission et totalisé, avec seulement les colonnes utiles ; les encours s'exportent de la même façon depuis le Récapitulatif des États des encours.
 
 ---
 

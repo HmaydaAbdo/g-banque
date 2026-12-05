@@ -3,6 +3,7 @@ package staport.finance.gBanque.prelevements.dtos;
 import staport.finance.gBanque.prefinancement.enums.Status;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public class PrelevementSearchDto {
 
@@ -10,6 +11,8 @@ public class PrelevementSearchDto {
     private String libelle;
     private BigDecimal montant;
     private Status status;
+    private LocalDate dateEmissionFrom;
+    private LocalDate dateEmissionTo;
 
     public Long getBanqueId() {
         return banqueId;
@@ -43,6 +46,22 @@ public class PrelevementSearchDto {
         this.status = status;
     }
 
+    public LocalDate getDateEmissionFrom() {
+        return dateEmissionFrom;
+    }
+
+    public void setDateEmissionFrom(LocalDate dateEmissionFrom) {
+        this.dateEmissionFrom = dateEmissionFrom;
+    }
+
+    public LocalDate getDateEmissionTo() {
+        return dateEmissionTo;
+    }
+
+    public void setDateEmissionTo(LocalDate dateEmissionTo) {
+        this.dateEmissionTo = dateEmissionTo;
+    }
+
     @Override
     public String toString() {
         return "PrelevementSearchDto{" +
@@ -50,6 +69,8 @@ public class PrelevementSearchDto {
                 ", libelle='" + libelle + '\'' +
                 ", montant=" + montant +
                 ", status=" + status +
+                ", dateEmissionFrom=" + dateEmissionFrom +
+                ", dateEmissionTo=" + dateEmissionTo +
                 '}';
     }
 }
