@@ -4,9 +4,9 @@ import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { SidebarModule } from 'primeng/sidebar';
 import { TagModule } from 'primeng/tag';
 import { CompteAReboursComponent } from '../../components/compte-a-rebours/compte-a-rebours.component';
+import { FicheDemandeComponent } from '../../components/fiche-demande/fiche-demande.component';
 import { TooltipModule } from 'primeng/tooltip';
 import { forkJoin } from 'rxjs';
 import {
@@ -38,15 +38,13 @@ type Etape = 1 | 2 | 3 | 4;
 /** Champ de la ligne concerné par une erreur. */
 type ChampLigne = 'reference' | 'nom' | 'budget' | 'ville' | 'maitre' | 'ouverture' | 'montant' | 'souhaitee' | 'modele' | 'depot' | 'exemple';
 
-/** Champs venus du fichier : ils se corrigent dans le panneau « Corriger la ligne », pas dans le tableau. */
+/** Champs venus du fichier : ils se corrigent dans la fiche de la ligne, pas dans le tableau. */
 const CHAMPS_FICHIER: ChampLigne[] = ['reference', 'nom', 'budget', 'ville', 'maitre', 'ouverture', 'montant'];
 
-/** Données du fichier modifiables dans le panneau de correction (une copie : rien ne change avant « Appliquer »). */
-type Correction = Pick<LigneBrouillon,
-  'referenceContexte' | 'nomMarche' | 'villeExecution' | 'dateOuverture' | 'montantMarche' | 'montantCaution' | 'maitreOuvrage'>;
-
-/** Ce que les règles de complétude regardent dans une ligne. */
-type DonneesLigne = Correction & Pick<LigneBrouillon, 'dateSouhaitee' | 'modeleCaution' | 'modeDepot' | 'exemple'>;
+/** Données d'une ligne : celles que regardent les règles de complétude, et celles que la fiche modifie (sur une copie). */
+type DonneesLigne = Pick<LigneBrouillon,
+  'referenceContexte' | 'nomMarche' | 'villeExecution' | 'dateOuverture' | 'montantMarche' | 'montantCaution' | 'maitreOuvrage'
+  | 'dateSouhaitee' | 'modeleCaution' | 'modeDepot' | 'exemple'>;
 
 /** État d'une ligne à l'étape « Compléter » : la première chose à régler, dans l'ordre des colonnes du tableau. */
 export type EtatLigne = 'exclue' | 'anomalie' | 'souhaitee' | 'modele' | 'depot' | 'exemple' | 'complete';
@@ -90,7 +88,7 @@ function aujourdhui(): string {
 @Component({
   selector: 'app-demande-caution-import',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ButtonModule, SidebarModule, TagModule, TooltipModule, CompteAReboursComponent],
+  imports: [CommonModule, FormsModule, RouterLink, ButtonModule, TagModule, TooltipModule, CompteAReboursComponent, FicheDemandeComponent],
   templateUrl: './demande-caution-import.component.html',
   styleUrl: './demande-caution-import.component.scss',
 })
@@ -115,9 +113,9 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
   seulementACompleter = false;
   /** Étape 3 : date souhaitée proposée par le serveur pour chaque date d'ouverture du fichier. */
   propositions: Record<string, DateSouhaiteeProposee> = {};
-  /** Étape 3 : ligne ouverte dans le panneau de correction, et la copie de ses données en cours de modification. */
-  enCorrection: LigneBrouillon | null = null;
-  correction: Correction | null = null;
+  /** Étape 3 : ligne ouverte dans sa fiche, et la copie de ses données en cours de modification. */
+  enEdition: LigneBrouillon | null = null;
+  ficheEdition: DonneesLigne | null = null;
   /** Étape 4 : problèmes relevés par le contrôle du serveur, et résultat de la création. */
   problemes: Probleme[] = [];
   echecCreation = false;
@@ -250,7 +248,7 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     this.echecCreation = false;
     this.brouillonRepris = false;
     this.propositions = {};
-    this.fermerCorrection();
+    this.fermerFiche();
     this.etape = 1;
   }
 
@@ -361,11 +359,6 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     return !ligne.exclue && this.erreursDetail(ligne).some(erreur => erreur.champ === champ);
   }
 
-  /** Vrai si une donnée venue du fichier est à corriger : le bouton « Corriger » est alors proposé. */
-  aUneAnomalie(ligne: LigneBrouillon): boolean {
-    return !ligne.exclue && this.erreursDetail(ligne).some(erreur => CHAMPS_FICHIER.includes(erreur.champ));
-  }
-
   etat(ligne: LigneBrouillon): EtatLigne {
     if (ligne.exclue) return 'exclue';
     const champs = this.erreursDetail(ligne).map(erreur => erreur.champ);
@@ -431,11 +424,13 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     ligne.exemple = (event.target as HTMLInputElement).files?.[0] ?? null;
   }
 
-  // ── Panneau « Corriger la ligne » ──
+  // ── Fiche de la ligne (fenêtre modifiable) ──
 
-  ouvrirCorrection(ligne: LigneBrouillon): void {
-    this.enCorrection = ligne;
-    this.correction = {
+  /** Ouvre la fiche de la ligne sur une copie de ses données : rien ne change avant « Appliquer ». */
+  ouvrirFiche(ligne: LigneBrouillon): void {
+    if (ligne.exclue) return;
+    this.enEdition = ligne;
+    this.ficheEdition = {
       referenceContexte: ligne.referenceContexte,
       nomMarche: ligne.nomMarche,
       villeExecution: ligne.villeExecution,
@@ -443,32 +438,46 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
       montantMarche: ligne.montantMarche,
       montantCaution: ligne.montantCaution,
       maitreOuvrage: ligne.maitreOuvrage,
+      dateSouhaitee: ligne.dateSouhaitee,
+      modeleCaution: ligne.modeleCaution,
+      modeDepot: ligne.modeDepot,
+      exemple: ligne.exemple,
     };
   }
 
-  fermerCorrection(): void {
-    this.enCorrection = null;
-    this.correction = null;
+  fermerFiche(): void {
+    this.enEdition = null;
+    this.ficheEdition = null;
   }
 
-  /** Erreurs des données du fichier dans la copie en cours de correction. */
-  get erreursCorrection(): string[] {
-    if (!this.enCorrection || !this.correction) return [];
-    return this.erreursDetail({ ...this.enCorrection, ...this.correction })
-      .filter(erreur => CHAMPS_FICHIER.includes(erreur.champ))
-      .map(erreur => erreur.message);
+  /** Ce qui reste à corriger ou à renseigner dans la copie en cours de modification. */
+  get erreursFiche(): string[] {
+    return this.ficheEdition ? this.erreursDetail(this.ficheEdition).map(erreur => erreur.message) : [];
   }
 
-  /** Reporte la copie sur la ligne ; une nouvelle date d'ouverture fait reproposer la date souhaitée par le serveur. */
-  appliquerCorrection(): void {
-    const ligne = this.enCorrection;
-    const correction = this.correction;
-    if (!ligne || !correction) return;
-    const ouvertureChangee = correction.dateOuverture !== ligne.dateOuverture;
-    Object.assign(ligne, correction);
-    this.fermerCorrection();
+  /** Explication de la date souhaitée de la copie (même règle que dans le tableau). */
+  get noteFiche(): string {
+    return this.enEdition && this.ficheEdition ? this.noteDate({ ...this.enEdition, ...this.ficheEdition }) : '';
+  }
+
+  get ficheUrgente(): boolean {
+    return !!this.enEdition && !!this.ficheEdition && this.estUrgente({ ...this.enEdition, ...this.ficheEdition });
+  }
+
+  /**
+   * Reporte la copie sur la ligne. Une nouvelle date d'ouverture fait reproposer la date souhaitée par le serveur,
+   * sauf si l'utilisateur a lui-même changé la date souhaitée dans la fiche.
+   */
+  appliquerFiche(): void {
+    const ligne = this.enEdition;
+    const fiche = this.ficheEdition;
+    if (!ligne || !fiche) return;
+    const ouvertureChangee = fiche.dateOuverture !== ligne.dateOuverture;
+    const souhaiteeChoisie = fiche.dateSouhaitee !== ligne.dateSouhaitee;
+    Object.assign(ligne, fiche);
+    this.fermerFiche();
     this.sauvegarder();
-    if (ouvertureChangee && ligne.dateOuverture) {
+    if (ouvertureChangee && !souhaiteeChoisie && ligne.dateOuverture) {
       const ouverture = ligne.dateOuverture;
       this.service.proposerDateSouhaitee(ouverture).subscribe(proposition => {
         this.propositions[ouverture] = proposition;
@@ -477,6 +486,8 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
           this.sauvegarder();
         }
       });
+    } else if (ouvertureChangee) {
+      this.chargerPropositions();
     }
   }
 
@@ -500,10 +511,10 @@ export class DemandeCautionImportComponent implements OnInit, OnDestroy {
     this.sauvegarder();
   }
 
-  /** Depuis le récapitulatif : retour au tableau, la ligne ouverte dans le panneau de correction. */
+  /** Depuis le récapitulatif : retour au tableau, la ligne ouverte dans sa fiche. */
   corriger(ligne: LigneBrouillon): void {
     this.aller(3);
-    this.ouvrirCorrection(ligne);
+    this.ouvrirFiche(ligne);
   }
 
   // ── Étape 4 : récapitulatif et création ──────────────────────────────────

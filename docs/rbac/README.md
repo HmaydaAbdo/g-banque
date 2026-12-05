@@ -907,7 +907,9 @@ Les validations et refus sont audités (`@AuditableAction`) et enregistrent leur
 | Bouton « Choisir la banque et valider (DAF) » d'une ligne, « Banques et validation (DAF) » de la barre | `isSystemAdmin()` ou `hasDepartmentRole('Finance', 'DIRECTOR')` (`estDaf`), demande(s) « À valider DAF » |
 | Bouton « Refuser » (ligne ou barre) | `estDt` pour « À valider DT », `estDaf` pour « À valider DAF » |
 | Bouton « Courrier à la banque » | `isSystemAdmin()` ou `belongsToDepartment('Finance')` (`estFinance`), demande « À récupérer par secrétariat » ou « À déposer sur le portail » |
-| Bouton « Modifier » d'une demande | État « À valider DT » |
+| Fiche d'une demande (clic sur une ligne du tableau ou une carte du Kanban) | Toute demande, à tout état, pour tout profil du module (lecture seule) |
+| Bouton « Modifier » d'une demande (ligne, carte ou fiche) | État « À valider DT » |
+| Bouton « Imprimer (PDF) » de la fiche | Toute demande, comme l'impression de la ligne |
 | Bouton « Imprimer » (ligne, carte, barre) et case à cocher de sélection | Toute demande, à tout état, pour tout profil du module |
 | Bouton « Supprimer » d'une demande | `isSystemAdmin()` et état « À valider DT » |
 
@@ -968,7 +970,7 @@ Page « Les Cautions › Paramètres » : tous les réglages du domaine Caution,
 
 | Méthode | URL | `@PreAuthorize` | Rôle |
 |---|---|---|---|
-| GET | `/demandes-caution/parametres` | `CAUTION_ACCESS` | Lecture du délai avant ouverture (jours ouvrés) ; appelé aussi par la liste des demandes pour la légende du compte à rebours (GBAN-81). |
+| GET | `/demandes-caution/parametres` | `CAUTION_ACCESS` | Lecture du délai avant ouverture (jours ouvrés). La liste des demandes ne l'appelle plus depuis le retrait de sa légende (05/12/2026). |
 | PUT | `/demandes-caution/parametres/delai` | `SYSTEM_ADMIN` | Modification du délai (entier de 1 à 30) ; opération auditée (`demande_caution_parametres_aud`). |
 | PUT | `/demandes-caution/parametres/tva` | `SYSTEM_ADMIN` | GBAN-83 : taux de TVA des commissions sur cautions (0 à 100, deux décimales) ; audité (`demande_caution_parametres_aud`). Le GET ci-dessus renvoie aussi ce taux. |
 | GET | `/demandes-caution/courrier-config` | `CAUTION_ACCESS` | Lecture des adresses mises en copie de chaque courrier (ouverte au module Caution par GBAN-80 pour l'affichage en lecture seule ; était `SYSTEM_ADMIN`). |

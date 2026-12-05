@@ -1122,3 +1122,6 @@ div.flex.flex-column.gap-1.px-2 {
   .p-toast-message-icon,
   .p-toast-icon-close { color: #991b1b; }
 }
+
+// Demandes de caution : style « Apple-esque / Linear-tier » (portée .dc-pro et .dc-fiche)
+@import 'styles/demandes-caution';

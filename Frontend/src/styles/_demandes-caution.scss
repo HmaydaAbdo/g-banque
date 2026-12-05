@@ -1,0 +1,498 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Demandes de caution : style « Apple-esque / Linear-tier » (décision HMAYDA du 05/12/2026)
+//
+// Portée : les pages marquées `.dc-pro` (liste des demandes, assistant d'import) et la fiche d'une demande
+// (`.dc-fiche`, fenêtre ajoutée à <body>). Le reste du portail garde la référence ERP RH (conventions/frontend.md).
+// Principes : conteneurs « double-bezel » (cœur + coque fine), filets à la place des bordures grises, ombres très
+// diffuses, boutons en pilule, onglets en contrôle segmenté, transitions à ressort (transform et opacity seulement).
+// Toutes les couleurs passent par les tokens : le thème sombre suit sans règle propre, sauf reflets et ombres.
+// ─────────────────────────────────────────────────────────────────────────────
+
+.dc-pro,
+.dc-fiche {
+  --dc-police: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --dc-police-titre: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --dc-ressort: cubic-bezier(0.32, 0.72, 0, 1);
+  --dc-filet: color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+  --dc-voile: color-mix(in srgb, var(--color-text-primary) 3.5%, transparent);
+  --dc-voile-fort: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  /* Bleu des boutons de l'application (thème PrimeNG), identique en clair et en sombre. */
+  --dc-encre: var(--primary-color, #6366f1);
+  --dc-sur-encre: var(--primary-color-text, #ffffff);
+  --dc-reflet: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --dc-ombre: 0 1px 1px rgba(15, 23, 42, 0.03), 0 24px 48px -28px rgba(15, 23, 42, 0.22);
+  /* Coque du double-bezel : un plateau très léger de 6 px et son filet, autour du cœur. */
+  --dc-coque: 0 0 0 6px var(--dc-voile), 0 0 0 7px var(--dc-filet);
+  --dc-r-coeur: 18px;
+  --dc-r-champ: 12px;
+  font-family: var(--dc-police);
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.006em;
+}
+
+[data-theme='dark'] .dc-pro,
+[data-theme='dark'] .dc-fiche {
+  --dc-reflet: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --dc-ombre: 0 24px 48px -28px rgba(0, 0, 0, 0.85);
+}
+
+/* Cœur d'un double-bezel : à poser sur les cartes et panneaux principaux. */
+.dc-pro .dc-bezel {
+  border: 0 !important;
+  border-radius: var(--dc-r-coeur) !important;
+  background: var(--color-surface) !important;
+  box-shadow: var(--dc-coque), var(--dc-ombre), var(--dc-reflet);
+  margin: 7px;
+}
+
+.dc-pro h1,
+.dc-pro h2,
+.dc-fiche h2 {
+  font-family: var(--dc-police-titre);
+  letter-spacing: -0.022em;
+}
+
+/* Petit badge au-dessus des titres. */
+.dc-surtitre {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-full);
+  background: var(--dc-voile-fort);
+  color: var(--color-text-secondary);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Entrée des blocs de page : fondu montant, en cascade. */
+@keyframes dc-entree {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.dc-pro > * {
+  animation: dc-entree 0.7s var(--dc-ressort) both;
+}
+
+@for $i from 2 through 6 {
+  .dc-pro > :nth-child(#{$i}) { animation-delay: #{($i - 1) * 50}ms; }
+}
+
+// ── Boutons ────────────────────────────────────────────────────────────────
+
+.dc-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 1.15rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--dc-encre);
+  color: var(--dc-sur-encre);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.35s var(--dc-ressort), opacity 0.35s var(--dc-ressort);
+}
+
+.dc-bouton:hover { opacity: 0.88; }
+.dc-bouton:active { transform: scale(0.97); }
+.dc-bouton:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+
+.dc-bouton.dc-secondaire {
+  background: var(--dc-voile-fort);
+  color: var(--color-text-primary);
+  box-shadow: inset 0 0 0 1px var(--dc-filet);
+}
+
+/* Boutons PrimeNG à libellé (assistant, menu d'import) : mêmes pilules. Les boutons icône ronds des lignes restent plats. */
+.dc-pro .p-button:not(.p-button-text):not(.p-button-rounded):not(.p-splitbutton-menubutton) {
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--dc-encre);
+  color: var(--dc-sur-encre);
+  font-weight: 600;
+  transition: transform 0.35s var(--dc-ressort), opacity 0.35s var(--dc-ressort);
+}
+
+.dc-pro .p-button.p-button-secondary:not(.p-button-text):not(.p-button-rounded),
+.dc-pro .p-splitbutton .p-button {
+  background: var(--dc-voile-fort);
+  color: var(--color-text-primary);
+  box-shadow: inset 0 0 0 1px var(--dc-filet);
+}
+
+.dc-pro .p-button:not(:disabled):active { transform: scale(0.97); }
+.dc-pro .p-button:disabled { opacity: 0.4; }
+.dc-pro .p-button.p-button-text.p-button-rounded { transition: transform 0.3s var(--dc-ressort), background-color 0.3s var(--dc-ressort); }
+
+.dc-pro .p-splitbutton .p-button:first-child { border-radius: var(--radius-full) 0 0 var(--radius-full); }
+.dc-pro .p-splitbutton .p-splitbutton-menubutton { border-radius: 0 var(--radius-full) var(--radius-full) 0; border-left: 1px solid var(--dc-filet); }
+
+// ── Étiquettes, champs, tableaux ───────────────────────────────────────────
+
+.dc-pro .p-tag,
+.dc-fiche .p-tag {
+  border-radius: var(--radius-full);
+  padding: 0.2rem 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+
+.dc-pro input[type='search'],
+.dc-pro input[type='text'],
+.dc-pro input[type='date'],
+.dc-pro input[type='number'],
+.dc-pro select,
+.dc-fiche input,
+.dc-fiche select {
+  border: 1px solid var(--dc-filet) !important;
+  border-radius: var(--dc-r-champ) !important;
+  background: var(--dc-voile) !important;
+  color: var(--color-text-primary);
+  transition: box-shadow 0.3s var(--dc-ressort), background-color 0.3s var(--dc-ressort);
+}
+
+.dc-pro input:focus-visible,
+.dc-pro select:focus-visible,
+.dc-fiche input:focus-visible,
+.dc-fiche select:focus-visible {
+  outline: none;
+  background: var(--color-surface) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+
+.dc-pro .p-datatable .p-datatable-thead > tr > th {
+  border: 0;
+  border-bottom: 1px solid var(--dc-filet);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.dc-pro .p-datatable .p-datatable-tbody > tr {
+  background: transparent;
+  transition: background-color 0.3s var(--dc-ressort);
+}
+
+.dc-pro .p-datatable .p-datatable-tbody > tr > td {
+  border: 0;
+  border-bottom: 1px solid var(--dc-filet);
+}
+
+.dc-pro .p-datatable .p-datatable-tbody > tr:hover {
+  background: var(--dc-voile);
+}
+
+.dc-pro .p-paginator {
+  border: 0;
+  background: transparent;
+}
+
+.dc-pro .p-paginator .p-paginator-page,
+.dc-pro .p-paginator .p-paginator-first,
+.dc-pro .p-paginator .p-paginator-prev,
+.dc-pro .p-paginator .p-paginator-next,
+.dc-pro .p-paginator .p-paginator-last {
+  border-radius: var(--radius-full);
+}
+
+// ── Fiche d'une demande (fenêtre) ──────────────────────────────────────────
+
+.p-dialog.dc-fiche {
+  overflow: hidden;
+  border: 0;
+  border-radius: 26px;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--dc-filet), 0 40px 90px -30px rgba(15, 23, 42, 0.45), var(--dc-reflet);
+}
+
+.p-dialog.dc-fiche .p-dialog-header,
+.p-dialog.dc-fiche .p-dialog-content,
+.p-dialog.dc-fiche .p-dialog-footer {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.p-dialog.dc-fiche .p-dialog-header {
+  align-items: flex-start;
+  padding: 1.6rem 1.75rem 1rem;
+}
+
+.p-dialog.dc-fiche .p-dialog-content {
+  padding: 0 1.75rem 1.25rem;
+}
+
+.p-dialog.dc-fiche .p-dialog-footer {
+  padding: 1rem 1.75rem 1.4rem;
+  border-top: 1px solid var(--dc-filet);
+}
+
+.p-dialog.dc-fiche .p-dialog-header-icon {
+  border-radius: var(--radius-full);
+  background: var(--dc-voile-fort);
+  color: var(--color-text-secondary);
+}
+
+.p-dialog-mask:has(.dc-fiche) {
+  background: color-mix(in srgb, #0b0d12 38%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.dc-fiche-entete {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+
+.dc-fiche-entete h2 {
+  margin: 0.25rem 0 0;
+  font-size: 1.55rem;
+  font-weight: 650;
+}
+
+.dc-fiche-entete p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.dc-fiche-corps {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.dc-fiche-bloc {
+  padding: 1rem 1.15rem 1.1rem;
+  border-radius: var(--dc-r-coeur);
+  background: var(--dc-voile);
+  box-shadow: inset 0 0 0 1px var(--dc-filet);
+}
+
+.dc-fiche-bloc h3 {
+  margin: 0 0 0.75rem;
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.dc-fiche-grille {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1.5rem;
+  margin: 0;
+}
+
+.dc-fiche-grille dt {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+}
+
+.dc-fiche-grille dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.15rem 0 0;
+  font-weight: 500;
+}
+
+.dc-fiche-grille dd small {
+  flex-basis: 100%;
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.dc-num { font-variant-numeric: tabular-nums; }
+.dc-fort { font-size: 1.05rem; font-weight: 650; }
+
+.dc-champ {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  font-size: 0.85rem;
+}
+
+.dc-champ > span:first-child { color: var(--color-text-secondary); font-weight: 500; }
+.dc-champ b { color: var(--color-danger); }
+.dc-champ small { color: var(--color-text-secondary); line-height: 1.35; }
+.dc-champ small.dc-urgent { color: var(--color-danger-text); font-weight: 600; }
+.dc-champ input,
+.dc-champ select { height: 2.6rem; padding: 0 0.8rem; font: inherit; }
+.dc-large { grid-column: 1 / -1; }
+
+.dc-fichier {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.6rem;
+  padding: 0 0.9rem;
+  overflow: hidden;
+  border-radius: var(--dc-r-champ);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--dc-filet);
+  color: var(--color-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dc-fiche-erreurs {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: var(--dc-r-champ);
+  background: var(--color-danger-light);
+  color: var(--color-danger-text);
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.dc-fiche-ok {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--dc-r-champ);
+  background: var(--color-success-light);
+  color: var(--color-success-text);
+  font-size: 0.875rem;
+}
+
+.dc-fiche-aide {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+}
+
+.dc-fiche-circuit {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-fiche-circuit li {
+  position: relative;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0 0 0.85rem 1.6rem;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.dc-fiche-circuit li::before {
+  content: '';
+  position: absolute;
+  top: 0.3rem;
+  left: 0.2rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 2px var(--color-border-strong);
+}
+
+.dc-fiche-circuit li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 1rem;
+  bottom: 0.1rem;
+  left: 0.48rem;
+  width: 1px;
+  background: var(--dc-filet);
+}
+
+.dc-fiche-circuit li strong { color: var(--color-text-primary); font-weight: 600; }
+.dc-fiche-circuit li.fait::before { background: var(--color-success); box-shadow: none; }
+.dc-fiche-circuit li.refus::before { background: var(--color-danger); box-shadow: none; }
+.dc-fiche-circuit li em { color: var(--color-danger-text); font-style: normal; }
+
+.dc-fiche-pied {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+@media (max-width: 640px) {
+  .dc-fiche-grille { grid-template-columns: 1fr; }
+  .dc-fiche-pied .dc-bouton { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-pro > * { animation: none; }
+  .dc-bouton,
+  .dc-pro .p-button { transition: none; }
+}
+
+/* Thème sombre : icônes natives des champs date et des listes lisibles dans la fiche (ajoutée à <body>). */
+[data-theme='dark'] .dc-fiche input,
+[data-theme='dark'] .dc-fiche select {
+  color-scheme: dark;
+}
+
+/*
+ * Thème sombre : le portail y force la couleur des liens et des libellés (bloc [data-theme="dark"] de styles.scss).
+ * Les pilules bleues gardent donc explicitement leur texte blanc, et l'en-tête des tableaux
+ * reste transparent comme en clair.
+ */
+[data-theme='dark'] a.dc-bouton:not(.dc-secondaire),
+[data-theme='dark'] .dc-bouton:not(.dc-secondaire) span,
+[data-theme='dark'] .dc-pro .p-button:not(.p-button-text):not(.p-button-rounded):not(.p-button-secondary):not(.p-splitbutton-menubutton) .p-button-label,
+[data-theme='dark'] .dc-pro .p-button:not(.p-button-text):not(.p-button-rounded):not(.p-button-secondary):not(.p-splitbutton-menubutton) .p-button-icon {
+  color: var(--dc-sur-encre) !important;
+}
+
+[data-theme='dark'] .dc-pro .p-datatable .p-datatable-thead > tr > th {
+  background: transparent !important;
+}
+
+// ── Contrôle segmenté (Tableau / Kanban…) ──────────────────────────────────
+
+.dc-segmente {
+  display: inline-flex;
+  justify-self: start;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-full);
+  background: var(--dc-voile-fort);
+  box-shadow: inset 0 0 0 1px var(--dc-filet);
+}
+
+.dc-segmente > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1.1rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.35s var(--dc-ressort), color 0.35s var(--dc-ressort), box-shadow 0.35s var(--dc-ressort);
+}
+
+.dc-segmente > button.active {
+  background: var(--color-surface);
+  color: var(--dc-encre);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 4px 12px -6px rgba(15, 23, 42, 0.18);
+}
+
+.dc-segmente > button:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}

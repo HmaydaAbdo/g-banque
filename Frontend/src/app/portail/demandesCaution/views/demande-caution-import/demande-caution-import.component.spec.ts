@@ -104,35 +104,57 @@ describe('DemandeCautionImportComponent', () => {
     expect(composant.estUrgente(normale)).toBeTrue();
   });
 
-  it('GBAN-74 : « Corriger » n’apparaît que pour une donnée du fichier en anomalie, et la correction ne s’applique qu’à « Appliquer »', async () => {
+  it('un clic sur une ligne ouvre sa fiche modifiable ; rien ne change avant « Appliquer »', async () => {
     const { fixture, composant, el } = etape3([brouillon(origine(4, dans(10), dans(7)), { villeExecution: '' })]);
-    const corriger = el.querySelector('button[aria-label="Corriger la ligne 4"]') as HTMLButtonElement;
-    expect(corriger).not.toBeNull();
-    corriger.click();
+    (el.querySelector('tbody tr') as HTMLTableRowElement).click();
     fixture.detectChanges();
-    expect(el.querySelector('.imp-panneau')?.textContent).toContain('La ville d’exécution est obligatoire.');
+    expect(composant.enEdition).toBe(composant.lignes[0]);
+    expect(composant.erreursFiche).toContain('La ville d’exécution est obligatoire.');
+    expect(document.querySelector('.dc-fiche')?.textContent).toContain('La ville d’exécution est obligatoire.');
 
-    composant.correction!.villeExecution = 'Meknès';
+    composant.ficheEdition!.villeExecution = 'Meknès';
+    composant.ficheEdition!.modeDepot = 'PHYSIQUE';
     expect(composant.lignes[0].villeExecution).toBe('');
-    composant.fermerCorrection();
+    composant.fermerFiche();
     expect(composant.lignes[0].villeExecution).toBe('');
 
-    composant.ouvrirCorrection(composant.lignes[0]);
-    composant.correction!.villeExecution = 'Meknès';
-    composant.appliquerCorrection();
+    composant.ouvrirFiche(composant.lignes[0]);
+    composant.ficheEdition!.villeExecution = 'Meknès';
+    composant.ficheEdition!.modeDepot = 'PHYSIQUE';
+    composant.ficheEdition!.modeleCaution = 'STANDARD';
+    composant.appliquerFiche();
     fixture.detectChanges();
     expect(composant.lignes[0].villeExecution).toBe('Meknès');
-    expect(el.querySelector('button[aria-label="Corriger la ligne 4"]')).toBeNull();
-    await fixture.whenStable(); // laisse le panneau finir de se fermer avant la destruction du composant
+    expect(composant.etat(composant.lignes[0])).toBe('complete');
+    await fixture.whenStable(); // laisse la fenêtre finir de se fermer avant la destruction du composant
   });
 
-  it('GBAN-74 : changer la date d’ouverture dans le panneau fait reproposer la date souhaitée par le serveur', () => {
+  it('un clic dans une case de saisie du tableau n’ouvre pas la fiche, et une ligne exclue n’en a pas', () => {
+    const { fixture, composant, el } = etape3([brouillon(origine(4, dans(10), dans(7)))]);
+    (el.querySelector('tbody tr select') as HTMLSelectElement).click();
+    expect(composant.enEdition).toBeNull();
+    composant.basculerExclusion(composant.lignes[0]);
+    fixture.detectChanges();
+    (el.querySelector('tbody tr') as HTMLTableRowElement).click();
+    expect(composant.enEdition).toBeNull();
+  });
+
+  it('GBAN-74 : changer la date d’ouverture dans la fiche fait reproposer la date souhaitée par le serveur', () => {
     const { composant } = etape3([brouillon(origine(4, dans(4), dans(1)))]);
-    composant.ouvrirCorrection(composant.lignes[0]);
-    composant.correction!.dateOuverture = dans(10);
-    composant.appliquerCorrection();
+    composant.ouvrirFiche(composant.lignes[0]);
+    composant.ficheEdition!.dateOuverture = dans(10);
+    composant.appliquerFiche();
     expect(service.proposerDateSouhaitee).toHaveBeenCalledWith(dans(10));
     expect(composant.lignes[0].dateSouhaitee).toBe(dans(7));
+  });
+
+  it('une date souhaitée choisie dans la fiche n’est pas remplacée quand l’ouverture change aussi', () => {
+    const { composant } = etape3([brouillon(origine(4, dans(4), dans(1)))]);
+    composant.ouvrirFiche(composant.lignes[0]);
+    composant.ficheEdition!.dateOuverture = dans(10);
+    composant.ficheEdition!.dateSouhaitee = dans(5);
+    composant.appliquerFiche();
+    expect(composant.lignes[0].dateSouhaitee).toBe(dans(5));
   });
 
   it('GBAN-74 : « Afficher seulement les lignes à compléter » masque les lignes complètes et explique un tableau vide', () => {

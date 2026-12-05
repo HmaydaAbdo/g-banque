@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 import { DemandeCautionService } from '../../services/demande-caution.service';
 import { CircuitDemandeService } from '../../services/circuit-demande.service';
 import { AuthService } from '../../../../auth/services/auth.service';
-import { ParametresCautionService } from '../../../cautions/service/parametres-caution.service';
 import { DemandesCautionDashboardComponent } from './demandes-caution-dashboard.component';
 
 const REBOURS: Record<number, { jours: number; urgence: string } | null> = {
@@ -40,9 +40,8 @@ describe('DemandesCautionDashboardComponent — circuit sans papier et impressio
     circuit.refuserParDt.and.returnValue(of([]));
     TestBed.configureTestingModule({
       imports: [DemandesCautionDashboardComponent],
-      providers: [provideRouter([]), MessageService, { provide: DemandeCautionService, useValue: service }, { provide: CircuitDemandeService, useValue: circuit },
-        { provide: AuthService, useValue: { isSystemAdmin: () => false, hasDepartmentRole: (dep: string, role: string) => autorites.includes(`DEPT_${dep}:${role}`), belongsToDepartment: (dep: string) => autorites.some(a => a.startsWith(`DEPT_${dep}:`)) } },
-        { provide: ParametresCautionService, useValue: { getParametres: () => of({ delaiJoursOuvres: 3, dateModification: '' }) } }],
+      providers: [provideRouter([]), provideNoopAnimations(), MessageService, { provide: DemandeCautionService, useValue: service }, { provide: CircuitDemandeService, useValue: circuit },
+        { provide: AuthService, useValue: { isSystemAdmin: () => false, hasDepartmentRole: (dep: string, role: string) => autorites.includes(`DEPT_${dep}:${role}`), belongsToDepartment: (dep: string) => autorites.some(a => a.startsWith(`DEPT_${dep}:`)) } }],
     });
     fixture = TestBed.createComponent(DemandesCautionDashboardComponent);
     fixture.detectChanges();
@@ -116,19 +115,30 @@ describe('DemandesCautionDashboardComponent — circuit sans papier et impressio
     expect(navigate.calls.mostRecent().args[1]?.queryParams).toEqual({ direction: 'daf', ids: '9' });
   });
 
-  it('le détail (objet, refus et motif) n’apparaît qu’au clic sur la ligne, pas au clic sur la case', () => {
+  it('la fiche (objet, refus et motif) s’ouvre au clic sur la ligne ou la carte, pas au clic sur la case', () => {
     creer();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).not.toContain('Objet long 1');
+    const fiche = () => document.querySelector('.dc-fiche')?.textContent ?? '';
     (el.querySelector('tbody td.sel input') as HTMLInputElement).click();
     fixture.detectChanges();
-    expect(el.textContent).not.toContain('Objet long 1');
+    expect(fixture.componentInstance.enFiche).toBeNull();
     (el.querySelector('tbody tr.ligne') as HTMLElement).click();
     fixture.detectChanges();
-    expect(el.textContent).toContain('Objet long 1');
+    expect(fiche()).toContain('Objet long 1');
+    expect(fiche()).toContain('Demande n° 1');
+    fixture.componentInstance.fermerFiche();
     (el.querySelectorAll('tbody tr.ligne')[3] as HTMLElement).click();
     fixture.detectChanges();
-    expect(el.textContent).toContain('Hors budget');
+    expect(fiche()).toContain('Hors budget');
+    fixture.componentInstance.fermerFiche();
+    fixture.componentInstance.changerVue('kanban');
+    fixture.detectChanges();
+    (el.querySelector('.card .card-sel input') as HTMLInputElement).click();
+    expect(fixture.componentInstance.enFiche).toBeNull();
+    (el.querySelector('.card') as HTMLElement).click();
+    expect(fixture.componentInstance.enFiche).not.toBeNull();
+    fixture.componentInstance.fermerFiche();
+    fixture.detectChanges();
   });
 
   it('Kanban : une colonne par état du circuit (5), cartes cochables, sans glisser-déposer', () => {
@@ -193,12 +203,12 @@ describe('DemandesCautionDashboardComponent — circuit sans papier et impressio
     expect(barre()).toBeNull();
   });
 
-  it('GBAN-81 : colonne Ouverture avec le compte à rebours du serveur, légende avec le délai', () => {
+  it('GBAN-81 : colonne Ouverture avec le compte à rebours du serveur, sans légende au-dessus de la liste', () => {
     creer();
     const el = fixture.nativeElement as HTMLElement;
     const cellules = Array.from(el.querySelectorAll('tbody tr.ligne td.ouverture')).map(td => td.textContent?.replace(/\s+/g, ''));
     expect(cellules).toEqual(['08/12/2026Dépassée', '08/12/2026J-4·urgent', '08/12/2026J-12', '—']);
-    expect(el.querySelector('.legende')?.textContent).toContain('3 jours ouvrés ou moins avant l’ouverture');
+    expect(el.querySelector('.legende')).toBeNull();
   });
 
   it('GBAN-80 : un échec de chargement affiche une erreur et « Réessayer », jamais la liste vide', () => {

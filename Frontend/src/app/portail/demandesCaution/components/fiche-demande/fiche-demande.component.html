@@ -1,0 +1,119 @@
+<p-dialog [visible]="visible" (visibleChange)="!$event && fermer()" [modal]="true" [dismissableMask]="!edition" [draggable]="false"
+          [resizable]="false" [blockScroll]="true" appendTo="body" styleClass="dc-fiche" [style]="{ width: 'min(52rem, 94vw)' }"
+          [breakpoints]="{ '640px': '100vw' }" closeAriaLabel="Fermer la fiche">
+  <ng-template pTemplate="header">
+    @if (fiche) {
+      <div class="dc-fiche-entete">
+        @if (surtitre) { <span class="dc-surtitre">{{ surtitre }}</span> }
+        <h2>{{ titre }}</h2>
+        <p>{{ fiche.nomMarche || 'Sans objet' }}</p>
+        @if (demande) { <p-tag [value]="etat" [severity]="severiteEtat" [rounded]="true"></p-tag> }
+      </div>
+    }
+  </ng-template>
+
+  @if (fiche) {
+    <div class="dc-fiche-corps">
+      @if (edition) {
+        @if (erreurs.length) {
+          <ul class="dc-fiche-erreurs" role="alert">
+            @for (erreur of erreurs; track erreur) { <li><i class="pi pi-exclamation-circle" aria-hidden="true"></i> {{ erreur }}</li> }
+          </ul>
+        } @else {
+          <p class="dc-fiche-ok" role="status"><i class="pi pi-check-circle" aria-hidden="true"></i> Ligne complète : elle sera créée telle quelle.</p>
+        }
+        <p class="dc-fiche-aide">Les modifications ne changent pas le fichier Excel ; elles s’appliquent à la ligne au clic sur « Appliquer ».</p>
+      }
+
+      <section class="dc-fiche-bloc" aria-labelledby="dc-fiche-ao">
+        <h3 id="dc-fiche-ao">{{ fiche.fournisseur ? 'Fournisseur' : 'Appel d’offres' }}</h3>
+        @if (edition) {
+          <div class="dc-fiche-grille">
+            <label class="dc-champ"><span>N° de l’appel d’offres <b aria-hidden="true">*</b></span><input type="text" maxlength="100" [(ngModel)]="fiche.referenceContexte" /></label>
+            <label class="dc-champ"><span>Ville d’exécution <b aria-hidden="true">*</b></span><input type="text" maxlength="100" [(ngModel)]="fiche.villeExecution" /></label>
+            <label class="dc-champ dc-large"><span>Objet <b aria-hidden="true">*</b></span><input type="text" maxlength="255" [(ngModel)]="fiche.nomMarche" /></label>
+            <label class="dc-champ dc-large"><span>Maître d’ouvrage / bénéficiaire <b aria-hidden="true">*</b></span><input type="text" maxlength="255" [(ngModel)]="fiche.maitreOuvrage" /></label>
+            <label class="dc-champ"><span>Budget (MAD) <b aria-hidden="true">*</b></span><input type="number" min="0.01" step="0.01" [(ngModel)]="fiche.montantMarche" /></label>
+          </div>
+        } @else {
+          <dl class="dc-fiche-grille">
+            <div><dt>Maître d’ouvrage</dt><dd>{{ fiche.maitreOuvrage || '—' }}</dd></div>
+            <div><dt>Ville d’exécution</dt><dd>{{ fiche.villeExecution || '—' }}</dd></div>
+            @if (fiche.fournisseur) { <div><dt>Fournisseur</dt><dd>{{ fiche.fournisseur }}</dd></div> }
+            <div><dt>{{ fiche.typeCaution === 'PROVISOIRE' ? 'Budget' : 'Montant du marché' }}</dt><dd class="dc-num">{{ fiche.montantMarche ? (fiche.montantMarche | number:'1.2-2') + ' MAD' : '—' }}</dd></div>
+          </dl>
+        }
+      </section>
+
+      <section class="dc-fiche-bloc" aria-labelledby="dc-fiche-dates">
+        <h3 id="dc-fiche-dates">Échéances</h3>
+        @if (edition) {
+          <div class="dc-fiche-grille">
+            <label class="dc-champ"><span>Date d’ouverture <b aria-hidden="true">*</b></span><input type="date" [(ngModel)]="fiche.dateOuverture" /><small>La changer fait reproposer la date souhaitée.</small></label>
+            <label class="dc-champ"><span>Date souhaitée de réception <b aria-hidden="true">*</b></span><input type="date" [(ngModel)]="fiche.dateSouhaitee" />
+              @if (noteDate) { <small [class.dc-urgent]="noteUrgente">{{ noteDate }}</small> }</label>
+          </div>
+        } @else {
+          <dl class="dc-fiche-grille">
+            <div><dt>Date d’ouverture</dt><dd>@if (fiche.dateOuverture) { {{ fiche.dateOuverture | date:'dd/MM/yyyy' }} <app-compte-a-rebours [valeur]="compteARebours"></app-compte-a-rebours> } @else { — }</dd></div>
+            <div><dt>Date souhaitée de réception</dt><dd>{{ fiche.dateSouhaitee ? (fiche.dateSouhaitee | date:'dd/MM/yyyy') : '—' }}</dd></div>
+          </dl>
+        }
+      </section>
+
+      <section class="dc-fiche-bloc" aria-labelledby="dc-fiche-caution">
+        <h3 id="dc-fiche-caution">Caution</h3>
+        @if (edition) {
+          <div class="dc-fiche-grille">
+            <label class="dc-champ"><span>Montant de la caution (MAD) <b aria-hidden="true">*</b></span><input type="number" min="0.01" step="0.01" [(ngModel)]="fiche.montantCaution" /></label>
+            <label class="dc-champ"><span>Mode de dépôt <b aria-hidden="true">*</b></span>
+              <select [(ngModel)]="fiche.modeDepot"><option [ngValue]="null">À choisir</option>
+                @for (mode of modesDepot; track mode.value) { <option [ngValue]="mode.value" [title]="mode.aide">{{ mode.label }}</option> }
+              </select></label>
+            <label class="dc-champ"><span>Modèle <b aria-hidden="true">*</b></span>
+              <select [(ngModel)]="fiche.modeleCaution" (ngModelChange)="modeleChange()"><option [ngValue]="null">À choisir</option>
+                <option value="STANDARD">Standard (modèle de la banque)</option><option value="SPECIFIQUE">Spécifique (joindre un exemple)</option>
+              </select></label>
+            @if (fiche.modeleCaution === 'SPECIFIQUE') {
+              <label class="dc-champ dc-joindre"><span>Exemple du modèle <b aria-hidden="true">*</b></span>
+                <span class="dc-fichier"><i class="pi pi-paperclip" aria-hidden="true"></i> {{ fiche.exemple ? fiche.exemple.name : 'Joindre l’exemple' }}</span>
+                <input type="file" hidden (change)="choisirExemple($event)" /></label>
+            }
+          </div>
+        } @else {
+          <dl class="dc-fiche-grille">
+            <div><dt>Nature</dt><dd>{{ nature }}</dd></div>
+            <div><dt>Montant</dt><dd class="dc-num dc-fort">{{ fiche.montantCaution ? (fiche.montantCaution | number:'1.2-2') + ' MAD' : '—' }}</dd></div>
+            <div><dt>Mode de dépôt</dt><dd>{{ libelleDepot(fiche.modeDepot) }}</dd></div>
+            <div><dt>Modèle</dt><dd>{{ libelleModele(fiche.modeleCaution) }}@if (fiche.exempleNomFichier) { <small>Exemple : {{ fiche.exempleNomFichier }}</small> }</dd></div>
+          </dl>
+        }
+      </section>
+
+      @if (demande) {
+        <section class="dc-fiche-bloc" aria-labelledby="dc-fiche-circuit">
+          <h3 id="dc-fiche-circuit">Circuit</h3>
+          <ol class="dc-fiche-circuit">
+            <li class="fait"><strong>Déposée</strong><span>{{ demande.creePar }} · {{ demande.createdAt | date:'dd/MM/yyyy HH:mm' }}</span></li>
+            <li [class.fait]="!!demande.validationDtLe"><strong>Validation DT</strong><span>@if (demande.validationDtLe) { {{ demande.validationDtPar }} · {{ demande.validationDtLe | date:'dd/MM/yyyy HH:mm' }} } @else { En attente }</span></li>
+            <li [class.fait]="!!demande.validationDafLe"><strong>Validation DAF</strong><span>@if (demande.validationDafLe) { {{ demande.validationDafPar }} · {{ demande.validationDafLe | date:'dd/MM/yyyy HH:mm' }}@if (demande.banqueNom) { · {{ demande.banqueNom }} } } @else { En attente }</span></li>
+            @if (demande.refusLe) { <li class="refus"><strong>Refusée</strong><span>{{ demande.refusPar }} · {{ demande.refusLe | date:'dd/MM/yyyy HH:mm' }}</span><em>{{ demande.motifRefus }}</em></li> }
+          </ol>
+        </section>
+      }
+    </div>
+  }
+
+  <ng-template pTemplate="footer">
+    <div class="dc-fiche-pied">
+      @if (edition) {
+        <button type="button" class="dc-bouton dc-secondaire" (click)="fermer()">Annuler</button>
+        <button type="button" class="dc-bouton" (click)="appliquer.emit()"><i class="pi pi-check" aria-hidden="true"></i> Appliquer</button>
+      } @else {
+        @if (peutModifier) { <button type="button" class="dc-bouton dc-secondaire" (click)="modifier.emit()"><i class="pi pi-pencil" aria-hidden="true"></i> Modifier</button> }
+        <button type="button" class="dc-bouton dc-secondaire" (click)="imprimer.emit()"><i class="pi pi-print" aria-hidden="true"></i> Imprimer (PDF)</button>
+        <button type="button" class="dc-bouton" (click)="fermer()">Fermer</button>
+      }
+    </div>
+  </ng-template>
+</p-dialog>

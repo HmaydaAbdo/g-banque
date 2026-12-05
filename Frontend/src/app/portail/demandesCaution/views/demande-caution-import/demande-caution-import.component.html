@@ -29,21 +29,22 @@
       <button pButton type="button" size="small" label="Créer quand même" icon="pi pi-check"
               [severity]="ligne.decisionDoublon === 'garder' && ligne.referenceDecidee === ligne.referenceContexte ? 'primary' : 'secondary'"
               (click)="decider(ligne, 'garder')"></button>
-      <button pButton type="button" size="small" label="Exclure cette ligne" icon="pi pi-times" severity="secondary"
+      <button pButton type="button" size="small" label="Exclure cette ligne" icon="pi pi-ban" severity="danger" [text]="true"
               (click)="decider(ligne, 'exclure')"></button>
     </div>
   </div>
 </ng-template>
 
-<main class="imp-page">
+<main class="imp-page dc-pro">
   <header class="imp-header">
-    <a routerLink="/portail/demandes-caution" class="imp-lien">Demandes de caution</a>
+    <a routerLink="/portail/demandes-caution" class="imp-lien"><i class="pi pi-arrow-left" aria-hidden="true"></i> Demandes de caution</a>
+    <span class="dc-surtitre">Assistant d’import · appels d’offres</span>
     <h1>Importer des demandes de caution provisoire</h1>
     <p>Créez plusieurs demandes à la fois depuis un fichier Excel d’appels d’offres, puis complétez ce qu’il ne contient pas.</p>
   </header>
 
   @if (creees) {
-    <section class="imp-carte imp-succes" aria-live="polite">
+    <section class="dc-bezel imp-carte imp-succes" aria-live="polite">
       <h2><i class="pi pi-check-circle" aria-hidden="true"></i> {{ creees.length }} demande{{ creees.length > 1 ? 's créées' : ' créée' }}</h2>
       <p>Toutes les demandes sont enregistrées « À valider DT » : la Direction technique les valide dans G-Banque. Vous pouvez les imprimer dans un seul document PDF interne, ou une par une.</p>
       <ul class="imp-liste-creees">
@@ -56,8 +57,8 @@
         }
       </ul>
       <footer class="imp-actions">
-        <a routerLink="/portail/demandes-caution" class="imp-bouton imp-secondaire">Retour aux demandes</a>
-        <button type="button" class="imp-bouton" (click)="telecharger(idsCreees)"><i class="pi pi-download" aria-hidden="true"></i> Télécharger le PDF de toutes les demandes</button>
+        <a routerLink="/portail/demandes-caution" class="dc-bouton dc-secondaire">Retour aux demandes</a>
+        <button type="button" class="dc-bouton" (click)="telecharger(idsCreees)"><i class="pi pi-download" aria-hidden="true"></i> Télécharger le PDF de toutes les demandes</button>
       </footer>
     </section>
   } @else {
@@ -78,7 +79,7 @@
 
     @switch (etape) {
       @case (1) {
-        <section class="imp-carte imp-import">
+        <section class="dc-bezel imp-carte imp-import">
           <div class="imp-import-principal">
             <h2>Choisissez votre fichier Excel</h2>
             <div class="imp-note" role="note">
@@ -94,7 +95,7 @@
               } @else {
                 <i class="pi pi-file-excel imp-depot-icone" aria-hidden="true"></i>
                 <p>Glissez votre fichier ici, ou</p>
-                <label class="imp-bouton">
+                <label class="dc-bouton">
                   Parcourir
                   <input type="file" accept=".xlsx" (change)="choisirFichier($event)" hidden />
                 </label>
@@ -104,7 +105,7 @@
             @if (erreurFichier) {
               <p class="imp-erreur" role="alert"><i class="pi pi-times-circle" aria-hidden="true"></i> {{ erreurFichier }}</p>
             }
-            <p class="imp-modele">Pas encore de fichier ? <button type="button" class="imp-lien-bouton" (click)="telechargerModele()">Télécharger le modèle Excel</button></p>
+            <p class="imp-modele">Pas encore de fichier ? <button type="button" class="imp-lien-bouton" (click)="telechargerModele()">Télécharger le modèle d’appels d’offres</button></p>
           </div>
           <aside class="imp-import-aide" aria-labelledby="imp-aide-titre">
             <h2 id="imp-aide-titre">Ce que l’assistant fera</h2>
@@ -120,7 +121,7 @@
       }
 
       @case (2) {
-        <section class="imp-carte">
+        <section class="dc-bezel imp-carte">
           <h2>Contrôle du fichier</h2>
           <ul class="imp-synthese">
             <li><strong>{{ lignes.length }}</strong> ligne{{ lignes.length > 1 ? 's' : '' }} lue{{ lignes.length > 1 ? 's' : '' }}</li>
@@ -143,7 +144,15 @@
                 <header>
                   <strong>Ligne {{ ligne.origine.ligne }} · {{ ligne.origine.numeroAppelOffres || 'sans numéro' }}</strong>
                   <span>{{ ligne.origine.objet }}</span>
-                  <button type="button" class="imp-lien-bouton" (click)="basculerExclusion(ligne)">{{ ligne.exclue ? 'Réintégrer' : 'Exclure' }}</button>
+                  @if (ligne.exclue) {
+                    <button pButton type="button" icon="pi pi-undo" [rounded]="true" [text]="true" severity="secondary"
+                            pTooltip="Réintégrer cette ligne" tooltipPosition="top"
+                            [attr.aria-label]="'Réintégrer la ligne ' + ligne.origine.ligne" (click)="basculerExclusion(ligne)"></button>
+                  } @else {
+                    <button pButton type="button" icon="pi pi-ban" [rounded]="true" [text]="true" severity="danger"
+                            pTooltip="Exclure cette ligne" tooltipPosition="top"
+                            [attr.aria-label]="'Exclure la ligne ' + ligne.origine.ligne" (click)="basculerExclusion(ligne)"></button>
+                  }
                 </header>
                 @if (ligne.exclue) {
                   <p class="imp-aide">Ligne exclue : elle ne sera pas créée.</p>
@@ -171,7 +180,7 @@
       }
 
       @case (3) {
-        <section class="imp-carte imp-completer" aria-labelledby="imp-completer-titre">
+        <section class="dc-bezel imp-carte imp-completer" aria-labelledby="imp-completer-titre">
           <div class="imp-completer-entete">
             <div>
               <h2 id="imp-completer-titre">Compléter les lignes <span class="imp-compteur">· {{ nbCompletes }} / {{ actives.length }} complète{{ nbCompletes > 1 ? 's' : '' }}</span></h2>
@@ -206,7 +215,8 @@
               </thead>
               <tbody>
                 @for (ligne of lignesTableau; track ligne.origine.ligne) {
-                  <tr [class.exclue]="ligne.exclue">
+                  <tr [class.exclue]="ligne.exclue" [class.imp-cliquable]="!ligne.exclue" (click)="ouvrirFiche(ligne)"
+                      [attr.title]="ligne.exclue ? null : 'Cliquez pour ouvrir la fiche de la ligne'">
                     <td class="imp-nowrap">
                       @if (ligne.dateOuverture) {
                         <strong>{{ ligne.dateOuverture | date:'dd/MM/yyyy' }}</strong>
@@ -223,7 +233,7 @@
                       @if (ligne.villeExecution.trim()) { {{ ligne.villeExecution }} } @else { <span class="imp-manque">Ville manquante</span> }
                     </td>
                     <td class="imp-droite imp-num">{{ montantLisible(ligne.montantCaution) }}</td>
-                    <td>
+                    <td (click)="$event.stopPropagation()">
                       @if (ligne.exclue) {
                         <span class="imp-muet">{{ ligne.dateSouhaitee ? (ligne.dateSouhaitee | date:'dd/MM/yyyy') : '—' }}</span>
                       } @else {
@@ -234,7 +244,7 @@
                         }
                       }
                     </td>
-                    <td>
+                    <td (click)="$event.stopPropagation()">
                       @if (!ligne.exclue) {
                         <select class="imp-saisie" [attr.aria-label]="'Modèle, ligne ' + ligne.origine.ligne"
                                 [(ngModel)]="ligne.modeleCaution" (ngModelChange)="modeleChange(ligne)" [class.imp-a-completer]="aCompleter(ligne, 'modele')">
@@ -244,7 +254,7 @@
                         </select>
                       }
                     </td>
-                    <td>
+                    <td (click)="$event.stopPropagation()">
                       @if (!ligne.exclue) {
                         <select class="imp-saisie" [attr.aria-label]="'Mode de dépôt, ligne ' + ligne.origine.ligne"
                                 [(ngModel)]="ligne.modeDepot" (ngModelChange)="sauvegarder()" [class.imp-a-completer]="aCompleter(ligne, 'depot')">
@@ -255,7 +265,7 @@
                         </select>
                       }
                     </td>
-                    <td class="imp-nowrap">
+                    <td class="imp-nowrap" (click)="$event.stopPropagation()">
                       @if (!ligne.exclue && ligne.modeleCaution === 'SPECIFIQUE') {
                         <label class="imp-joindre" [class.imp-a-completer]="aCompleter(ligne, 'exemple')" [title]="ligne.exemple?.name ?? ''">
                           <i class="pi pi-paperclip" aria-hidden="true"></i>
@@ -269,11 +279,11 @@
                     <td class="imp-nowrap">
                       <p-tag [value]="libellesEtat[etat(ligne)]" [severity]="severiteEtat(ligne)"></p-tag>
                     </td>
-                    <td class="imp-centre imp-nowrap">
-                      @if (aUneAnomalie(ligne)) {
+                    <td class="imp-centre imp-nowrap" (click)="$event.stopPropagation()">
+                      @if (!ligne.exclue) {
                         <button pButton type="button" icon="pi pi-pencil" [rounded]="true" [text]="true" severity="secondary"
-                                pTooltip="Corriger les données du fichier" tooltipPosition="top"
-                                [attr.aria-label]="'Corriger la ligne ' + ligne.origine.ligne" (click)="ouvrirCorrection(ligne)"></button>
+                                pTooltip="Ouvrir la fiche de la ligne" tooltipPosition="top"
+                                [attr.aria-label]="'Ouvrir la fiche de la ligne ' + ligne.origine.ligne" (click)="ouvrirFiche(ligne)"></button>
                       }
                       @if (ligne.exclue) {
                         <button pButton type="button" icon="pi pi-undo" [rounded]="true" [text]="true" severity="secondary"
@@ -306,66 +316,14 @@
                   [disabled]="nbIncompletes > 0 || actives.length === 0" (click)="aller(4)"></button>
         </footer>
 
-        <p-sidebar [visible]="enCorrection !== null" (visibleChange)="!$event && fermerCorrection()" position="right"
-                   styleClass="imp-panneau" [blockScroll]="true" ariaCloseLabel="Fermer">
-          <ng-template pTemplate="header">
-            @if (enCorrection) {
-              <div class="imp-panneau-titre">
-                <h2>Corriger la ligne {{ enCorrection.origine.ligne }}</h2>
-                <span class="imp-aide">{{ enCorrection.referenceContexte || 'Sans numéro' }} · {{ enCorrection.nomMarche || 'Sans objet' }}</span>
-              </div>
-            }
-          </ng-template>
-          @if (correction) {
-            <div class="imp-panneau-corps">
-              @for (erreur of erreursCorrection; track erreur) {
-                <p class="imp-erreur" role="alert"><i class="pi pi-times-circle" aria-hidden="true"></i> {{ erreur }}</p>
-              }
-              <p class="imp-aide">Ces valeurs viennent du fichier. Les corriger ici ne modifie pas le fichier Excel.</p>
-              <label class="imp-champ">
-                <span>N° de l’appel d’offres <b aria-hidden="true">*</b></span>
-                <input type="text" maxlength="100" [(ngModel)]="correction.referenceContexte" />
-              </label>
-              <label class="imp-champ">
-                <span>Objet <b aria-hidden="true">*</b></span>
-                <input type="text" maxlength="255" [(ngModel)]="correction.nomMarche" />
-              </label>
-              <div class="imp-grille">
-                <label class="imp-champ">
-                  <span>Ville d’exécution <b aria-hidden="true">*</b></span>
-                  <input type="text" maxlength="100" [(ngModel)]="correction.villeExecution" />
-                </label>
-                <label class="imp-champ">
-                  <span>Date d’ouverture <b aria-hidden="true">*</b></span>
-                  <input type="date" [(ngModel)]="correction.dateOuverture" />
-                  <small>La changer recalcule la date souhaitée.</small>
-                </label>
-                <label class="imp-champ">
-                  <span>Budget (MAD) <b aria-hidden="true">*</b></span>
-                  <input type="number" min="0.01" step="0.01" [(ngModel)]="correction.montantMarche" />
-                </label>
-                <label class="imp-champ">
-                  <span>Montant de la caution (MAD) <b aria-hidden="true">*</b></span>
-                  <input type="number" min="0.01" step="0.01" [(ngModel)]="correction.montantCaution" />
-                </label>
-              </div>
-              <label class="imp-champ">
-                <span>Maître d’ouvrage / bénéficiaire <b aria-hidden="true">*</b></span>
-                <input type="text" maxlength="255" [(ngModel)]="correction.maitreOuvrage" />
-              </label>
-            </div>
-          }
-          <ng-template pTemplate="footer">
-            <div class="imp-panneau-pied">
-              <button pButton type="button" label="Annuler" severity="secondary" (click)="fermerCorrection()"></button>
-              <button pButton type="button" label="Appliquer" icon="pi pi-check" (click)="appliquerCorrection()"></button>
-            </div>
-          </ng-template>
-        </p-sidebar>
+        <app-fiche-demande [visible]="enEdition !== null" (visibleChange)="!$event && fermerFiche()" mode="edition"
+                           [fiche]="ficheEdition" [surtitre]="enEdition ? 'Ligne ' + enEdition.origine.ligne + ' du fichier · caution provisoire' : ''"
+                           [compteARebours]="enEdition ? compteARebours(enEdition) : null" [noteDate]="noteFiche" [noteUrgente]="ficheUrgente"
+                           [erreurs]="erreursFiche" (appliquer)="appliquerFiche()"></app-fiche-demande>
       }
 
       @case (4) {
-        <section class="imp-carte">
+        <section class="dc-bezel imp-carte">
           <h2>Récapitulatif</h2>
           <p><strong>{{ actives.length }}</strong> demande{{ actives.length > 1 ? 's' : '' }} de caution provisoire à créer pour un total de <strong>{{ montantTotal | number:'1.2-2' }} MAD</strong>@if (lignes.length > actives.length) {, {{ lignes.length - actives.length }} ligne{{ lignes.length - actives.length > 1 ? 's' : '' }} exclue{{ lignes.length - actives.length > 1 ? 's' : '' }}}.</p>
           <p class="imp-aide">Une seule opération : si une ligne est refusée, aucune demande n’est créée.</p>
