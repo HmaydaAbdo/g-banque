@@ -137,6 +137,57 @@ class LeasingRattrapageCommissionsIntegrationTest extends AbstractIntegrationTes
         assertRattachees(second, 4);
     }
 
+    @Test
+    @DisplayName("Migration V115 : commission datée et reliée à son débit ; un cas qui ne correspond pas reste intact")
+    void migration_v115_relieCommissionAuDebit_etRejouable() throws Exception {
+        regleParDefaut("11.00");
+        long contrat = creerContrat();
+        String numero = jdbc.queryForObject("SELECT numero_contrat FROM contrat_leasing WHERE id = " + contrat, String.class);
+        long rapprochement = jdbc.queryForObject("INSERT INTO rapprochement (banque_id, created_at, updated_at, statut, "
+                + "date_rapprochement) VALUES (" + banque + ", now(), now(), 'EN_COURS', '2026-01-31') RETURNING id", Long.class);
+        try {
+            long aCorriger = commissionPayee(contrat, 1, null);
+            long dejaDatee = commissionPayee(contrat, 2, "2026-01-07");
+            long debit = debitOrphelin(rapprochement, 2_000_000_001L);
+            long autreDebit = debitOrphelin(rapprochement, 2_000_000_002L);
+
+            // Mêmes requêtes que la migration, appliquées aux identifiants de ce test
+            String v115 = migration("V115__commissions_leasing_janvier_2026_rattachees_a_leur_debit.sql");
+            String sql = v115.substring(v115.indexOf("-- Données (rejouable)")).replaceFirst("(?s)VALUES .*?(?=\\r?\\n\\),)",
+                    "VALUES (" + aCorriger + "::bigint, 2000000001::bigint, " + debit + "::bigint, '" + numero + "', DATE '2026-01-06'), "
+                            + "(" + dejaDatee + "::bigint, 2000000002::bigint, " + autreDebit + "::bigint, '" + numero + "', DATE '2026-01-06')");
+            jdbc.execute(sql);
+            jdbc.execute(sql);
+
+            assertThat(jdbc.queryForMap("SELECT date_operation::text AS operation, date_valeur::text AS valeur FROM commission "
+                    + "WHERE id = " + aCorriger)).containsEntry("operation", "2026-01-06").containsEntry("valeur", "2026-01-06");
+            assertThat(referent(debit)).isEqualTo(aCorriger);
+            assertThat(jdbc.queryForObject("SELECT date_operation::text FROM commission WHERE id = " + dejaDatee, String.class))
+                    .isEqualTo("2026-01-07");
+            assertThat(referent(autreDebit)).isEqualTo(2_000_000_002L);
+        } finally {
+            jdbc.update("DELETE FROM transaction WHERE rapprochement_id = " + rapprochement);
+            jdbc.update("DELETE FROM rapprochement WHERE id = " + rapprochement);
+        }
+    }
+
+    private long commissionPayee(long contrat, int numeroEcheance, String dateOperation) {
+        long echeance = jdbc.queryForObject("UPDATE echeance_leasing SET date_operation = '2026-01-06' WHERE contrat_leasing_id = "
+                + contrat + " AND numero_echeance = " + numeroEcheance + " RETURNING id", Long.class);
+        return jdbc.queryForObject("UPDATE commission SET status = 'PAYE', date_operation = CAST(? AS date) "
+                + "WHERE echeance_leasing_id = " + echeance + " RETURNING id", Long.class, dateOperation);
+    }
+
+    private long debitOrphelin(long rapprochement, long referent) {
+        return jdbc.queryForObject("INSERT INTO transaction (rapprochement_id, banque_id, transaction_source, referent, debit, "
+                + "date_operations, date_valeur, libelle, observation) VALUES (" + rapprochement + ", " + banque + ", 'COMMISSION', "
+                + referent + ", 11, '2026-01-06', '2026-01-06', 'FRAIS PRLVT LEASING', 'FRAIS PRLVT LEASING') RETURNING id", Long.class);
+    }
+
+    private long referent(long transaction) {
+        return jdbc.queryForObject("SELECT referent FROM transaction WHERE id = " + transaction, Long.class);
+    }
+
     private void assertRattachees(long contrat, int nombre) {
         assertThat(jdbc.queryForList("SELECT k.libelle, k.observation FROM commission k "
                 + "JOIN echeance_leasing e ON e.id = k.echeance_leasing_id AND e.date_echeance = k.date_emission "
