@@ -24,7 +24,6 @@ import staport.finance.gBanque.reports.utils.MontantFormatter;
     import org.springframework.transaction.annotation.Transactional;
     import staport.finance.gBanque.audit.AuditOperation;
     import staport.finance.gBanque.audit.AuditableAction;
-    import staport.finance.gBanque.commision.dtos.CommissionRequestDto;
     import staport.finance.gBanque.commision.service.ICommissionConfigService;
     import staport.finance.gBanque.commision.service.ICommissionService;
     import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundException;
@@ -269,7 +268,7 @@ import java.math.BigDecimal;
         /**
          * Rattrape les commissions des échéances <strong>prévues</strong> déjà existantes : une règle ajoutée après la
          * saisie d'un contrat ne s'applique pas seule aux échéances déjà générées. Les échéances payées ne sont jamais
-         * touchées, et une échéance qui a déjà sa commission (même libellé, même date) est ignorée : l'action peut être
+         * touchées, et une échéance qui a déjà sa commission (rattachée à elle) est ignorée : l'action peut être
          * rejouée sans créer de doublon.
          */
         @Override
@@ -329,14 +328,13 @@ import java.math.BigDecimal;
                 if (contrat.hasAvance() && echeance.getNumeroEcheance() == 1) {
                     continue;
                 }
-                CommissionRequestDto commissionDto = creerCommissionDto(contrat, echeance, montantCommission);
-                if (commissionService.existsByOperationAndLibelleAndDateEmission(
-                        commissionDto.operation(), commissionDto.libelle(), commissionDto.dateEmission())) {
+                if (commissionService.existsByEcheanceLeasing(echeance.getId())) {
                     dejaPresentes++;
                     continue;
                 }
                 try {
-                    commissionService.createCommission(commissionDto);
+                    commissionService.creerCommissionLeasing(echeance.getId(), contrat.getBanqueDePrelevement().getId(),
+                            montantCommission, echeance.getDateEcheance());
                     creees++;
                 } catch (Exception e) {
                     echecs++;
@@ -348,39 +346,6 @@ import java.math.BigDecimal;
             log.info("Commissions leasing du contrat {} — créées : {}, déjà présentes : {}, échecs : {}",
                     contrat.getNumeroContrat(), creees, dejaPresentes, echecs);
             return new int[] { creees, dejaPresentes };
-        }
-
-        /**
-         * Crée un DTO de commission à partir d'une échéance.
-         *
-         * @param contrat Le contrat de leasing
-         * @param echeance L'échéance concernée
-         * @param montantCommission Le montant de la commission (depuis la config YAML)
-         * @return Le DTO de commission prêt à être créé
-         */
-        private CommissionRequestDto creerCommissionDto(
-                ContratLeasing contrat,
-                EcheanceLeasing echeance,
-                BigDecimal montantCommission) {
-
-            // Libellé et observation avec le numéro de contrat et d'échéance
-            String texte = String.format(
-                    "Commission Prelevement Leasing contrat N°%s",
-                    contrat.getNumeroContrat()
-            );
-
-            return new CommissionRequestDto(
-                    texte,
-                    texte,
-                    // Montant de la commission (montant fixe depuis la config YAML)
-                    montantCommission,
-                    // Banque
-                    contrat.getBanqueDePrelevement().getId(),
-                    // Opération
-                    TransactionSource.LEASING,
-                    // Date d'émission = date d'échéance
-                    echeance.getDateEcheance()
-            );
         }
 
         // ==================== MÉTHODES EXISTANTES (INCHANGÉES) ====================
@@ -521,7 +486,7 @@ import java.math.BigDecimal;
 
             // 3. Supprimer d'abord les anciennes commissions
             log.debug("Suppression des anciennes commissions pour le contrat N° : {}", contrat.getNumeroContrat());
-            commissionService.deleteCommissionsByContratLeasing(contrat.getNumeroContrat());
+            commissionService.deleteCommissionsByContratLeasing(contrat.getId());
 
             // 4. Supprimer les anciennes échéances
             log.debug("Suppression des anciennes échéances pour le contrat ID : {}", contrat.getId());

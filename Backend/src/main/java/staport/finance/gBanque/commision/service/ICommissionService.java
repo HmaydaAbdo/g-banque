@@ -51,16 +51,17 @@ public interface ICommissionService {
     CommissionFusionResponse fusionner(CommissionFusionRequest request);
 
     /**
-     * Supprime toutes les commissions dont le libellé correspond au pattern
-     * "Commission Prelevement Leasing contrat N°{numeroContrat}%".
-     * Appelée lors de la suppression ou régénération des échéances d'un contrat de leasing.
-     *
-     * @param numeroContrat Le numéro du contrat de leasing
+     * Supprime les commissions rattachées aux échéances d'un contrat de leasing.
+     * Appelée lors de la suppression ou régénération des échéances du contrat.
      */
-    void deleteCommissionsByContratLeasing(String numeroContrat);
+    void deleteCommissionsByContratLeasing(Long contratId);
 
-    /** Garde d'idempotence : une commission de cette opération existe déjà avec ce libellé à cette date d'émission. */
-    boolean existsByOperationAndLibelleAndDateEmission(TransactionSource operation, String libelle, LocalDate dateEmission);
+    /** Garde d'idempotence : cette échéance de leasing a déjà sa commission. */
+    boolean existsByEcheanceLeasing(Long echeanceId);
+
+    /** Crée la commission de prélèvement d'une échéance de leasing, rattachée à celle-ci. */
+    CommissionResponseDto creerCommissionLeasing(Long echeanceId, Long banqueId, BigDecimal montant,
+            LocalDate dateEmission);
 
     // ── Façade dédiée aux commissions générées automatiquement sur caution ─────
 

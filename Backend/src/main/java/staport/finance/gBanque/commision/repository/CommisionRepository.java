@@ -36,12 +36,14 @@ public interface CommisionRepository extends JpaRepository<Commission, Long>, Jp
     @EntityGraph(attributePaths = {"caution", "caution.nature"})
     List<Commission> findAll(Specification<Commission> spec, Sort sort);
 
-    List<Commission> findByLibelleLike(String libellePattern);
+    /** Commissions rattachées aux échéances d'un contrat de leasing. */
+    List<Commission> findByEcheanceLeasing_ContratLeasing_Id(Long contratId);
 
     boolean existsByOperationAndLibelle(TransactionSource operation, String libelle);
 
-    /** Garde d'idempotence des commissions liées à un contrat (même opération, même libellé, même date d'émission). */
-    boolean existsByOperationAndLibelleAndDateEmission(TransactionSource operation, String libelle, LocalDate dateEmission);
+    /** Garde d'idempotence leasing : une seule commission par échéance. */
+    boolean existsByEcheanceLeasing_Id(Long echeanceId);
+
     /**
      * Vérifie si une caution possède au moins une commission non réglée (status = PREVU).
      * Utilisé pour bloquer la désactivation d'une caution tant qu'une commission est en cours.

@@ -42,6 +42,7 @@ import staport.finance.gBanque.exception.customExceptions.ResourceNotFoundExcept
 import staport.finance.gBanque.exception.customExceptions.ValidationException;
 import staport.finance.gBanque.impot_taxes.entities.ImpotEtTaxe;
 import staport.finance.gBanque.impot_taxes.service.IImpotEtTaxeService;
+import staport.finance.gBanque.leasing.echeancesLeasing.entities.EcheanceLeasing;
 import staport.finance.gBanque.moyensDePaiements.lcn.entities.Lcn;
 import staport.finance.gBanque.moyensDePaiements.miseADisposition.entities.MiseADisposition;
 import staport.finance.gBanque.moyensDePaiements.synchronisation.enums.StatutMoyenPaiement;
@@ -66,6 +67,7 @@ public class CommissionService implements ICommissionService {
 
     private static final Logger log = LogManager.getLogger(CommissionService.class);
     /** Taux TVA légal applicable aux commissions sur cautions bancaires (10%). */
+    private static final String LIBELLE_COMMISSION_LEASING = "Commission Prelevement Leasing";
     private static final BigDecimal TAUX_TVA_COMMISSION_CAUTION = new BigDecimal("0.10");
 
     @PersistenceContext
@@ -105,8 +107,31 @@ public class CommissionService implements ICommissionService {
 
     @Override
     @Transactional(readOnly = true)
-    public boolean existsByOperationAndLibelleAndDateEmission(TransactionSource operation, String libelle, LocalDate dateEmission) {
-        return commissionRepository.existsByOperationAndLibelleAndDateEmission(operation, libelle, dateEmission);
+    public boolean existsByEcheanceLeasing(Long echeanceId) {
+        return commissionRepository.existsByEcheanceLeasing_Id(echeanceId);
+    }
+
+    @Override
+    @Transactional
+    @AuditableAction(operation = AuditOperation.CREATE, entity = Commission.class)
+    public CommissionResponseDto creerCommissionLeasing(Long echeanceId, Long banqueId, BigDecimal montant,
+            LocalDate dateEmission) {
+
+        Commission commission = new Commission();
+        commission.setBanque(banqueService.findOrThrow(banqueId));
+        commission.setMontant(montant);
+        commission.setOperation(TransactionSource.LEASING);
+        commission.setDateEmission(dateEmission);
+        commission.setLibelle(LIBELLE_COMMISSION_LEASING);
+        commission.setObservation(LIBELLE_COMMISSION_LEASING);
+        commission.setStatus(Status.PREVU);
+        // Référence par proxy — évite de charger l'échéance complète pour ce seul FK.
+        commission.setEcheanceLeasing(entityManager.getReference(EcheanceLeasing.class, echeanceId));
+
+        Commission sauvegardee = commissionRepository.save(commission);
+        log.info("Commission leasing créée — id={}, echeanceId={}, montant={}", sauvegardee.getId(), echeanceId, montant);
+
+        return commissionMapper.toResponseDto(sauvegardee);
     }
 
     // --- Create ---
@@ -302,43 +327,12 @@ public class CommissionService implements ICommissionService {
         return lines;
     }
 
-    /**
-     * Supprime toutes les commissions liées à un contrat de leasing.
-     * Utilise le numéro de contrat pour identifier les commissions via leur libellé.
-     *
-     * @param numeroContrat Le numéro du contrat de leasing
-     */
+    /** Supprime les commissions rattachées aux échéances d'un contrat de leasing. */
     @Transactional
-    public void deleteCommissionsByContratLeasing(String numeroContrat) {
-        log.info("Début de la suppression des commissions pour le contrat N° : {}", numeroContrat);
-
-        if (numeroContrat == null || numeroContrat.trim().isEmpty()) {
-            log.warn("Tentative de suppression de commissions avec un numéro de contrat vide");
-            return;
-        }
-
-        // Pattern de recherche : toutes les commissions dont le libellé contient le numéro du contrat
-        String libellePattern = "Commission Prelevement Leasing contrat N°" + numeroContrat + "%";
-
-        log.debug("Pattern de recherche : {}", libellePattern);
-
-        // Rechercher toutes les commissions correspondantes (sans filtre de date)
-        List<Commission> commissions = commissionRepository.findByLibelleLike(libellePattern);
-
-        if (commissions.isEmpty()) {
-            log.info("Aucune commission trouvée pour le contrat N° : {}", numeroContrat);
-            return;
-        }
-
-        int nombreCommissions = commissions.size();
-        log.debug("Nombre de commissions trouvées : {}", nombreCommissions);
-
-        // Supprimer toutes les commissions
+    public void deleteCommissionsByContratLeasing(Long contratId) {
+        List<Commission> commissions = commissionRepository.findByEcheanceLeasing_ContratLeasing_Id(contratId);
         commissionRepository.deleteAll(commissions);
-
-        log.info("Suppression terminée : {} commission(s) supprimée(s) pour le contrat N° : {}",
-                nombreCommissions, numeroContrat);
-
+        log.info("{} commission(s) supprimée(s) pour le contrat de leasing ID : {}", commissions.size(), contratId);
     }
 
     // ── Fusion ────────────────────────────────────────────────────────────────

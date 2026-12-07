@@ -5,6 +5,7 @@ import org.hibernate.envers.Audited;
 import staport.finance.gBanque.Bank.entities.Banque;
 import staport.finance.gBanque.cautions.entities.Caution;
 import staport.finance.gBanque.impot_taxes.entities.ImpotEtTaxe;
+import staport.finance.gBanque.leasing.echeancesLeasing.entities.EcheanceLeasing;
 import staport.finance.gBanque.moyensDePaiements.virements.entities.Virement;
 import staport.finance.gBanque.commision.enums.TypeCommission;
 import staport.finance.gBanque.prefinancement.enums.Status;
@@ -96,6 +97,15 @@ public class Commission {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "virement_id", unique = true)
     private Virement virement;
+
+    /**
+     * Échéance de leasing à l'origine de cette commission — nullable.
+     * Renseignée pour les commissions de prélèvement leasing générées automatiquement : elle donne l'échéance et son
+     * contrat, et sert de clé d'idempotence. Le numéro du contrat ne figure donc pas dans le libellé.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "echeance_leasing_id", unique = true)
+    private EcheanceLeasing echeanceLeasing;
 
     public Commission() {}
 
@@ -211,6 +221,14 @@ public class Commission {
 
     public void setVirement(Virement virement) {
         this.virement = virement;
+    }
+
+    public EcheanceLeasing getEcheanceLeasing() {
+        return echeanceLeasing;
+    }
+
+    public void setEcheanceLeasing(EcheanceLeasing echeanceLeasing) {
+        this.echeanceLeasing = echeanceLeasing;
     }
 
     @Override

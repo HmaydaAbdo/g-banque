@@ -571,6 +571,10 @@ Sur le **Tableau d'amortissement** du contrat, une carte **Avance** (lecture seu
 
 Messages possibles : « Seul un décaissement peut régler l'avance », « Ce moyen de paiement règle déjà l'avance d'un contrat de leasing », « Ce moyen de paiement est annulé », « L'avance du contrat est déjà payée : son moyen de paiement ne peut plus être retiré ».
 
+### Commissions de prélèvement d'un contrat de leasing
+
+Quand une règle existe pour la banque de prélèvement, chaque échéance reçoit sa commission, visible dans la liste des commissions sous le libellé **« Commission Prelevement Leasing »** (le numéro du contrat n'y figure pas). Supprimer ou régénérer le contrat retire les commissions de ses échéances, et seulement celles-là.
+
 ### Modifier ou supprimer un contrat de leasing
 
 - **Modifier** : depuis la liste des contrats encours, ouvrir le contrat et ajuster ses informations. Les échéances sont régénérées automatiquement. Bloqué si au moins une échéance est déjà payée.

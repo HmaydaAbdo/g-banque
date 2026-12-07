@@ -21,6 +21,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -100,22 +101,53 @@ class LeasingRattrapageCommissionsIntegrationTest extends AbstractIntegrationTes
     }
 
     @Test
-    @DisplayName("Migration V20 : mêmes commissions que le rattrapage, rejouable sans doublon")
+    @DisplayName("Migrations V20 puis V114 : commissions rattachées à leur échéance, sans numéro de contrat ni doublon")
     void migration_memeResultat_etIdempotente() throws Exception {
         long contrat = creerContrat();
         regleParDefaut("11.00");
         jdbc.update("UPDATE echeance_leasing SET statut_paiement = 'PAYE' WHERE contrat_leasing_id = " + contrat + " AND numero_echeance = 1");
 
-        String sql = new String(getClass().getClassLoader().getResourceAsStream("db/migration/V20__rattrapage_commissions_leasing.sql")
-                .readAllBytes(), StandardCharsets.UTF_8);
+        String sql = migration("V20__rattrapage_commissions_leasing.sql");
         jdbc.execute(sql);
         assertThat(commissions()).hasSize(3);
 
         jdbc.execute(sql);
         assertThat(commissions()).hasSize(3);
+
+        String v114 = migration("V114__commission_leasing_rattachee_a_echeance.sql");
+        jdbc.execute(v114.substring(v114.indexOf("-- Données (rejouable)")));   // le schéma est déjà à jour
+        assertRattachees(contrat, 3);
 
         mockMvc.perform(post("/echeances-leasing/commissions/rattrapage").cookie(admin)).andExpect(status().isOk());
-        assertThat(commissions()).hasSize(3);   // le rattrapage reconnaît les commissions créées par la migration
+        assertThat(commissions()).hasSize(3);   // le rattrapage reconnaît les commissions rattachées par la migration
+    }
+
+    @Test
+    @DisplayName("Deux contrats aux mêmes dates : une commission par échéance, et la suppression d'un contrat ne touche que les siennes")
+    void deuxContratsMemesDates_commissionParEcheance_etSuppressionCiblee() throws Exception {
+        regleParDefaut("11.00");
+        long premier = creerContrat();
+        long second = creerContrat();
+        assertRattachees(premier, 4);
+        assertRattachees(second, 4);
+
+        mockMvc.perform(delete("/contratsLeasing/" + premier).cookie(admin)).andExpect(status().is2xxSuccessful());
+
+        assertThat(commissions()).hasSize(4);
+        assertRattachees(second, 4);
+    }
+
+    private void assertRattachees(long contrat, int nombre) {
+        assertThat(jdbc.queryForList("SELECT k.libelle, k.observation FROM commission k "
+                + "JOIN echeance_leasing e ON e.id = k.echeance_leasing_id AND e.date_echeance = k.date_emission "
+                + "WHERE e.contrat_leasing_id = " + contrat))
+                .hasSize(nombre)
+                .allSatisfy(c -> assertThat(c.values()).containsOnly("Commission Prelevement Leasing"));
+    }
+
+    private String migration(String fichier) throws Exception {
+        return new String(getClass().getClassLoader().getResourceAsStream("db/migration/" + fichier).readAllBytes(),
+                StandardCharsets.UTF_8);
     }
 
     private long creerContrat() throws Exception {
