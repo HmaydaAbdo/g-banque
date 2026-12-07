@@ -171,6 +171,36 @@ class LeasingRattrapageCommissionsIntegrationTest extends AbstractIntegrationTes
         }
     }
 
+    @Test
+    @DisplayName("Migration V116 : commission recréée pour l'échéance prélevée et reliée à son débit, une seule fois")
+    void migration_v116_recreeLaCommissionDuDebit_etRejouable() throws Exception {
+        long contrat = creerContrat();   // aucune règle : aucune commission
+        String numero = jdbc.queryForObject("SELECT numero_contrat FROM contrat_leasing WHERE id = " + contrat, String.class);
+        jdbc.update("UPDATE echeance_leasing SET statut_paiement = 'PAYE', date_operation = '2026-01-06' "
+                + "WHERE contrat_leasing_id = " + contrat + " AND numero_echeance = 1");
+        long rapprochement = jdbc.queryForObject("INSERT INTO rapprochement (banque_id, created_at, updated_at, statut, "
+                + "date_rapprochement) VALUES (" + banque + ", now(), now(), 'EN_COURS', '2026-02-28') RETURNING id", Long.class);
+        try {
+            long debit = debitOrphelin(rapprochement, 2_000_000_003L);
+            String v116 = migration("V116__commission_leasing_090693_recreee_pour_son_debit.sql");
+            String sql = v116.substring(v116.indexOf("-- Données (rejouable)")).replaceFirst("(?s)VALUES .*?(?=\\r?\\n\\),)",
+                    "VALUES (" + debit + "::bigint, 2000000003::bigint, '" + numero + "')");
+            jdbc.execute(sql);
+            jdbc.execute(sql);
+
+            Map<String, Object> commission = jdbc.queryForMap("SELECT k.id, k.status, k.libelle, k.date_emission::text AS emission, "
+                    + "e.date_echeance::text AS echeance, k.date_operation::text AS operation FROM commission k "
+                    + "JOIN echeance_leasing e ON e.id = k.echeance_leasing_id WHERE e.contrat_leasing_id = " + contrat);
+            assertThat(commission).containsEntry("status", "PAYE").containsEntry("libelle", "Commission Prelevement Leasing")
+                    .containsEntry("operation", "2026-01-06").containsEntry("emission", commission.get("echeance"));
+            assertThat(commissions()).hasSize(1);
+            assertThat(referent(debit)).isEqualTo(((Number) commission.get("id")).longValue());
+        } finally {
+            jdbc.update("DELETE FROM transaction WHERE rapprochement_id = " + rapprochement);
+            jdbc.update("DELETE FROM rapprochement WHERE id = " + rapprochement);
+        }
+    }
+
     private long commissionPayee(long contrat, int numeroEcheance, String dateOperation) {
         long echeance = jdbc.queryForObject("UPDATE echeance_leasing SET date_operation = '2026-01-06' WHERE contrat_leasing_id = "
                 + contrat + " AND numero_echeance = " + numeroEcheance + " RETURNING id", Long.class);
