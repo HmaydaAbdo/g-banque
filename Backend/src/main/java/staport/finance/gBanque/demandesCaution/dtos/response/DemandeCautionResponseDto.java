@@ -42,6 +42,18 @@ public record DemandeCautionResponseDto(
         Instant validationDafLe,
         String refusPar,
         Instant refusLe,
-        String motifRefus
+        String motifRefus,
+        /**
+         * Vrai si la banque choisie exige une demande remplie à la main et si la demande est à modèle standard (GBAN-96) :
+         * le formulaire vierge est imprimé, rempli, signé, scanné puis joint, et c'est ce scan que le courrier envoie.
+         */
+        boolean demandeManuscrite,
+        String demandeSigneeNomFichier,
+        String demandeSigneePar,
+        /** Département de l'auteur du scan : Marchés, Finance ou Administration. */
+        String demandeSigneeDepartement,
+        Instant demandeSigneeLe,
+        /** Vrai quand le courrier à la banque est parti : le scan est alors figé ; calculé pour les seules demandes concernées. */
+        boolean courrierEnvoye
 ) {
 }

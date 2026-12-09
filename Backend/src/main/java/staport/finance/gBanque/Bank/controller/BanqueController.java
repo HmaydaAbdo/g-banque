@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import staport.finance.gBanque.Bank.dtos.request.BanqueRequest;
 import staport.finance.gBanque.Bank.dtos.request.BanqueSearchCriteria;
+import staport.finance.gBanque.Bank.dtos.request.DemandeManuscriteRequest;
 import staport.finance.gBanque.Bank.dtos.request.EmailsCourrierRequest;
 import staport.finance.gBanque.Bank.dtos.response.BankAccueilResponse;
 import staport.finance.gBanque.Bank.dtos.response.BanqueResponse;
@@ -186,6 +187,19 @@ public class BanqueController {
     public EmailsCourrierBanqueResponse modifierEmailsCourrier(@PathVariable Long id,
                                                               @Valid @RequestBody EmailsCourrierRequest request) {
         return banqueService.modifierEmailsCourrier(id, request);
+    }
+
+    @Operation(summary = "Régler si une banque exige une demande de caution remplie à la main puis scannée",
+            description = "Réservé à l'administrateur système ; opération auditée. Ne concerne que les demandes à modèle standard.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "Valeur manquante"),
+            @ApiResponse(responseCode = "404", description = "Banque introuvable")
+    })
+    @PutMapping("/{id}/demande-manuscrite")
+    @PreAuthorize(SYSTEM_ADMIN)
+    public EmailsCourrierBanqueResponse modifierDemandeManuscrite(@PathVariable Long id,
+                                                                  @Valid @RequestBody DemandeManuscriteRequest request) {
+        return banqueService.modifierDemandeManuscrite(id, request);
     }
 
     // ── Delete ───────────────────────────────────────────────────────────────

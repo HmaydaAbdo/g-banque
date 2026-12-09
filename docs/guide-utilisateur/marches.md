@@ -183,6 +183,16 @@ Après la DT, la **Direction financière** choisit la banque de chaque caution e
 - **À récupérer par secrétariat** (dépôt physique) : le secrétariat remet la demande au coursier, qui la dépose à la banque ;
 - **À déposer sur le portail** (dépôt électronique) : Marchés dépose la demande sur le portail des marchés publics.
 
+### Demande à remplir à la main (CIH)
+
+Quand la DAF choisit une banque qui refuse les demandes préremplies (aujourd'hui **CIH**) pour une demande au **modèle standard**, la liste et le Kanban affichent **« À remplir à la main »**. Avec un modèle spécifique, rien ne change.
+1. Ouvrez la fiche de la demande (clic sur la ligne ou la carte), état **À récupérer par secrétariat** ou **À déposer sur le portail** : le bloc **Demande … à remplir à la main** apparaît.
+2. Cliquez sur **Formulaire vierge** (le formulaire de la banque, non prérempli) et sur **Fiche de remplissage** (les informations à recopier), imprimez-les.
+3. Remplissez le formulaire à la main, faites-le signer, scannez-le.
+4. Cliquez sur **Joindre la demande signée** et choisissez le fichier (un seul, PDF ou Word, 10 Mo au plus). La fiche affiche le fichier, qui l'a joint, son département et la date ; la liste affiche **« Demande signée jointe »**.
+5. Tant que le courrier n'est pas envoyé, **Remplacer** ou **Retirer** le scan ; ensuite il est figé (seul **Télécharger** reste).
+Messages courants : « Joignez d'abord la demande … signée avant d'envoyer le courrier » (côté Finance), « Le fichier dépasse 10 Mo », format non accepté (seuls .pdf, .doc, .docx). Marchés, Finance et l'administrateur ont les mêmes droits ici.
+
 ### Supprimer une demande
 
 Seul l'administrateur système voit le bouton **Supprimer**. Une confirmation est demandée ; la

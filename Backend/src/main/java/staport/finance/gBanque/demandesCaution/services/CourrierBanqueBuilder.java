@@ -17,7 +17,8 @@ import java.util.Locale;
 /**
  * Courrier standard adressé à une banque pour une demande de caution validée par la DAF : objet, corps HTML construit à
  * partir des données de la banque et de la caution demandée, et le modèle (standard de la banque ou spécifique) en
- * pièce jointe. Le document interne de la demande reste interne : il n'est jamais joint.
+ * pièce jointe. Pour une banque qui exige une demande remplie à la main (GBAN-96) et une demande à modèle standard, la
+ * pièce jointe est le scan de la demande signée, à la place du modèle vierge. Le document interne de la demande reste interne : il n'est jamais joint.
  */
 @Component
 public class CourrierBanqueBuilder {
@@ -35,7 +36,14 @@ public class CourrierBanqueBuilder {
     public Courrier construire(Banque banque, DemandeCaution demande, ModeleStandardBanqueCaution modeleStandard) {
         List<PieceJointeEmail> pieces = new ArrayList<>();
         String modele;
-        if (demande.getModeleCaution() == ModeleCautionDemande.STANDARD) {
+        if (demande.exigeDemandeSignee()) {
+            if (!demande.aDemandeSignee()) {
+                throw new ValidationException("Joignez d'abord la demande " + banque.getNom() + " signée avant d'envoyer le courrier.");
+            }
+            String nom = "Demande-" + banque.getNom() + "-DC-" + demande.getId() + "-" + demande.getDemandeSigneeNomFichier();
+            pieces.add(new PieceJointeEmail(nom, demande.getDemandeSigneeTypeContenu(), demande.getDemandeSigneeContenu()));
+            modele = "Demande " + banque.getNom() + " remplie à la main et signée (" + demande.getDemandeSigneeNomFichier() + ")";
+        } else if (demande.getModeleCaution() == ModeleCautionDemande.STANDARD) {
             if (modeleStandard == null) {
                 throw new ValidationException("Aucun modèle standard n'est enregistré pour la banque " + banque.getNom()
                         + " : ajoutez-le dans « Modèles standards » avant d'envoyer le courrier.");

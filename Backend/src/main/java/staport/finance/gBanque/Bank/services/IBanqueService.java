@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 import staport.finance.gBanque.Bank.dtos.request.BanqueRequest;
 import staport.finance.gBanque.Bank.dtos.request.BanqueSearchCriteria;
+import staport.finance.gBanque.Bank.dtos.request.DemandeManuscriteRequest;
 import staport.finance.gBanque.Bank.dtos.request.EmailsCourrierRequest;
 import staport.finance.gBanque.Bank.dtos.response.BanqueResponse;
 import staport.finance.gBanque.Bank.dtos.response.EmailsCourrierBanqueResponse;
@@ -86,4 +87,7 @@ public interface IBanqueService {
 
     /** Modifie les adresses e-mail du courrier des demandes de caution d'une banque (GBAN-83) ; opération auditée. */
     EmailsCourrierBanqueResponse modifierEmailsCourrier(Long id, EmailsCourrierRequest request);
+
+    /** Règle si la banque exige une demande de caution remplie à la main puis scannée (GBAN-96) ; opération auditée. */
+    EmailsCourrierBanqueResponse modifierDemandeManuscrite(Long id, DemandeManuscriteRequest request);
 }

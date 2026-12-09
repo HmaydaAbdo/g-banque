@@ -68,6 +68,18 @@ export interface DemandeCautionResponseDto extends DemandeCautionCreateDto {
   refusPar: string | null;
   refusLe: string | null;
   motifRefus: string | null;
+  /**
+   * La banque choisie exige une demande remplie à la main et la demande est à modèle standard (GBAN-96) : formulaire
+   * vierge imprimé, rempli, signé, scanné puis joint ; le courrier envoie ce scan à la place du modèle.
+   */
+  demandeManuscrite: boolean;
+  demandeSigneeNomFichier: string | null;
+  demandeSigneePar: string | null;
+  /** Marchés, Finance ou Administration. */
+  demandeSigneeDepartement: string | null;
+  demandeSigneeLe: string | null;
+  /** Le courrier à la banque est parti : le scan est figé. */
+  courrierEnvoye: boolean;
 }
 
 /**

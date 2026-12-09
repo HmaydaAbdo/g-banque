@@ -47,6 +47,36 @@ export class CircuitDemandeService {
     return this.http.post<DemandeCautionResponseDto[]>(`${this.apiUrl}/refus-daf`, { demandeIds, motif });
   }
 
+  /** Formulaire vierge de la banque choisie (modèle standard du référentiel, non modifié), à imprimer et remplir à la main. */
+  telechargerFormulaireBanque(demandeId: number): Observable<void> {
+    return this.telecharger(`${this.apiUrl}/${demandeId}/formulaire-banque`, `formulaire-banque-DC-${demandeId}`);
+  }
+
+  telechargerDemandeSignee(demandeId: number, nomFichier: string): Observable<void> {
+    return this.telecharger(`${this.apiUrl}/${demandeId}/demande-signee`, nomFichier);
+  }
+
+  /** Joint (ou remplace) le scan de la demande signée : un fichier PDF ou Word de 10 Mo au plus. */
+  joindreDemandeSignee(demandeId: number, fichier: File): Observable<DemandeCautionResponseDto> {
+    const donnees = new FormData();
+    donnees.append('fichier', fichier);
+    return this.http.post<DemandeCautionResponseDto>(`${this.apiUrl}/${demandeId}/demande-signee`, donnees);
+  }
+
+  retirerDemandeSignee(demandeId: number): Observable<DemandeCautionResponseDto> {
+    return this.http.delete<DemandeCautionResponseDto>(`${this.apiUrl}/${demandeId}/demande-signee`);
+  }
+
+  /** Enregistre le fichier reçu sous le nom donné par le serveur (en-tête Content-Disposition), à défaut sous le nom de repli. */
+  private telecharger(url: string, nomDeRepli: string): Observable<void> {
+    return this.http.get(url, { responseType: 'blob', observe: 'response' }).pipe(map(reponse => {
+      const entete = reponse.headers.get('Content-Disposition') ?? '';
+      const etendu = /filename\*=UTF-8''([^;]+)/i.exec(entete)?.[1];
+      const simple = /filename="?([^";]+)"?/i.exec(entete)?.[1];
+      enregistrerFichier(reponse.body as Blob, etendu ? decodeURIComponent(etendu) : (simple ?? nomDeRepli));
+    }));
+  }
+
   apercuCourrier(demandeId: number): Observable<ApercuCourrier> {
     return this.http.get<ApercuCourrier>(`${this.apiUrl}/${demandeId}/courrier`);
   }

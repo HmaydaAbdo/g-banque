@@ -127,4 +127,9 @@ export class BanqueService {
   modifierEmailsCourrier(banqueId: number, emailsCourrier: string): Observable<EmailsCourrierBanque> {
     return this.http.put<EmailsCourrierBanque>(`${this.apiUrl}/${banqueId}/emails-courrier`, { emailsCourrier });
   }
+
+  /** Règle si la banque exige une demande de caution remplie à la main puis scannée (GBAN-96). Réservé à l'administrateur système. */
+  modifierDemandeManuscrite(banqueId: number, demandeManuscrite: boolean): Observable<EmailsCourrierBanque> {
+    return this.http.put<EmailsCourrierBanque>(`${this.apiUrl}/${banqueId}/demande-manuscrite`, { demandeManuscrite });
+  }
 }

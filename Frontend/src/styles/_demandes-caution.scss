@@ -418,6 +418,13 @@
 .dc-fiche-circuit li.refus::before { background: var(--color-danger); box-shadow: none; }
 .dc-fiche-circuit li em { color: var(--color-danger-text); font-style: normal; }
 
+.dc-fiche-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.6rem 0;
+}
+
 .dc-fiche-pied {
   display: flex;
   flex-wrap: wrap;

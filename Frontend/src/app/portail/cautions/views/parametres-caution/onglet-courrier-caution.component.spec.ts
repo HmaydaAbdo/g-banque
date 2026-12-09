@@ -8,8 +8,8 @@ import { BanqueService } from '../../../comptes-bancaire/services/BanqueService'
 import { ADRESSES_EMAIL, OngletCourrierCautionComponent } from './onglet-courrier-caution.component';
 
 const BANQUES = [
-  { banqueId: 2, nom: 'AWB', emailsCourrier: 'caution@awb.ma' },
-  { banqueId: 3, nom: 'BP', emailsCourrier: null },
+  { banqueId: 2, nom: 'AWB', emailsCourrier: 'caution@awb.ma', demandeManuscrite: false },
+  { banqueId: 3, nom: 'BP', emailsCourrier: null, demandeManuscrite: true },
 ];
 
 describe('OngletCourrierCautionComponent (GBAN-83)', () => {
@@ -20,9 +20,10 @@ describe('OngletCourrierCautionComponent (GBAN-83)', () => {
     parametres = jasmine.createSpyObj<ParametresCautionService>('ParametresCautionService', ['getCourrier', 'modifierCourrier']);
     parametres.getCourrier.and.returnValue(of({ copies: 'secretariat@staport.ma', dateModification: '2026-11-30T10:00:00Z' }));
     parametres.modifierCourrier.and.callFake(dto => of({ copies: dto.copies, dateModification: '2026-11-30T11:00:00Z' }));
-    banques = jasmine.createSpyObj<BanqueService>('BanqueService', ['listerEmailsCourrier', 'modifierEmailsCourrier']);
+    banques = jasmine.createSpyObj<BanqueService>('BanqueService', ['listerEmailsCourrier', 'modifierEmailsCourrier', 'modifierDemandeManuscrite']);
     banques.listerEmailsCourrier.and.returnValue(echec ? throwError(() => new Error('réseau')) : of(BANQUES));
-    banques.modifierEmailsCourrier.and.callFake((id, emails) => of({ banqueId: id, nom: 'BP', emailsCourrier: emails || null }));
+    banques.modifierEmailsCourrier.and.callFake((id, emails) => of({ banqueId: id, nom: 'BP', emailsCourrier: emails || null, demandeManuscrite: true }));
+    banques.modifierDemandeManuscrite.and.callFake((id, actif) => of({ banqueId: id, nom: 'AWB', emailsCourrier: 'caution@awb.ma', demandeManuscrite: actif }));
     TestBed.configureTestingModule({
       imports: [OngletCourrierCautionComponent, NoopAnimationsModule],
       providers: [
@@ -76,6 +77,21 @@ describe('OngletCourrierCautionComponent (GBAN-83)', () => {
     expect(hote.querySelector('[aria-label^="Modifier les adresses"]')).toBeNull();
     expect(hote.textContent).toContain('secretariat@staport.ma');
     expect(hote.textContent).toContain('caution@awb.ma');
+  });
+
+  it('demande remplie à la main (GBAN-96) : réglée par l’administrateur seul, les autres la lisent', () => {
+    const admin = creer('admin');
+    admin.componentInstance.basculerManuscrite(BANQUES[0], true);
+    expect(banques.modifierDemandeManuscrite).toHaveBeenCalledOnceWith(2, true);
+    expect(admin.componentInstance.banques[0].demandeManuscrite).toBeTrue();
+    expect((admin.nativeElement as HTMLElement).querySelectorAll('p-inputswitch').length).toBe(2);
+    TestBed.resetTestingModule();
+
+    const finance = creer('finance');
+    const hote = finance.nativeElement as HTMLElement;
+    expect(hote.querySelectorAll('p-inputswitch').length).toBe(0);
+    expect(hote.textContent).toContain('Demande remplie à la main');
+    expect(hote.textContent).toContain('Oui');
   });
 
   it('échec du chargement des banques : message et Réessayer', () => {

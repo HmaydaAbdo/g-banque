@@ -98,6 +98,31 @@ public class DemandeCaution {
     @Column(name = "exemple_contenu", columnDefinition = "bytea")
     private byte[] exempleContenu;
 
+    /**
+     * Demande de la banque remplie à la main, signée puis scannée (GBAN-96) : seulement pour une banque qui refuse les
+     * demandes préremplies et une demande à modèle standard. Jointe par Marchés ou Finance, modifiable jusqu'à l'envoi
+     * du courrier.
+     */
+    @Column(name = "demande_signee_nom_fichier", length = 255)
+    private String demandeSigneeNomFichier;
+
+    @Column(name = "demande_signee_type_contenu", length = 150)
+    private String demandeSigneeTypeContenu;
+
+    @NotAudited
+    @Basic(fetch = FetchType.LAZY)
+    @Column(name = "demande_signee_contenu", columnDefinition = "bytea")
+    private byte[] demandeSigneeContenu;
+
+    @Column(name = "demande_signee_par", length = 100)
+    private String demandeSigneePar;
+
+    @Column(name = "demande_signee_departement", length = 50)
+    private String demandeSigneeDepartement;
+
+    @Column(name = "demande_signee_le")
+    private Instant demandeSigneeLe;
+
     /** Mode de dépôt à la banque, choisi pour chaque demande. */
     @Enumerated(EnumType.STRING)
     @Column(name = "mode_depot", nullable = false, length = 50)
@@ -197,6 +222,44 @@ public class DemandeCaution {
     public String getRefusPar() { return refusPar; }
     public Instant getRefusLe() { return refusLe; }
     public String getMotifRefus() { return motifRefus; }
+
+    public String getDemandeSigneeNomFichier() { return demandeSigneeNomFichier; }
+    public String getDemandeSigneeTypeContenu() { return demandeSigneeTypeContenu; }
+    public byte[] getDemandeSigneeContenu() { return demandeSigneeContenu; }
+    public String getDemandeSigneePar() { return demandeSigneePar; }
+    public String getDemandeSigneeDepartement() { return demandeSigneeDepartement; }
+    public Instant getDemandeSigneeLe() { return demandeSigneeLe; }
+
+    /** Vrai si la demande porte déjà son scan signé. */
+    public boolean aDemandeSignee() { return demandeSigneeNomFichier != null; }
+
+    /**
+     * Vrai si la banque choisie exige une demande remplie à la main et si la demande est à modèle standard : dans ce cas,
+     * le courrier à la banque envoie le scan signé à la place du modèle vierge (GBAN-96).
+     */
+    public boolean exigeDemandeSignee() {
+        return banque != null && banque.isDemandeManuscrite() && modeleCaution == ModeleCautionDemande.STANDARD;
+    }
+
+    /** Joint (ou remplace) le scan de la demande signée, avec son auteur et son département. */
+    public void joindreDemandeSignee(String nomFichier, String typeContenu, byte[] contenu, String par, String departement) {
+        this.demandeSigneeNomFichier = nomFichier;
+        this.demandeSigneeTypeContenu = typeContenu;
+        this.demandeSigneeContenu = contenu;
+        this.demandeSigneePar = par;
+        this.demandeSigneeDepartement = departement;
+        this.demandeSigneeLe = Instant.now();
+    }
+
+    /** Retire le scan de la demande signée. */
+    public void retirerDemandeSignee() {
+        this.demandeSigneeNomFichier = null;
+        this.demandeSigneeTypeContenu = null;
+        this.demandeSigneeContenu = null;
+        this.demandeSigneePar = null;
+        this.demandeSigneeDepartement = null;
+        this.demandeSigneeLe = null;
+    }
 
     /** Validation de la Direction technique : la demande passe à la Direction financière. */
     public void validerParDt(String par) {

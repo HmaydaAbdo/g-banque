@@ -31,6 +31,30 @@ describe('CircuitDemandeService', () => {
     expect(enregistres).toEqual(['demandes-caution-2.pdf', 'demande-caution-DC-7.pdf']);
   });
 
+  it('demande remplie à la main : formulaire vierge, scan joint, remplacé, téléchargé et retiré, sous le nom donné par le serveur', () => {
+    const enregistres: string[] = [];
+    spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) { enregistres.push(this.download); });
+
+    service.telechargerFormulaireBanque(4).subscribe();
+    const vierge = http.expectOne(req => req.method === 'GET' && req.url.endsWith('demandes-caution/4/formulaire-banque'));
+    expect(vierge.request.responseType).toBe('blob');
+    vierge.flush(new Blob(['%PDF-']), { headers: { 'Content-Disposition': 'attachment; filename="Demande de caution CIH.pdf"' } });
+    // Sans en-tête exploitable : nom de repli
+    service.telechargerFormulaireBanque(5).subscribe();
+    http.expectOne(req => req.url.endsWith('demandes-caution/5/formulaire-banque')).flush(new Blob(['%PDF-']));
+    service.telechargerDemandeSignee(4, 'scan.pdf').subscribe();
+    http.expectOne(req => req.method === 'GET' && req.url.endsWith('demandes-caution/4/demande-signee')).flush(new Blob(['%PDF-']));
+    expect(enregistres).toEqual(['Demande de caution CIH.pdf', 'formulaire-banque-DC-5', 'scan.pdf']);
+
+    const fichier = new File(['%PDF-'], 'scan.pdf', { type: 'application/pdf' });
+    service.joindreDemandeSignee(4, fichier).subscribe();
+    const joindre = http.expectOne(req => req.method === 'POST' && req.url.endsWith('demandes-caution/4/demande-signee'));
+    expect((joindre.request.body as FormData).get('fichier')).toBe(fichier);
+    joindre.flush({});
+    service.retirerDemandeSignee(4).subscribe();
+    http.expectOne(req => req.method === 'DELETE' && req.url.endsWith('demandes-caution/4/demande-signee')).flush({});
+  });
+
   it('validations et refus : chaque direction a son adresse, le motif accompagne le refus', () => {
     service.validerParDt([1, 2]).subscribe();
     expect(http.expectOne(req => req.url.endsWith('validation-dt')).request.body).toEqual({ demandeIds: [1, 2] });

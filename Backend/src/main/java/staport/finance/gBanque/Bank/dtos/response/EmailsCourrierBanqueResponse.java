@@ -1,9 +1,13 @@
 package staport.finance.gBanque.Bank.dtos.response;
 
-/** Adresses e-mail du courrier des demandes de caution d'une banque (GBAN-83) ; {@code null} : aucune adresse. */
+/**
+ * Réglages du courrier des demandes de caution d'une banque : adresses e-mail (GBAN-83, {@code null} : aucune adresse)
+ * et exigence d'une demande remplie à la main puis scannée (GBAN-96).
+ */
 public record EmailsCourrierBanqueResponse(
         Long banqueId,
         String nom,
-        String emailsCourrier
+        String emailsCourrier,
+        boolean demandeManuscrite
 ) {
 }

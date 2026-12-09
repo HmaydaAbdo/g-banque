@@ -12,12 +12,15 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import staport.finance.gBanque.demandesCaution.dtos.request.AffectationsBanquesDto;
 import staport.finance.gBanque.demandesCaution.dtos.request.EnvoiCourrierDto;
 import staport.finance.gBanque.demandesCaution.dtos.request.RefusDemandesDto;
@@ -28,6 +31,7 @@ import staport.finance.gBanque.demandesCaution.dtos.response.DisponibiliteLigneD
 import staport.finance.gBanque.demandesCaution.dtos.response.EnvoiEmailBanqueDto;
 import staport.finance.gBanque.demandesCaution.dtos.response.FichierModeleStandardCautionDto;
 import staport.finance.gBanque.demandesCaution.services.DemandeCautionCircuitService;
+import staport.finance.gBanque.demandesCaution.services.DemandeSigneeService;
 import staport.finance.gBanque.demandesCaution.services.IDemandeCautionService;
 
 import java.util.List;
@@ -56,10 +60,13 @@ public class DemandeCautionCircuitController {
 
     private final IDemandeCautionService demandes;
     private final DemandeCautionCircuitService circuit;
+    private final DemandeSigneeService demandeSignee;
 
-    public DemandeCautionCircuitController(IDemandeCautionService demandes, DemandeCautionCircuitService circuit) {
+    public DemandeCautionCircuitController(IDemandeCautionService demandes, DemandeCautionCircuitService circuit,
+                                           DemandeSigneeService demandeSignee) {
         this.demandes = demandes;
         this.circuit = circuit;
+        this.demandeSignee = demandeSignee;
     }
 
     @Operation(summary = "Télécharger le document interne (PDF) d'une ou plusieurs demandes",
@@ -131,5 +138,48 @@ public class DemandeCautionCircuitController {
     public ResponseEntity<EnvoiEmailBanqueDto> envoyerCourrier(@PathVariable Long id, @Valid @RequestBody EnvoiCourrierDto dto,
                                                                Authentication authentication) {
         return ResponseEntity.status(HttpStatus.CREATED).body(circuit.envoyerCourrier(id, dto, authentication.getName()));
+    }
+
+    // ── Demande remplie à la main puis scannée (GBAN-96) ─────────────────────
+
+    @Operation(summary = "Télécharger le formulaire vierge de la banque, à imprimer et remplir à la main",
+            description = "Banque qui exige une demande remplie à la main, demande à modèle standard validée par la DAF. "
+                    + "Le fichier du modèle standard est renvoyé tel qu'enregistré, sans aucun préremplissage. Marchés ou Finance.")
+    @GetMapping("/{id}/formulaire-banque")
+    @PreAuthorize(CAUTION_ACCESS)
+    public ResponseEntity<ByteArrayResource> formulaireBanque(@PathVariable Long id) {
+        return fichier(demandeSignee.formulaireVierge(id));
+    }
+
+    @Operation(summary = "Télécharger la demande signée jointe à une demande")
+    @GetMapping("/{id}/demande-signee")
+    @PreAuthorize(CAUTION_ACCESS)
+    public ResponseEntity<ByteArrayResource> demandeSignee(@PathVariable Long id) {
+        return fichier(demandeSignee.telecharger(id));
+    }
+
+    @Operation(summary = "Joindre (ou remplacer) la demande signée scannée",
+            description = "Un fichier PDF ou Word de 10 Mo au plus. Marchés ou Finance, jusqu'à l'envoi du courrier à la banque ; "
+                    + "l'auteur, son département et la date sont enregistrés.")
+    @PostMapping(value = "/{id}/demande-signee", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize(CAUTION_ACCESS)
+    public DemandeCautionResponseDto joindreDemandeSignee(@PathVariable Long id, @RequestPart("fichier") MultipartFile fichier,
+                                                          Authentication authentication) {
+        return demandeSignee.joindre(id, fichier, authentication);
+    }
+
+    @Operation(summary = "Retirer la demande signée jointe", description = "Marchés ou Finance, jusqu'à l'envoi du courrier à la banque.")
+    @DeleteMapping("/{id}/demande-signee")
+    @PreAuthorize(CAUTION_ACCESS)
+    public DemandeCautionResponseDto retirerDemandeSignee(@PathVariable Long id, Authentication authentication) {
+        return demandeSignee.retirer(id, authentication.getName());
+    }
+
+    private static ResponseEntity<ByteArrayResource> fichier(FichierModeleStandardCautionDto fichier) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(fichier.nomFichier()).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(new ByteArrayResource(fichier.contenu()));
     }
 }

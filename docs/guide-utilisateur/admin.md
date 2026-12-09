@@ -338,6 +338,10 @@ Le tableau liste chaque banque avec ses **Adresses e-mail** (« — » si aucune
 
 Ces adresses (copies et destinataires) préremplissent la fenêtre d'envoi du courrier et restent modifiables à chaque envoi.
 
+#### Demande remplie à la main
+
+La colonne **Demande remplie à la main** indique les banques qui refusent les demandes préremplies (activé pour CIH). Seul l'administrateur système la modifie, avec l'interrupteur de la ligne : le message « … : demande remplie à la main exigée. » (ou « non exigée ») confirme. Pour ces banques, les demandes au modèle standard sont à imprimer vierges, remplir à la main et joindre en scan avant l'envoi du courrier ; pensez à enregistrer le formulaire vierge de la banque dans **Modèles standards**.
+
 ### Onglet « Modèles standards »
 
 Le référentiel des modèles de caution fournis par les banques (un modèle par banque) : banque, fichier et date d'enregistrement. Il se gère comme décrit pour Finance (voir `finance.md`, « Modèles standards ») ; l'administrateur système est le seul à pouvoir **supprimer** un modèle (icône **corbeille**, après confirmation, définitif). Quand aucun modèle n'existe, le tableau affiche « Aucun modèle standard enregistré ».

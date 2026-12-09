@@ -101,6 +101,36 @@
           </ol>
         </section>
       }
+      @if (demande?.demandeManuscrite) {
+        <section class="dc-fiche-bloc dc-fiche-manuscrite" aria-labelledby="dc-fiche-main">
+          <h3 id="dc-fiche-main">Demande {{ demande!.banqueNom }} à remplir à la main</h3>
+          <p class="dc-fiche-aide">{{ demande!.banqueNom }} refuse les demandes préremplies : imprimez le formulaire vierge, remplissez-le à la main, faites-le signer, scannez-le puis joignez-le ici. Marchés et Finance peuvent le faire ; le courrier à la banque enverra ce scan.</p>
+          <div class="dc-fiche-actions">
+            <button type="button" class="dc-bouton dc-secondaire" (click)="formulaireVierge.emit()"><i class="pi pi-print" aria-hidden="true"></i> Formulaire vierge</button>
+            <button type="button" class="dc-bouton dc-secondaire" (click)="imprimer.emit()"><i class="pi pi-file-pdf" aria-hidden="true"></i> Fiche de remplissage</button>
+          </div>
+          @if (demande!.demandeSigneeNomFichier) {
+            <p class="dc-fiche-ok" role="status"><i class="pi pi-check-circle" aria-hidden="true"></i> Demande signée jointe : <strong>{{ demande!.demandeSigneeNomFichier }}</strong></p>
+            <p class="dc-fiche-aide">Jointe par {{ demande!.demandeSigneePar }} ({{ demande!.demandeSigneeDepartement }}) le {{ demande!.demandeSigneeLe | date:'dd/MM/yyyy HH:mm' }}.</p>
+            <div class="dc-fiche-actions">
+              <button type="button" class="dc-bouton dc-secondaire" (click)="telechargerSignee.emit()"><i class="pi pi-download" aria-hidden="true"></i> Télécharger</button>
+              @if (!demande!.courrierEnvoye) {
+                <label class="dc-bouton dc-secondaire"><i class="pi pi-refresh" aria-hidden="true"></i> Remplacer
+                  <input type="file" hidden accept=".pdf,.doc,.docx" (change)="choisirSignee($event)" /></label>
+                <button type="button" class="dc-bouton dc-secondaire" (click)="retirerSignee.emit()"><i class="pi pi-trash" aria-hidden="true"></i> Retirer</button>
+              }
+            </div>
+            @if (demande!.courrierEnvoye) { <p class="dc-fiche-aide">Le courrier à la banque est parti : la demande signée ne peut plus être modifiée.</p> }
+          } @else {
+            <p class="dc-fiche-erreurs" role="status"><i class="pi pi-exclamation-circle" aria-hidden="true"></i> Aucune demande signée jointe : le courrier à la banque ne peut pas être envoyé.</p>
+            <div class="dc-fiche-actions">
+              <label class="dc-bouton"><i class="pi pi-paperclip" aria-hidden="true"></i> Joindre la demande signée
+                <input type="file" hidden accept=".pdf,.doc,.docx" (change)="choisirSignee($event)" /></label>
+            </div>
+            <p class="dc-fiche-aide">Un seul fichier PDF ou Word, 10 Mo au plus.</p>
+          }
+        </section>
+      }
     </div>
   }
 

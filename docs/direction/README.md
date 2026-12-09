@@ -401,6 +401,8 @@ Chaque validation porte le nom de son auteur, sa date et son heure : le document
 
 ### De la validation à la banque
 
+Le circuit s'adapte aux exigences de chaque banque : lorsqu'une banque, comme **CIH**, refuse les demandes préremplies, G-Banque guide Marchés et Finance pas à pas : impression du formulaire vierge de la banque, remplissage à la main et signature, puis **dépôt du scan dans l'application**. Le courrier à la banque n'est alors envoyé qu'avec ce scan joint, ce qui garantit qu'aucune demande ne part sans le document que la banque impose, avec le nom de la personne et la date de la jonction. Le réglage se fait banque par banque : étendre cette règle à une autre banque ne demande qu'un changement de paramètre.
+
 Au moment de choisir la banque, la Direction financière voit, caution par caution, la **ligne de caution de la banque choisie** : plafond, encours, disponible avant et après la nouvelle caution, avec une alerte claire en cas de dépassement (sans bloquer, la décision restant à la direction). L'agent Finance peut ensuite envoyer à la banque un **courrier standard** prérempli, avec le modèle de caution en pièce jointe, après aperçu, avec le secrétariat, Marchés et Finance en copie ; le document interne, lui, reste interne. Moins de saisie, moins d'oublis, un historique des envois consultable à tout moment.
 
 ### Tout le dossier d'une demande en un clic

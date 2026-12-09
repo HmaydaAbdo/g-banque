@@ -69,6 +69,11 @@ export class FicheDemandeComponent {
   @Output() appliquer = new EventEmitter<void>();
   @Output() imprimer = new EventEmitter<void>();
   @Output() modifier = new EventEmitter<void>();
+  /** Demande remplie à la main (GBAN-96) : formulaire vierge à imprimer, scan à joindre, remplacer, retirer ou télécharger. */
+  @Output() formulaireVierge = new EventEmitter<void>();
+  @Output() joindreSignee = new EventEmitter<File>();
+  @Output() retirerSignee = new EventEmitter<void>();
+  @Output() telechargerSignee = new EventEmitter<void>();
 
   readonly modesDepot = OPTIONS_MODE_DEPOT;
 
@@ -91,6 +96,14 @@ export class FicheDemandeComponent {
   /** Changer de modèle retire l'exemple d'un modèle spécifique. */
   modeleChange(): void {
     if (this.fiche && this.fiche.modeleCaution !== 'SPECIFIQUE') this.fiche.exemple = null;
+  }
+
+  /** Choisit le scan de la demande signée ; le champ est vidé pour pouvoir rechoisir le même fichier. */
+  choisirSignee(event: Event): void {
+    const champ = event.target as HTMLInputElement;
+    const fichier = champ.files?.[0];
+    champ.value = '';
+    if (fichier) this.joindreSignee.emit(fichier);
   }
 
   choisirExemple(event: Event): void {

@@ -24,6 +24,7 @@ public interface BanqueMapper {
     @Mapping(target = "logoData",         ignore = true)
     @Mapping(target = "dateCreation",     ignore = true)
     @Mapping(target = "dateModification", ignore = true)
+    @Mapping(target = "demandeManuscrite", ignore = true)
     Banque toEntity(BanqueRequest request);
 
     /**

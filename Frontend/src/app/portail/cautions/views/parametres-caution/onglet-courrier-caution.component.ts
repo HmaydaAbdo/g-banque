@@ -1,7 +1,8 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { InputSwitchModule } from 'primeng/inputswitch';
 import { DialogModule } from 'primeng/dialog';
 import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
@@ -28,7 +29,7 @@ export const adressesValides: ValidatorFn = control => ADRESSES_EMAIL.test(Strin
 @Component({
   selector: 'app-onglet-courrier-caution',
   standalone: true,
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, DialogModule, TableModule, TooltipModule, SkeletonModule],
+  imports: [FormsModule, ReactiveFormsModule, ButtonModule, InputTextModule, InputSwitchModule, DialogModule, TableModule, TooltipModule, SkeletonModule],
   styles: [`
     :host { display: contents; }
     .adresses { word-break: break-word; }
@@ -77,7 +78,9 @@ export const adressesValides: ValidatorFn = control => ADRESSES_EMAIL.test(Strin
     </h3>
   </div>
   <p class="pg-section__desc">
-    Destinataires proposés à l’envoi du courrier d’une demande de caution à la banque.
+    Destinataires proposés à l’envoi du courrier d’une demande de caution à la banque. « Demande remplie à la main » : la
+    banque refuse les demandes préremplies ; son formulaire vierge est rempli à la main, signé, scanné puis joint à la demande
+    (modèle standard uniquement).
   </p>
   <div class="pg-table">
     <p-table [value]="erreurBanques ? [] : banques" [loading]="chargementBanques" [showLoader]="false" dataKey="banqueId"
@@ -86,6 +89,7 @@ export const adressesValides: ValidatorFn = control => ADRESSES_EMAIL.test(Strin
         <tr>
           <th scope="col">Banque</th>
           <th scope="col">Adresses e-mail</th>
+          <th scope="col" class="white-space-nowrap">Demande remplie à la main</th>
           @if (peutModifierBanques) { <th scope="col" class="text-center" style="width: 6rem">Actions</th> }
         </tr>
       </ng-template>
@@ -93,6 +97,14 @@ export const adressesValides: ValidatorFn = control => ADRESSES_EMAIL.test(Strin
         <tr>
           <td class="text-900 font-medium white-space-nowrap">{{ banque.nom }}</td>
           <td class="adresses">{{ banque.emailsCourrier || '—' }}</td>
+          <td>
+            @if (estAdmin) {
+              <p-inputSwitch [ngModel]="banque.demandeManuscrite" (onChange)="basculerManuscrite(banque, $event.checked)"
+                             [disabled]="manuscriteEnCours === banque.banqueId" [ariaLabel]="'Demande de ' + banque.nom + ' remplie à la main'"></p-inputSwitch>
+            } @else {
+              {{ banque.demandeManuscrite ? 'Oui' : '—' }}
+            }
+          </td>
           @if (peutModifierBanques) {
             <td>
               <div class="flex justify-content-center">
@@ -171,8 +183,11 @@ export class OngletCourrierCautionComponent implements OnInit {
   banqueEnCours: EmailsCourrierBanque | null = null;
   enregistrementBanque = false;
 
+  /** Banque dont le réglage « demande remplie à la main » est en cours d'enregistrement. */
+  manuscriteEnCours: number | null = null;
+
   get colonnes(): number {
-    return this.peutModifierBanques ? 3 : 2;
+    return this.peutModifierBanques ? 4 : 3;
   }
 
   ngOnInit(): void {
@@ -226,6 +241,21 @@ export class OngletCourrierCautionComponent implements OnInit {
         this.banques = this.banques.map(b => b.banqueId === modifiee.banqueId ? modifiee : b);
         this.dialogueVisible = false;
         this.messageService.add({ severity: 'success', summary: 'Succès', detail: `Adresses de ${modifiee.nom} enregistrées.` });
+      });
+  }
+
+  /** Active ou désactive l'exigence d'une demande remplie à la main pour une banque (administrateur système). */
+  basculerManuscrite(banque: EmailsCourrierBanque, actif: boolean): void {
+    this.manuscriteEnCours = banque.banqueId;
+    this.banqueService.modifierDemandeManuscrite(banque.banqueId, actif)
+      .pipe(finalize(() => this.manuscriteEnCours = null))
+      .subscribe({
+        next: modifiee => {
+          this.banques = this.banques.map(b => b.banqueId === modifiee.banqueId ? modifiee : b);
+          this.messageService.add({ severity: 'success', summary: 'Succès', detail: modifiee.demandeManuscrite
+            ? `${modifiee.nom} : demande remplie à la main exigée.` : `${modifiee.nom} : demande remplie à la main non exigée.` });
+        },
+        error: () => this.banques = this.banques.map(b => b.banqueId === banque.banqueId ? { ...b } : b),
       });
   }
 

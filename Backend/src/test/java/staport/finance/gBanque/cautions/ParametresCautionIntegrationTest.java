@@ -15,6 +15,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import staport.finance.gBanque.AbstractIntegrationTest;
 import staport.finance.gBanque.Bank.controller.BanqueController;
+import staport.finance.gBanque.Bank.dtos.request.DemandeManuscriteRequest;
 import staport.finance.gBanque.Bank.dtos.request.EmailsCourrierRequest;
 import staport.finance.gBanque.cautions.commissions.config.controllers.CautionCommissionConfigController;
 import staport.finance.gBanque.cautions.commissions.config.dtos.request.CautionCommissionConfigSearchCriteria;
@@ -205,6 +206,34 @@ class ParametresCautionIntegrationTest extends AbstractIntegrationTest {
             assertThat(validator.validate(new TauxTvaCommissionRequestDto(new BigDecimal("10.555")))).isNotEmpty();
             assertThat(validator.validate(new TauxTvaCommissionRequestDto(null))).isNotEmpty();
             assertThat(validator.validate(new TauxTvaCommissionRequestDto(new BigDecimal("0")))).isEmpty();
+        }
+    }
+
+    @Test
+    @DisplayName("Demande remplie à la main (GBAN-96) : réglée par l'administrateur seul, visible dans le courrier aux banques, auditée")
+    void demandeManuscriteDesBanques() {
+        long banque = 990_832L;
+        jdbc.update("INSERT INTO banque (id, date_creation, date_modification, numero_compte, agence, nom, address, devise, "
+                + "logo_data) VALUES (?, now(), now(), 'IT-MANUSCRITE-832', 'AGENCE', 'BANQUE MANUSCRITE', 'ADRESSE', 'MAD', "
+                + "decode('00', 'hex'))", banque);
+        connecter("DEPT_Finance:DIRECTOR");
+        assertThat(banques.listerEmailsCourrier()).anySatisfy(b -> {
+            assertThat(b.banqueId()).isEqualTo(banque);
+            assertThat(b.demandeManuscrite()).isFalse();
+        });
+        assertThatThrownBy(() -> banques.modifierDemandeManuscrite(banque, new DemandeManuscriteRequest(true)))
+                .isInstanceOf(AccessDeniedException.class);
+        connecter("DEPT_MARCHES:DIRECTOR");
+        assertThatThrownBy(() -> banques.modifierDemandeManuscrite(banque, new DemandeManuscriteRequest(true)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        connecter("SYSTEM_ADMIN");
+        assertThat(banques.modifierDemandeManuscrite(banque, new DemandeManuscriteRequest(true)).demandeManuscrite()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT demande_manuscrite FROM banque WHERE id = ?", Boolean.class, banque)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM banque_aud WHERE id = ?", Long.class, banque)).isPositive();
+        assertThat(banques.modifierDemandeManuscrite(banque, new DemandeManuscriteRequest(false)).demandeManuscrite()).isFalse();
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            assertThat(factory.getValidator().validate(new DemandeManuscriteRequest(null))).isNotEmpty();
         }
     }
 

@@ -15,6 +15,7 @@ import staport.finance.gBanque.audit.AuditOperation;
 import staport.finance.gBanque.audit.AuditableAction;
 import staport.finance.gBanque.Bank.dtos.request.BanqueRequest;
 import staport.finance.gBanque.Bank.dtos.request.BanqueSearchCriteria;
+import staport.finance.gBanque.Bank.dtos.request.DemandeManuscriteRequest;
 import staport.finance.gBanque.Bank.dtos.request.EmailsCourrierRequest;
 import staport.finance.gBanque.Bank.dtos.response.BanqueResponse;
 import staport.finance.gBanque.Bank.dtos.response.EmailsCourrierBanqueResponse;
@@ -239,8 +240,18 @@ public class BanqueServiceImpl implements IBanqueService {
         return emailsCourrier(banqueRepository.save(banque));
     }
 
+    @Override
+    @Transactional
+    @AuditableAction(operation = AuditOperation.UPDATE, entity = Banque.class)
+    public EmailsCourrierBanqueResponse modifierDemandeManuscrite(Long id, DemandeManuscriteRequest request) {
+        Banque banque = findOrThrow(id);
+        banque.setDemandeManuscrite(request.demandeManuscrite());
+        log.info("Demande remplie à la main {} pour la banque {}", request.demandeManuscrite() ? "exigée" : "non exigée", id);
+        return emailsCourrier(banqueRepository.save(banque));
+    }
+
     private EmailsCourrierBanqueResponse emailsCourrier(Banque banque) {
-        return new EmailsCourrierBanqueResponse(banque.getId(), banque.getNom(), banque.getEmailsCourrier());
+        return new EmailsCourrierBanqueResponse(banque.getId(), banque.getNom(), banque.getEmailsCourrier(), banque.isDemandeManuscrite());
     }
 
     @Override

@@ -126,6 +126,7 @@ Cookies `Secure`, `SameSite=Strict`.
 | PUT | `/banques/{id}` | `FINANCE_OR_ADMIN` | Modification réservée à l'équipe Finance ou à l'admin système. |
 | DELETE | `/banques/{id}` | `SYSTEM_ADMIN` | Règle transverse (`conventions/security.md`, "Suppression") : suppression toujours réservée à `SYSTEM_ADMIN`. |
 | GET | `/banques/emails-courrier` | `CAUTION_ACCESS` (`FINANCE_OR_ADMIN` + `DEPT_MARCHES:MEMBER`, `DEPT_MARCHES:DIRECTOR`) | GBAN-83 : adresses e-mail de courrier de chaque banque, affichées dans « Les Cautions › Paramètres », onglet « Courrier aux banques », lisible par tout le module Caution. |
+| PUT | `/banques/{id}/demande-manuscrite` | `SYSTEM_ADMIN` | GBAN-96 : règle si la banque exige une demande de caution remplie à la main puis scannée (corps `{ "demandeManuscrite": boolean }`), audité. |
 | PUT | `/banques/{id}/emails-courrier` | `FINANCE_OR_ADMIN` | GBAN-83 : modification des seules adresses e-mail de courrier d'une banque (mêmes droits que la modification de la banque, dont elles faisaient partie) ; auditée (`banque_aud`). Le champ ne passe plus par `PUT /banques/{id}`. |
 
 RBAC posé par méthode (pas au niveau classe) — restrictions non uniformes entre lecture et écriture. Voir le Javadoc de `BanqueController`.
@@ -888,7 +889,11 @@ Remplace `DossierSignatureController` (`/dossiers-signature`, supprimé avec le 
 | POST | `/demandes-caution/validation-daf` | `DAF` | Valide les demandes « À valider DAF » avec leur banque (obligatoire pour chacune), tout ou rien : → « À récupérer par secrétariat » (dépôt physique) ou « À déposer sur le portail » (dépôt électronique). |
 | POST | `/demandes-caution/refus-daf` | `DAF` | Refuse les demandes « À valider DAF » avec `motif` : → « Refusée ». |
 | GET | `/demandes-caution/{id}/courrier` | `FINANCE_OR_ADMIN` | Aperçu du courrier standard de la demande (objet, corps, modèle en pièce jointe, destinataires et copies suggérés, historique des envois) ; demande validée par la DAF uniquement. |
-| POST | `/demandes-caution/{id}/courrier` | `FINANCE_OR_ADMIN` | Envoi manuel du courrier à la banque de la demande (destinataires, copies), tracé. |
+| POST | `/demandes-caution/{id}/courrier` | `FINANCE_OR_ADMIN` | Envoi manuel du courrier à la banque de la demande (destinataires, copies), tracé. Refusé (400) sans demande signée jointe lorsque la banque exige une demande remplie à la main (GBAN-96) ; le scan remplace alors le modèle standard en pièce jointe. |
+| GET | `/demandes-caution/{id}/formulaire-banque` | `CAUTION_ACCESS` | GBAN-96 : formulaire vierge de la banque (fichier du modèle standard, non modifié). États « À récupérer par secrétariat » / « À déposer sur le portail », demande au modèle standard d'une banque « demande remplie à la main » uniquement. |
+| GET | `/demandes-caution/{id}/demande-signee` | `CAUTION_ACCESS` | GBAN-96 : téléchargement du scan signé joint. |
+| POST | `/demandes-caution/{id}/demande-signee` | `CAUTION_ACCESS` | GBAN-96 : jonction ou remplacement du scan (partie multipart `fichier`, PDF/Word, 10 Mo) ; auteur, département et date enregistrés ; refusé une fois le courrier envoyé. |
+| DELETE | `/demandes-caution/{id}/demande-signee` | `CAUTION_ACCESS` | GBAN-96 : retrait du scan ; refusé une fois le courrier envoyé. |
 
 Les validations et refus sont audités (`@AuditableAction`) et enregistrent leur auteur et leur date sur la demande (historisée) ; l'envoi de courrier laisse sa propre trace (`envoi_email_banque`). Un état inattendu renvoie 400, une demande inconnue 404.
 
@@ -907,6 +912,9 @@ Les validations et refus sont audités (`@AuditableAction`) et enregistrent leur
 | Bouton « Choisir la banque et valider (DAF) » d'une ligne, « Banques et validation (DAF) » de la barre | `isSystemAdmin()` ou `hasDepartmentRole('Finance', 'DIRECTOR')` (`estDaf`), demande(s) « À valider DAF » |
 | Bouton « Refuser » (ligne ou barre) | `estDt` pour « À valider DT », `estDaf` pour « À valider DAF » |
 | Bouton « Courrier à la banque » | `isSystemAdmin()` ou `belongsToDepartment('Finance')` (`estFinance`), demande « À récupérer par secrétariat » ou « À déposer sur le portail » |
+| Bloc « Demande à remplir à la main » de la fiche, boutons Formulaire vierge / Joindre / Télécharger | Tout profil du module (`CAUTION_ACCESS`), demande au modèle standard d'une banque « demande remplie à la main » (`demandeManuscrite`) |
+| Boutons Remplacer / Retirer le scan | Idem, tant que le courrier n'est pas envoyé (`courrierEnvoye` faux) |
+| Interrupteur « Demande remplie à la main » (Paramètres › Courrier aux banques) | `isSystemAdmin()` ; lecture seule (Oui / —) pour les autres |
 | Fiche d'une demande (clic sur une ligne du tableau ou une carte du Kanban) | Toute demande, à tout état, pour tout profil du module (lecture seule) |
 | Bouton « Modifier » d'une demande (ligne, carte ou fiche) | État « À valider DT » |
 | Bouton « Imprimer (PDF) » de la fiche | Toute demande, comme l'impression de la ligne |
@@ -1077,6 +1085,8 @@ conditions d'affichage reflètent exactement les `@PreAuthorize` backend.
 | Valider ou refuser une demande « À valider DT » (Direction technique) | Directeur Marchés, `SYSTEM_ADMIN` |
 | Choisir les banques (avec les disponibilités de ligne), valider ou refuser une demande « À valider DAF » (Direction financière) | Directeur Finance, `SYSTEM_ADMIN` |
 | Envoyer le courrier à la banque d'une demande validée par la DAF | Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Imprimer le formulaire vierge, joindre, remplacer, retirer ou télécharger le scan d'une demande remplie à la main (GBAN-96) | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
+| Activer ou désactiver « Demande remplie à la main » pour une banque | `SYSTEM_ADMIN` uniquement |
 | Supprimer définitivement une demande de caution | `SYSTEM_ADMIN` uniquement |
 | Consulter, ajouter, modifier, télécharger un modèle standard | Finance et Marchés (membre ou directeur), `SYSTEM_ADMIN` |
 | Supprimer définitivement un modèle standard | `SYSTEM_ADMIN` uniquement |

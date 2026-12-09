@@ -65,6 +65,13 @@ public class Banque {
     @Column(name = "mode_agios_prefinancement", nullable = false, length = 30)
     private ModeAgiosPrefinancement modeAgiosPrefinancement = ModeAgiosPrefinancement.TRIMESTRIEL;
 
+    /**
+     * La banque refuse les demandes de caution préremplies : son formulaire vierge est rempli à la main, signé puis
+     * scanné et joint à la demande (réglage métier, pas de règle codée sur le nom).
+     */
+    @Column(name = "demande_manuscrite", nullable = false)
+    private boolean demandeManuscrite;
+
     @CreatedDate
     @Column(name = "date_creation", nullable = false, updatable = false)
     private LocalDate dateCreation;
@@ -103,6 +110,9 @@ public class Banque {
 
     public ModeAgiosPrefinancement getModeAgiosPrefinancement() { return modeAgiosPrefinancement; }
     public void setModeAgiosPrefinancement(ModeAgiosPrefinancement mode) { this.modeAgiosPrefinancement = mode; }
+
+    public boolean isDemandeManuscrite() { return demandeManuscrite; }
+    public void setDemandeManuscrite(boolean demandeManuscrite) { this.demandeManuscrite = demandeManuscrite; }
 
     public LocalDate getDateCreation() { return dateCreation; }
     public LocalDate getDateModification() { return dateModification; }
