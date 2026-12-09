@@ -31,10 +31,15 @@ describe('FicheDemandeComponent — demande remplie à la main (GBAN-96)', () =>
   /** La fiche est ajoutée à <body> : on la lit là, et on la retire entre deux tests pour ne jamais lire celle d'un autre. */
   const corps = () => document.body;
   const nettoyer = () => {
-    fixtureCourante?.destroy();
+    if (fixtureCourante) {
+      fixtureCourante.componentRef.setInput('visible', false);
+      fixtureCourante.detectChanges();
+      fixtureCourante.destroy();
+    }
     fixtureCourante = null;
     TestBed.resetTestingModule();
-    document.querySelectorAll('.p-dialog-mask, .dc-fiche').forEach(n => n.remove());
+    document.querySelectorAll('.p-dialog-mask, .p-dialog, .p-component-overlay, .dc-fiche').forEach(n => n.remove());
+    document.body.classList.remove('p-overflow-hidden');
   };
   const bouton = (texte: string) => Array.from(corps().querySelectorAll('.dc-fiche-manuscrite button, .dc-fiche-manuscrite label.dc-bouton'))
     .find(b => (b.textContent ?? '').includes(texte)) as HTMLElement | undefined;
