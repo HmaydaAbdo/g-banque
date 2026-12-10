@@ -75,7 +75,7 @@ historique Flyway et recherche insensible aux accents identiques.
 La base vit dans un volume Docker : elle se transfère **par une sauvegarde**, jamais en copiant des fichiers.
 
 1. Sur la machine d'origine : copier le dernier `backups/postgres/daily/*.sql.gz`.
-2. Sur le serveur : `docker-compose.yml` + `.env` (les images viennent de Docker Hub : `docker compose pull`), puis
+2. Sur le serveur : `docker-compose.yml` + `.env` (les images viennent de ghcr.io, privé : `docker login ghcr.io` une fois puis `docker compose pull`), puis
    la procédure « Restaurer une sauvegarde » ci-dessus avec ce fichier.
 
 **Fait le 10/10/2026** pour la mise en production (serveur Windows, `C:\apps\G-Banque`) ; contrôle attendu après

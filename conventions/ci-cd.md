@@ -15,7 +15,7 @@
    * **images** : build des deux images, scan Trivy, taille affichée dans le résumé du job.
    * L'analyse statique CodeQL n'est pas disponible (dépôt privé en offre gratuite : code scanning réservé à GitHub Advanced Security).
 4. Le run est suivi jusqu'au bout. **Rouge = correction immédiate**, poussée elle aussi sur `main`, avant tout autre travail.
-5. Sur `main`, la CI pousse `gbanque-backend` et `gbanque-frontend` sur Docker Hub (`:latest` et `:<sha du commit>`).
+5. Sur `main`, la CI pousse `gbanque-backend` et `gbanque-frontend` sur `ghcr.io/hmaydaabdo/` en privé (`:latest` et `:<sha du commit>`).
 6. Déploiement : manuel pour l'instant (`docker compose pull && docker compose up -d` sur le serveur) ; automatisé par SSH dans un futur `cd.yml`. Au démarrage, le backend applique les migrations Flyway en attente (cf. `conventions/database.md`).
 
 ## Recette avant déploiement
@@ -48,7 +48,8 @@ Les comptes de test créés pour une recette sont supprimés à la fin de la rec
 * Toute version ajoutée (action GitHub, image Docker, dépendance) est vérifiée avant usage : elle existe réellement (tag publié), elle a au moins deux semaines, et les notes de version des majeures ont été lues. Les images de `docker-compose.yml` sont épinglées (jamais `latest`) ; une image dont l'éditeur a figé `latest` est épinglée par empreinte.
 * Les téléchargements Docker Hub de la CI sont authentifiés (limite des pulls anonymes).
 * Fonctions GitHub indisponibles sur l'offre actuelle (dépôt privé gratuit) : protection de branche, CodeQL / code scanning. Ne pas les réintroduire sans changement d'offre.
-* Les secrets (`DOCKERHUB_TOKEN`, futurs accès SSH) sont des *secrets* GitHub ; l'identifiant Docker Hub est la variable de dépôt `DOCKERHUB_USERNAME`. Jamais de secret dans le dépôt ni dans les logs.
+* Les images sont privées : jamais de publication sur un registre public. La publication utilise le `GITHUB_TOKEN` du run.
+* Les secrets (`DOCKERHUB_TOKEN` en lecture seule pour les téléchargements, futurs accès SSH) sont des *secrets* GitHub ; l'identifiant Docker Hub est la variable de dépôt `DOCKERHUB_USERNAME`. Jamais de secret dans le dépôt ni dans les logs.
 
 ---
 
