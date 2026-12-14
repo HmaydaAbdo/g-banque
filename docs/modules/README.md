@@ -2189,6 +2189,8 @@ librement à la saisie et peut différer de la banque associée au marché lui-m
 5. Un décompte ne peut être supprimé que s'il est encore au statut "Prévu". Toute tentative de
    suppression d'un décompte déjà Payé est rejetée.
 
+Reprise des données (14/12/2026) : les encaissements 2024 et 2025 du marché GUERCIF-NADOR (04/2023/DRETLO), soit l'avance et les DP 2 à 20 (20 décomptes, 248 813 842,24 DH), ont été ajoutés d'après l'état des encaissements de la Finance du 12/12/2026. Ils sont Payés, encaissés à la BMCI, avec une date d'émission égale à la date d'opération et une date de valeur au jour ouvré suivant. Aucune transaction bancaire n'a été créée pour eux : le premier rapprochement est celui de janvier 2026. L'état ne comporte pas de DP 1.
+
 ---
 
 ### 6. Sécurité
