@@ -13,14 +13,21 @@ FROM maven:3.9-eclipse-temurin-17-alpine AS build
 
 WORKDIR /app
 
-# pom.xml d'abord : la couche des dépendances n'est reconstruite que si le pom change
+# pom.xml d'abord : la couche des dépendances n'est reconstruite que si le pom change.
+# Les dépendances restent DANS la couche (pas de --mount=type=cache, que la CI ne conserve pas d'un build à l'autre) :
+# sinon tout est retéléchargé à chaque build et Maven Central finit par refuser (429, GBAN-100).
+# Une classe d'amorce fait résoudre tout le cycle de build, processeurs d'annotations compris
+# (dependency:go-offline en oublie). 8 réessais (3 par défaut) si Maven Central limite l'adresse du runner.
 COPY pom.xml .
-RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp dependency:go-offline
+RUN mkdir -p src/main/java && echo 'class Amorce {}' > src/main/java/Amorce.java \
+    && mvn -B -ntp -Daether.connector.http.retryHandler.count=8 clean package -DskipTests -Dspring-boot.repackage.skip=true \
+    && rm -rf src target
 
 COPY src ./src
 
+# Hors ligne (-o) : tout vient de la couche précédente.
 # Les tests sont exécutés par la CI (workflow ci.yml), pas pendant le build de l'image
-RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp clean package -DskipTests \
+RUN mvn -B -ntp -o clean package -DskipTests \
     && java -Djarmode=layertools -jar target/*.jar extract --destination /layers
 
 # ============ STAGE 2: RUNTIME ============

@@ -46,7 +46,8 @@ jobs:
 
       - name: Build + tests + couverture
         working-directory: Backend
-        run: mvn -B -ntp verify
+        # 8 réessais (3 par défaut) : Maven Central limite les adresses partagées des runners (429, GBAN-100)
+        run: mvn -B -ntp -Daether.connector.http.retryHandler.count=8 verify
 
       - name: Résumé de couverture
         if: always()

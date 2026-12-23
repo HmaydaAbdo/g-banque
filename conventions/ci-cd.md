@@ -68,7 +68,7 @@ Les comptes de test créés pour une recette sont supprimés à la fin de la rec
 
 * **Backend** : JAR Spring Boot extrait par couches (`layertools`) — dépendances / loader / application. Un redéploiement ne retransfère que la couche `application` (~5 Mo). Image runtime `eclipse-temurin:17-jre-alpine`.
 * **Frontend** : `nginx:alpine-slim`, uniquement les fichiers statiques du build de production.
-* Cache de build : montages `--mount=type=cache` (Maven, npm) et cache GitHub Actions (`type=gha`).
+* Cache de build : cache GitHub Actions (`type=gha`), qui ne conserve que les couches. Les dépendances Maven sont donc dans une couche de l'étape de build, jamais dans un montage `--mount=type=cache` (vide à chaque exécution de la CI : tout était retéléchargé et Maven Central refusait, erreur 429, GBAN-100). La compilation se fait ensuite hors ligne (`mvn -o`). Une dépendance ou un plugin ajouté au `pom.xml` reconstruit la couche.
 
 ## Sécurité
 
