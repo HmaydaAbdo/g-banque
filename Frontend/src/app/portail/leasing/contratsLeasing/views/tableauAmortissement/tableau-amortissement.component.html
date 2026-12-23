@@ -59,11 +59,12 @@
             @if (avance.moyenPaiement; as moyen) {
               <div class="avance-card__moyen-titre">
                 <i class="pi pi-link" aria-hidden="true"></i>
-                Réglée par {{ libelleMoyen[moyen.type] }} {{ moyen.numero ? 'n° ' + moyen.numero : '(sans numéro)' }}
+                Réglée par {{ designation(moyen) }}
                 <p-tag [value]="moyen.statut === 'REGLE' ? 'Réglé' : 'En cours'" [severity]="moyen.statut === 'REGLE' ? 'success' : 'info'"></p-tag>
               </div>
               <div class="avance-card__moyen-detail">
-                {{ moyen.nomBanque || '—' }} · bénéficiaire {{ moyen.beneficiaire || '—' }}
+                {{ moyen.nomBanque || '—' }}
+                @if (moyen.type !== 'PRELEVEMENT') { · bénéficiaire {{ moyen.beneficiaire || '—' }} }
                 @if (moyen.dateValeur) { · valeur {{ moyen.dateValeur | date:'dd/MM/yyyy' }} }
               </div>
               <p class="avance-card__aide">

@@ -37,7 +37,7 @@ public record ContratLeasingRequestDTO(
         @Positive(message = "La valeur résiduelle doit être positive.")
         BigDecimal valeurResiduelle,
         /**
-         * Avance optionnelle (échéance n°1) : chèque, LCN ou virement existant qui la règle. Son montant devient celui de
+         * Avance optionnelle (échéance n°1) : chèque, LCN, virement ou prélèvement existant qui la règle. Son montant devient celui de
          * l'avance, incluse dans le montant d'achat et dans la période.
          */
         @Valid

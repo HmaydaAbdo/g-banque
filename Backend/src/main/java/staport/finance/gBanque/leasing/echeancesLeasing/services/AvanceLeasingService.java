@@ -31,11 +31,11 @@ import java.util.Set;
 import java.util.function.UnaryOperator;
 
 /**
- * Avance d'un contrat de leasing : rattachement du chèque, de la LCN ou du virement qui la règle.
+ * Avance d'un contrat de leasing : rattachement du chèque, de la LCN, du virement ou du prélèvement qui la règle.
  * <p>
  * Une fois rattachée, l'avance (échéance n°1) est représentée par son moyen de paiement : son statut est lu en direct
- * sur celui-ci (aucune copie à resynchroniser) et elle n'apparaît plus dans les encours de leasing — le chèque, la LCN
- * ou le virement y figure à sa place, de sorte qu'elle n'est jamais comptée deux fois. La seule transaction bancaire
+ * sur celui-ci (aucune copie à resynchroniser) et elle n'apparaît plus dans les encours de leasing — le chèque, la LCN,
+ * le virement ou le prélèvement y figure à sa place, de sorte qu'elle n'est jamais comptée deux fois. La seule transaction bancaire
  * est celle du moyen de paiement ; le libellé et l'observation de celle-ci (et du moyen de paiement) portent la mention
  * « avance, échéance n°1 du contrat N° x ».
  */
@@ -44,19 +44,21 @@ public class AvanceLeasingService implements IAvanceLeasingService {
 
     private static final Logger log = LoggerFactory.getLogger(AvanceLeasingService.class);
     private static final int NUMERO_ECHEANCE_AVANCE = 1;
-    /** Longueur maximale du libellé et de l'observation (colonnes varchar(255)). */
-    private static final int LONGUEUR_MAX = 255;
+    /** Longueur maximale de l'observation (varchar(255) sur la transaction) ; celle du libellé dépend du moyen de paiement. */
+    private static final int LONGUEUR_MAX_OBSERVATION = 255;
 
     /** Sources de transaction produites par la validation de chaque type de moyen de paiement (décaissement). */
     private static final Map<TypeMoyenPaiement, Set<TransactionSource>> SOURCES_TRANSACTION = new EnumMap<>(Map.of(
             TypeMoyenPaiement.CHEQUE, Set.of(TransactionSource.CHEQUE),
             TypeMoyenPaiement.LCN, Set.of(TransactionSource.LCN_DECAISSEMENT, TransactionSource.LCN),
-            TypeMoyenPaiement.VIREMENT, Set.of(TransactionSource.Virement)));
+            TypeMoyenPaiement.VIREMENT, Set.of(TransactionSource.Virement),
+            TypeMoyenPaiement.PRELEVEMENT, Set.of(TransactionSource.PRELEVEMENT)));
 
     private static final Map<TypeMoyenPaiement, String> LIBELLE_TYPE = new EnumMap<>(Map.of(
             TypeMoyenPaiement.CHEQUE, "chèque",
             TypeMoyenPaiement.LCN, "LCN",
-            TypeMoyenPaiement.VIREMENT, "virement"));
+            TypeMoyenPaiement.VIREMENT, "virement",
+            TypeMoyenPaiement.PRELEVEMENT, "prélèvement"));
 
     private final EcheanceLeasingRepository echeanceLeasingRepository;
     private final ITransactionService transactionService;
@@ -153,21 +155,22 @@ public class AvanceLeasingService implements IAvanceLeasingService {
                 + (moyen.numero() != null && !moyen.numero().isBlank() ? " n° " + moyen.numero() : "")
                 + " — échéance n°1 du contrat N° " + contrat.getNumeroContrat();
 
-        UnaryOperator<String> libelle = ajouter ? s -> ajouterSuffixe(s, suffixeLibelle) : s -> retirerSuffixe(s, suffixeLibelle);
-        UnaryOperator<String> observation = ajouter ? s -> ajouterSuffixe(s, suffixeObservation) : s -> retirerSuffixe(s, suffixeObservation);
+        int longueurMaxLibelle = readerOf(moyen.type()).longueurMaxLibelle();
+        UnaryOperator<String> libelle = ajouter ? s -> ajouterSuffixe(s, suffixeLibelle, longueurMaxLibelle) : s -> retirerSuffixe(s, suffixeLibelle);
+        UnaryOperator<String> observation = ajouter ? s -> ajouterSuffixe(s, suffixeObservation, LONGUEUR_MAX_OBSERVATION) : s -> retirerSuffixe(s, suffixeObservation);
 
         transactionService.modifierTextes(SOURCES_TRANSACTION.get(moyen.type()), moyen.id(), libelle, observation);
         readerOf(moyen.type()).modifierTextes(moyen.id(), libelle, observation);
     }
 
-    private static String ajouterSuffixe(String texte, String suffixe) {
+    private static String ajouterSuffixe(String texte, String suffixe, int longueurMax) {
         if (texte == null || texte.isBlank()) {
             return suffixe.substring(3);
         }
         if (texte.contains(suffixe)) {
             return texte;
         }
-        String base = texte.length() + suffixe.length() > LONGUEUR_MAX ? texte.substring(0, LONGUEUR_MAX - suffixe.length()) : texte;
+        String base = texte.length() + suffixe.length() > longueurMax ? texte.substring(0, longueurMax - suffixe.length()) : texte;
         return base + suffixe;
     }
 
@@ -214,7 +217,7 @@ public class AvanceLeasingService implements IAvanceLeasingService {
     }
 
     private static MoyenPaiementAvanceDTO toMoyenDto(MoyenPaiementResume m) {
-        return new MoyenPaiementAvanceDTO(m.type(), m.id(), m.numero(), m.montant(), m.statut(), m.dateEmission(),
+        return new MoyenPaiementAvanceDTO(m.type(), m.id(), m.numero(), m.libelle(), m.montant(), m.statut(), m.dateEmission(),
                 m.dateOperation(), m.dateValeur(), m.beneficiaire(), m.nomBanque());
     }
 }

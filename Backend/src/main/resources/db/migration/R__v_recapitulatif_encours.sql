@@ -90,6 +90,8 @@
 -- -----------------------------------------------------------------------------
 -- Historique
 -- -----------------------------------------------------------------------------
+-- 23/12/2026 (HMAYDA + Claude) — l'avance peut aussi être réglée par un
+--                        prélèvement (branche 15) — voir V119 ; requête inchangée.
 -- 19/10/2026 (HMAYDA + Claude) — branche LEASING : une avance rattachée à un
 --                        chèque / une LCN / un virement non annulé n'est plus
 --                        listée (le moyen de paiement la représente) — voir V16.
@@ -196,8 +198,8 @@ JOIN contrat_leasing cl ON cl.id = el.contrat_leasing_id
 JOIN contrat_cadre cc ON cc.id = cl.contrat_cadre_id
 JOIN organisme_leasing ol ON ol.id = cc.organisme_id
 WHERE el.statut_paiement = 'PREVU'
-  -- Avance rattachée à un chèque / une LCN / un virement non annulé : c'est ce moyen de paiement qui la représente
-  -- dans les encours (branches 3 à 5) — l'échéance n°1 n'est donc jamais comptée deux fois.
+  -- Avance rattachée à un chèque / une LCN / un virement non annulé, ou à un prélèvement : c'est ce moyen de paiement qui la représente
+  -- dans les encours (branches 3 à 5 et 15) — l'échéance n°1 n'est donc jamais comptée deux fois.
   AND NOT EXISTS (SELECT 1 FROM v_echeance_leasing_moyen vm
                   WHERE vm.echeance_id = el.id AND vm.statut_moyen <> 'ANNULE')
 

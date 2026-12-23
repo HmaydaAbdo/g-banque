@@ -1069,7 +1069,7 @@ Un organisme ne peut avoir qu'un seul contrat cadre ACTIF à la fois. Sans contr
 
 **Échéance** : un mois de loyer à payer (ou la valeur résiduelle finale).
 
-**Avance** : premier paiement facultatif d'un contrat, versé à la date de début. Elle est **comprise dans le prix d'achat TTC** (elle ne s'y ajoute pas) et **dans la durée du contrat** : elle occupe l'échéance n°1, et les mensualités commencent un mois plus tard. Elle est définie par le **chèque, la LCN ou le virement national qui la règle**, choisi directement dans le contrat parmi ceux qui existent déjà (réglés ou en cours) : **le montant de l'avance est celui de ce moyen de paiement**.
+**Avance** : premier paiement facultatif d'un contrat, versé à la date de début. Elle est **comprise dans le prix d'achat TTC** (elle ne s'y ajoute pas) et **dans la durée du contrat** : elle occupe l'échéance n°1, et les mensualités commencent un mois plus tard. Elle est définie par le **chèque, la LCN, le virement national ou le prélèvement qui la règle**, choisi directement dans le contrat parmi ceux qui existent déjà (réglés ou en cours) : **le montant de l'avance est celui de ce moyen de paiement**.
 
 | Statut | Signification |
 |--------|---------------|
@@ -1092,7 +1092,7 @@ Un organisme ne peut avoir qu'un seul contrat cadre ACTIF à la fois. Sans contr
         ↓
 [3] Signer un Contrat de leasing
     (organisme, banque de prélèvement, bien, montant, durée, type,
-     avance éventuelle : choix du chèque / LCN / virement qui la règle)
+     avance éventuelle : choix du chèque / LCN / virement / prélèvement qui la règle)
     → Génération automatique du tableau d'amortissement
     → Génération automatique des commissions (si règle configurée)
         ↓
@@ -1157,7 +1157,7 @@ Un organisme ne peut avoir qu'un seul contrat cadre ACTIF à la fois. Sans contr
 
 Le wizard conserve les données saisies si on revient en arrière.
 
-À l'étape **Détails généraux**, une section **Avance (facultative)** permet de choisir le chèque, la LCN ou le virement qui règle l'avance : on indique d'abord le type, puis on choisit le moyen de paiement dans une liste qui se charge au fil du défilement ; la zone de recherche en haut de la liste cherche par **numéro ou par montant** (réglés ou en cours, hors ceux déjà utilisés pour l'avance d'un autre contrat). Le moyen retenu s'affiche avec son montant, qui devient l'avance.
+À l'étape **Détails généraux**, une section **Avance (facultative)** permet de choisir le chèque, la LCN, le virement ou le prélèvement qui règle l'avance : on indique d'abord le type, puis on choisit le moyen de paiement dans une liste qui se charge au fil du défilement ; la zone de recherche en haut de la liste cherche par **numéro ou par montant**, ou par **libellé ou montant** pour un prélèvement, qui n'a pas de numéro (réglés ou en cours, hors ceux déjà utilisés pour l'avance d'un autre contrat). Le moyen retenu s'affiche avec son montant, qui devient l'avance.
 
 Sur l'écran **Tableau d'amortissement**, un contrat avec avance affiche une carte **Avance** (lecture seule) : montant, date, et moyen de paiement (type, numéro, banque, bénéficiaire, statut). Pour changer de moyen de paiement, on modifie le contrat.
 
@@ -1214,10 +1214,10 @@ Reprise des données (07/12/2026) : quatre commissions payées de janvier 2026 (
 22. La durée du contrat **inclut** l'avance : la somme des durées des phases de mensualités doit être égale à la durée du contrat **moins un mois**.
 23. La valeur résiduelle reste égale à 1 % du **prix d'achat complet**. L'avance est soumise à la TVA comme les mensualités. **Aucune commission de prélèvement** n'est générée pour l'avance.
 24. L'endettement du contrat comprend l'avance (avance + mensualités + valeur résiduelle). Aucune contrainte n'est imposée sur son montant par rapport au prix d'achat : il en résulte du calcul.
-25. L'avance est définie par un **chèque, une LCN ou un virement national déjà créé**, de type décaissement, non annulé, **réglé ou en cours**, et qui ne règle pas déjà l'avance d'un autre contrat. Il se choisit dans le contrat (jamais depuis le chèque, la LCN ou le virement) et **son montant devient le montant de l'avance**.
-26. L'avance est **représentée par son moyen de paiement** : elle suit son statut (PAYÉE quand il est réglé, PRÉVUE sinon — jamais de statut à resynchroniser), elle ne se valide plus comme une échéance de loyer, et dans les encours et la trésorerie **seul le moyen de paiement figure** : l'avance n'est jamais comptée deux fois. Il n'existe **qu'une seule transaction bancaire, celle du moyen de paiement**.
+25. L'avance est définie par un **chèque, une LCN, un virement national ou un prélèvement déjà créé**, de type décaissement, non annulé, **réglé ou en cours**, et qui ne règle pas déjà l'avance d'un autre contrat. Il se choisit dans le contrat (jamais depuis le moyen de paiement lui-même) et **son montant devient le montant de l'avance**.
+26. L'avance est **représentée par son moyen de paiement** : elle suit son statut (PAYÉE quand il est réglé, ou payé pour un prélèvement, PRÉVUE sinon — jamais de statut à resynchroniser), elle ne se valide plus comme une échéance de loyer, et dans les encours et la trésorerie **seul le moyen de paiement figure** : l'avance n'est jamais comptée deux fois. Il n'existe **qu'une seule transaction bancaire, celle du moyen de paiement**.
 27. Le **libellé et l'observation** de cette transaction (et du moyen de paiement) indiquent qu'il s'agit d'une avance réglée via ce moyen de paiement, et qu'elle représente l'échéance n°1 du contrat N° x. Si le moyen de paiement est encore en cours, la mention est déjà inscrite sur lui et se retrouve sur la transaction créée à sa validation.
-28. Tant que le moyen de paiement n'est pas réglé, le contrat reste modifiable et on peut choisir un autre moyen : l'ancien retrouve ses textes d'origine. Si le moyen de paiement est annulé, l'avance redevient une échéance à payer et réapparaît dans les encours de leasing. Dès qu'il est réglé, l'avance est payée et, comme toute échéance payée, elle verrouille la modification et la suppression du contrat (règles 11 et 12). La suppression d'un contrat retire la mention d'avance du moyen de paiement.
+28. Tant que le moyen de paiement n'est pas réglé, le contrat reste modifiable et on peut choisir un autre moyen : l'ancien retrouve ses textes d'origine. Si le moyen de paiement est annulé (ou supprimé, seul cas possible pour un prélèvement, qui ne s'annule pas), l'avance redevient une échéance à payer et réapparaît dans les encours de leasing. Dès qu'il est réglé, l'avance est payée et, comme toute échéance payée, elle verrouille la modification et la suppression du contrat (règles 11 et 12). La suppression d'un contrat retire la mention d'avance du moyen de paiement.
 29. Les contrats déjà existants ne sont pas modifiés : la fonction d'avance ne s'applique qu'aux nouveaux contrats.
 30. Une règle de commission leasing créée ou modifiée **après** la saisie d'un contrat ne s'applique pas d'elle-même aux échéances déjà générées. Un administrateur peut les rattraper depuis l'écran des règles de commission (« Appliquer aux échéances leasing existantes ») : la commission manquante est alors créée pour chaque échéance **prévue** (avance exclue), au montant de la règle en vigueur et à la date de l'échéance. Les échéances **payées** ne sont jamais touchées, une échéance qui a déjà sa commission est ignorée, et l'action peut être rejouée sans créer de doublon. Les banques sans règle leasing (AWB, CDM) ne reçoivent rien.
 
@@ -1253,7 +1253,7 @@ La valeur résiduelle, le taux de TVA et les deux seuils d'alerte ne sont plus d
 | **Contrats leasing** — supprimer | ✅ | ❌ | ❌ |
 | **Contrats leasing** — clôturer (main levée) | ✅ | ✅ | ✅ |
 | **Échéances** — consulter, valider (rapprochement) | ✅ | ✅ | ✅ |
-| **Avance** — choisir le chèque, la LCN ou le virement qui la règle (dans le contrat) | ✅ | ✅ | ✅ |
+| **Avance** — choisir le chèque, la LCN, le virement ou le prélèvement qui la règle (dans le contrat) | ✅ | ✅ | ✅ |
 | **Échéances** — modifier manuellement | ✅ | ❌ | ❌ |
 | **Batch main levée** — déclencher manuellement | ✅ | ❌ | ❌ |
 | **Configuration leasing** — consulter, modifier | ✅ | ❌ | ❌ |
@@ -3934,6 +3934,7 @@ chacun un événement journalisé, utile au diagnostic. La génération automati
 | **Comptes bancaires** | Chaque prélèvement est rattaché à un compte bancaire. |
 | **Rapprochement** | La validation d'un prélèvement crée une transaction rattachée à un rapprochement. |
 | **Frais bancaires, Impôts et Taxes, Prélèvements** | Partagent le même mécanisme de génération automatique récurrente (charges fixes). |
+| **Leasing** | Un prélèvement peut régler l'avance d'un contrat de leasing : il porte alors la mention de l'avance dans son libellé et son observation (chapitre Leasing, règles 25 à 28). Une charge fixe ainsi utilisée n'est pas générée une seconde fois. |
 
 Aucune dépendance avec la synchronisation FunPaiement — ce module en est totalement absent (voir
 section 1). Ne pas confondre cette absence de synchronisation externe avec la génération automatique

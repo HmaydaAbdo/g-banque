@@ -9,7 +9,7 @@ import staport.finance.gBanque.leasing.echeancesLeasing.dto.MoyenPaiementAvanceD
 import staport.finance.gBanque.moyensDePaiements.lecture.TypeMoyenPaiement;
 
 /**
- * Avance d'un contrat de leasing (échéance n°1) : elle est définie par le chèque, la LCN ou le virement qui la règle,
+ * Avance d'un contrat de leasing (échéance n°1) : elle est définie par le chèque, la LCN, le virement ou le prélèvement qui la règle,
  * choisi parmi ceux qui existent déjà (en cours ou réglés). Le montant de l'avance est celui du moyen de paiement.
  * L'échéance est ensuite représentée par ce moyen de paiement : une seule transaction existe, celle du moyen de
  * paiement, et son libellé et son observation mentionnent l'avance.
@@ -29,7 +29,7 @@ public interface IAvanceLeasingService {
                                                               Long contratId, Pageable pageable);
 
     /**
-     * Contrôle qu'un chèque, une LCN ou un virement peut régler une avance (existant, décaissement, non annulé, pas déjà
+     * Contrôle qu'un chèque, une LCN, un virement ou un prélèvement peut régler une avance (existant, décaissement, non annulé, pas déjà
      * rattaché à une avance) et le renvoie : son montant devient celui de l'avance.
      */
     MoyenPaiementAvanceDTO resoudreMoyen(AvanceMoyenPaiementRequestDTO dto);

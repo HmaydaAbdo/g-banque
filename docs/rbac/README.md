@@ -646,7 +646,7 @@ Créé pendant le sweep Leasing (2026-07-04) pour remplacer `leasing.contract.va
 
 - colonne Actions du tableau (crayon d'édition, `isAdmin()`) : remplacée par « Suit son moyen de paiement » pour une échéance rattachée (`moyenPaiementId` non nul), car le backend refuse la modification (`PUT /{id}`) d'une avance rattachée — divergence volontaire d'affichage, le backend reste la garde.
 
-Aucun endpoint n'est ajouté aux modules Chèques / LCN / Virements : leur lecture et la mention d'avance sur leurs textes passent par des façades internes (`ChequeAvanceReader`, `LcnAvanceReader`, `VirementAvanceReader`) et par `ITransactionService.modifierTextes` pour la transaction, sans exposition HTTP.
+Aucun endpoint n'est ajouté aux modules Chèques / LCN / Virements / Prélèvements : leur lecture et la mention d'avance sur leurs textes passent par des façades internes (`ChequeAvanceReader`, `LcnAvanceReader`, `VirementAvanceReader`, `PrelevementAvanceReader`) et par `ITransactionService.modifierTextes` pour la transaction, sans exposition HTTP.
 
 ---
 

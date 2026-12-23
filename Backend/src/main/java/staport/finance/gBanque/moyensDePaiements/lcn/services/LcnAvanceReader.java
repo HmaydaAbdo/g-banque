@@ -76,7 +76,7 @@ public class LcnAvanceReader implements MoyenPaiementReader {
     }
 
     private static MoyenPaiementResume toResume(Lcn c) {
-        return new MoyenPaiementResume(TypeMoyenPaiement.LCN, c.getId(), c.getNumero(), c.getMontant(),
+        return new MoyenPaiementResume(TypeMoyenPaiement.LCN, c.getId(), c.getNumero(), c.getLibelle(), c.getMontant(),
                 c.getStatut(), c.getType() == Type.DECAISSEMENT, c.getDateEmission(), c.getDateOperation(),
                 c.getDateValeur(), c.getBeneficiaire(), c.getBanque().getNom());
     }

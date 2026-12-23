@@ -29,7 +29,7 @@ import { EcheanceLeasingSearchDTO } from '../../dtos/echeance-leasing-search';
 import { AuthService } from '../../../../../auth/services/auth.service';
 import { CalendarModule } from 'primeng/calendar';
 import { ContratLeasingService } from '../../services/contrat-leasing.service';
-import { AvanceLeasingResponse, LIBELLE_TYPE_MOYEN_PAIEMENT } from '../../dtos/avance-leasing';
+import { AvanceLeasingResponse, designationMoyenPaiement } from '../../dtos/avance-leasing';
 
 @Component({
   selector: 'app-tableau-amortissement',
@@ -75,7 +75,7 @@ export class TableauAmortissementComponent implements OnInit, OnDestroy {
 
   /** Avance du contrat (échéance n°1) et son moyen de paiement ; null si le contrat n'a pas d'avance. */
   avance: AvanceLeasingResponse | null = null;
-  readonly libelleMoyen = LIBELLE_TYPE_MOYEN_PAIEMENT;
+  readonly designation = designationMoyenPaiement;
 
   searchForm!: FormGroup;
   statutLeasingOptions = Object.values(StatutEcheanceLeasing).map(status => ({ label: status, value: status }));

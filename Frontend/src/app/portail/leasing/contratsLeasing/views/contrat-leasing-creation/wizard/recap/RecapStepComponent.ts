@@ -18,7 +18,7 @@ import { OrganismeLeasingService } from "../../../../../organismesLeasing/servic
 import { Decimal } from 'decimal.js';
 import { ContratLeasingRequestDTO } from "../../../../dtos/contrat-leasing";
 import { TypeContratLeasing } from '../../../../dtos/type-contrat-leasing';
-import { LIBELLE_TYPE_MOYEN_PAIEMENT } from '../../../../dtos/avance-leasing';
+import { designationMoyenPaiement } from '../../../../dtos/avance-leasing';
 import { parseLocalDate } from '../../../../../../global/types/date.utils';
 
 interface RecapContractDisplayData extends ContratLeasingRequestDTO {
@@ -61,7 +61,7 @@ export class RecapStepComponent implements OnInit, OnDestroy {
   private componentDestroyed$ = new Subject<void>();
 
   public TypeContratLeasing = TypeContratLeasing;
-  readonly libelleMoyen = LIBELLE_TYPE_MOYEN_PAIEMENT;
+  readonly designation = designationMoyenPaiement;
 
   private readonly wizardService = inject(LeasingContractWizardService);
   private readonly banqueService = inject(BanqueService);

@@ -65,7 +65,11 @@ public class PrelevementService implements IPrelevementService {
     @Override
     @Transactional(readOnly = true)
     public boolean existsChargeFixeGeneree(Long banqueId, String libelle, LocalDate debut, LocalDate fin) {
-        return prelevementRepository.existsByBanqueIdAndLibelleAndDateEmissionBetween(banqueId, libelle, debut, fin);
+        // Un prélèvement qui règle une avance de leasing porte « <libellé> | Avance — … » : il reste la même charge fixe,
+        // à ne pas générer une seconde fois.
+        return prelevementRepository.existsByBanqueIdAndLibelleAndDateEmissionBetween(banqueId, libelle, debut, fin)
+                || prelevementRepository.existsByBanqueIdAndLibelleStartingWithAndDateEmissionBetween(
+                        banqueId, libelle + " | Avance", debut, fin);
     }
 
     /**

@@ -76,7 +76,7 @@ public class VirementAvanceReader implements MoyenPaiementReader {
     }
 
     private static MoyenPaiementResume toResume(Virement c) {
-        return new MoyenPaiementResume(TypeMoyenPaiement.VIREMENT, c.getId(), c.getNumero(), c.getMontant(),
+        return new MoyenPaiementResume(TypeMoyenPaiement.VIREMENT, c.getId(), c.getNumero(), c.getLibelle(), c.getMontant(),
                 c.getStatut(), c.getType() == Type.DECAISSEMENT, c.getDateEmission(), c.getDateOperation(),
                 c.getDateValeur(), c.getBeneficiaire(), c.getBanqueEmettrice() != null ? c.getBanqueEmettrice().getNom() : null);
     }

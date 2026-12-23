@@ -14,7 +14,7 @@ export interface ContratLeasingRequestDTO {
   periodeEnMois: number | null;
   valeurResiduelle: number | null;
   /**
-   * Avance optionnelle (échéance n°1) : chèque, LCN ou virement existant qui la règle. Son montant est celui de l'avance,
+   * Avance optionnelle (échéance n°1) : chèque, LCN, virement ou prélèvement existant qui la règle. Son montant est celui de l'avance,
    * incluse dans le montant d'achat et dans la période. Objet complet dans le wizard ; seul {type, moyenPaiementId} est envoyé.
    */
   avanceMoyenPaiement: MoyenPaiementAvance | null;

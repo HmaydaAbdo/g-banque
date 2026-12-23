@@ -19,7 +19,7 @@ import { LeasingContractWizardService } from "../../../../services/LeasingContra
 import { Decimal } from 'decimal.js';
 import { toLocalDateString } from '../../../../../../global/types/date.utils';
 import { EcheanceLeasingService } from '../../../../services/EcheanceLeasingService';
-import { LIBELLE_TYPE_MOYEN_PAIEMENT, MoyenPaiementAvance, TypeMoyenPaiementAvance } from '../../../../dtos/avance-leasing';
+import { designationMoyenPaiement, MoyenPaiementAvance, TypeMoyenPaiementAvance } from '../../../../dtos/avance-leasing';
 
 /** Case de la liste des moyens de paiement dont la page n'est pas encore arrivée du serveur. */
 interface MoyenEnAttente {
@@ -63,14 +63,15 @@ export class GeneralDetailsStepComponent implements OnInit, OnDestroy {
   private readonly wizardService = inject(LeasingContractWizardService);
   private readonly echeanceLeasingService = inject(EcheanceLeasingService);
 
-  // ── Avance : choix d'un chèque / d'une LCN / d'un virement existant (liste déroulante à chargement progressif) ──
+  // ── Avance : choix d'un chèque / d'une LCN / d'un virement / d'un prélèvement existant (liste déroulante à chargement progressif) ──
   private static readonly TAILLE_PAGE = 20;
   readonly typesMoyen: { label: string; value: TypeMoyenPaiementAvance }[] = [
     { label: 'Chèque', value: 'CHEQUE' },
     { label: 'LCN', value: 'LCN' },
-    { label: 'Virement', value: 'VIREMENT' }
+    { label: 'Virement', value: 'VIREMENT' },
+    { label: 'Prélèvement', value: 'PRELEVEMENT' }
   ];
-  readonly libelleType = LIBELLE_TYPE_MOYEN_PAIEMENT;
+  readonly designation = designationMoyenPaiement;
   /** Moyen de paiement retenu pour l'avance (null : pas d'avance). */
   avanceChoisie: MoyenPaiementAvance | null = null;
   /**
@@ -80,7 +81,7 @@ export class GeneralDetailsStepComponent implements OnInit, OnDestroy {
   moyens: (MoyenPaiementAvance | MoyenEnAttente)[] = [];
   chargementMoyens = false;
   private pagesChargees = new Set<number>();
-  /** Texte saisi dans la zone de recherche de la liste (numéro ou montant). */
+  /** Texte saisi dans la zone de recherche de la liste (numéro, libellé d'un prélèvement ou montant). */
   private recherche = '';
   private readonly recherche$ = new Subject<string>();
   @ViewChild('champRecherche') private champRecherche?: ElementRef<HTMLInputElement>;
@@ -276,9 +277,21 @@ export class GeneralDetailsStepComponent implements OnInit, OnDestroy {
 
   // ── Avance : liste déroulante à chargement progressif ───────────────────────
 
-  /** Recherche par numéro ou montant, côté serveur : la liste est rechargée avec les seuls moyens de paiement correspondants. */
+  /** Recherche par numéro (libellé pour un prélèvement) ou montant, côté serveur : la liste est rechargée avec les seuls moyens de paiement correspondants. */
   rechercherMoyen(texte: string): void {
     this.recherche$.next(texte);
+  }
+
+  /** Ce que l'on cherche en plus du montant : le numéro de la pièce, ou le libellé d'un prélèvement (il n'a pas de numéro). */
+  get critereRecherche(): string {
+    return this.typeMoyenAvanceControl.value === 'PRELEVEMENT' ? 'libellé' : 'numéro';
+  }
+
+  /** Première ligne d'une option de la liste. */
+  titreOption(moyen: MoyenPaiementAvance): string {
+    return moyen.type === 'PRELEVEMENT'
+      ? moyen.libelle || 'Sans libellé'
+      : `${moyen.numero || 'Sans numéro'} · ${moyen.beneficiaire || '—'}`;
   }
 
   /** À l'ouverture de la liste, le curseur se place dans la zone de recherche. */

@@ -300,7 +300,7 @@ import java.math.BigDecimal;
 
         /**
          * Crée la commission de chaque échéance qui n'en a pas encore (avance n°1 exclue : elle est réglée par un
-         * chèque / une LCN / un virement).
+         * chèque / une LCN / un virement / un prélèvement).
          *
          * @return {créées, déjà présentes}, ou {@code null} si aucune règle de commission leasing ne s'applique au contrat
          */

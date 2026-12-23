@@ -62,7 +62,7 @@ public class EcheanceLeasing {
     /**
      * Statut effectif lu en base, exposé sous le nom {@code statutPaiement} pour que toutes les requêtes
      * (agrégats, filtres, main levée) tiennent compte du moyen de paiement rattaché : une avance rattachée est
-     * PAYÉE quand son chèque / sa LCN / son virement est RÉGLÉ, PRÉVUE sinon (jamais de statut copié à resynchroniser).
+     * PAYÉE quand son chèque / sa LCN / son virement / son prélèvement est RÉGLÉ, PRÉVUE sinon (jamais de statut copié à resynchroniser).
      */
     @NotAudited
     @Enumerated(EnumType.STRING)
@@ -76,7 +76,7 @@ public class EcheanceLeasing {
     @Column(name = "moyen_paiement_type", length = 20)
     private TypeMoyenPaiement moyenPaiementType;
 
-    /** Identifiant du chèque / de la LCN / du virement qui règle cette échéance, {@code null} sinon. */
+    /** Identifiant du chèque / de la LCN / du virement / du prélèvement qui règle cette échéance, {@code null} sinon. */
     @Column(name = "moyen_paiement_id")
     private Long moyenPaiementId;
 

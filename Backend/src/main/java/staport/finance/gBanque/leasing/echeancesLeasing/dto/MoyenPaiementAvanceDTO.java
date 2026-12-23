@@ -6,11 +6,12 @@ import staport.finance.gBanque.moyensDePaiements.synchronisation.enums.StatutMoy
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** Chèque, LCN ou virement qui règle (ou peut régler) l'avance d'un contrat de leasing. */
+/** Chèque, LCN, virement ou prélèvement qui règle (ou peut régler) l'avance ; sans numéro ni bénéficiaire pour un prélèvement. */
 public record MoyenPaiementAvanceDTO(
         TypeMoyenPaiement type,
         Long id,
         String numero,
+        String libelle,
         BigDecimal montant,
         StatutMoyenPaiement statut,
         LocalDate dateEmission,

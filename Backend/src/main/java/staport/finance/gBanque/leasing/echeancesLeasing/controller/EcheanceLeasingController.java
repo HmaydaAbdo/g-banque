@@ -107,7 +107,7 @@ public class EcheanceLeasingController {
     }
 
     @Operation(summary = "Avance d'un contrat et son moyen de paiement",
-            description = "Retourne l'échéance n°1 (avance) du contrat, son statut effectif et le chèque / la LCN / le virement rattaché")
+            description = "Retourne l'échéance n°1 (avance) du contrat, son statut effectif et le chèque / la LCN / le virement / le prélèvement rattaché")
     @ApiResponse(responseCode = "400", description = "Le contrat n'a pas d'avance")
     @ApiResponse(responseCode = "404", description = "Contrat introuvable")
     @PreAuthorize(FINANCE_OR_ADMIN)

@@ -78,7 +78,7 @@ public class LeasingValidationService implements ILeasingValidationService {
                 });
 
         if (contratLeasing.hasAvance() && echeanceLeasing.getNumeroEcheance() == 1) {
-            throw new ValidationException("L'avance se règle par un chèque, une LCN ou un virement rattaché au contrat : "
+            throw new ValidationException("L'avance se règle par un chèque, une LCN, un virement ou un prélèvement rattaché au contrat : "
                     + "validez ce moyen de paiement au lieu de l'échéance.");
         }
 

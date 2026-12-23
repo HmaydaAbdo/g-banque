@@ -51,7 +51,7 @@ public interface EcheanceLeasingRepository extends JpaRepository<EcheanceLeasing
     /** Échéance n°{@code numeroEcheance} d'un contrat (l'avance est toujours la n°1). */
     Optional<EcheanceLeasing> findByContratLeasingIdAndNumeroEcheance(Long contratId, Integer numeroEcheance);
 
-    /** Ce chèque / cette LCN / ce virement règle-t-il déjà l'avance d'un contrat ? */
+    /** Ce chèque / cette LCN / ce virement / ce prélèvement règle-t-il déjà l'avance d'un contrat ? */
     boolean existsByMoyenPaiementTypeAndMoyenPaiementId(TypeMoyenPaiement type, Long moyenPaiementId);
 
     /**

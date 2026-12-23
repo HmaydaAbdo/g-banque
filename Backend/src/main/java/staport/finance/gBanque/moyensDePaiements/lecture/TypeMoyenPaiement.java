@@ -4,5 +4,6 @@ package staport.finance.gBanque.moyensDePaiements.lecture;
 public enum TypeMoyenPaiement {
     CHEQUE,
     LCN,
-    VIREMENT
+    VIREMENT,
+    PRELEVEMENT
 }

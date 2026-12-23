@@ -305,7 +305,7 @@ commissions et alertes d'échéance sont pris en charge automatiquement par le s
 - **Suivi intégré au rapprochement** : chaque échéance est validée directement dans le
   rapprochement mensuel, transaction créée automatiquement — aucune double saisie.
 - **Contrats avec avance pris en charge** : un contrat peut démarrer par une avance. On choisit
-  simplement le chèque, la LCN ou le virement qui la règle parmi ceux déjà saisis, réglés ou en
+  simplement le chèque, la LCN, le virement ou le prélèvement qui la règle parmi ceux déjà saisis, réglés ou en
   cours : le plan se construit tout seul (avance au premier mois, mensualités ensuite, valeur
   résiduelle en fin de contrat), le statut de l'avance suit celui de son règlement, et une seule
   transaction existe — celle du moyen de paiement, qui porte la mention de l'avance. L'avance

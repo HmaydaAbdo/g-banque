@@ -18,6 +18,10 @@ public interface PrelevementRepository extends JpaRepository<Prelevement, Long>,
     boolean existsByBanqueIdAndLibelleAndDateEmissionBetween(
             Long banqueId, String libelle, LocalDate start, LocalDate end);
 
+    /** Même contrôle quand le libellé a reçu une mention à sa suite (ex. avance de leasing). */
+    boolean existsByBanqueIdAndLibelleStartingWithAndDateEmissionBetween(
+            Long banqueId, String debutLibelle, LocalDate start, LocalDate end);
+
     @Override
     @EntityGraph(attributePaths = "banque")
     Page<Prelevement> findAll(Specification<Prelevement> spec, Pageable pageable);

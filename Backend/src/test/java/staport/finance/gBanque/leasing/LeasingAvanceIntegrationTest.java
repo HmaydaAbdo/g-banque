@@ -13,10 +13,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import staport.finance.gBanque.AbstractIntegrationTest;
 import staport.finance.gBanque.auth.services.AuthCookieService;
+import staport.finance.gBanque.prelevements.service.IPrelevementService;
 import staport.finance.gBanque.user.entities.User;
 import staport.finance.gBanque.user.repositories.UserRepository;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Avance d'un contrat de leasing (échéance n°1) définie par un chèque, une LCN ou un virement existant : génération du
+ * Avance d'un contrat de leasing (échéance n°1) définie par un chèque, une LCN, un virement ou un prélèvement existant : génération du
  * plan, statut lu sur le moyen de paiement, mention d'avance sur le moyen de paiement et sa transaction (une seule),
  * absence de double comptage dans les encours.
  */
@@ -42,6 +44,7 @@ class LeasingAvanceIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private IPrelevementService prelevementService;
     @Autowired private UserRepository userRepository;
     @Autowired private PasswordEncoder passwordEncoder;
 
@@ -319,6 +322,126 @@ class LeasingAvanceIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content[?(@.id == " + cible + ")]").doesNotExist());
     }
 
+    // ── Prélèvement ────────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("Prélèvement prévu : avance PRÉVUE, représentée par le prélèvement seul dans les encours, mention inscrite, sans commission")
+    void prelevementPrevu_pasDeDoublon_etMention() throws Exception {
+        long prelevement = prelevement("3000.00", "PREVU", "Loyer majoré");
+        long contrat = creerContrat("AV-PRL", "10000.00", 4, "PRELEVEMENT", prelevement, 3, "2500.00");
+        long avance = idAvance(contrat);
+
+        assertThat(echeances(contrat)).hasSize(5);
+        assertThat(echeances(contrat).get(0)).containsEntry("moyen_paiement_type", "PRELEVEMENT");
+        assertThat(echeances(contrat).get(0).get("montant_ttc")).hasToString("3000.00");
+        assertThat(statutEffectif(avance)).isEqualTo("PREVU");
+        assertThat(dansLesEncoursLeasing(avance)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM v_recapitulatif_encours WHERE source_type = 'PRELEVEMENT' AND entity_id = "
+                + prelevement, Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM commission WHERE echeance_leasing_id = " + avance, Long.class)).isZero();
+
+        assertThat(textePrelevement("libelle", prelevement)).startsWith("Loyer majoré")
+                .contains("Avance — échéance n°1 du contrat N° AV-PRL-");
+        assertThat(textePrelevement("observation", prelevement)).contains("Avance réglée via prélèvement — échéance n°1");
+
+        mockMvc.perform(get("/contratsLeasing/{id}", contrat).cookie(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avanceMoyenPaiement.type").value("PRELEVEMENT"))
+                .andExpect(jsonPath("$.avanceMoyenPaiement.statut").value("ENCOURS"))
+                .andExpect(jsonPath("$.avanceMoyenPaiement.libelle").value(org.hamcrest.Matchers.startsWith("Loyer majoré")));
+    }
+
+    @Test
+    @DisplayName("Prélèvement validé dans le rapprochement puis annulé : l'avance devient PAYÉE puis redevient PRÉVUE, une seule transaction")
+    void prelevementValidePuisAnnule_avanceSuit() throws Exception {
+        long prelevement = prelevement("3000.00", "PREVU", "Loyer majoré");
+        long contrat = creerContrat("AV-PRV", "10000.00", 4, "PRELEVEMENT", prelevement, 3, "2500.00");
+        long avance = idAvance(contrat);
+        long rapprochement = SqlFixtures.rapprochementEnCours(jdbc, banque, "2026-11-01");
+
+        mockMvc.perform(post("/rapprochement/process").cookie(admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"transactionSource\":\"PRELEVEMENT\",\"ids\":[" + prelevement + "],\"dateValeur\":\"2026-11-02\","
+                                + "\"dateOperation\":\"2026-11-02\",\"tauxTva\":0,\"rapprochementId\":" + rapprochement + "}"))
+                .andExpect(status().isCreated());
+
+        assertThat(statutEffectif(avance)).isEqualTo("PAYE");
+        assertThat(dejaPayeDuContrat(contrat)).isEqualByComparingTo("3000.00");
+        Map<String, Object> t = jdbc.queryForMap("SELECT id, libelle, debit FROM transaction WHERE transaction_source = 'PRELEVEMENT' "
+                + "AND referent = " + prelevement);
+        assertThat((String) t.get("libelle")).contains("Avance — échéance n°1 du contrat N° AV-PRV-");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM transaction WHERE transaction_source = 'LEASING' AND referent = "
+                + avance, Long.class)).isZero();
+
+        mockMvc.perform(delete("/rapprochement/annuler/{id}", t.get("id")).cookie(admin)).andExpect(status().is2xxSuccessful());
+        assertThat(statutEffectif(avance)).isEqualTo("PREVU");
+        assertThat(dansLesEncoursLeasing(avance)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Prélèvement déjà payé, au libellé le plus long permis (150) : rattachement accepté, mention inscrite sans dépasser la colonne")
+    void prelevementPaye_libelleLong() throws Exception {
+        long prelevement = prelevement("3000.00", "PAYE", "L".repeat(150));
+        transactionDuMoyen("PRELEVEMENT", prelevement, "L".repeat(150), "Observation");
+        long contrat = creerContrat("AV-PRG", "10000.00", 4, "PRELEVEMENT", prelevement, 3, "2500.00");
+
+        assertThat(statutEffectif(idAvance(contrat))).isEqualTo("PAYE");
+        assertThat(textePrelevement("libelle", prelevement)).hasSize(150).contains("Avance — échéance n°1 du contrat N° AV-PRG-");
+        assertThat(jdbc.queryForObject("SELECT libelle FROM transaction WHERE transaction_source = 'PRELEVEMENT' AND referent = "
+                + prelevement, String.class)).isEqualTo(textePrelevement("libelle", prelevement));
+    }
+
+    @Test
+    @DisplayName("Prélèvement déjà utilisé : refusé et absent de la liste ; recherche par libellé et par montant ; supprimer le contrat retire la mention")
+    void prelevement_liste_refus_suppression() throws Exception {
+        String repere = "Loyer" + UNICITE.incrementAndGet();
+        long libre = prelevement("4321.09", "PREVU", repere + " A");
+        long pris = prelevement("3000.00", "PREVU", repere + " B");
+        long contrat = creerContrat("AV-PRS", "10000.00", 4, "PRELEVEMENT", pris, 3, "2500.00");
+
+        for (String saisie : List.of(repere.toLowerCase(), "4 321,09")) {
+            mockMvc.perform(get("/echeances-leasing/avance/moyens-disponibles").cookie(admin)
+                            .param("type", "PRELEVEMENT").param("recherche", saisie).param("size", "50"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content[?(@.id == " + libre + ")]").exists())
+                    .andExpect(jsonPath("$.content[?(@.id == " + pris + ")]").doesNotExist());
+        }
+        mockMvc.perform(post("/contratsLeasing").cookie(admin).contentType(MediaType.APPLICATION_JSON)
+                        .content(corpsContrat("AV-PRX", "10000.00", 4, "PRELEVEMENT", pris, 3, "2500.00")))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(delete("/contratsLeasing/{id}", contrat).cookie(admin)).andExpect(status().isNoContent());
+        assertThat(textePrelevement("libelle", pris)).isEqualTo(repere + " B");
+        assertThat(textePrelevement("observation", pris)).isEqualTo("Observation");
+    }
+
+    @Test
+    @DisplayName("Changer un chèque pour un prélèvement : le chèque perd la mention, l'avance prend le montant du prélèvement")
+    void modification_chequeVersPrelevement() throws Exception {
+        long cheque = cheque("3000.00", "DECAISSEMENT", "ENCOURS");
+        long prelevement = prelevement("2000.00", "PREVU", "Loyer majoré");
+        long contrat = creerContrat("AV-PRM", "10000.00", 4, "CHEQUE", cheque, 3, "2500.00");
+
+        mockMvc.perform(put("/contratsLeasing/{id}", contrat).cookie(admin).contentType(MediaType.APPLICATION_JSON)
+                        .content(corpsContrat(numeroDuContrat(contrat), "10000.00", 4, "PRELEVEMENT", prelevement, 3, "2500.00")))
+                .andExpect(status().isOk());
+
+        assertThat(jdbc.queryForObject("SELECT libelle FROM cheques WHERE id = " + cheque, String.class)).doesNotContain("Avance");
+        assertThat(echeances(contrat).get(0)).containsEntry("moyen_paiement_type", "PRELEVEMENT");
+        assertThat(echeances(contrat).get(0).get("montant_ttc")).hasToString("2000.00");
+    }
+
+    @Test
+    @DisplayName("Une charge fixe utilisée comme avance reste reconnue : elle n'est pas générée une seconde fois")
+    void prelevementChargeFixe_resteReconnu() throws Exception {
+        String libelle = "Charge" + UNICITE.incrementAndGet();
+        long prelevement = prelevement("3000.00", "PREVU", libelle);
+        creerContrat("AV-PRF", "10000.00", 4, "PRELEVEMENT", prelevement, 3, "2500.00");
+
+        LocalDate jour = LocalDate.of(2026, 11, 1);
+        assertThat(prelevementService.existsChargeFixeGeneree(banque, libelle, jour, jour)).isTrue();
+        assertThat(prelevementService.existsChargeFixeGeneree(banque, "Charge", jour, jour)).isFalse();
+    }
+
     // ── Données ────────────────────────────────────────────────────────────────
 
     private long creerContrat(String numero, String achat, int periode, String type, long moyen, int dureePhase, String mensualite)
@@ -340,6 +463,16 @@ class LeasingAvanceIntegrationTest extends AbstractIntegrationTest {
                 + ",\"dateDebut\":\"2026-11-01\",\"periodeEnMois\":" + periode + ",\"typeContrat\":\"LINEAIRE\""
                 + ",\"valeurResiduelle\":1.00" + avance
                 + ",\"phases\":[{\"numeroPhase\":1,\"dureeMois\":" + dureePhase + ",\"mensualiteTTC\":" + mensualite + "}]}";
+    }
+
+    private long prelevement(String montant, String statut, String libelle) {
+        return jdbc.queryForObject("INSERT INTO prelevement (date_emission, montant, banque_id, libelle, observation, status) "
+                + "VALUES ('2026-11-01', " + montant + ", " + banque + ", '" + libelle + "', 'Observation', '" + statut
+                + "') RETURNING id", Long.class);
+    }
+
+    private String textePrelevement(String colonne, long id) {
+        return jdbc.queryForObject("SELECT " + colonne + " FROM prelevement WHERE id = " + id, String.class);
     }
 
     private long cheque(String montant, String sens, String statut) {

@@ -52,7 +52,7 @@
         <div class="recap__row">
           <span class="recap__label">Réglée par</span>
           <span class="recap__value">
-            {{ libelleMoyen[moyen.type] }} {{ moyen.numero ? 'n° ' + moyen.numero : '(sans numéro)' }} ·
+            {{ designation(moyen) }} ·
             {{ moyen.statut === 'REGLE' ? 'réglé' : 'en cours' }}
           </span>
         </div>

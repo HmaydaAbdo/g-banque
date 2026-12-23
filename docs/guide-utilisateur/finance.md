@@ -529,7 +529,7 @@ Un contrat cadre fixe le plafond d'engagement et la période de validité (date 
 2. Renseigner : numéro de contrat, banque de prélèvement, organisme, bien financé, montant TTC, date de début, période en mois, type de contrat, phases.
 3. Valider → les échéances et la valeur résiduelle sont calculées automatiquement.
 
-Si le contrat démarre par une **avance**, utilisez la section **Avance (facultative)** de l'étape **Détails Généraux** : choisissez d'abord le **type** (chèque, LCN ou virement), puis le moyen de paiement dans la liste (elle se charge au fil du défilement). La zone de recherche en haut de la liste cherche par **numéro ou par montant** (par exemple « 10680 » ou « 10 680,00 »). Seuls apparaissent les décaissements non annulés, **réglés ou en cours**, qui ne règlent pas déjà l'avance d'un autre contrat. **Son montant devient l'avance** : elle fait partie du prix d'achat et de la période, et occupe le **premier mois** du contrat (à la date de début) ; les mensualités commencent un mois plus tard. Le bouton **Retirer l'avance** annule le choix. À l'étape **Phases**, les durées doivent alors totaliser la période **moins 1 mois**. Messages possibles : « L'avance … doit être strictement inférieure au montant d'achat TTC », « Un contrat avec avance doit durer au moins 2 mois », « La durée totale des phases … ne correspond pas à la durée à couvrir ».
+Si le contrat démarre par une **avance**, utilisez la section **Avance (facultative)** de l'étape **Détails Généraux** : choisissez d'abord le **type** (chèque, LCN, virement ou prélèvement), puis le moyen de paiement dans la liste (elle se charge au fil du défilement). La zone de recherche en haut de la liste cherche par **numéro ou par montant** (par exemple « 10680 » ou « 10 680,00 ») ; un prélèvement n'a pas de numéro, il se cherche par **libellé ou par montant**. Seuls apparaissent les décaissements non annulés, **réglés ou en cours**, qui ne règlent pas déjà l'avance d'un autre contrat. **Son montant devient l'avance** : elle fait partie du prix d'achat et de la période, et occupe le **premier mois** du contrat (à la date de début) ; les mensualités commencent un mois plus tard. Le bouton **Retirer l'avance** annule le choix. À l'étape **Phases**, les durées doivent alors totaliser la période **moins 1 mois**. Messages possibles : « L'avance … doit être strictement inférieure au montant d'achat TTC », « Un contrat avec avance doit durer au moins 2 mois », « La durée totale des phases … ne correspond pas à la durée à couvrir ».
 
 La création se fait sous forme d'assistant en six étapes, affichées en haut de l'écran : **Organisme**, **Détails Généraux**, **Banque de prélèvement**, **Type de Contrat**, **Phases**, **Récapitulatif**. La barre de navigation (**Précédent**, **Suivant**, puis **Soumettre** à la dernière étape) reste ancrée en bas de l'écran et donc toujours visible, quelle que soit la longueur de l'étape affichée ; seul le contenu de l'étape défile. Le bouton **Suivant** est désactivé tant que l'étape en cours comporte une erreur ; le bouton **Soumettre** est désactivé tant que le contrat comporte une erreur de validation, quelle que soit l'étape concernée.
 
@@ -555,15 +555,15 @@ Les listes (contrats encours, en attente de main levée, archivés) affichent, p
 
 ### Régler l'avance d'un contrat de leasing
 
-L'avance est réglée par un **chèque, une LCN ou un virement national** (décaissement) que vous avez déjà saisi dans son module habituel (Chèques, LCN ou Virements). Il peut être **déjà réglé ou encore en cours**. On le choisit à la création du contrat (voir ci-dessus) ; son montant est celui de l'avance.
+L'avance est réglée par un **chèque, une LCN, un virement national ou un prélèvement** (décaissement) que vous avez déjà saisi dans son module habituel (Chèques, LCN, Virements ou Prélèvements). Il peut être **déjà réglé ou encore en cours**. On le choisit à la création du contrat (voir ci-dessus) ; son montant est celui de l'avance.
 
 Ce que l'application fait ensuite :
 
-- l'avance prend le statut de son moyen de paiement : **Payé** quand le chèque, la LCN ou le virement est réglé, **Prévu** sinon ;
+- l'avance prend le statut de son moyen de paiement : **Payé** quand le chèque, la LCN ou le virement est réglé, ou quand le prélèvement est payé, **Prévu** sinon ;
 - il n'y a qu'**une seule transaction** : celle du moyen de paiement (déjà créée s'il est réglé, ou créée à sa validation dans le rapprochement). Son **libellé** et son **observation** indiquent « Avance … échéance n°1 du contrat N° … » ;
 - dans les encours et la trésorerie prévisionnelle, **seul le moyen de paiement apparaît** — l'avance n'est pas comptée deux fois ;
-- l'avance ne se valide pas comme une échéance de loyer : c'est le chèque, la LCN ou le virement que l'on valide dans le rapprochement ;
-- si le moyen de paiement est annulé, l'avance redevient une échéance à payer et réapparaît dans les encours de leasing.
+- l'avance ne se valide pas comme une échéance de loyer : c'est le chèque, la LCN, le virement ou le prélèvement que l'on valide dans le rapprochement ;
+- si le moyen de paiement est annulé (un prélèvement ne s'annule pas, mais il peut être supprimé tant qu'il est prévu), l'avance redevient une échéance à payer et réapparaît dans les encours de leasing.
 
 Sur le **Tableau d'amortissement** du contrat, une carte **Avance** (lecture seule) rappelle le montant, la date et le moyen de paiement ; la ligne n°1 est repérée par l'étiquette **Avance**.
 
