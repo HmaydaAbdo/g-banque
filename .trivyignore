@@ -14,3 +14,8 @@ CVE-2026-47892
 
 # SSE avec fragments de vue (stream corruption) : aucun SseEmitter ni rendu de fragments de vue.
 CVE-2026-47890
+
+# Attribut SameSite perdu sur les cookies WebFlux avec Jetty (JettyCoreServerHttpResponse) : ni Jetty ni serveur
+# WebFlux dans l'application, servie par Tomcat (cookies posés par AuthCookieService dans des réponses servlet).
+# Vérifié le 23/12/2026, exception acceptée par HMAYDA le 23/12/2026 (GBAN-100).
+CVE-2026-47889
