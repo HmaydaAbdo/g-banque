@@ -103,6 +103,12 @@ n'existe pas) : les tests suivants lisent toute la base (exports de toutes les l
 lignes référencées, et nettoyer en fin de test (`finally`) ce qui a été inséré hors transaction. La CI a révélé le défaut
 que la suite locale, exécutée dans un autre ordre, ne montrait pas.
 
+Complément (23/12/2026, GBAN-100) : un test ne suppose jamais la base vide. Il supprime les lignes filles avant leurs
+parents (les courriers `envoi_email_banque` avant `demande_caution`) et cherche **son** enregistrement par identifiant,
+jamais « le premier » d'une liste. Un échec qui dépend de l'ordre des classes se corrige dès qu'il est vu : une CI verte
+par chance ne prouve pas qu'il est sans effet. Contrôle : `mvn test -Dsurefire.runOrder=alphabetical`, puis
+`reversealphabetical`.
+
 ## 10. Un serveur redémarré se vérifie sur son port, pas sur la commande d'arrêt (03/12/2026)
 
 Arrêter un backend lancé par `mvnw spring-boot:run` (serveur d'aperçu, Ctrl+C) peut laisser le processus `java` en vie

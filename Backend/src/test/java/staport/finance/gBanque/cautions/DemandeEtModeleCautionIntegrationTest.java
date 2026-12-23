@@ -47,6 +47,8 @@ class DemandeEtModeleCautionIntegrationTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void nettoyer() {
+        // base partagée par toute la suite : une autre classe a pu laisser des courriers rattachés à ses demandes
+        jdbc.update("DELETE FROM envoi_email_banque");
         jdbc.update("DELETE FROM demande_caution");
         jdbc.update("DELETE FROM modele_standard_caution_banque");
     }

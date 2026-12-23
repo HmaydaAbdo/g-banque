@@ -170,8 +170,11 @@ class JoursFeriesIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/demandes-caution/{id}", id).cookie(access)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.compteARebours.urgence").value("DANS_LES_DELAIS"));
 
-        mockMvc.perform(securise(delete("/demandes-caution/jours-feries/ponctuels/{id}", ajoute.get("ponctuelId").asLong())))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.changements[0].demandeId").value(id));
+        // base partagée par toute la suite : le retrait peut aussi recalculer les demandes d'autres classes
+        JsonNode retrait = json.readTree(mockMvc.perform(securise(delete("/demandes-caution/jours-feries/ponctuels/{id}",
+                        ajoute.get("ponctuelId").asLong())))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(changementDe(retrait, id)).isNotNull();
         assertThat(dateSouhaitee(id)).isEqualTo(lundi.minusDays(5));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM jour_non_ouvre WHERE date = ? AND nature = 'JOUR_FERIE'",
                 Long.class, vendredi)).isZero();
