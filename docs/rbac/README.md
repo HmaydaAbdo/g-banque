@@ -609,6 +609,16 @@ private static final String ADMIN_ONLY = "hasAuthority('SYSTEM_ADMIN')";
 
 ---
 
+### Endpoints — `EndettementLeasingController` (base `/endettement-leasing`) — nouveau (25/12/2026, GBAN-101)
+
+| Méthode | URL | `@PreAuthorize` | Justification |
+|---|---|---|---|
+| GET | `/endettement-leasing?anneeDebut=&anneeFin=` | `FINANCE_OR_ADMIN` | Tableau mensuel de l'endettement leasing — mêmes droits que les listes de leasing. |
+| GET | `/endettement-leasing/export/pdf` | `FINANCE_OR_ADMIN` | Export PDF du tableau, mêmes critères (`colonnes` facultatif, répétable). |
+| GET | `/endettement-leasing/export/excel` | `FINANCE_OR_ADMIN` | Export Excel du tableau, mêmes critères. |
+
+---
+
 ### Endpoints — `LeasingBatchController` (base `/batch/leasing`)
 
 | Méthode | URL | `@PreAuthorize` | Justification |
@@ -638,6 +648,7 @@ Créé pendant le sweep Leasing (2026-07-04) pour remplacer `leasing.contract.va
 |---|---|---|
 | `/portail/leasing/organismesLeasing` (parent — liste, `new`, `edit/:id`) | `departmentGuard('Finance')` | `DEPT_Finance:MEMBER` ou `DEPT_Finance:DIRECTOR`. `SYSTEM_ADMIN` passe toujours. |
 | `/portail/leasing/contratsCadres` | `departmentGuard('Finance')` | Idem. |
+| `/portail/leasing/endettement` — nouveau (25/12/2026) | `departmentGuard('Finance')` | Idem. |
 | `/portail/leasing/contratsLeasing` (parent — `encours`, `en-attente-de-ML`, `archives`, `creation/*`, `:id/tableau-amortissement`) | `departmentGuard('Finance')` | Idem. |
 | `/portail/leasing/echeances/edit/:id` — nouveau (21/09/2026) | `departmentGuard('Finance')` + `systemAdminGuard` (les deux posés directement sur la route) | `SYSTEM_ADMIN` uniquement — remplace le dialogue d'édition d'échéance de `TableauAmortissementComponent`, même restriction que le `PUT /echeances-leasing/{id}` (`ADMIN_ONLY`) qu'elle appelle. Atteignable aussi depuis `RecapitulatifComponent` (`CREATE_EDIT_ELIGIBILITY[LEASING]`), qui vérifie `authService.isSystemAdmin()` avant d'afficher le bouton « Éditer ». |
 | `/portail/admin/leasing-config` (parent `admin.routes.ts`) | `systemAdminGuard` (posé au niveau de `/portail/admin` dans `portail.routes.ts`) | `SYSTEM_ADMIN` uniquement. |
@@ -660,6 +671,7 @@ Aucun endpoint n'est ajouté aux modules Chèques / LCN / Virements / Prélèvem
 | "Les Contrats archivés" | idem |
 | "Les organismes leasing" | idem |
 | "Les Contrats cadres" | idem |
+| "Endettement leasing" | idem |
 | "Configuration leasing" (sous "Administration") | `SYSTEM_ADMIN` (hérité de la section "Administration") |
 
 ---
@@ -684,6 +696,7 @@ Aucun endpoint n'est ajouté aux modules Chèques / LCN / Virements / Prélèvem
 | Action | Qui peut faire |
 |---|---|
 | Consulter organismes / contrats cadres / contrats leasing / échéances | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
+| Consulter et exporter l'endettement leasing | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Créer / modifier un organisme, un contrat cadre, un contrat leasing | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Archiver un contrat cadre | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |
 | Clôturer un contrat leasing (main levée) | Équipe Finance (membre ou directeur), `SYSTEM_ADMIN` |

@@ -319,6 +319,10 @@ commissions et alertes d'échéance sont pris en charge automatiquement par le s
   déclenchent une notification — élimine le risque de contrat terminé non clôturé.
 - **Vue encours par banque** : l'encours total de leasing est consultable en temps réel, filtrable
   par organisme (BMCI Leasing, CIH Leasing, Wafabail, etc.) ou numéro de contrat.
+- **Endettement leasing mois par mois** : un seul tableau montre, pour une année ou plusieurs, ce qui
+  est prélevé chaque mois, ce qui est engagé par les nouveaux contrats et ce que Staport doit encore.
+  La direction voit l'évolution de l'endettement et peut se projeter sur les années à venir, à partir
+  des contrats eux-mêmes, avec un document PDF ou Excel prêt à partager.
 - **Recherche par période** : les contrats se filtrent par plage de date de début, et les échéances
   du tableau d'amortissement par plages de dates d'échéance, d'opération et de valeur — retrouver
   un contrat ou une échéance précise sans parcourir toute la liste.

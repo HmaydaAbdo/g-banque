@@ -112,4 +112,30 @@ public interface EcheanceLeasingRepository extends JpaRepository<EcheanceLeasing
     List<Object[]> sumMontantTTCGroupedByContratAndStatut(
             @Param("contratIds") Collection<Long> contratIds,
             @Param("statut") StatutEcheanceLeasing statut);
+
+    /**
+     * Prélèvement par mois : total TTC des échéances, payées ou non, dont la date tombe dans la période — une ligne
+     * {@code [année, mois, total]} par mois ayant au moins une échéance.
+     */
+    @Query("SELECT YEAR(e.dateEcheance), MONTH(e.dateEcheance), SUM(e.montantTTC) FROM EcheanceLeasing e " +
+           "WHERE e.dateEcheance BETWEEN :debut AND :fin GROUP BY YEAR(e.dateEcheance), MONTH(e.dateEcheance)")
+    List<Object[]> sumMontantTTCParMoisEcheance(@Param("debut") LocalDate debut, @Param("fin") LocalDate fin);
+
+    /**
+     * Investissement par mois : total TTC de toutes les échéances (avance et valeur résiduelle comprises) des contrats
+     * dont la date de début tombe dans la période — une ligne {@code [année, mois, total]} par mois de début.
+     */
+    @Query("SELECT YEAR(c.dateDebut), MONTH(c.dateDebut), SUM(e.montantTTC) FROM EcheanceLeasing e JOIN e.contratLeasing c " +
+           "WHERE c.dateDebut BETWEEN :debut AND :fin GROUP BY YEAR(c.dateDebut), MONTH(c.dateDebut)")
+    List<Object[]> sumMontantTTCParMoisDebutContrat(@Param("debut") LocalDate debut, @Param("fin") LocalDate fin);
+
+    /** Total TTC de toutes les échéances des contrats commencés au plus tard à la date donnée. */
+    @Query("SELECT COALESCE(SUM(e.montantTTC), 0) FROM EcheanceLeasing e WHERE e.contratLeasing.dateDebut <= :date")
+    BigDecimal sumMontantTTCContratsCommencesAu(@Param("date") LocalDate date);
+
+    /** Total TTC des échéances au statut donné, échues au plus tard à la date donnée, des contrats commencés à cette date. */
+    @Query("SELECT COALESCE(SUM(e.montantTTC), 0) FROM EcheanceLeasing e " +
+           "WHERE e.contratLeasing.dateDebut <= :date AND e.dateEcheance <= :date AND e.statutPaiement = :statut")
+    BigDecimal sumMontantTTCEchuContratsCommencesAu(@Param("date") LocalDate date,
+                                                    @Param("statut") StatutEcheanceLeasing statut);
 }

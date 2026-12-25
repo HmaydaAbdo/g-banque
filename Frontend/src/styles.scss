@@ -923,6 +923,11 @@ div.flex.flex-column.gap-1.px-2 {
     &:hover       { background: var(--color-surface-3); }
     &.p-highlight { background: var(--color-primary-light); color: var(--color-primary); }
   }
+  // Choix d'une année (vue « year ») : même traitement que les jours
+  .p-datepicker:not(.p-disabled) .p-yearpicker .p-yearpicker-year:not(.p-disabled) {
+    &:not(.p-highlight):hover { background: var(--color-surface-3); }
+    &.p-highlight             { background: var(--color-primary-light); color: var(--color-primary); }
+  }
 }
 
 // =============================================================================

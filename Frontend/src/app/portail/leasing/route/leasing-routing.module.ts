@@ -45,6 +45,13 @@ export const LEASING_FEATURE_ROUTES: Routes = [
         .then(m => m.ContratCadreListComponent)
   },
   {
+    path: 'endettement',
+    canActivate: [departmentGuard('Finance')],
+    loadComponent: () =>
+      import('../endettement/views/endettement-leasing/endettement-leasing.component')
+        .then(m => m.EndettementLeasingComponent)
+  },
+  {
     path: 'contratsLeasing',
     canActivate: [departmentGuard('Finance')],
     children: [

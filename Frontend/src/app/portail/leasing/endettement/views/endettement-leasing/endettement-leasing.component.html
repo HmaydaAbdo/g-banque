@@ -1,0 +1,101 @@
+<div class="card flex flex-column gap-2 p-2 w-full h-full overflow-y-scroll">
+
+  <div class="portail-section flex flex-wrap justify-content-between gap-2">
+    <div class="flex flex-wrap align-items-center column-gap-2">
+      <p-breadcrumb [model]="items">
+        <ng-template pTemplate="item" let-item>
+          <a [routerLink]="item.route" class="p-menuitem-link" routerLinkActive="active-breadcrumb">
+            <span [ngClass]="[item.icon ? item.icon : '', 'text-color', 'text-2xl']"></span>
+            <span class="text-black-alpha-90 p-2 font-bold">{{ item.label }}</span>
+          </a>
+        </ng-template>
+      </p-breadcrumb>
+      <span class="text-color-secondary text-sm white-space-nowrap">Montants TTC</span>
+    </div>
+
+    <div class="mt-2">
+      <app-export-liste [colonnes]="colonnesExport" [exporter]="exporter" [nomFichier]="nomFichierExport"></app-export-liste>
+    </div>
+  </div>
+
+  <div class="pg-filters">
+    <span class="pg-filters__label"><i class="pi pi-sliders-h" aria-hidden="true"></i> Filtres</span>
+    <form [formGroup]="filterForm" class="flex flex-wrap gap-3 align-items-end">
+      <div class="flex flex-column gap-1">
+        <label for="filtreAnneeDebut" class="text-color-secondary text-xs font-medium">De l'année</label>
+        <p-calendar inputId="filtreAnneeDebut" formControlName="debut" view="year" dateFormat="yy" [showIcon]="true"
+                    [readonlyInput]="true" [minDate]="anneeMinimale" [maxDate]="anneeMaximale"
+                    (onSelect)="changerDebut()" appendTo="body"></p-calendar>
+      </div>
+
+      <div class="flex flex-column gap-1">
+        <label for="filtreAnneeFin" class="text-color-secondary text-xs font-medium">À l'année</label>
+        <p-calendar inputId="filtreAnneeFin" formControlName="fin" view="year" dateFormat="yy" [showIcon]="true"
+                    [readonlyInput]="true" [minDate]="anneeMinimale" [maxDate]="anneeMaximale"
+                    (onSelect)="changerFin()" appendTo="body"></p-calendar>
+      </div>
+
+      @if (hasActiveFilter) {
+        <div class="flex-shrink-0">
+          <button pButton pRipple type="button" icon="pi pi-filter-slash" label="Réinitialiser" size="small"
+                  [text]="true" severity="secondary" (click)="clearFilters()"></button>
+        </div>
+      }
+    </form>
+  </div>
+
+  <div class="pb-8">
+    <p-table [value]="lignes" [loading]="loading" styleClass="liste-erp p-datatable-sm text-sm" rowHover>
+
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Mois</th>
+          <th class="text-right" tooltipPosition="top"
+              pTooltip="Échéances de tous les contrats dont la date tombe dans le mois, payées ou non. Ligne de cumul : échéances réglées.">Prélèvement mensuel leasing (DH)</th>
+          <th class="text-right" tooltipPosition="top"
+              pTooltip="Total des échéances (avance et valeur résiduelle comprises) des contrats commencés dans le mois.">Investissement leasing (DH)</th>
+          <th class="text-right" tooltipPosition="top"
+              pTooltip="Endettement du mois précédent − prélèvement + investissement.">Endettement leasing (DH)</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-ligne>
+        <tr [class.font-semibold]="ligne === tableau?.cumul">
+          <td>{{ ligne.libelle }}</td>
+          <td class="text-right">{{ ligne.prelevement | number:'1.2-2' }}</td>
+          <td class="text-right">{{ ligne.investissement | number:'1.2-2' }}</td>
+          <td class="text-right">{{ ligne.endettement | number:'1.2-2' }}</td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="footer">
+        @if (tableau && lignes.length > 0) {
+          <tr class="white-space-nowrap font-semibold">
+            <td>{{ tableau.total.libelle }}</td>
+            <td class="text-right">{{ tableau.total.prelevement | number:'1.2-2' }}</td>
+            <td class="text-right">{{ tableau.total.investissement | number:'1.2-2' }}</td>
+            <td></td>
+          </tr>
+        }
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="4">
+            @if (erreur) {
+              <span class="mr-2 vertical-align-middle">Le tableau n'a pas pu être chargé.</span>
+              <button pButton pRipple type="button" icon="pi pi-refresh" label="Réessayer" size="small"
+                      class="vertical-align-middle" [text]="true" severity="secondary" (click)="charger()"></button>
+            } @else {
+              Aucun leasing sur cette période.
+            }
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="loadingbody">
+        <tr><td colspan="4">Chargement en cours...</td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

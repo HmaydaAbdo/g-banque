@@ -604,6 +604,34 @@ Le PDF généré reprend l'intégralité des lignes correspondant aux filtres ac
 
 **Leasing → Encours** : encours total de leasing pour une banque à la fin du mois en cours. Filtrable par organisme et numéro de contrat.
 
+### Suivre l'endettement leasing
+
+*Accès : sidebar → Leasing → Endettement leasing (équipe Finance et administrateur système)*
+
+L'écran montre, mois par mois, l'évolution de l'endettement leasing de Staport, tous contrats confondus, en dirhams TTC. Il s'ouvre sur l'année en cours.
+
+**Choisir la période** : cliquer sur **De l'année** et **À l'année**, puis sur l'année voulue (de 2000 à 2100). Pour une seule année, choisir la même des deux côtés. Le tableau se met à jour aussitôt. Si l'année de début dépasse l'année de fin (ou l'inverse), l'autre champ prend automatiquement la même année. **Réinitialiser**, visible dès que la période n'est pas l'année en cours, y ramène.
+
+**Lire le tableau** :
+
+- la première ligne, **Cumul**, donne la situation au 31 décembre de l'année précédente : échéances déjà réglées, total des contrats commencés, et ce qui restait dû ;
+- une ligne par mois :
+  - **Prélèvement mensuel leasing** : les échéances du mois, payées ou non ;
+  - **Investissement leasing** : le total des contrats qui commencent ce mois-là, avance et valeur résiduelle comprises ;
+  - **Endettement leasing** : l'endettement du mois précédent, moins le prélèvement, plus l'investissement ;
+- la dernière ligne, **Total**, additionne les prélèvements et les investissements des mois affichés (sans le cumul). La case de l'endettement reste vide.
+
+Survoler l'intitulé d'une colonne rappelle son mode de calcul.
+
+Le cumul ne déduit que les échéances réglées, alors que les mois déduisent toutes les échéances. Pour une période qui commence dans le futur, le cumul est donc plus élevé que l'endettement de décembre lu dans une période qui commence plus tôt.
+
+**Exporter** : le bouton **Exporter** (format **PDF** ou **Excel**, colonnes au choix : voir « Exporter une liste » au début de ce guide) télécharge le tableau de la période affichée. La colonne des mois est toujours présente.
+
+**Messages** :
+
+- « Aucun leasing sur cette période. » : aucun contrat ni échéance avant ou pendant la période choisie.
+- « Le tableau n'a pas pu être chargé. » : cliquer sur **Réessayer** ; si le message persiste, contacter l'administrateur.
+
 ### Clôturer un contrat (main levée)
 
 Quand toutes les échéances sont PAYE, le contrat apparaît dans **Leasing → En attente de main levée**. Ouvrir le contrat → **Clôturer**. Irréversible.

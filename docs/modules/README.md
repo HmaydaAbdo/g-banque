@@ -1071,6 +1071,8 @@ Un organisme ne peut avoir qu'un seul contrat cadre ACTIF à la fois. Sans contr
 
 **Avance** : premier paiement facultatif d'un contrat, versé à la date de début. Elle est **comprise dans le prix d'achat TTC** (elle ne s'y ajoute pas) et **dans la durée du contrat** : elle occupe l'échéance n°1, et les mensualités commencent un mois plus tard. Elle est définie par le **chèque, la LCN, le virement national ou le prélèvement qui la règle**, choisi directement dans le contrat parmi ceux qui existent déjà (réglés ou en cours) : **le montant de l'avance est celui de ce moyen de paiement**.
 
+**Endettement leasing** : ce que Staport doit encore sur l'ensemble de ses contrats de leasing, suivi mois par mois : il augmente du total de chaque nouveau contrat et diminue des échéances de chaque mois.
+
 | Statut | Signification |
 |--------|---------------|
 | PRÉVU | Échéance non encore réglée |
@@ -1145,6 +1147,7 @@ Un organisme ne peut avoir qu'un seul contrat cadre ACTIF à la fois. Sans contr
 | Organismes | Liste et gestion des partenaires |
 | Contrats cadres | Tableau paginé des accords commerciaux par organisme, avec filtres et actions |
 | Encours | Encours global de leasing par banque, filtrable par organisme et numéro. Export PDF disponible (nouveau, 23/07/2026). |
+| Endettement leasing | Tableau mensuel du prélèvement, de l'investissement et de l'endettement leasing, sur une année ou une plage d'années. Export PDF ou Excel. |
 
 #### Le wizard de création (6 étapes)
 
@@ -1221,6 +1224,17 @@ Reprise des données (07/12/2026) : quatre commissions payées de janvier 2026 (
 29. Les contrats déjà existants ne sont pas modifiés : la fonction d'avance ne s'applique qu'aux nouveaux contrats.
 30. Une règle de commission leasing créée ou modifiée **après** la saisie d'un contrat ne s'applique pas d'elle-même aux échéances déjà générées. Un administrateur peut les rattraper depuis l'écran des règles de commission (« Appliquer aux échéances leasing existantes ») : la commission manquante est alors créée pour chaque échéance **prévue** (avance exclue), au montant de la règle en vigueur et à la date de l'échéance. Les échéances **payées** ne sont jamais touchées, une échéance qui a déjà sa commission est ignorée, et l'action peut être rejouée sans créer de doublon. Les banques sans règle leasing (AWB, CDM) ne reçoivent rien.
 
+#### Endettement leasing
+
+31. L'écran **Endettement leasing** présente, pour une année ou une plage d'années (de 2000 à 2100, année en cours par défaut), une ligne de cumul, une ligne par mois, puis une ligne de total. Il porte sur **tous les contrats enregistrés dans G-Banque**, clôturés compris, en dirhams TTC. Un contrat absent de G-Banque n'y figure pas.
+32. **Prélèvement mensuel leasing** : somme des échéances de tous les contrats dont la date d'échéance tombe dans le mois, **payées ou non**.
+33. **Investissement leasing** : pour les contrats dont la date de début tombe dans le mois, total de **toutes** leurs échéances (avance, mensualités et valeur résiduelle). Le contrat entier est donc compté le mois où il commence.
+34. **Endettement leasing** = endettement du mois précédent − prélèvement du mois + investissement du mois. Le premier mois part de la ligne de cumul.
+35. La ligne **Cumul**, en tête, donne la position au 31 décembre de l'année précédant la première année choisie, pour les contrats commencés à cette date : le prélèvement est la somme de leurs échéances **réglées** dont la date est passée, l'investissement est le total de toutes leurs échéances, l'endettement est la différence des deux. Une avance réglée par un chèque, une LCN, un virement ou un prélèvement compte comme réglée dès que ce moyen de paiement l'est (règle 26).
+36. La ligne **Total** additionne les mois affichés, sans le cumul, pour le prélèvement et l'investissement. L'endettement ne s'additionne pas : sa case reste vide.
+37. Conséquence des règles 32 et 35 : les mois déduisent toutes les échéances, le cumul seulement celles qui sont réglées. Si des échéances passées ou à venir ne sont pas réglées, le cumul d'une année peut donc être supérieur à l'endettement de décembre de cette même année affiché dans une période qui la contient. C'est notamment le cas quand la première année choisie est dans le futur.
+38. Si aucun montant n'existe ni avant ni pendant la période, l'écran affiche « Aucun leasing sur cette période ».
+
 #### Notification main levée
 
 19. Chaque dimanche, le système détecte automatiquement les contrats dont toutes les échéances sont PAYÉES et envoie une notification pour déclencher la procédure de main levée.
@@ -1257,6 +1271,7 @@ La valeur résiduelle, le taux de TVA et les deux seuils d'alerte ne sont plus d
 | **Échéances** — modifier manuellement | ✅ | ❌ | ❌ |
 | **Batch main levée** — déclencher manuellement | ✅ | ❌ | ❌ |
 | **Configuration leasing** — consulter, modifier | ✅ | ❌ | ❌ |
+| **Endettement leasing** — consulter, exporter en PDF ou Excel | ✅ | ✅ | ✅ |
 | **Export PDF ou Excel** (organismes, contrats cadres, contrats ; PDF du tableau d'amortissement) | ✅ | ✅ | ✅ |
 
 > **Statut piloté par la transaction** : aucun statut ne se change à la main, quel que soit le profil. L'opération devient payée (réglée) par sa validation et redevient prévue (en cours) uniquement par l'annulation de sa transaction — voir chapitre 31.

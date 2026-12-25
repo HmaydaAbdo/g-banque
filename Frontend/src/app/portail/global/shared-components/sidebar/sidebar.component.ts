@@ -116,6 +116,7 @@ export class SidebarComponent implements OnInit {
         { label: 'Les Contrats archivés', icon: 'pi pi-list', routerLink: '/portail/leasing/contratsLeasing/archives', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
         { label: 'Les organismes leasing', icon: 'pi pi-list', routerLink: '/portail/leasing/organismesLeasing', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
         { label: 'Les Contrats cadres',    icon: 'pi pi-file-edit', routerLink: '/portail/leasing/contratsCadres', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
+        { label: 'Endettement leasing', icon: 'pi pi-chart-line', routerLink: '/portail/leasing/endettement', requiredAuthority: ['DEPT_Finance:MEMBER', 'DEPT_Finance:DIRECTOR'] },
       ]
     },
     {

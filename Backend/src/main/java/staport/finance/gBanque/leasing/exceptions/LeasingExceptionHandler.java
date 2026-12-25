@@ -15,6 +15,7 @@ import staport.finance.gBanque.leasing.batch.controller.LeasingBatchController;
 import staport.finance.gBanque.leasing.config.controllers.LeasingConfigController;
 import staport.finance.gBanque.leasing.contratLeasing.controller.ContratLeasingController;
 import staport.finance.gBanque.leasing.echeancesLeasing.controller.EcheanceLeasingController;
+import staport.finance.gBanque.leasing.endettement.controller.EndettementLeasingController;
 import staport.finance.gBanque.leasing.lesOrganismsLeasing.controllers.OrganismeLeasingController;
 
 import java.time.Instant;
@@ -23,8 +24,8 @@ import java.util.stream.Collectors;
 /**
  * Exception handler for the Leasing module.
  *
- * Covers all five leasing controllers: ContratLeasing, EcheancesLeasing,
- * OrganismesLeasing, LeasingBatch et LeasingConfig.
+ * Covers all six leasing controllers: ContratLeasing, EcheancesLeasing,
+ * OrganismesLeasing, LeasingBatch, LeasingConfig et EndettementLeasing.
  *
  * The global {@code GlobalExceptionHandler} acts as fallback for any exception
  * not matched here (security, unhandled runtime errors, etc.).
@@ -34,7 +35,8 @@ import java.util.stream.Collectors;
         EcheanceLeasingController.class,
         OrganismeLeasingController.class,
         LeasingBatchController.class,
-        LeasingConfigController.class
+        LeasingConfigController.class,
+        EndettementLeasingController.class
 })
 public class LeasingExceptionHandler {
 
