@@ -19,3 +19,18 @@ CVE-2026-47890
 # WebFlux dans l'application, servie par Tomcat (cookies posés par AuthCookieService dans des réponses servlet).
 # Vérifié le 23/12/2026, exception acceptée par HMAYDA le 23/12/2026 (GBAN-100).
 CVE-2026-47889
+
+# Croissance non bornée d'une liste par data binding (spring-beans) : exige une List qui se remplit elle-même dans
+# un objet lié aux paramètres ; aucune (AutoPopulatingList, LazyList ni implémentation maison de List) dans le code.
+# Vérifié le 25/12/2026, exception justifiée et datée (GBAN-101). À retirer au passage à Spring Boot 4 (GBAN-29).
+CVE-2026-59282
+
+# En-têtes de requête exposés par l'échec d'une poignée de main WebSocket (spring-webflux) : aucun WebSocket ;
+# WebFlux sert uniquement de client HTTP (WebClient).
+# Vérifié le 25/12/2026, exception justifiée et datée (GBAN-101). À retirer au passage à Spring Boot 4 (GBAN-29).
+CVE-2026-47893
+
+# Flux SSE corrompu avec les endpoints fonctionnels Spring MVC (spring-webmvc) : aucun RouterFunction,
+# ServerResponse ni SseEmitter dans le code.
+# Vérifié le 25/12/2026, exception justifiée et datée (GBAN-101). À retirer au passage à Spring Boot 4 (GBAN-29).
+CVE-2026-59313
